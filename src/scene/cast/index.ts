@@ -7,12 +7,19 @@ import { Figure, makeKit, type Gaze, type Kit } from "./figure.ts";
 import { holding, type Holder } from "./hold.ts";
 import { BODIES, bodyOf, dressFor, type BodyName } from "./looks.ts";
 import { loadModels, type Model } from "./pack.ts";
-import { clayFigures, PosePicture, Troop } from "./rig.ts";
+import { clayFigures, PART, PosePicture, Troop } from "./rig.ts";
 import { Skeleton } from "./skeleton.ts";
 
 const MOST = MAX_HEROES + MAX_CROOKS + 2;
 /** How many of the crowd get the fine model, the largest on the screen first. A smaller figure than `from` (its height as a part of the picture) stays light. No more fine ones when all together would pass `room` triangles. */
 const FINE: Record<Tier, { most: number; from: number; room: number }> = { low: { most: 8, from: 0.1, room: 54000 }, mid: { most: 12, from: 0.09, room: 80000 }, high: { most: 20, from: 0.06, room: 140000 } };
+
+/** Far away, whoever wears the mask gets a light edge and a little more of his own color, in the worlds that ask for it (`uFarCrook` in shade.ts). */
+const FAR_CROOK = {
+  vertexHead: "varying float vCrook;", vertexMain: `vCrook = mod(floor(look2.w / ${2 ** PART.mask}.), 2.);`,
+  fragmentHead: "uniform vec4 uFarCrook; varying float vCrook;",
+  fragmentEnd: "float farCrook = vCrook * smoothstep(8., 16., distance(vWorld, cameraPosition)); col += farCrook * (uFarCrook.rgb * (1. - ndv) * (1. - ndv) + base * uFarCrook.w);",
+};
 
 type Files = { heroes: Map<string, Model>; crooks: Map<string, Model>; heroRelief: Texture; crookRelief: Texture };
 let files: Promise<Files> | undefined;
@@ -66,7 +73,7 @@ export function createCast(): ScenePart {
     root,
     async prepare(_setup, world, t) {
       dressFor(world.id); tier = t; const { heroes, crooks, heroRelief, crookRelief } = await load();
-      picture = new PosePicture(MOST); const named = clayFigures(picture.texture, heroRelief, { rim: 1 }), crowd = clayFigures(picture.texture, crookRelief, { rim: 1.5 }); materials.push(named, crowd);
+      picture = new PosePicture(MOST); const named = clayFigures(picture.texture, heroRelief, { rim: 1 }), crowd = clayFigures(picture.texture, crookRelief, { rim: 1.5, ...FAR_CROOK }); materials.push(named, crowd);
       for (const name of BODIES) {
         const hero = heroes.has(name), model = (hero ? heroes : crooks).get(name)!, troop = new Troop(model, hero ? named : crowd, hero ? 2 : MOST);
         troops.set(name, troop); kits.set(name, makeKit(name, new Skeleton(model))); root.add(troop.root); troop.near.mesh.onBeforeRender = troop.far.mesh.onBeforeRender = (_r, _s, camera) => watch(camera);

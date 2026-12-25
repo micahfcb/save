@@ -50,6 +50,9 @@ export const throats: Recipe[] = [
   // He makes faces: na, na-na, naa-na. Sung by a nose.
   ...([["sneak", 430, sneak], ["shield", 215, shield], ["dasher", 640, dasher], ["grabber", 170, grabber]] as const).map(([who, f, st]) => say(`${who}.tease`, 1.3, -22, 1, (o, r) => { for (const [t, len, up] of [[0, 0.24, 7], [0.27, 0.24, 4], [0.54, 0.12, 9], [0.67, 0.15, 7], [0.85, 0.34, 4]] as const) { const p = f * 2 ** (up / 12); call(o, r, t, len, [p * 0.96, p, p], "eaa", { ...st, size: st.size * 1.05 }); } })),
   say("sneak.ouch", 0.36, -23, 2, (o, r, n) => call(o, r, 0, 0.27, by(n, [520, 760, 430], [700, 640, 380], [560, 820, 600]), by(n, "auu", "iau", "ouo"), sneak)),
+  // His arms are tired: pfff, hff, hff. Then he strains to get the lid up again: hnnngh!
+  say("shield.puff", 1.55, -23.5, 2, (o, r, n) => { for (const [t, len] of [[0, 0.3], [0.5, 0.26], [1, 0.24]] as const) { hiss(o, r, { at: t, f: [[0, 1700 + 90 * n], [len, 750]], q: 1, amp: [[0, 0], [0.04, 0.9], [len, 0]] }); call(o, r, t + 0.01, len, [235 - 40 * t, 175 - 30 * t], n ? "ou" : "au", { ...shield, breath: 0.5, rough: 0.15 }, 0.6); } }),
+  say("shield.strain", 0.7, -23.5, 1, (o, r) => { voice(o, r, { ...shield, rough: 0.6, f: [[0, 205], [0.45, 320], [0.58, 250]], amp: [[0, 0], [0.05, 0.5], [0.45, 1], [0.5, 0.7], [0.6, 0]], say: [[0, "u"], [0.15, "e"], [0.45, "e"], [0.6, "a"]], vib: [19, 0.03] }); huff(o, r, 0.5, 1300, 0.4, 0.08); }),
   say("shield.ouch", 0.45, -23, 2, (o, r, n) => call(o, r, 0, 0.32, by(n, [260, 330, 180], [300, 260, 170]), by(n, "oau", "uou"), shield)),
   say("dasher.ouch", 0.34, -23, 2, (o, r, n) => call(o, r, 0, 0.24, by(n, [820, 1050, 640], [980, 860, 560], [760, 1000, 820]), by(n, "iai", "aiu", "ei"), dasher)),
   say("grabber.ouch", 0.5, -23, 2, (o, r, n) => call(o, r, 0, 0.36, by(n, [260, 330, 180], [300, 250, 170]), by(n, "aea", "oae"), grabber)),

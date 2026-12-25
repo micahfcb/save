@@ -1,11 +1,12 @@
 import { HOVER, STEP, type HeroKind } from "../contract.ts";
+import { blow, rests } from "./crooks/shield.ts";
 import { makeDizzy } from "./crooks/state.ts";
 import { cast, met } from "./ground.ts";
 import { dirX, dirZ, distToLine, headingOf, turnTo, wrap, hyp } from "./math.ts";
 import type { Spot } from "./bosses/boss.ts";
 import { lightLamp } from "./lamps.ts";
 import { doorAhead, flip } from "./props.ts";
-import { BALL, CROOK_R, SHIELD } from "./tuning.ts";
+import { BALL, BOMB, CROOK_R, SHIELD } from "./tuning.ts";
 import { active, at, isAwake, isFit, say, setAct, units, type Body, type World } from "./world.ts";
 
 /** The ball: aim help, flight, bounces, hits, and the way back. */
@@ -17,7 +18,7 @@ const rangeOf = (u: Body) => (u.kind === "pal" ? BALL.palRange : BALL.range);
 
 /** True when the lid of this crook is between him and somebody who comes from direction (dx, dz). */
 export const shielded = (u: Body, dx: number, dz: number) =>
-  u.kind === "shield" && Math.abs(wrap(headingOf(-dx, -dz) - u.heading)) < SHIELD.cover;
+  u.kind === "shield" && !rests(u) && Math.abs(wrap(headingOf(-dx, -dz) - u.heading)) < SHIELD.cover;
 
 const CLOSE = 1.2;
 /**
@@ -236,7 +237,13 @@ function fly(w: World): void {
     u.mind.kick = k.id;
     if (u.act !== "dizzy" && shielded(u, dx, dz)) {
       say(w, { type: "ballBlocked", pos: at(b.pos), why: "shield" });
+      blow(u);
       goBack(w);
+      // The lid has just come down: ball and bomb are ready at once, so there is time to use it.
+      if (rests(u)) {
+        k.dur = BALL.quick;
+        w.state.bombBack = Math.max(w.state.bombBack, 1 - BALL.quick / BOMB.back);
+      }
       return;
     }
     k.hit = true;

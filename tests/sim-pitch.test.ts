@@ -237,3 +237,25 @@ test("he comes to a stand while a hero waits at its tab, and falls for it once i
   boss(w).act = "drift";
   assert.equal(w.boss!.tab!(w, 2, false), false, "he is wise to it now");
 });
+
+test("the very last time he shuts the mouth on the second ball and gets up, but not for whoever was caught or has lost", () => {
+  for (const [more, need] of [[{ round: 3 }, 3], [{ round: 3, losses: 1 }, 2], [{ round: 2 }, 2], [{ round: 1 }, 2]] as const) {
+    const w = fight(3, more);
+    assert.equal(boss(w).x.need, need, JSON.stringify(more));
+  }
+  const w = lies(fight(3, { round: 3 }));
+  assert.equal(boss(w).act, "lying");
+  assert.ok(did(run(w, 0.8, tap), "gulp"));
+  run(w, 3, {}, () => w.state.ball.state === "ready" && boss(w).act === "lying");
+  const l = run(w, 0.9, tap, () => boss(w).act === "getup");
+  assert.ok(did(l, "gulp") && did(l, "getup"));
+  run(w, 2, {}, () => boss(w).act === "drift");
+  assert.equal(boss(w).act, "drift");
+  assert.equal(boss(w).x.gulps, 2);
+  // Pokes again, from the middle, and not the big ball.
+  put(active(w), 0, 9).heading = 0;
+  Object.assign(boss(w).x, { turn: 0 });
+  Object.assign(boss(w), { pos: [0, 0, 0], heading: Math.PI });
+  lies(w);
+  assert.ok(did(run(w, 0.9, tap, () => boss(w).act === "dizzy"), "full"));
+});

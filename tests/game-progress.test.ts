@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { GameState } from "../src/contract.ts";
 import { MOST_PALS, added, afterLoss, afterWin, erased, fresh, goalsFor, helpFor, isOpen, levelAfter, nextLevel, reached, repaired, setupFor, starsOf, tallyOf, type Progress } from "../src/game/progress.ts";
-import { LEVELS, type Level } from "../src/worlds/index.ts";
+import { COMING, LEVELS, type Level } from "../src/worlds/index.ts";
 
 const boss = (stage: number) => ({ wave: 4, waves: 3, boss: { stage } }) as GameState, wave = (n: number) => ({ wave: n, waves: 3, boss: null }) as GameState;
 
@@ -75,4 +75,11 @@ test("a save with the first four levels goes on in the order of ten", () => {
     assert.equal(ten.map((_, i) => +isOpen(p, i, ten)).join(""), "1".repeat(n + 1).padEnd(10, "0")); assert.deepEqual(ten.map((l) => starsOf(p, l)), ten.map((_, i) => (i < n ? 2 : 0)));
   }
   assert.equal(levelAfter(save(4), 3, ten), 4); assert.equal(levelAfter(save(4), 0, ten), 4); assert.equal(levelAfter(save(10), 9, ten), null);
+});
+
+test("whoever has won all nine levels finds the robot open, and the covered picture is none of the levels", () => {
+  const nine = LEVELS.filter((l) => l.world !== "tin"); assert.equal(nine.length, 9); assert.deepEqual(LEVELS[9], { world: "tin", round: 1 });
+  const p = repaired({ pals: 37, streak: 3, losses: {}, levels: Object.fromEntries(nine.map((l) => [`${l.world}-${l.round}`, [true, true, false]])) });
+  assert.equal(nextLevel(p), 9); assert.ok(LEVELS.every((_, i) => isOpen(p, i))); assert.equal(p.pals, 37); assert.ok(nine.every((l) => starsOf(p, l) === 2)); assert.equal(starsOf(p, LEVELS[9]), 0);
+  assert.equal(setupFor(p, 9, 1).world, "tin"); assert.equal(levelAfter(p, 8), 9); assert.ok(COMING.every((w) => !LEVELS.some((l) => l.world === w)));
 });

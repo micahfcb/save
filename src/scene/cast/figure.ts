@@ -104,7 +104,7 @@ export class Figure {
   }
   private clipT(u: Unit): number {
     const c = this.clip, whole = u.t / Math.max(0.01, u.dur); if (u.act === "catchAndSlam") return whole;
-    if (u.act === "windup" || u.act === "sorry" || u.act === "flat") return whole * c.times[c.times.length - 1];
+    if (u.act === "windup" || u.act === "sorry" || u.act === "flat" || u.act === "rest") return whole * c.times[c.times.length - 1];
     return c.loop ? u.t + this.random * c.loop : u.t;
   }
 

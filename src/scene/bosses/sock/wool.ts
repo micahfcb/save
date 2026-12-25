@@ -15,19 +15,21 @@ function fibers(): DataTexture {
 }
 let hairs: DataTexture | undefined;
 
-export type WoolUniforms = { uDye: { value: Texture }; /** 0 to 1: how green he is. */ uSick: { value: number }; /** Lump in the sock: height, how thick, how long. */ uGulp: { value: { x: number; y: number; z: number } } };
+export type WoolUniforms = { uDye: { value: Texture }; /** 0 to 1: how green he is. */ uSick: { value: number }; /** Lump in the sock: height, how thick, how long. */ uGulp: { value: { x: number; y: number; z: number } }; /** Metres that the leg gets thinner while he is long. */ uThin: { value: number }; /** 0 to 1: the lump glows red. */ uHot: { value: number } };
 
 export function woolFigure(pose: Texture, relief: Texture, u: WoolUniforms): ShaderMaterial {
   const m = clayFigures(pose, relief, {
-    rim: 0.35, uniforms: u, vertexHead: "varying vec3 vWool; uniform vec3 uGulp;",
+    rim: 0.35, uniforms: u, vertexHead: "varying vec3 vWool; varying float vLump; uniform vec3 uGulp; uniform float uThin;",
     // What he has swallowed moves down the sock as a lump. It pushes each stitch outward.
-    shape: "if (uGulp.y > 0. && (abs(aPart.x - 2.) < .5 || abs(aPart.x - 5.) < .5)) { float d_ = (position.y - uGulp.x) / uGulp.z; if (position.z < .9 || position.y < 2.6) q.xyz += normal * vec3(1., .35, 1.) * uGulp.y * exp(-d_ * d_); }",
-    vertexMain: "float s_ = aPart.x; vWool = vec3(abs(s_ - 13.) < .5 || abs(s_ - 7.) < .5 ? 0. : 1., wiped ? 1. : 0., abs(s_ - 3.) < 1.5 && s_ != 3. ? 1. : 0.);",
-    fragmentHead: "varying vec3 vWool; uniform sampler2D uDye; uniform float uSick;",
+    shape: "vLump = 0.; if (uGulp.y > 0. && (abs(aPart.x - 2.) < .5 || abs(aPart.x - 5.) < .5)) { float d_ = (position.y - uGulp.x) / uGulp.z; if (position.y < 3.2) vLump = exp(-d_ * d_); if (position.z < .9 || position.y < 2.6) q.xyz += normal * vec3(1., .35, 1.) * uGulp.y * exp(-d_ * d_); } if (uThin != 0. && (abs(aPart.x - 2.) < .5 || abs(aPart.x - 5.) < .5)) q.xz -= normal.xz * uThin * smoothstep(.45, 1.1, position.y) * (1. - smoothstep(2.2, 3.1, position.y));",
+    vertexMain: "float s_ = aPart.x; vWool = vec3(abs(s_ - 13.) < .5 || abs(s_ - 12.) < .5 || abs(s_ - 7.) < .5 ? 0. : 1., wiped ? 1. : 0., abs(s_ - 3.) < 1.5 && s_ != 3. ? 1. : 0.);",
+    fragmentHead: "varying vec3 vWool; uniform sampler2D uDye; uniform float uSick, uHot; varying float vLump;",
     fragmentColor: `
   vec3 dye = vWool.y > .5 ? vTint * (.6 + .4 * shade) : texture2D(uDye, vUv).rgb;
   float gray = dot(dye, vec3(.3, .55, .15)); dye = mix(dye, mix(vec3(gray), vec3(.42, .72, .16) * gray * 1.7, .92), uSick * vWool.z * .85);
-  base = dye * mix(1., .80 + .42 * grain.b, vWool.x); gloss = mix(.80, .05, vWool.x);`,
+  base = dye * mix(1., .80 + .42 * grain.b, vWool.x); gloss = mix(.80, .05, vWool.x);
+  // A pepper shines through the stitches on its way down.
+  float hot = uHot * vLump * vLump * vWool.x; base = mix(base, vec3(1., .10, .03), hot * .7); glow = hot * .8;`,
     fragmentEnd: `
   if (vWool.x > .5) { float edge = pow(1. - ndv, 2.2); col += (base * .75 + .10) * (around + uFront * .6 + vWarm * .4) * edge * (.55 + .7 * grain.b) * (.35 + .65 * shade); }`,
   });

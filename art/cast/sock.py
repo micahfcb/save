@@ -121,7 +121,7 @@ def sock(st):
     for i, a in enumerate(np.linspace(-1.1, 1.1, 5)):
         L = .55 + .16 * ((i * 2) % 3); base_ = A(.10 * a, 4.10 - .05 * abs(a), -.50); P = spline([base_ - A(0, .15, 0), base_ + A(.10 * a, L * .45, -.05), base_ + A(.38 * a, L * .85, -.16 + .05 * i), base_ + A(.62 * a, L * .80, -.10), base_ + A(.66 * a, L * .58, -.05)], 34); st.lump(lift(bare(sweep(P, .040 * (1 + .14 * np.sin(np.linspace(0, 44, 34))), 12))), lift(bare(sweep(P[::3], .040, 5))), "hair", bone="tuft", cage=.02, dens=.6, far=.5); tag(st, "yarn2")
     P = spline([(-.52, .34, -.50), (-.80, .20, -.75), (-1.02, .05, -.95), (-1.30, .045, -.80), (-1.42, .045, -1.10), (-1.12, .045, -1.28), (-.98, .045, -1.05), (-1.36, .06, -.98), (-1.72, .045, -1.2)], 60); st.lump(bare(sweep(P, .040 * (1 + .14 * np.sin(np.linspace(0, 80, 60))), 12)), bare(sweep(P[::2], .040, 5)), "hair", bone="thread", cage=.02, dens=.6, far=.5); tag(st, "yarn2")
-    patch(st)
+    patch(st); worn(st)
 
 
 def licked(v): z = level(v)[:, 2]; return np.where(z < 1.1, "tongue1", "tongue2"), np.where(z < 1.1, "tongue2", "tongue3"), np.where(z < 1.1, smoothstep(.7, 1.1, z) * .999, smoothstep(1.1, 1.6, z))
@@ -142,10 +142,49 @@ def patch(st):
     st.lump(sheet(50, .062, .006), sheet(7, .062, 0), "third", bone=lambda v: sock_skin(v), group=LOOK_A, cage=.05, dens=.8, far=.7, aside=(-2.8, 0, 0)); tag(st, "patch")
 
 
+WEAVE = []
+def worn(st):
+    """Stage 3: he comes apart. An open seam with stuffing and a safety pin on the leg, a second woven patch and three crossed stitches on the face."""
+    from field import onto
+    def sheet_on(f, c, way):
+        """A flat sheet that looks along `way`, pressed onto the sock. Gives a function of right and up in metres: the points and the way out."""
+        d = A(*way) / np.linalg.norm(way); right = np.cross(d, A(0, 1, 0)); right /= np.linalg.norm(right); high = np.cross(right, d)
+        def at(x, y): x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float)); q = onto(f, A(*c) - d * .8 + x.reshape(-1, 1) * right + y.reshape(-1, 1) * high, tuple(d), far=0, n=70); m = slope(f, q); return q, m / np.linalg.norm(m, axis=1)[:, None]
+        return at
+    kw = dict(group=LOOK_B, cage=.04, bone=lambda v: sock_skin(v)); leg = sheet_on(TUBE, (0, 1.74, -.28), (-.42, 0, -.9))
+    # The seam: a long eye, a little tilted. Its edge curls outward, and cotton wool swells out of it.
+    tilt = .32; ca, sa = math.cos(tilt), math.sin(tilt); spot = lambda u, v: (u * ca - v * sa + .10, u * sa + v * ca)
+    a = np.linspace(0, TAU, 73); wide = .125 * np.abs(np.sin(a)) ** .8 * np.sign(np.sin(a)); q, m = leg(*spot(wide, -.36 * np.cos(a))); path = q + m * .035
+    r = .042 * (1 + .16 * np.sin(np.linspace(0, 150, 73))); st.lump(bare(sweep(path, r, 12, caps=False)), bare(sweep(path[::4], .042, 5, caps=False)), "second", dens=.7, far=.7, aside=(0, 0, 4), **kw); tag(st, "hem")
+    puffs = []; rng = np.random.RandomState(5)
+    for t in np.linspace(-.27, .27, 7): c, mm = leg(*spot(rng.uniform(-.03, .03), t)); e = .160 - .26 * abs(t) + rng.uniform(-.015, .02); puffs.append(egg(tuple(c[0] + mm[0] * .05), (e, e, e * .9)))
+    F = weld(*puffs, k=.05); mid = leg(.10, 0)[0][0]; lo, hi = tuple(mid - .6), tuple(mid + .6); g = skin(F, lo, hi, .012); c = skin(F, lo, hi, .035); st.lump(push(g, fbm(g.v, 9, 4, 3) * .030 + noise(g.v, 34, 6) * .006), light(c, 260), "shoe", smooth=c, dens=.9, far=.6, aside=(0, 0, 4), **kw); tag(st, "stuff")
+    # The safety pin: two wires, a coil at one end and a cap at the other. It goes across the seam.
+    q, m = leg(np.linspace(-.22, .43, 9), np.linspace(.03, .15, 9)); n = m[4]; ends = q[0] + m[0] * .10, q[-1] + m[-1] * .10; k = np.linspace(0, 1, 15)[:, None]; mid = ends[0] + (ends[1] - ends[0]) * k + n * (.02 + .13 * np.sin(np.pi * k))
+    way = (ends[1] - ends[0]) / np.linalg.norm(ends[1] - ends[0]); side = np.cross(n, way); side /= np.linalg.norm(side); out = np.cross(way, side); out *= np.sign(out @ n); up_, low = mid + side * .062, mid - side * .062
+    coil = [mid[0] - side * .062 * math.cos(t) - way * .075 * math.sin(t) + out * .011 * t / math.pi for t in np.linspace(0, math.pi * 3, 26)]; wire = np.concatenate([low[::-1], coil, up_[1:]])
+    st.lump(bare(sweep(resample(wire, 150), .025, 12)), bare(sweep(resample(wire, 34), .025, 5)), "metal", dens=.8, far=.6, aside=(3, 0, 3), **kw); tag(st, "pin")
+    cap = lambda n_, m_: bare(Geo(mid[-1] + (lambda v: v[:, :1] * side * .125 + v[:, 1:2] * way * .085 + v[:, 2:] * out * .060)(ball(1.0, n_, m_).v), ball(1.0, n_, m_).f)); fix = lambda g: g if (normals(g) * (g.v - mid[-1])).sum() > 0 else g.flip()
+    st.lump(fix(cap(28, 16)), fix(cap(9, 6)), "metal", dens=.8, far=.7, aside=(3, 0, 3), **kw); tag(st, "pin")
+    # On the face: a woven patch on one side of the nose, and crossed stitches on the other.
+    turned_up = lambda v: up(A(*v) + PIVOT)[0] - PIVOT; cheek = sheet_on(SOCK, bone_up((.37, 3.86, 1.38)), turned_up((-.42, -.72, -.55))); other = sheet_on(SOCK, bone_up((-.37, 3.86, 1.40)), turned_up((.42, -.72, -.55)))
+    def weave(n, high, bumps):
+        X, Z = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); X, Z = X.ravel(), Z.ravel(); round_ = 1 - .12 * np.abs(X) ** 3 * np.abs(Z) ** 3; q, m = cheek(X * .21 * round_ + Z * .03, Z * .18 * round_ - X * .03); e = np.maximum(np.abs(X), np.abs(Z)); i, j, h, _ = woven(X, Z)
+        g = Geo(q + m * (high * (e < .985) - .02 * (e >= .985) + bumps * h)[:, None], [(J * n + I, J * n + I + 1, (J + 1) * n + I + 1, (J + 1) * n + I) for J in range(n - 1) for I in range(n - 1)]); return g if (normals(g) * m).sum() > 0 else g.flip()
+    WEAVE[:] = [weave(85, .045, 0).v]; st.lump(weave(64, .045, .022), weave(8, .055, 0), "third", dens=.9, far=.7, aside=(-3, 0, 3), **dict(kw, bone="snout")); tag(st, "weave")
+    for x, z in ((-.13, -.10), (.02, .0), (.16, .10)):
+        for s in (1, -1): t = np.linspace(-1, 1, 9); q, m = other(x + t * .085, z + s * t * .080); P = q + m * (.054 * np.sqrt(np.clip(1 - t ** 4, 0, 1)) + (.014 if s > 0 else 0) - .01)[:, None]; st.lump(None, bare(sweep(P[::2], .027, 5)), "trim", dens=.5, **dict(kw, far=1, bone="snout")); tag(st, "cross")
+
+
+def woven(X, Z, k=7):
+    """Threads over and under on a square from -1 to 1: column, row, height, and which one is on top."""
+    a, b = (X + 1) / 2 * k, (Z + 1) / 2 * k; i, j = np.floor(np.clip(a, 0, k - .001)), np.floor(np.clip(b, 0, k - .001)); hx, hz = np.clip(np.sin(np.pi * (a - i)), 0, 1), np.clip(np.sin(np.pi * (b - j)), 0, 1); over = (i + j) % 2; return i, j, np.where(over > 0, hx ** .6 * (.6 + .4 * hz), hz ** .6 * (.6 + .4 * hx)), over
+
+
 # ------------------------------------------------------------------ colors
 
 GOLD, CREAM, INDIGO, PINK, ROSE, NAVY, SKY, RED = map(hexa, ("#e2a42c", "#f7ecd4", "#4152ad", "#f2a0a4", "#d8404a", "#2a2140", "#49a9dc", "#d8404a"))
-PLAIN = {"tongue": ROSE, "black": NAVY, "buttonL": SKY, "buttonR": CREAM, "yarn": NAVY, "lid": hexa("#b97a1c"), "brow": INDIGO, "yarn2": hexa("#d8404a"), "patch": RED}
+PLAIN = {"tongue": ROSE, "black": NAVY, "buttonL": SKY, "buttonR": CREAM, "yarn": NAVY, "lid": hexa("#b97a1c"), "brow": INDIGO, "yarn2": hexa("#d8404a"), "patch": RED, "hem": hexa("#b8801c"), "stuff": hexa("#fbf4e6"), "pin": hexa("#c6ced8"), "cross": CREAM}
 
 
 def dye(name, p, n):
@@ -157,6 +196,9 @@ def dye(name, p, n):
         col = np.where((heel | toe | (s < CUFF))[:, None], INDIGO, col); col = col * (.62 + .44 * h)[:, None]; rib = np.where(s < CUFF, .80 + .24 * ribs(u), 1); col = col * rib[:, None]
         on, high, over = darn(p); col = np.where(on[:, None] > 0, np.where(over[:, None] > 0, CREAM, RED) * (.55 + .5 * high)[:, None], col)
         deep = 1 - .86 * (1 - smoothstep(.12, .95, level(p)[:, 2] - HINGE[2])); col = np.where(lined(p)[:, None], PINK * deep[:, None] * (1 - .10 * ((np.abs(p[:, 0]) * 9) % 1 < .12))[:, None], col)
+    if name == "weave":            # the place on the patch comes from its nearest point on a fine net
+        k = np.concatenate([((q[:, None] - WEAVE[0]) ** 2).sum(2).argmin(1) for q in np.array_split(p, len(p) // 300 + 1)]); t = np.linspace(-1, 1, 85); _, _, h, over = woven(t[k % 85], t[k // 85]); col = np.where(over[:, None] > 0, CREAM, SKY) * (.62 + .42 * h)[:, None]
+    if name == "stuff": col = col * (.90 + .16 * fbm(p, 9, 4, 3))[:, None]
     if name == "patch": q = p - A(-.08, 1.42, 0); a = .16; x, y = (q[:, 0] * math.cos(a) + q[:, 1] * math.sin(a)) / .27, (-q[:, 0] * math.sin(a) + q[:, 1] * math.cos(a)) / .25; e = np.maximum(np.abs(x), np.abs(y)); t = np.where(np.abs(x) > np.abs(y), y, x); col = np.where(((e > .74) & (np.abs(((t * 2.2) % 1) - .5) < .14))[:, None], CREAM, col)
     if name.startswith("button"): r = EYES[name[-1]]; p = level(p); d = np.hypot(p[:, 0] - r[0], p[:, 1] - r[1]) / r[3]; col = col * np.where((d > .70) & (d < .79), .80, 1.0)[:, None]; return np.clip(col, 0, 1)
     return np.clip(col * (1 + .11 * loose)[:, None], 0, 1)
@@ -168,7 +210,7 @@ def dyed(st):
     save_webp(os.path.join(MODELS, st.name + "-dye.webp"), dilate(col, mask), 80); say("dyed")
 
 
-COLORS = dict(main="#e2a42c", tongue="#d8404a", dark="#2a2140", accent="#49a9dc", white="#f7ecd4", third="#d8404a", second="#b97a1c", trim="#4152ad", hair="#d8404a")
+COLORS = dict(main="#e2a42c", tongue="#d8404a", dark="#2a2140", accent="#49a9dc", white="#f7ecd4", shoe="#fbf4e6", metal="#c6ced8", third="#d8404a", second="#b97a1c", trim="#4152ad", hair="#d8404a")
 if __name__ == "__main__":
     bake = "bake" in DO or "mesh" in DO; st = Studio("sock", 1024 if bake else 512, slots(**COLORS), prints=2.0); st.model("sock"); own = st.mat
     def plain(slot):                 # the wool brings its own bumps
@@ -177,7 +219,7 @@ if __name__ == "__main__":
         return m
     st.mat = plain; sock(st); say(st.triangles())
     for what in ("gray", "color", "light"):
-        if what in DO: st.picture(f"{OUT}/sock-{what}", [(0, 14), (35, 14), (90, 6), (180, 14)], (0, 2.3, .3), 5.2, size=900, gray=what == "gray", light=what == "light", groups=(0,))
+        if what in DO: st.picture(f"{OUT}/sock-{what}", [(0, 14), (35, 14), (90, 6), (180, 14)], (0, 2.5, .3), 5.8, size=900, gray=what == "gray", light=what == "light", groups=(0, LOOK_A, LOOK_B) if "all" in DO else (0,))
     if "bake" in DO and any(x in DO for x in ("gray", "color", "light")): sys.exit("bake alone: the bake starts this script twice more")
     if "bake" in DO: st.bake(); dyed(st)
     if bake: st.write(quality=70)

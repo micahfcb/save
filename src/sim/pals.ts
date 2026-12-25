@@ -96,6 +96,7 @@ export function stepPals(w: World): void {
       const h = headingOf(goal.pos[0] - a.pos[0], goal.pos[2] - a.pos[2]) + (u.id % 2 ? 0.9 : -0.9);
       m.gx = goal.pos[0] + dirX(h) * 1.1;
       m.gz = goal.pos[2] + dirZ(h) * 1.1;
+      apartFrom(w, u, a);
       if (goTo(w, u, m.gx, m.gz, PAL_SPEED, 0.4)) u.heading = headingOf(goal.pos[0] - u.pos[0], goal.pos[2] - u.pos[2]);
     } else {
       slot(w, u, mine);
@@ -106,8 +107,31 @@ export function stepPals(w: World): void {
   if (fight) pileUp(w, pals);
 }
 
+/** Moves the goal of a pal away from the played hero, and out of the picture between him and the camera. */
+function apartFrom(w: World, u: Body, a: Body): void {
+  const m = u.mind;
+  const cos = Math.cos(w.camera);
+  const sin = Math.sin(w.camera);
+  let x = m.gx - a.pos[0];
+  let z = m.gz - a.pos[2];
+  const d = hyp(x, z) || 1;
+  if (d < ROOM.goal) {
+    x *= ROOM.goal / d;
+    z *= ROOM.goal / d;
+  }
+  const back = z * cos - x * sin;
+  const side = x * cos + z * sin;
+  if (back > 0 && back < ROOM.back && Math.abs(side) < ROOM.view + 0.3) {
+    const more = (side >= 0 ? 1 : -1) * (ROOM.view + 0.3) - side;
+    x += cos * more;
+    z += sin * more;
+  }
+  m.gx = a.pos[0] + x;
+  m.gz = a.pos[2] + z;
+}
+
 /** Nobody stands in the picture: not close to the played hero, not on his line to the target, not beside one who winds up. */
-const ROOM = { hero: 2, line: 1.1, boss: 1.7, windup: 2.4 };
+const ROOM = { hero: 2, goal: 2.4, line: 1.1, boss: 1.7, windup: 2.4, /** Behind him, as the camera looks: so far, and so much to each side. */ back: 5, view: 1.3 };
 /** What the hero shoots at, or wants to: the marked one, or the place of a boss, such as a nose. `open`: only while it counts. */
 const goalOf: [number, number] = [0, 0];
 export function lineTo(w: World, a: Body, open = false): [number, number] | null {
@@ -152,6 +176,19 @@ function makeRoom(w: World, u: Body, a: Body): boolean {
   if (!ax && !az && d < ROOM.hero) {
     ax = x / d;
     az = z / d;
+  }
+  // In a wave, between the camera and him: out to the side, and rather to the one where this pal wants to go.
+  const cos = Math.cos(w.camera);
+  const sin = Math.sin(w.camera);
+  const back = z * cos - x * sin;
+  const side = x * cos + z * sin;
+  if (w.state.phase === "wave" && back > 0 && back < ROOM.back && Math.abs(side) < ROOM.view) {
+    const to = (u.mind.gx - a.pos[0]) * cos + (u.mind.gz - a.pos[2]) * sin;
+    const s = (Math.abs(to) > ROOM.view ? to : side) >= 0 ? 1 : -1;
+    // Never past the hero himself: whoever is near goes back and out.
+    const out = d < ROOM.hero ? 0.7 : 0;
+    ax = cos * s - sin * out;
+    az = sin * s + cos * out;
   }
   if (!ax && !az) {
     for (const c of units(w)) {

@@ -20,6 +20,7 @@ export const game: Recipe[] = [
   // ------------------------------------------------ contacts
   { name: "ballHit", seconds: 0.42, lufs: -18, takes: 4, make(o, r, n) { pat(o, r, 0, 1.15, 1.2); hiss(o, r, { f: 2600 + 180 * n, kind: "high", rise: 0.0005, fall: 0.03, gain: 0.8 }); hiss(o, r, { at: 0.004, f: [[0, 1500], [0.1, 600]], q: 1.6, fall: 0.13, gain: 1.1 }); squelch(o, r, 0.05, 0.16, 380, 1300, 0.4); plop(o, r, 0.19, between(r, 500, 700), 0.25); drive(o, 1.9); } },
   { name: "lid", seconds: 0.7, lufs: -20, takes: 2, make(o, r, n) { tin(o, r, 0, 640 + 30 * n, 1, 1.6); tin(o, r, 0.075, 720 + 40 * n, 0.4, 1); tin(o, r, 0.135, 700, 0.2, 0.8); pat(o, r, 0, 0.7, 0.5); } },
+  { name: "lidDrop", seconds: 1, lufs: -22.5, make(o, r) { pat(o, r, 0, 0.8, 0.6); for (let i = 0, t = 0; i < 9; i++) { tin(o, r, t, i % 2 ? 690 : 610, 0.9 * 0.8 ** i, 1 - 0.07 * i); t += 0.17 * 0.8 ** i; } walls(o, 0.16); } }, // it falls, and turns on its edge until it lies flat
   { name: "ballWall", seconds: 0.26, lufs: -27, takes: 2, make(o, r) { pat(o, r, 0, 0.85, 1); wood(o, r, 0.002, 350, 0.25); } },
   { name: "through", seconds: 0.75, lufs: -22, takes: 2, make(o, r, n) { // the ball goes in, comes out, and nothing was there
     whoosh(o, r, 0, 0.55, 700, 2100 + 150 * n, 0.7, 0.35);

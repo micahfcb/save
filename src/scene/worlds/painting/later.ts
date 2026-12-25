@@ -48,6 +48,8 @@ const STORM: Mood = {
     look.uKeyColor.value.setRGB(0.62, 0.95, 0.98); look.uFillUp.value.setRGB(0.26, 0.42, 0.52); look.uFillDown.value.setRGB(0.1, 0.16, 0.2); look.uFront.value.setRGB(0.38, 0.4, 0.42);
     look.uRimColor.value.setRGB(1.5, 2.4, 2.3); look.uHazeColor.value.setRGB(0.05, 0.11, 0.15); look.uHazeKey.value.setRGB(0.16, 0.28, 0.27); look.uHaze.value.set(0.018, 12, 0.75);
     look.uSkyLow.value.setRGB(0.34, 0.52, 0.5); look.uSkyHigh.value.setRGB(0.05, 0.09, 0.13); look.uGrade.value.set(0.98, 1.1, 0.4, 0.98); look.uShadeInk.value.set(0.006, 0.014, 0.03, 0);
+    // Plum clay is as dark as the wet stones. Far crooks get a little more of their own violet and a weak edge. A strong edge turns their dark masks gray, and pals are the bright ones.
+    look.uFarCrook.value.set(0.5, 0.38, 0.52, 0.55);
   },
   weather: createStorm,
 };

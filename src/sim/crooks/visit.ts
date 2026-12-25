@@ -36,7 +36,7 @@ export function stepVisit(w: World): void {
     if (!isAwake(u) && !isLoose(u)) continue;
     if (!seen && inSight(w, u.pos[0], u.pos[2])) seen = true;
     const d = flatDist(u.pos, a.pos);
-    if (!isAwake(u) || u.act === "windup" || u.act === "lunge" || d >= far) continue;
+    if (!isAwake(u) || u.act === "windup" || u.act === "lunge" || u.act === "rest" || d >= far) continue;
     far = d;
     best = u;
   }
@@ -55,7 +55,7 @@ export function stepVisit(w: World): void {
 
 /** True while this one is on his visit, and his own brain has to wait. */
 export function visits(w: World, u: Body, slow: number): boolean {
-  if (w.visit.id !== u.id) return false;
+  if (w.visit.id !== u.id || u.act === "rest") return false;
   const a = active(w);
   const m = u.mind;
   const d = flatDist(u.pos, a.pos);

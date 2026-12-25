@@ -29,6 +29,8 @@ export const look = {
   /** A weak wide light that comes over the shoulder of the camera, so that a back in the moon's shade keeps its form. */
   uFront: { value: new Color(0.42, 0.4, 0.46) },
   uRimColor: { value: new Color(0.62, 0.85, 1.35) },
+  /** In dark places: a light edge on crooks who are far away. rgb its colour, w how much brighter their clay gets. All 0: off. The world that sets it puts it back in its `dispose`. */
+  uFarCrook: { value: new Vector4(0, 0, 0, 0) },
   /** xyz place, w how bright, 0 to 1. */
   uSpot: { value: Array.from({ length: SPOTS }, () => new Vector4(0, -99, 0, 0)) },
   /** rgb colour, w radius in metres of its round pool on the ground. */

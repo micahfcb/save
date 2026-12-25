@@ -31,7 +31,7 @@ function table(count: number, cols: number, crop: number, wide: number) {
   return { c, add(text: string) { const x = (i % cols) * wide, y = Math.floor(i / cols) * Math.round(h * k); g.drawImage(canvas, ((W - w) / 2) * real, (H - h) * 0.4 * real, w * real, h * real, x, y, wide, h * k); g.font = "14px sans-serif"; g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeText(text, x + 6, y + 16); g.fillText(text, x + 6, y + 16); i++; } };
 }
 const cost = (o: Object3D) => { let calls = 0, triangles = 0; o.traverseVisible((x) => { if (!(x instanceof Mesh)) return; const n = x.geometry instanceof InstancedBufferGeometry ? x.geometry.instanceCount : x instanceof InstancedMesh ? x.count : 1; if (n) { calls++; triangles += ((x.geometry.index ?? x.geometry.getAttribute("position")).count / 3) * n; } }); return { calls, triangles }; };
-const partOf = () => bench.space!()!.children.find((c) => c.getObjectByName("robot") || c.getObjectByName("pitch") || c.getObjectByName("word"));
+const partOf = () => bench.space!()!.children.find((c) => c.getObjectByName("robot") || c.getObjectByName("sock") || c.getObjectByName("pitch") || c.getObjectByName("word"));
 
 const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
   async list(name: string, who: "word" | "pitch", shots: Shot[], stage = 1, cols = 3, crop = 0.6, wide = 640, away = 7.5) {

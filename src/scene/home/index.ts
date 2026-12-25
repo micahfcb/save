@@ -6,6 +6,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Instan
 import type { GameEvent, GameState, V3, WorldSpec } from "../../contract.ts";
 import { SHADE, look } from "../kit.ts";
 import { merged, put, type Home } from "./models.ts";
+import { around, drawArc } from "./ring.ts";
 
 /** Inner half of the frame in metres. The camera stays inside it. */
 export const FRAME = 33;
@@ -80,17 +81,16 @@ function inWay(at: V3, eye: Vector3, wide: number): boolean {
 
 /** A gilded picture frame around the whole world: straight pieces on each side, a crest in the middle, and a shell on every corner. */
 export function createFrame(home: Home): { root: Group; dispose(): void } {
-  const root = new Group(), made: BufferGeometry[] = [];
+  const root = new Group(), all: { geometry: BufferGeometry; at: Matrix4 }[] = [];
   /** The frame stands turned, so that the hero sees two sides meet in a corner beside the jail. */
   const TURN = -0.37, long = 8.25, out = FRAME;
   for (let side = 0; side < 4; side++) {
     const turn = new Matrix4().makeRotationY(TURN + side * Math.PI / 2), piece = (name: string, at: Matrix4) => ({ geometry: home.geometry(name), at: turn.clone().multiply(at) });
-    const pieces = Array.from({ length: 9 }, (_, i) => piece("framepiece", put((i - 4) * long, 0, -out - 2.9, Math.PI)));
-    const crest = piece("crest", put(0, 6.5, -out - 2.6, Math.PI, 1.25)), corner = piece("crest", put(-out - 2.0, 6.4, -out - 2.0, Math.PI * 0.75, 1.9));
-    // Each side is two meshes, so that the half behind the camera costs nothing.
-    for (const half of [[...pieces.slice(0, 4), corner], [...pieces.slice(4), crest]]) { const g = merged(half), frame = new Mesh(g, home.gold); frame.name = "frame"; root.add(frame); made.push(g); }
+    for (let i = -4; i <= 4; i++) all.push(piece("framepiece", put(i * long, 0, -out - 2.9, Math.PI)));
+    all.push(piece("crest", put(0, 6.5, -out - 2.6, Math.PI, 1.25)), piece("crest", put(-out - 2.0, 6.4, -out - 2.0, Math.PI * 0.75, 1.9)));
   }
-  return { root, dispose() { for (const g of made) g.dispose(); } };
+  const list = around(all), g = merged(list), frame = new Mesh(g, home.gold); frame.name = "frame"; drawArc(frame, list); root.add(frame);
+  return { root, dispose() { g.dispose(); } };
 }
 
 /** Painted light around lamps: short strokes of gold in a ring, so that the low tier needs no bloom. One draw call. */

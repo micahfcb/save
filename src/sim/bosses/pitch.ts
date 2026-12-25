@@ -24,7 +24,7 @@
  * He comes to a stand while a hero waits at its tab. The second way works once in stage 1 and once in stage 2, then he is wise to it.
  *
  * STAGES. 1: two flags, one ball in the mouth. 2: four flags in two pairs, big balls, two balls. 3: two flags, faster, big
- * balls, a wrong kick is swallowed, two balls. Round 2: big balls from stage 1 on. Round 3: four flags from stage 1 on, and a stand that catches a flag folds down.
+ * balls, a wrong kick is swallowed, two balls, and in round 3 one more for a player whom nobody has caught: he gets up in between. Round 2: big balls from stage 1 on. Round 3: four flags from stage 1 on, and a stand that catches a flag folds down.
  *
  * PARTS (boss.parts), always five: "flag1" (left low), "flag2" (right low), "flag3" (left high), "flag4" (right high), "ball".
  * Ids in `target`, events: -2, -3, -4, -5, -6.
@@ -75,6 +75,8 @@ const SHOT = { w: 2.4, r: 1.2, past: 5, speed: 13, back: 17, lies: 3.2 };
 const DOWN = 6.5;
 const SMALL = 0.3;
 const sizeOf = (stage: number) => 1 - 0.08 * (stage - 1);
+/** Balls until he is full. The very last time it is one more, for a player whom nobody has caught in this level. */
+const needOf = (w: World, stage: number) => (stage === 1 ? 1 : stage === 3 && w.state.setup.round === 3 && !w.mercy && !w.state.setup.losses ? 3 : 2);
 
 const boss = (w: World) => w.state.boss!;
 const parts = (b: Boss) => b.parts as Part[];
@@ -300,6 +302,12 @@ function gulp(w: World, b: Boss): void {
   b.x.glue = 0;
   say(w, { type: "ballHit", unit: BOSS, pos: at(b.pos), row: 1 });
   tell(w, "gulp");
+  if (b.x.gulps === 2 && b.x.need === 3 && b.act === "lying") {
+    // His last trick: he shuts the mouth on the ball and gets up. He has to be pulled down once more.
+    go(b, "getup", 0.8);
+    tell(w, "getup");
+    return;
+  }
   if (b.x.gulps < b.x.need) {
     b.x.upright = b.act === "lying" ? 0 : 1;
     go(b, "gulp", 0.8);
@@ -448,7 +456,7 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     b.x.turn = 0;
     b.x.wise = b.stage === 3 ? 1 : 0;
     b.x.gulps = 0;
-    b.x.need = 2;
+    b.x.need = needOf(w, b.stage);
     b.x.fromX = b.pos[0];
     b.x.fromZ = b.pos[2];
     const to = ahead(w, 9, 1.8);
@@ -490,7 +498,7 @@ export const pitch: BossRules = {
     return {
       id: "pitch", pos: [p[0], 0, p[2]], vel: [0, 0, 0], heading: Math.PI, stage, act: "rise", t: 0, dur: 1.8, size: 0, solid: 0, parts: list,
       x: {
-        mouth: 0, gulps: 0, need: stage === 1 ? 1 : 2, down: 0, m1: 0, m2: 0, m3: 0, m4: 0, mb: 0,
+        mouth: 0, gulps: 0, need: needOf(w, stage), down: 0, m1: 0, m2: 0, m3: 0, m4: 0, mb: 0,
         glue: 0, turn: 0, pair: 0, seen: 0, fromX: 0, fromZ: 0, gx: 0, gz: 0, side: 1, caught: 0, upright: 0, wise: stage === 3 ? 1 : 0,
       },
     };

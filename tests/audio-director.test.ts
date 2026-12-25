@@ -188,6 +188,23 @@ test("whoever comes out and makes faces is heard, once", () => {
   const k = desk(), s = still("wave"); crowd(s); k.frame(s); s.units.at(-1)!.act = "cheer"; for (let i = 0; i < 80; i++) k.frame(s);
   assert.equal(k.hits.filter((h) => h.name.endsWith(".tease")).length, 1); assert.ok(!k.missing.size);
 });
+test("a tired lid crook: the lid falls, he pants, he strains, and nobody teases or giggles meanwhile", () => {
+  const start = () => { const k = desk(), s = still("wave"); s.units.push({ ...s.units[0], id: 10, side: "crook", kind: "shield", act: "idle", t: 0 }, { ...s.units[0], id: 11, side: "crook", kind: "sneak", act: "hide", t: 0 }); k.frame(s); k.hits.length = 0; return { k, s, u: s.units.at(-2)!, said: lines(k) }; };
+  const { k, s, u } = start(), rest = () => { Object.assign(u, { act: "rest", t: 0, dur: 2.6 }); };
+  rest(); s.units.at(-1)!.act = "cheer"; k.frame(s, [{ type: "ballBlocked", pos: u.pos, why: "shield" }]); while (u.t < 2.58) { u.t += STEP; k.frame(s); }
+  for (const name of ["lidDrop", "shield.puff", "shield.strain"]) assert.equal(k.named(name).length, 1, name);
+  assert.equal(k.hits.filter((h) => /giggle|tease/.test(h.name)).length, 0); assert.ok(!k.missing.size);
+  const strain = k.named("shield.strain")[0].t - k.named("lidDrop")[0].t; assert.ok(Math.abs(strain - 1.95) < 0.05, `${strain}`);
+  // Whoever comes out in that time makes his faces afterwards. And the next rest is heard again.
+  u.act = "idle"; for (let i = 0; i < 90; i++) k.frame(s); assert.equal(k.named("sneak.tease").length, 1); rest(); k.frame(s); assert.equal(k.named("lidDrop").length, 2);
+  // A kick in time: his ouch ends the panting, and nobody strains.
+  const b = start(); Object.assign(b.u, { act: "rest", t: 0, dur: 2.6 }); for (let i = 0; i < 40; i++) { b.u.t += STEP; b.k.frame(b.s); } b.u.act = "dizzy"; b.u.t = 0; const t = clock.t; b.k.frame(b.s, [{ type: "ballHit", unit: 10, pos: b.u.pos, row: 0 }, { type: "dizzy", unit: 10, pos: b.u.pos }]); for (let i = 0; i < 120; i++) b.k.frame(b.s);
+  assert.ok(b.said.find((v) => v.name === "shield.puff")!.end() < t + 0.15); assert.equal(b.k.named("shield.strain").length, 0);
+});
+test("the last trick of the Pitch: he swallows the second ball, the crowd says ooh, he laughs and gets up", () => {
+  const eat = (act: string) => { const k = desk("popup"), s = still("won", "popup"); s.boss = bossAt("pitch", "lying", ["flag1", "flag2", "flag3", "flag4", "ball"], 3); k.frame(s); k.hits.length = 0; s.boss.act = act; k.frame(s, [{ type: "boss", what: "gulp", pos: s.boss.pos, stage: 3 }, ...(act === "getup" ? [{ type: "boss" as const, what: "getup", pos: s.boss.pos, stage: 3 }] : [])]); assert.ok(!k.missing.size); return ["pitch.gulp", "pitch.up", "pitch.laugh", "crowd.ooh", "crowd.cheer"].map((n) => k.named(n).length); };
+  assert.deepEqual(eat("getup"), [1, 1, 1, 1, 0]); assert.deepEqual(eat("dizzy"), [1, 0, 0, 0, 1]);
+});
 test("the cheering of a win is over before its page, and the page ends every line", () => {
   const k = desk(), s = still("boss"), said = lines(k); k.frame(s); s.phase = "won"; said.length = 0; const t0 = clock.t; k.frame(s, [{ type: "won" }]);
   assert.ok(said.length >= 3 && said.every((v) => v.end() < t0 + 1.6)); while (clock.t < t0 + 0.6) k.frame(s); k.d.ui("star"); assert.ok(said.every((v) => v.end() < t0 + 0.75));

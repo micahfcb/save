@@ -33,6 +33,8 @@ export const BALL = {
   back: 1.1,
   backMiss: 1.9,
   swallowed: 3.2,
+  /** After the kick that brings a lid down. */
+  quick: 0.4,
   dizzy: 4,
 };
 export const BOMB = { reach: 5, near: 1.5, flight: 0.42, r: 2.4, stick: 3.5, back: 2.2 };

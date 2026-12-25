@@ -75,11 +75,31 @@ export const CROOK: Record<string, Clip> = {
 
 /** The shield crook keeps the lid before him, whatever his legs do. */
 const guard: Pose = { body: [8, 0, 0], head: [-4, 0, 0], arms: [62, 4, 0], fores: [36, -20, 0], "prop at": [0, 0.02, -0.06] };
+/** Holds his lid at a place of the ground (metres from his feet: aside, up, ahead) while his body leans by `lean` degrees and sits `low` metres lower. It hangs on the body, so its numbers take both back. tilt: 0 upright, -90 flat with the painted side up. */
+const lidAt = (lean: number, low: number, tilt: number, aside: number, up: number, ahead: number): Pose => {
+  const a = (lean * Math.PI) / 180, y = up + low - 0.22;
+  return { prop: [tilt - lean, 0, 0], "prop at": [aside, y * Math.cos(a) + ahead * Math.sin(a) - 0.18, ahead * Math.cos(a) - y * Math.sin(a) - 0.42] };
+};
+const LOW = 0.13;
+/** He sits, leans back on his hands and shows his bare belly. Out: he sinks. In: he swells and his head goes back. */
+const breath = (out: boolean): Pose => ({ body: [-14, 0, 0], head: out ? [24, 0, 6] : [-16, 0, -4], arms: out ? [-34, 34, 0] : [-26, 42, 0], fores: [6, 0, 0], legs: [66, 20, 0], feet: [-10], hood2: [out ? 30 : 0, 0, 0], at: [0, -LOW, 0], size: out ? [0.97, 0.88, 0.97] : [1.1, 1.08, 1.1], ...lidAt(-14, LOW, -84, -0.56, 0.09, 0.3) });
 export const SHIELD: Record<string, Clip> = {
   ...CROOK,
   idle: { keys: [[0, guard], [0.6, { ...guard, body: [4, 0, 0], head: [-10, 0, 0], "prop at": [0, 0.05, -0.05] }]], loop: 1.2 },
   hunt: { keys: [[0, { ...guard, body: [12, 0, 5] }], [0.26, { ...guard, body: [12, 0, -5] }]], loop: 0.52 },
   dizzy: { keys: CROOK.dizzy.keys.map(([t, p], i) => [t, { ...p, prop: [76, 0, [16, 0, -16, 0][i]], "prop at": [0.0, -0.3, 0.06] }] as const), loop: 1 },
+  /** 2.6 s without cover: the lid falls out of his hands, he sits down and pants four times. Then he heaves the lid up again, and everybody sees that the time is over. */
+  rest: { keys: [
+    [0, { ...guard, body: [-12, 0, 0], head: [-10, 0, 0], legs: [-6, 12, 0], size: [1.06, 0.94, 1.06] }],
+    [0.12, { body: [16, 0, 0], head: [10, 0, 0], arms: [20, 40, 0], fores: [20, 0, 0], legs: [14, 12, 0], ...lidAt(16, 0, -50, -0.5, 0.26, 0.36) }],
+    [0.24, { ...breath(true), size: [1.12, 0.8, 1.12] }],
+    ...[0.45, 0.7, 0.95, 1.2, 1.45, 1.7].map((t, i) => [t, breath(i % 2 === 1)] as const),
+    [1.95, { body: [30, 0, 0], head: [-4, 0, 14], armR: [60, 30, 0], armL: [30, 10, 0], fores: [6, 0, 0], legs: [34, 14, 0], size: [1.05, 0.92, 1.05], ...lidAt(30, 0, -70, -0.5, 0.14, 0.32) }],
+    [2.12, { body: [6, 0, 0], head: [-6, 0, 10], arms: [64, 16, 0], fores: [20, -10, 0], legs: [8, 16, 0], size: [0.96, 1.05, 0.96], ...lidAt(6, 0, -8, -0.4, 0.42, 0.42) }],
+    [2.28, { body: [22, 0, 0], head: [-10, 0, 0], arms: [40, 6, 0], fores: [20, -10, 0], legs: [22, 18, 0], size: [1.08, 0.9, 1.08], ...lidAt(22, 0, -34, -0.36, 0.29, 0.46) }],
+    [2.44, { body: [14, 0, 0], head: [-14, 0, 0], arms: [44, 6, 0], fores: [30, -14, 0], legs: [14, 16, 0], size: [1.04, 0.95, 1.04], ...lidAt(14, 0, -24, -0.24, 0.33, 0.47) }],
+    [2.54, { ...guard, body: [-12, 0, 0], arms: [74, 4, 0], prop: [-10, 0, 0], "prop at": [0, 0.1, -0.02], size: [0.95, 1.08, 0.95] }],
+    [2.6, guard]] },
   stuck: { keys: CROOK.stuck.keys.map(([t, p]) => [t, { ...p, prop: [70, 0, 8], "prop at": [0.05, -0.28, 0.1] }] as const), loop: 0.8 },
 };
 /** The dasher runs with his arms swept back. */

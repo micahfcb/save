@@ -14,6 +14,7 @@ import { createTown, loadTownPaint, townCanvas } from "./town.ts";
 export const createWorld: WorldModule["createWorld"] = async ({ renderer, tier, spec, setup, rest }) => {
   const mood = setup.round > 1 ? (await import("./later.ts")).moodOf(setup.round) : BLUE_HOUR, { heading, height } = mood, KEY: V3 = [Math.sin(heading) * Math.cos(height), Math.sin(height), -Math.cos(heading) * Math.cos(height)];
   const root = new Group(), made: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T): T => { made.push(x); return x; }, free = () => { for (const x of made) x.dispose(); };
+  keep({ dispose() { look.uFarCrook.value.set(0, 0, 0, 0); } });
   const painter = keep(createPainter(renderer)), size = TIERS[tier].picture, smooth = tier === "high" ? 8 : tier === "mid" ? 4 : 2, wait = (n: number) => () => rest(n), low = tier === "low";
   const loading = Promise.all([loadHome(tier), loadPack(`models/world/town${low ? "-s" : ""}`).then(keep), loadTownPaint()]); loading.catch(() => {});
   // `rest` throws when the player has chosen another level in the meantime. Then everything that exists so far is freed.

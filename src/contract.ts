@@ -83,6 +83,8 @@ export type Act =
   | "idle" | "move" | "kick" | "throwBomb" | "grab" | "carry" | "spin" | "toss" | "swapIn"
   | "catchAndSlam" | "cheer" | "squashed" | "turned"
   | "flee" | "hide" | "hunt" | "windup" | "lunge" | "flat" | "dizzy" | "stuck" | "carried" | "flying" | "plop"
+  /** A crook with a lid whose arms are tired: until `t` reaches `dur` a kick from the front gets him too. */
+  | "rest"
   | "jailed" | "sorry" | "boss";
 
 export type Unit = {

@@ -270,14 +270,14 @@ export function hands(style: Style, seed: number): Player {
         const z = on.pos[2] - p.pos[2];
         const d = Math.hypot(x, z);
         const mid = [on.pos[0] + (x / d) * 2, on.pos[2] + (z / d) * 2];
-        if (s.units.some((u) => u.side === "crook" && ["idle", "hide", "hunt", "cheer"].includes(u.act) && Math.hypot(u.pos[0] - mid[0], u.pos[2] - mid[1]) < 1.8)) return p.pos;
+        if (s.units.some((u) => u.side === "crook" && ["idle", "hide", "hunt", "cheer", "rest"].includes(u.act) && Math.hypot(u.pos[0] - mid[0], u.pos[2] - mid[1]) < 1.8)) return p.pos;
       }
       return null;
     }
 
     function wave(s: GameState, a: Unit): void {
       if (tab(s)) return;
-      const awake = s.units.filter((u) => u.side === "crook" && ["idle", "flee", "hide", "hunt", "windup", "cheer"].includes(u.act));
+      const awake = s.units.filter((u) => u.side === "crook" && ["idle", "flee", "hide", "hunt", "windup", "cheer", "rest"].includes(u.act));
       if (!awake.length) return;
       const value = (u: Unit) => dist(u.pos) + (u.kind === "shield" ? (style.plan ? 3 : 5) : 0) - (style.plan && u.kind === "grabber" ? 3 : 0);
       awake.sort((p, q) => value(p) - value(q));

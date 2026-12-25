@@ -8,6 +8,7 @@ Loudness is the loudest 0.4 s in LUFS, alone, through the real mixer (`lab.event
 | ballHit | success | smack, body, wet squelch, a drop. 4 takes. Kalimba note, own "ouch" per kind | -19.9 | -7.6 | 0.5 |
 | ballHit, third in a row | success | the same, higher with each one in the row | -20.2 | -7.6 | 0.3 |
 | ballBlocked shield | counter | paint-can lid that rattles, then his giggle | -23.6 | -6.9 | 0.9 |
+| lid crook rests | sign | the lid falls and turns on its edge, two soft bells (now!), three tired puffs, and at 1.95 s "hnngh" as he lifts it again. Nobody giggles or teases meanwhile | -20.1 | -7.4 | 2.6 |
 | ballBlocked ghost | counter | air and six glassy ripples, then the ghost giggles | -19.2 | -8.5 | 0.8 |
 | ballBlocked wall | quiet | dull clay on stone | -29.9 | -8.3 | 0.1 |
 | ballBounce | quiet | rubbery pat | -30.4 | -8.2 | 0.1 |
@@ -121,6 +122,7 @@ Each letter has a throat that is an instrument: B barks (near B2), O is a round 
 | pitch shoot | counter | a big ball leaves | -19.9 | -8.6 | 0.6 |
 | pitch back | success | four bells up over the hit of the kick: right, back to him! | -19.3 | -8.3 | 0.9 |
 | pitch gulp | success | net, swallow, three cornets, the crowd cheers | -17.9 | -6.9 | 1.3 |
+| pitch gulps and gets up | counter | round 3, second ball of the last stage: the same, but the crowd says ooh, he laughs, and the page folds up again | -17.9 | -6.9 | 1.5 |
 | pitch clang | counter | the crossbar, a laugh | -22.3 | -8.3 | 1 |
 | pitch burp | counter | what it says, and the crowd says ooh | -21.6 | -7.8 | 1.3 |
 | pitch getup | counter | the page folds up again, quicker | -23.4 | -8.7 | 0.8 |

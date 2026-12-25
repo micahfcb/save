@@ -57,14 +57,14 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
     }
     bench.follow!.still = false; return send(c, name);
   },
-  /** A unit in the town, without the rules: each entry is [act, seconds in, length]. */
+  /** A unit in the town, without the rules: each entry is [act, seconds in, length]. `who` may also say his place. */
   async unit(name: string, who: Partial<Unit>, list: [Unit["act"], number, number][], cols = 4, w = 480, h = 480, turned = 0, away = 6) {
-    const c = document.createElement("canvas"), real = canvas.width / W; c.width = cols * w; c.height = Math.ceil(list.length / cols) * h; const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.font = "18px sans-serif";
+    const c = document.createElement("canvas"), real = canvas.width / W, k = Math.max(1, 360 / w); c.width = cols * w * k; c.height = Math.ceil(list.length / cols) * h * k; const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.font = "18px sans-serif";
     const s = structuredClone(game.state), hero = s.units.find((u) => u.kind === "lamine")!, z = 13 - away; Object.assign(hero, { pos: [-3.6, 0.9, 13], vel: [0, 0, 0], heading: 0, act: "idle" }); s.active = hero.id; Object.assign(s, { warnings: [], events: [], patches: [], bombs: [], target: null, aim: null, prop: undefined, boss: null }); s.ball.pos = [-3, 0.3, 13]; s.ball.state = "ready"; bench.follow!.cut(s); bench.follow!.still = true;
     for (const [i, [act, t, dur]] of list.entries()) {
-      const u: Unit = { id: 900 + i, side: "crook", kind: "sneak", look: 0, vel: [0, 0, 0], heading: Math.PI + turned, act: "idle", t: 0, dur, ...who, pos: [-1.6, who.side === "hero" ? 0.9 : 0, z] }; s.units = [hero, u];
+      const u: Unit = { id: 900 + i, side: "crook", kind: "sneak", look: 0, vel: [0, 0, 0], heading: Math.PI + turned, act: "idle", t: 0, dur, pos: [-1.6, who.side === "hero" ? 0.9 : 0, z], ...who }; s.units = [hero, u];
       for (let n = -20; n <= Math.round(t * 60); n++) { u.act = n < 0 ? "idle" : act; u.t = Math.max(0, n / 60); s.time += 1 / 60; scene.frame(1 / 60, s, [], 1); }
-      const p = scene.project([-1.9, 1, z]), x = Math.max(0, Math.min(W - w, p.x - w / 2)), y = Math.max(0, Math.min(H - h, p.y - h / 2)), px = (i % cols) * w, py = Math.floor(i / cols) * h; g.drawImage(canvas, x * real, y * real, w * real, h * real, px, py, w, h); g.fillText(`${act} ${t}`, px + 8, py + 22);
+      const p = scene.project([u.pos[0] - 0.3, 1, u.pos[2]]), x = Math.max(0, Math.min(W - w, p.x - w / 2)), y = Math.max(0, Math.min(H - h, p.y - h / 2)), px = (i % cols) * w * k, py = Math.floor(i / cols) * h * k; g.drawImage(canvas, x * real, y * real, w * real, h * real, px, py, w * k, h * k); g.fillText(`${act} ${t}`, px + 8, py + 22);
     }
     bench.follow!.still = false; return send(c, name);
   },

@@ -33,6 +33,8 @@ void main() {
   vec2 at = vP + move, photo = at / vec2(${WIDE.toFixed(1)}, ${HIGH.toFixed(1)}) + .5, still = at / uFit + .5; still = 1. - abs(1. - mod(still, 2.));
   // The still appears stroke by stroke.
   float dab = noise(vec2(dot(vP, vec2(.94, .34)) * 2.2, dot(vP, vec2(-.34, .94)) * 11.)) * .7 + .3 * noise(vP * 9.), wake = smoothstep(dab - .06, dab + .06, uWake * 1.12 - .06);
+  // The view of an upright or a very long screen covers only a part of the canvas. Around it the photo stays, with an edge of strokes. The view itself is never touched.
+  vec2 beyond = abs(vP) - uFit * .5; float alive = wake * (1. - smoothstep(dab - .3, dab + .3, (max(beyond.x, beyond.y) - .12) * 4.)), shine = alive * (1. - wake);
   vec3 a = before(linear(texture2D(uPhoto, vec2(photo.x, 1. - photo.y)).rgb)), b = before(linear(texture2D(uStill, still).rgb));
   // In the room the canvas has varnish and hangs in the light of its lamp. In the jump it becomes the place itself.
   vec2 side = abs(vP) / vec2(${(WIDE / 2).toFixed(1)}, ${(HIGH / 2).toFixed(1)}); float inner = mix(.55, 1., smoothstep(0., .10, 1. - max(side.x, side.y))), grain = noise(vP * vec2(30., 260.)) * .5 + noise(vP * vec2(260., 30.)) * .5;
@@ -41,7 +43,7 @@ void main() {
   float fold = .42 + .58 * smoothstep(.0, .20, abs(vP.x)) - .10 * smoothstep(1.1, 1.6, vP.x), glass = 1. - smoothstep(.14, .16, abs(vP.x * .8 + vP.y - 1.05)) + .6 * (1. - smoothstep(.04, .05, abs(vP.x * .8 + vP.y - .78)));
   room = mix(room, mix(vec3(grey) * .3, a, uLit) * (.62 + .30 * smoothstep(-1., 1., vP.y)) * fold + vec3(.05, .055, .06) * glass, uBook);
   vec2 pin = abs(vec2(vP.x, abs(vP.y) - .55)); room = mix(room, vec3(.55, .58, .65), uBook * step(pin.x, .011) * step(pin.y, .10));
-  vec3 col = mix(shadeGrade(room), b, wake * uLife) + vec3(1.6, 1.15, .55) * ring * .5 + mix(vec3(1., .8, .45) * 2., vec3(.5), uBook) * uLife * wake * (1. - wake);
+  vec3 col = mix(shadeGrade(room), b, alive * uLife) + vec3(1.6, 1.15, .55) * ring * .5 + mix(vec3(1., .8, .45) * 2., vec3(.5), uBook) * uLife * shine;
   gl_FragColor = vec4(col, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -69,7 +71,7 @@ export function createCanvas(photo: Texture, book = 0): Canvas {
   const m = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u }), mesh = new Mesh(shape, m); mesh.name = "canvas";
   return {
     mesh, photo(t) { if (u.uStill.value === photo) u.uStill.value = t; u.uPhoto.value = photo = t; mesh.visible = true; }, stir(k) { u.uStir.value = k; }, lit(k) { u.uLit.value = k; }, wake(k) { u.uWake.value = k; },
-    still(view, wide, high) { u.uStill.value = view ?? photo; u.uFit.value.set(wide, high); },
+    still(view, wide, high) { if (view) mesh.visible = true; /* also when its photo is still on the way */ u.uStill.value = view ?? photo; u.uFit.value.set(wide, high); },
     hit(i, x, y, age, power) { u.uHit.value[i].set(x, y, age, power); }, dispose() { m.dispose(); },
   };
 }

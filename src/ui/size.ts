@@ -9,6 +9,11 @@ export const stageSize = (): StageSize => now;
 /** CSS pixels per millimetre for the play controls: the same number as `--u` in the style sheet. */
 export const stageUnit = (): number => nowUnit;
 
+/** A window that is higher than wide, with a mouse: the game does not turn there. The row at the top is too long for it, so the boss and the hoods stand below the heroes. */
+export const isUpright = (s: Pick<StageSize, "w" | "h"> = now): boolean => s.h > s.w;
+/** How much further down the signs, arrows and films begin then, in units. The style sheet has the same number. */
+export const stageRow = (): number => (isUpright() ? 15 : 0);
+
 /** Pointer position to stage pixels. */
 export function toStage(clientX: number, clientY: number, stage: StageSize = now): [number, number] {
   return stage.turned ? [clientY, stage.h - clientX] : [clientX, clientY];
@@ -25,10 +30,10 @@ export function measureStage(): StageSize & { unit: number; screenUnit: number }
 
 /**
  * CSS pixels per "tablet millimetre". Hands do not grow with the screen, and they do not shrink with it:
- * a phone gets larger shares of its height, a big tablet gets smaller ones.
+ * a phone gets larger shares of its height, a big tablet gets smaller ones. In an upright window the width decides.
  */
 export function unitFor(w: number, h: number, fine: boolean): number {
-  const share = h / TABLET_MM;
+  const share = Math.min(w, h) / TABLET_MM;
   const least = Math.min(5.2, h / 72, w / 130);
   const most = fine && h > 640 ? 6.4 : 9;
   return Math.min(most, Math.max(least, share));

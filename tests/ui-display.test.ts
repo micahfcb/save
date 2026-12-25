@@ -8,7 +8,7 @@ import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
 import { boxAt, keepOf } from "../src/ui/hud/keep.ts";
 import { hidden } from "../src/ui/hud/sight.ts";
 import type { GameState, V3, WorldSpec } from "../src/contract.ts";
-import { toStage, unitFor } from "../src/ui/size.ts";
+import { isUpright, toStage, unitFor } from "../src/ui/size.ts";
 import { ALL_TIPS, BOSS_NAMES, NEWS, WORLD_NAMES, answered, hintKey, hintLine, hintNow, newsOf, tipFor } from "../src/ui/words.ts";
 
 test("the arrow stands at the edge, on the side of its goal, and never under a thumb", () => {
@@ -24,6 +24,9 @@ test("controls keep the size of a hand", () => {
   assert.ok(Math.abs(unitFor(1280, 800, false) * 107.7 - 800) < 1);
   assert.ok(unitFor(844, 390, true) * 25 > 390 * 0.28, "a phone gives the large button more than a quarter of its height");
   assert.equal(unitFor(1180, 820, true), 6.4);
+  // An upright window with a mouse has room for the team and the pause button. Other shapes go by their height.
+  for (const [w, h] of [[390, 844], [320, 568], [820, 1180]]) assert.ok(w / unitFor(w, h, false) > 105, `${w}x${h}`);
+  assert.ok(isUpright({ w: 390, h: 844 }) && !isUpright({ w: 844, h: 390 }) && !isUpright({ w: 800, h: 800 })); assert.equal(unitFor(800, 800, false), 800 / 107.7);
 });
 test("an upright screen maps fingers to the turned stage", () => {
   const stage = { w: 844, h: 390, ratio: 3, turned: true };

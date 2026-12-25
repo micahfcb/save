@@ -181,7 +181,7 @@ export const isTurned = (u: Unit) => u.act === "turned";
 export const isFit = (u: Body) => u.mind.team && u.act !== "turned";
 /** A crook on his feet, who can be hit. */
 export const isAwake = (u: Unit) =>
-  u.side === "crook" && (u.act === "idle" || u.act === "flee" || u.act === "hide" || u.act === "hunt" || u.act === "windup" || u.act === "lunge" || u.act === "cheer");
+  u.side === "crook" && (u.act === "idle" || u.act === "flee" || u.act === "hide" || u.act === "hunt" || u.act === "windup" || u.act === "lunge" || u.act === "cheer" || u.act === "rest");
 /** A crook who can be lifted. */
 export const isLoose = (u: Unit) => u.side === "crook" && (u.act === "dizzy" || u.act === "stuck" || u.act === "flat");
 export const flatDist = (a: V3, b: V3) => hyp(a[0] - b[0], a[2] - b[2]);

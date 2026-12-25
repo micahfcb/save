@@ -58,14 +58,14 @@ export function besideMouth(box: Box, from: number, w: number, h: number, u: num
 export const touches = (a: Box, b: Box): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 export type Spot = { x: number; y: number; mode: "up" | "right" | "left" };
 /** A sign with a story has three places: above its point, or beside it with the arrow turned. The first one that hides nothing of `keep` wins, and the last one stays as long as it can. Null: there is none. */
-export function signSpot(p: { x: number; y: number }, gap: number, keep: Box[], from: number, w: number, h: number, u: number, last: Spot["mode"] | null): Spot | null {
+export function signSpot(p: { x: number; y: number }, gap: number, keep: Box[], from: number, w: number, h: number, u: number, last: Spot["mode"] | null, row = 0): Spot | null {
   const boxes = (mode: Spot["mode"], x: number, y: number): Box[] => {
     if (mode === "up") return [{ left: x - 5 * u, right: x + 5 * u, top: y - 12 * u, bottom: y }, { left: x - 9 * u, right: x + 9 * u, top: y - 28 * u, bottom: y - 11 * u }];
     const k = mode === "right" ? 1 : -1, span = (a: number, b: number) => ({ left: Math.min(x + a * k * u, x + b * k * u), right: Math.max(x + a * k * u, x + b * k * u) });
     return [{ ...span(0, 12), top: y - 6 * u, bottom: y + 6 * u }, { ...span(11, 28), top: y - 9 * u, bottom: y + 9 * u }];
   };
   // The row of the heroes and of the boss, and the corner of the buttons, stay free too.
-  const walls: Box[] = [{ left: -1e5, right: 1e5, top: -1e5, bottom: 15 * u }, { left: -1e5, right: 2 * u, top: -1e5, bottom: 1e5 }, { left: w - 2 * u, right: 1e5, top: -1e5, bottom: 1e5 }, { left: -1e5, right: 1e5, top: h - 2 * u, bottom: 1e5 }, { left: w - 53 * u, right: 1e5, top: h - 36 * u, bottom: 1e5 }];
+  const walls: Box[] = [{ left: -1e5, right: 1e5, top: -1e5, bottom: (15 + row) * u }, { left: -1e5, right: 2 * u, top: -1e5, bottom: 1e5 }, { left: w - 2 * u, right: 1e5, top: -1e5, bottom: 1e5 }, { left: -1e5, right: 1e5, top: h - 2 * u, bottom: 1e5 }, { left: w - 53 * u, right: 1e5, top: h - 36 * u, bottom: 1e5 }];
   const side: Spot["mode"][] = from <= p.x ? ["right", "left"] : ["left", "right"], order: Spot["mode"][] = [...(last ? [last] : []), "up", ...side];
   for (const mode of order) {
     const x = p.x + (mode === "right" ? gap : mode === "left" ? -gap : 0), y = mode === "up" ? p.y - gap : p.y;

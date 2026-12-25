@@ -6,6 +6,7 @@ import { BufferAttribute, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, Shade
 import { asset, get } from "../../../asset.ts";
 import type { GameEvent, Solid, Tier, WorldSpec } from "../../../contract.ts";
 import { merged, put } from "../../home/models.ts";
+import { around, drawArc } from "../../home/ring.ts";
 import { SHADE, TIERS, look, type Pack } from "../../kit.ts";
 import type { Canvas } from "./painter.ts";
 import { dice, noise, Strokes, ink } from "./plan.ts";
@@ -92,10 +93,10 @@ export function createTown(pack: Pack, painted: { color: Texture; relief: Textur
   const bushes = tier === "low" ? 30 : 44, wide = 44 / bushes;
   for (let i = 0; i < bushes; i++) { const a = i / bushes * 6.2832, x = Math.sin(a) * 23.5, z = Math.cos(a) * 23.5; if (Math.abs(x) < 3 && z > 0) continue; add(`bush${i % 3 ? 0 : 1}`, put(x + (d() - 0.5) * 0.7, -0.08, z + (d() - 0.5) * 0.7, d() * 6, (0.85 + d() * 0.4) * (0.4 + 0.6 * wide))); }
   if (tier !== "low") for (const s of spec.solids) if (s.shape.kind === "box" && s.look.startsWith("house")) for (const k of [-1, 1]) { const c = Math.cos(s.turn), n = Math.sin(s.turn), w = k * (s.shape.w / 2 + 0.1), f = -(s.shape.d / 2 + 0.05); add("bush0", put(s.pos[0] + c * w - n * f, -0.05, s.pos[2] + n * w + c * f, d() * 6, 0.55 + d() * 0.2)); }
-  // The middle, six slices around it, and six more for the edge of the town. What is behind the camera costs nothing.
-  const slices = Array.from({ length: 13 }, (): typeof list => []);
-  for (const x of list) { const e = x.at.elements, a = Math.atan2(e[12], e[14]) / (Math.PI * 2) + 0.5, far = Math.hypot(e[12], e[14]); slices[far < 5 ? 0 : (far < 21 ? 1 : 7) + Math.min(5, Math.floor(a * 6))].push(x); }
-  const bodies = slices.filter((s) => s.length).map((slice) => {
+  // The middle, and six slices around it: what is behind the camera costs nothing. The edge of the town is one ring that draws only its arc in view.
+  const slices = Array.from({ length: 7 }, (): typeof list => []), edge: typeof list = [];
+  for (const x of list) { const e = x.at.elements, a = Math.atan2(e[12], e[14]) / (Math.PI * 2) + 0.5, far = Math.hypot(e[12], e[14]); (far < 5 ? slices[0] : far < 21 ? slices[1 + Math.min(5, Math.floor(a * 6))] : edge).push(x); }
+  const ring = around(edge), bodies = [...slices.filter((s) => s.length), ring].map((slice) => {
     const body = merged(slice), flags = body.getAttribute("aFlag") as BufferAttribute, house = new Float32Array(flags.count); let from = 0;
     for (const { geometry, house: own = 0 } of slice) { const n = geometry.getAttribute("position").count; house.fill(own, from, from + n); if (springs.has(geometry)) for (let i = from; i < from + n; i++) flags.setX(i, 1); from += n; }
     body.setAttribute("aHouse", new BufferAttribute(house, 1)); return body;
@@ -103,7 +104,7 @@ export function createTown(pack: Pack, painted: { color: Texture; relief: Textur
 
   const uniforms = { ...look, uColor: { value: painted.color }, uRelief: { value: painted.relief }, uKick: { value: new Vector4(0, 0, 0, 99) }, uKickWay: { value: new Vector3(0, 0, 1) }, uGone: { value: tall.map(() => 0) } };
   const material = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: DoubleSide, defines: { HOUSES: tall.length } });
-  for (const body of bodies) { const mesh = new Mesh(body, material); mesh.name = "town"; root.add(mesh); }
+  bodies.forEach((body, i) => { const mesh = new Mesh(body, material); mesh.name = "town"; if (i === bodies.length - 1) drawArc(mesh, ring); root.add(mesh); });
 
   // Grass in loose clumps, thick along the hedge and the houses, never on the stones.
   const places: Matrix4[][] = [[], []], total = 720;

@@ -1,7 +1,7 @@
 /** Turns the state of the game into the display. It reads the state and never changes it. */
 import { HERO_H, type Boss, type GameEvent, type GameState, type HeroKind, type Hint, type PropSpec, type Unit, type V3, type WorldSpec } from "../../contract.ts";
 import type { Controls } from "../../game/input.ts";
-import { stageSize, stageUnit } from "../size.ts";
+import { stageRow, stageSize, stageUnit } from "../size.ts";
 import { onLost, src } from "../pic.tsx";
 import { hush, speak } from "../voice.ts";
 import { answered, hintKey, hintLine, hintNow, newsOf } from "../words.ts";
@@ -29,7 +29,7 @@ const HOODS = 8, BEADS = 16;
 /** Seconds of the small pictures that show a trick without a word: at the start of the fight, when the word falls apart for the first time, and at the first tab. The style sheet has the same numbers. */
 const LESSON = { ghost: 2, word: 3.4, order: 3, stand: 3, card: 3, pitch: 4.6, robot: 6, news: 6 } as const;
 /** Where the arrows at the edge stand, and how far they may slide along it, in radians. */
-const EDGE = (u: number) => ({ x: 13 * u, top: 25 * u, bottom: 12.5 * u }), SLIDE = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6];
+const EDGE = (u: number) => ({ x: 13 * u, top: (25 + stageRow()) * u, bottom: 12.5 * u }), SLIDE = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6];
 /** Metres to a turned friend who is worth a few steps before anything else. */
 const REACH = 5;
 /** Seconds without a crook in the picture until the arrow comes, and crooks who are nobody to chase. */
@@ -119,7 +119,7 @@ export class HudView implements HudHandle {
 
   /** The film goes to the other corner when something that counts is under it, and ends when both are taken. */
   private clear(): void {
-    const { w } = stageSize(), u = stageUnit(), at = (right: boolean): Box => ({ left: right ? w - 59 * u : 0, right: right ? w : 59 * u, top: 16 * u, bottom: 48 * u }), free = (right: boolean) => !this.keep.some((k) => touches(k, at(right))), right = this.el.lesson.classList.contains("right");
+    const { w } = stageSize(), u = stageUnit(), at = (right: boolean): Box => ({ left: right ? w - 59 * u : 0, right: right ? w : 59 * u, top: (16 + stageRow()) * u, bottom: (48 + stageRow()) * u }), free = (right: boolean) => !this.keep.some((k) => touches(k, at(right))), right = this.el.lesson.classList.contains("right");
     if (free(right)) return;
     if (free(!right)) toggle(this.el.lesson, "right", !right); else this.lesson = 0;
   }
@@ -192,14 +192,14 @@ export class HudView implements HudHandle {
         [x, y] = edgePoint(way, w, h, EDGE(u));
         // It slides along the edge until it hides nothing that counts, and still turns to its goal.
         if (this.keep.length) {
-          const spot = SLIDE.map((d) => edgePoint(way + d, w, h, EDGE(u))).map(([a, b]) => [a, a > w - 66 * u ? Math.min(b, Math.max(25 * u, h - 49 * u)) : b]).find(([a, b]) => !this.keep.some((k) => touches(k, { left: a - 9 * u, right: a + 9 * u, top: b - 9 * u, bottom: b + 9 * u })));
+          const spot = SLIDE.map((d) => edgePoint(way + d, w, h, EDGE(u))).map(([a, b]) => [a, a > w - 66 * u ? Math.min(b, Math.max(EDGE(u).top, h - 49 * u)) : b]).find(([a, b]) => !this.keep.some((k) => touches(k, { left: a - 9 * u, right: a + 9 * u, top: b - 9 * u, bottom: b + 9 * u })));
           if (!spot) { toggle(el, "on", false); return; }
           [x, y] = spot;
         }
       }
-      else { x = Math.max(13 * u, Math.min(w - 13 * u, at.x)); y = Math.max(25 * u, Math.min(h - 13 * u, at.y - 17 * u)); }
+      else { x = Math.max(13 * u, Math.min(w - 13 * u, at.x)); y = Math.max(EDGE(u).top, Math.min(h - 13 * u, at.y - 17 * u)); }
       // The corner of the buttons stays free, so there the arrow sits above them.
-      if (x > w - 66 * u) y = Math.min(y, Math.max(25 * u, h - 49 * u));
+      if (x > w - 66 * u) y = Math.min(y, Math.max(EDGE(u).top, h - 49 * u));
       x = beside(beside(x, y, 11 * u, this.body, w), y, 11 * u, this.said, w);
       if (!out) way = Math.atan2(at.x - x, y - at.y);
       place(el, x, y); css(el, "--turn", `${Math.round((way * 180) / Math.PI - 90)}deg`);
@@ -273,7 +273,7 @@ export class HudView implements HudHandle {
     // Against the robot the sign takes a place where it hides nothing that counts. When there is none, the words and the hand are enough.
     const calm = s.phase === "boss" && s.boss?.id === "robot" && !!sign && !!seen?.seen, stage = stageSize(), body = calm && hero ? this.p.project(hero.pos) : null;
     const lump = calm && sign === "lump" ? boxAt(s.hintAt!, 0.62, this.p.project) : null;
-    const spot = calm ? signSpot(seen!, (lump ? (lump.right - lump.left) / 2 : 0) + 1.5 * stageUnit(), this.said ? [...this.keep, this.said] : this.keep, body?.x ?? stage.w / 2, stage.w, stage.h, stageUnit(), this.spot) : null; this.spot = spot?.mode ?? null;
+    const spot = calm ? signSpot(seen!, (lump ? (lump.right - lump.left) / 2 : 0) + 1.5 * stageUnit(), this.said ? [...this.keep, this.said] : this.keep, body?.x ?? stage.w / 2, stage.w, stage.h, stageUnit(), this.spot, stageRow()) : null; this.spot = spot?.mode ?? null;
     toggle(this.el.marker, "mouth-side", !!mouth || (!!spot && spot.mode !== "up"));
     toggle(this.el.marker, "on", calm ? !!spot : mouth === undefined ? !!seen?.seen : !!mouth && this.lesson <= 0); toggle(this.el.marker, "lamp", !!sign); if (sign) data(this.el.marker, "sign", sign);
     if (spot) { this.beside = spot.mode !== "up"; toggle(this.el.marker, "right", spot.mode === "right"); toggle(this.el.marker, "left", spot.mode === "left"); place(this.el.marker, spot.x, spot.y); }
@@ -281,8 +281,8 @@ export class HudView implements HudHandle {
     else if (seen?.seen && mouth === undefined && !calm) {
       const u = stageUnit();
       // The sign of a lantern is large. Near the top it stands beside the arrow, so the row of the boss stays free.
-      if (sign) { this.beside = seen.y < (this.beside ? 50 : 46) * u; toggle(this.el.marker, "right", this.beside && seen.x < stageSize().w * 0.7); toggle(this.el.marker, "left", this.beside && seen.x >= stageSize().w * 0.7); }
-      place(this.el.marker, seen.x, Math.max(seen.y, (sign ? 33 : 26) * u)); // below the row of heroes
+      if (sign) { this.beside = seen.y < ((this.beside ? 50 : 46) + stageRow()) * u; toggle(this.el.marker, "right", this.beside && seen.x < stageSize().w * 0.7); toggle(this.el.marker, "left", this.beside && seen.x >= stageSize().w * 0.7); }
+      place(this.el.marker, seen.x, Math.max(seen.y, ((sign ? 33 : 26) + stageRow()) * u)); // below the row of heroes
     }
 
     if (quiet(s.phase) && !this.quiet) { this.lines.stop(); hush(); }

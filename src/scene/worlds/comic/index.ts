@@ -17,6 +17,7 @@ const around = 0.86, high = 0.6, KEY: [number, number, number] = [Math.sin(aroun
 export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, setup, rest }) => {
   const style = lookOf(setup.round);
   const root = new Group(), made: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T): T => { made.push(x); return x; }, free = () => { for (const x of made) x.dispose(); };
+  keep({ dispose() { look.uFarCrook.value.set(0, 0, 0, 0); } });
   const loading = Promise.all([loadHome(tier), loadPack("models/world/comic").then(keep), loadPrints(tier).then((p) => { made.push(p.page, p.things, p.paper); return p; })]); loading.catch(() => {});
   // `rest` throws when the player has chosen another level in the meantime. Then everything that exists so far is freed.
   try {

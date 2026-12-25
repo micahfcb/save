@@ -2,8 +2,10 @@ import { hyp } from "./math.ts";
 import { STEP, type GameEvent, type Hint } from "../contract.ts";
 import { placeToThrow } from "./aim.ts";
 import { aimWorld } from "./carry.ts";
+import { rests } from "./crooks/shield.ts";
 import { covers } from "./danger.ts";
 import { tabPays } from "./props.ts";
+import { BALL } from "./tuning.ts";
 import { active, flatDist, isTurned, units, type Skill, type World } from "./world.ts";
 
 /**
@@ -100,6 +102,12 @@ function choose(w: World): Hint | null {
     return "grab";
   }
   if (s.button === "grab") return open(w, "grab") ? "grab" : null;
+  // A lid is down, for a moment: the plain kick, and not another hero.
+  const tired = s.button === "kick" ? units(w).find((u) => rests(u) && flatDist(u.pos, a.pos) < BALL.palRange) : undefined;
+  if (tired) {
+    s.hintAt = tired.pos;
+    return "kick";
+  }
   if (open(w, "rescue") && units(w).some((u) => u.side === "hero" && isTurned(u) && flatDist(u.pos, a.pos) < 14)) return "rescue";
   if (s.phase === "boss" && w.boss) {
     const b = lies;

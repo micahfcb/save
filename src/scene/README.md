@@ -6,7 +6,7 @@
 |---|---|
 | `shade.ts`, `kit.ts` | The one light for every material (`look`, `SHADE`), what a tier may show (`TIERS`), and the rules for shaders. Read the top of both first |
 | `picture.ts`, `camera.ts` | Renderer with the glow pass on high. The camera behind the hero |
-| `home/` | What worlds share. `createHome(await loadHome(tier), spec)`: the clay jail with its door, and lanterns where the spec has some. `createFrame(home)`: the gilded frame, only where a world adds it. `moving.ts`: doors and pull tabs |
+| `home/` | What worlds share. `ring.ts`: things in a wide ring as one mesh that draws only its arc in view. `createHome(await loadHome(tier), spec)`: the clay jail with its door, and lanterns where the spec has some. `createFrame(home)`: the gilded frame, only where a world adds it. `moving.ts`: doors and pull tabs |
 | `shots.ts` | Two fixed views of the jail: after a wave (`state.sorry`) and when the level is won. They change only the drawn state |
 | `museum/`, `enter.ts` | Title, gallery, and the jump through the canvas. The jump works for each world without extra code |
 | `worlds/<id>/` | One world: sky, ground, buildings, materials and light |

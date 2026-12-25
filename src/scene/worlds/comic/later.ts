@@ -21,6 +21,8 @@ export const NEON_NIGHT: Look = {
     look.uKeyColor.value.setRGB(1.05, 1.02, 1.2); look.uFillUp.value.setRGB(0.42, 0.42, 0.78); look.uFillDown.value.setRGB(0.36, 0.2, 0.46); look.uFront.value.setRGB(0.55, 0.48, 0.5);
     look.uRimColor.value.setRGB(1.2, 1.7, 2.6); look.uHazeColor.value.setRGB(0.13, 0.06, 0.32); look.uHazeKey.value.setRGB(0.3, 0.1, 0.42); look.uHaze.value.set(0.016, 27, 0.4);
     look.uSkyLow.value.setRGB(0.6, 0.25, 0.8); look.uSkyHigh.value.setRGB(0.1, 0.14, 0.5); look.uGrade.value.set(1, 1, VIGNETTE + 0.08, 1); look.uShadeInk.value.set(0.004, 0.003, 0.014, 1);
+    // Violet crooks on violet and blue panels: from far away only a warm edge shows them.
+    look.uFarCrook.value.set(1.6, 1.1, 1.0, 1.0);
   },
   extra: createCity,
 };

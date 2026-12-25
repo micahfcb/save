@@ -72,6 +72,8 @@
 .hud b { font-size: calc(var(--u) * 6); font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 0 calc(var(--u) * 1.2) rgba(20, 10, 35, .95), 0 calc(var(--u) * .3) calc(var(--u) * .5) rgba(20, 10, 35, .9); }
 
 .crooks, .boss { --hood: min(var(--u) * 9, (100vmax - var(--u) * 68) / 8); position: absolute; left: max(50%, var(--u) * 85); top: max(calc(var(--u) * 2.5), var(--safe-t)); translate: -50% 0; opacity: 0; transition: opacity .25s; }
+.upright :is(.crooks, .boss) { --hood: calc(var(--u) * 9); left: 50%; top: calc(max(calc(var(--u) * 2.5), var(--safe-t)) + var(--u) * 13); }
+.upright .lesson { top: calc(var(--u) * 34); }
 .crooks.on, .boss.on { opacity: 1; }
 .crooks { display: flex; align-items: center; gap: calc(var(--u) * .5); }
 .hood { position: relative; width: var(--hood); height: var(--hood); display: none; }

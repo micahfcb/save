@@ -45,7 +45,7 @@ export const pitch: BossSound = {
     else if (act === "open") { d.say("pitch.open", "reward", { from }); d.notes("cornet", [67, 72], 0.14, { gain: 0.5, delay: 0.25, length: 0.4 }); } // now!
     else if (act === "shoot") d.say("pitch.shoot", "crook", { from });
     else if (act === "back") d.notes("glock", [72, 79, 84, 91], 0.05, { gain: 0.9, delay: 0.05 }); // the kick itself is heard as a hit. This is: right, back to him!
-    else if (act === "gulp") { d.hush(6, 0.7); good("pitch.gulp"); d.notes("cornet", [64, 67, 72], 0.07, { gain: 0.7, delay: 0.1, length: 0.5 }); d.say("crowd.cheer", "world", { delay: 0.25 }); }
+    else if (act === "gulp") { d.hush(6, 0.7); good("pitch.gulp"); d.notes("cornet", [64, 67, 72], 0.07, { gain: 0.7, delay: 0.1, length: 0.5 }); if (b.act === "getup") { d.say("crowd.ooh", "world", { delay: 0.45 }); d.say("pitch.laugh", "voice", { from, delay: 0.75 }); } else d.say("crowd.cheer", "world", { delay: 0.25 }); } // his last trick: he swallows it and gets up all the same
     else if (act === "clang") { d.say("pitch.clang", "crook", { from }); d.say("pitch.laugh", "voice", { from, delay: 0.25 }); }
     else if (act === "burp") { d.say("pitch.burp", "voice", { from }); d.say("crowd.ooh", "world", { delay: 0.6 }); }
     else if (act === "full") good("pitch.fold", { delay: 0.35 });

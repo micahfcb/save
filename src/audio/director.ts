@@ -45,6 +45,8 @@ export class Director {
   private readonly crowds = new Map<string, { at: number; n: number }>();
   /** Who makes faces now. */
   private teaser = -1;
+  /** Crooks with a lid who sit and pant, and if they already lift it again. */
+  private readonly tired = new Map<number, boolean>();
   private prop: string | null = null;
   private readonly lately = new Map<string, number>();
   private stars = 0;
@@ -131,7 +133,7 @@ export class Director {
 
   frame(s: GameState | null, events: GameEvent[], camera?: number) {
     if (!s) { if (this.inLevel) { this.leave(); if (!this.menus) this.player.change(null, "bar"); } return; }
-    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.wound = -1; this.wave = -1; this.teaser = -1; this.lines.clear(); }
+    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.wound = -1; this.wave = -1; this.teaser = -1; this.lines.clear(); this.tired.clear(); }
     this.seen = this.ctx.currentTime;
     ears(s, camera, this.here);
     this.feel(s);
@@ -140,6 +142,7 @@ export class Director {
     this.calm(s);
     this.spin(s);
     if (s.boss) this.watch(s);
+    this.pant(s);
     this.chatter(s);
     if ((s.prop ?? null) !== this.prop) { this.prop = s.prop ?? null; if (this.prop && this.seldom("prop", 2.5)) this.world?.ready?.(this.desk); }
     this.world?.air(this.desk, s);
@@ -180,10 +183,22 @@ export class Director {
     if (k > this.wound) { this.wound = k; this.say("windTick", "action", { rate: 1 + k * 0.06, gain: 1 + k * 0.08 }); this.step("pizz", k, 0.55 + k * 0.05, 0, 0.3); }
   }
 
+  /** Too many balls at the lid: it falls, he pants, and two notes say "now!". Just before he is ready again one hears him strain. */
+  private pant(s: GameState) {
+    for (const u of s.units) {
+      if (u.act !== "rest") { this.tired.delete(u.id); continue; }
+      const up = u.dur - u.t < 0.65;
+      if (!this.tired.has(u.id)) { this.say("lidDrop", "crook", { from: u.pos, delay: 0.16 }); this.speak(u, "puff", { delay: 0.45 }); this.notes("bell", [79, 84], 0.09, { gain: 0.6, delay: 0.3 }); }
+      else if (up && !this.tired.get(u.id)) this.speak(u, "strain");
+      this.tired.set(u.id, up);
+    }
+  }
+
   /** Bad guys who hide cannot keep quiet. It is a hint: the sound comes from where they are. */
   private chatter(s: GameState) {
     const t = this.ctx.currentTime;
     if (s.phase !== "wave" && s.phase !== "boss") { this.chatAt = t + 2; return; }
+    if (this.tired.size) { this.chatAt = Math.max(this.chatAt, t + 0.8); return; } // nobody laughs while the way is open
     const tease = s.phase === "wave" ? s.units.find((u) => u.side === "crook" && u.act === "cheer") : undefined;
     if (tease && tease.id !== this.teaser) { this.speak(tease, "tease"); this.chatAt = t + 3.5; } // he came out by himself, and makes faces: here I am!
     this.teaser = tease?.id ?? -1;
@@ -215,7 +230,7 @@ export class Director {
         if (isBoss(e.unit)) { if (b) this.boss?.voice(this.desk, "hurt", e.unit, b, e.pos); } else this.speak(unit(e.unit), "ouch", { delay: 0.05 });
         break; }
       case "ballBlocked":
-        if (e.why === "shield") { this.say("lid", "crook", { from: e.pos }); this.speak(this.near(s, e.pos, "shield"), "giggle", { delay: 0.32 }); }
+        if (e.why === "shield") { this.say("lid", "crook", { from: e.pos }); const u = this.near(s, e.pos, "shield"); if (u?.act !== "rest") this.speak(u, "giggle", { delay: 0.32 }); }
         else if (e.why === "ghost") { this.say("through", "crook", { from: e.pos }); this.say("ghost.giggle", "voice", { from: e.pos, delay: 0.22 }); }
         else this.say("ballWall", "action", { from: e.pos });
         break;

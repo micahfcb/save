@@ -71,6 +71,13 @@ export function createFx(): ScenePart {
     // Loose letters of the Word count down in the same way. Two letters in one knot share one ring.
     for (const p of s.boss?.parts ?? []) { const knot = p.act === "tangled"; if ((p.act === "dizzy" || p.act === "wedged" || knot) && !(knot && p.id === "s2")) ring(p.pos[0] + (knot ? 0.35 : 0), 3.35, p.pos[2], 0.62, p.dur - p.t, 0.6); }
   }
+  /** Drops of sweat hop off a crook who rests, until he reaches for his lid. They are small balls, because the ball is drawn anyway. */
+  function sweat(s: GameState): void {
+    for (const u of s.units) if (u.act === "rest" && u.t > 0.25 && u.dur - u.t > 0.65) for (let i = 0; i < 3; i++) {
+      const k = (u.t * 1.5 + i / 3) % 1, a = u.heading + [2.3, -2.2, 0.6][i], out = 0.14 + 0.6 * k, size = 0.32 * (1 - k ** 4);
+      bits.put("ball", "silver", u.pos[0] + Math.sin(a) * out, u.pos[1] + 0.62 + 1.25 * k - 1.7 * k * k, u.pos[2] - Math.cos(a) * out, 0, 0, 0, size, size * 1.5, size);
+    }
+  }
   let m2: Marks;
 
   return {
@@ -80,7 +87,7 @@ export function createFx(): ScenePart {
       if (!marks) return; const back = STEP * (1 - alpha); for (const e of events) slow = Math.max(slow, bursts.on(e, s));
       // The weight of a hit: the effects stand still for a moment. Only the picture waits, never the rules.
       let step = dt; if (slow > 0) { slow -= dt; step = dt * 0.12; }
-      marks.clear(); bits.clear(); warnings(s, marks); bursts.frame(step, s); aim(s, marks, dt, time); target(s, marks, dt, time); bombs(s, time, back); ball(s, dt, back); dizzy(s, time); bits.frame(step); bits.done(); marks.done();
+      marks.clear(); bits.clear(); warnings(s, marks); bursts.frame(step, s); aim(s, marks, dt, time); target(s, marks, dt, time); bombs(s, time, back); ball(s, dt, back); dizzy(s, time); sweat(s); bits.frame(step); bits.done(); marks.done();
     },
     clear() { bits.dispose(); marks?.dispose(); marks = undefined; root.clear(); slow = shown = lit = 0; for (const p of trail) p[1] = -9; },
   };

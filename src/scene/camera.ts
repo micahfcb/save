@@ -3,6 +3,7 @@
  * toward where the hero flies. It never follows the spin. While a crook is carried it comes round until the jail is in view,
  * and with a boss it keeps hero and boss in the picture. Where a house stands in its way it climbs until it looks over the roof.
  * A boss who shows his trick at one place gets a closer view of it (STAGE), and over a raised wall the camera climbs until the player can read him (SIGN).
+ * For a wide boss it stands farther back (WIDE).
  */
 import { PerspectiveCamera, Vector3 } from "three";
 import { HERO_H, STEP, type Boss, type BossId, type GameEvent, type GameState, type Solid, type Unit, type V3, type WorldSpec } from "../contract.ts";
@@ -35,6 +36,8 @@ const STEEP = [0, 0.15, 0.3, 0.45, 0.6];
 const STAGE: Partial<Record<BossId, { at: V3; headings: number[]; keep: V3[]; climb: number; fit: [number, number]; go: number; back: number }>> = { robot: { at: [-6.9, 1.7, -4.3], headings: [0.12, -0.2, 0.4, -0.5, 0.65], keep: [[-7.45, 0, -2.6], [-7.45, 0, -2.6], [-4.8, 0, -6]], climb: 0.1, fit: [10, 5.8], go: 1.5, back: 1.7 } };
 /** What the player has to read on a boss before he attacks: how far before him and how high it is. For the robot it is the window in his belly. */
 const SIGN: Partial<Record<BossId, { out: number; high: number }>> = { robot: { out: 0.75, high: 1.05 } };
+/** A wide boss with long lines needs a wider view: so many meters farther back in his fight. The Pitch is 9 m wide, and his flags reach 17 m. */
+const WIDE: Partial<Record<BossId, number>> = { pitch: 2.4 }, /** So far from the edge of the arena the wider view ends, before the scenery stands in it. */ EDGE = 1.5;
 /** How much the camera climbs at most to look over a raised wall, and in which steps it tries. Meanwhile it goes back a little, so that the hero stays in the picture. */
 const PEEK = 0.24, PEEK_STEP = 0.04, PEEK_ROOM = 6;
 const soft = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
@@ -100,6 +103,11 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
     }); };
     let more = 0; while (more < PEEK && hidden(more)) more += PEEK_STEP; return more;
   };
+  /** How much of `most` the camera can go back until it is at the edge of the arena. */
+  const behind = (w: WorldSpec, most: number) => {
+    const x = -Math.sin(self.heading), z = Math.cos(self.heading), r = w.radius - EDGE, along = mid.x * x + mid.z * z, k = along * along + r * r - mid.x * mid.x - mid.z * mid.z;
+    return k > 0 ? Math.max(0, Math.min(most, (Math.sqrt(k) - along) / Math.cos(HEIGHT) - FAR)) : 0;
+  };
   /** 0 to 1: how much the picture belongs to the entrance of the boss. It is back at the hero before the fight begins. */
   const onStage = (s: GameState) => {
     const b = s.boss, stage = b && STAGE[b.id]; if (!stage || s.phase !== "bossIntro") return 0;
@@ -142,7 +150,7 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
         if (Math.abs(off) > 2 && off * side < 0) off = -off;
         // A boss right before the hero may stay where he is in the picture. One between the eye and the hero may not: the camera goes round fast.
         if (gap > (Math.cos(off) < 0.2 ? 0.6 : 2.5)) { const most = 0.95 + Math.max(0, Math.min(1, Math.abs(off) - 0.7)) * (alarm ? 1.9 : 0.95); turn = Math.max(-most, Math.min(most, off * 1.3)); }
-        far2 = FAR + Math.min(3, Math.max(0, gap - 6) * 0.25) + (alarm ? WARY : 0); }
+        far2 = FAR + Math.min(3, Math.max(0, gap - 6) * 0.25) + (alarm ? WARY : 0) + (w ? behind(w, WIDE[fight.id] ?? 0) : 0); }
       // Turning by the sine of the difference: flying toward the camera never flips the view.
       else if (speed > 0.8 && u.act !== "toss") turn = Math.sin(turnTo(self.heading, Math.atan2(u.vel[0], -u.vel[2]))) * Math.min(1, speed / 5) * 0.95;
       // A hunter who comes from behind is seen early, because the camera makes room for him.
