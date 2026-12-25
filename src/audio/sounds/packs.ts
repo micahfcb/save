@@ -1,7 +1,9 @@
 import type { Recipe } from "../render/recipe.ts";
 import { comicSounds } from "./comic.ts";
+import { energy } from "./energy.ts";
 import { feltSounds } from "./felt.ts";
 import { clayDrums, game, screens } from "./game.ts";
+import { ghostHero, octopusHero, pitchHero, robotHero, sockHero, wordHero } from "./heroes.ts";
 import { mosaicSounds } from "./mosaic.ts";
 import { octopusSounds } from "./octopus.ts";
 import { paintingBand, workshop } from "./orchestra.ts";
@@ -14,10 +16,10 @@ import { throats } from "./throats.ts";
 import { tinSounds } from "./tin.ts";
 import { wordSounds } from "./word.ts";
 
-/** What is made when. The first two are ready for the title, the others while a level is prepared: only the band, the place and the boss of this level. A new world or boss adds one line. */
+/** What is made when. The first two are ready for the title, the others while a level is prepared: only the band, the place and the boss of this level, and the bosses who are heroes in the team. A new world or boss adds one line. */
 export const PACKS = {
   museum: [...screens, ...workshop, ...clayDrums],
-  game: [...game, ...throats],
+  game: [...game, ...energy, ...throats],
   "world.painting": [...paintingBand, ...paintingSounds],
   "world.comic": comicSounds,
   "world.popup": popupSounds,
@@ -30,5 +32,11 @@ export const PACKS = {
   "boss.robot": robotSounds,
   "boss.sock": sockSounds,
   "boss.octopus": octopusSounds,
+  "hero.ghost": ghostHero,
+  "hero.word": wordHero,
+  "hero.pitch": pitchHero,
+  "hero.robot": robotHero,
+  "hero.sock": sockHero,
+  "hero.octopus": octopusHero,
 } satisfies Record<string, Recipe[]>;
 export type PackId = keyof typeof PACKS;

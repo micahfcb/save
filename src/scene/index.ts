@@ -5,6 +5,7 @@ import { WORLDS } from "../worlds/index.ts";
 import { createFollow } from "./camera.ts";
 import { createContact } from "./contact.ts";
 import { arrive, createStill, LONG } from "./enter.ts";
+import { createAside } from "./aside.ts";
 import { createShots } from "./shots.ts";
 import { calm, look } from "./kit.ts";
 import { createMuseum, THROUGH, type Museum } from "./museum/index.ts";
@@ -22,7 +23,7 @@ const GLOW = 0.12;
 type Level = { setup: LevelSetup; spec: WorldSpec; space: Space; world: WorldPicture; parts: ScenePart[]; /** The player has been in it. */ played: boolean };
 
 /** For the test page only: the camera and the drawing machine of the last scene. */
-export const bench: { follow?: ReturnType<typeof createFollow>; picture?: ReturnType<typeof createPicture>; bytes?: () => number; museum?: () => Museum | null; space?: () => Space | undefined } = {};
+export const bench: { follow?: ReturnType<typeof createFollow>; picture?: ReturnType<typeof createPicture>; bytes?: () => number; museum?: () => Museum | null; space?: () => Space | undefined; /** The state as it was drawn. */ drawn?: GameState } = {};
 
 export const createScene: CreateScene = (canvas, firstTier) => {
   const picture = createPicture(canvas, firstTier), { renderer } = picture;
@@ -31,7 +32,7 @@ export const createScene: CreateScene = (canvas, firstTier) => {
   let jump: { t: number; end(): void; still: ReturnType<typeof createStill> | null } | null = null;
   /** What was drawn last. Each place writes its own light into `look`. */
   let shown: "museum" | "level" | null = null;
-  const follow = createFollow(() => level?.spec ?? null, 32), contact = createContact(), shots = createShots();
+  const follow = createFollow(() => level?.spec ?? null, 32), contact = createContact(), shots = createShots(), aside = createAside();
   Object.assign(bench, { follow, picture, bytes: () => (level?.world.bytes ?? 0) + (museum?.bytes ?? 0), museum: () => museum, space: () => level?.space });
   const v = new Vector3(); let width = 1, height = 1, fresh = true;
 
@@ -51,14 +52,14 @@ export const createScene: CreateScene = (canvas, firstTier) => {
     for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true; await breathe();
   }
   function dropLevel(): void {
-    if (!level) return; for (const p of level.parts) p.clear(); level.space.remove(contact.root); level.world.dispose(); level = null;
+    if (!level) return; aside.clear(); for (const p of level.parts) p.clear(); level.space.remove(contact.root); level.world.dispose(); level = null;
   }
   /** `seen`: the state as it is drawn. In the jump the heroes are elsewhere, and the camera already waits at their place. */
   function drawLevel(dt: number, state: GameState, events: Parameters<ReturnType<CreateScene>["frame"]>[2], alpha: number, seen = state): void {
     if (!level) return; if (shown !== "level") { shown = "level"; level.world.light(); picture.glow = level.world.glow ?? GLOW; follow.free = !!level.world.opens; follow.jailFree = !!level.world.jailOpens; }
     follow.frame(dt, state, events, alpha); const h = follow.hero; look.uSee.value.set(h.x, h.y + 0.8, h.z, 1.9); const b = follow.show; look.uSeeBoss.value.set(b.x, b.y + 1.3, b.z, follow.fight * 2.3);
     // In a fixed view nothing stands before the camera, so nothing needs a hole.
-    const fixed = shots.frame(dt, state, level.spec, follow.camera); if (fixed) { seen = fixed; look.uSee.value.w = look.uSeeBoss.value.w = 0; }
+    const fixed = shots.frame(dt, state, level.spec, follow.camera); if (fixed) { seen = fixed; events = [...events, ...shots.events]; look.uSee.value.w = look.uSeeBoss.value.w = 0; } else if (seen === state) seen = aside.frame(dt, state, follow.camera.position.toArray()); bench.drawn = seen;
     level.world.frame(dt, seen, events, alpha, time, follow.camera.position); for (const p of level.parts) p.frame(dt, seen, events, alpha, time);
     contact.frame(seen, alpha); picture.draw(level.space, follow.camera);
   }

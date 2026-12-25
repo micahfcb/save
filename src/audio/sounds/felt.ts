@@ -9,12 +9,12 @@ const uke = (m: number) => note("uke", m, 0.8, -22, (o, r) => { // soft strings 
 const whistler = (m: number) => note("whistler", m, 1.4, -23, (o, r) => { // somebody whistles while they sew: more air than tone at first, and it slides into the note
   const f = hz(m), amp = [[0, 0], [0.035, 0.85], [0.1, 1], [0.85, 0.8], [1.2, 0]] as const, vib = [5.8, 0.009] as const; tone(o, { f: [[0, f * 0.93], [0.06, f]], amp, vib }); tone(o, { f: [[0, f * 1.86], [0.06, f * 2]], amp, vib, gain: 0.07 });
   hiss(o, r, { f, q: 9, amp: [[0, 0], [0.02, 0.7], [0.1, 0.3], [0.85, 0.22], [1.2, 0]] }); hiss(o, r, { f: 3400, q: 0.8, rise: 0.006, fall: 0.05, gain: 0.08 }); room(o, 0.18, 0.8, 4600); });
-const kazoo = (m: number) => note("kazoo", m, 0.95, -21, (o, r) => { // a comb, a paper, and somebody who sings into it
+export const kazoo = (m: number) => note("kazoo", m, 0.95, -21, (o, r) => { // a comb, a paper, and somebody who sings into it
   const f = hz(m); tone(o, { f: [[0, f * 0.94], [0.04, f]], wave: "saw", vib: [6, 0.008], rise: 0.012, hold: 9 }); drive(o, 1.8); filter(o, "band", [[0, 700], [0.06, 1150], [0.5, 950]], 1.2, 0.35, 1); filter(o, "low", 3400, 0.7);
   hiss(o, r, { f: 2300, q: 1.5, rise: 0.01, hold: 9, gain: 0.05 }); shape(o, { amp: [[0, 0], [0.018, 1], [0.12, 0.8], [0.55, 0.72], [0.8, 0]] }); room(o, 0.13, 0.6, 3800); });
 const hum = (m: number) => note("hum", m, 1.6, -24, (o, r) => { // three neighbors with shut mouths
   const f = hz(m), amp = [[0, 0], [0.1, 0.8], [0.9, 0.9], [1.35, 0]] as const; for (const [d, g] of [[0.996, 0.5], [1.003, 0.5]] as const) tone(o, { f: f * d, wave: "saw", amp, vib: [between(r, 4.6, 5.6), 0.006], phase: r(), gain: g }); tone(o, { f, amp, gain: 0.6 }); filter(o, "band", 620, 0.9, 0.2, 1); filter(o, "low", 1900, 0.8); room(o, 0.2, 0.9, 3000); });
-const thimble = (m: number) => note("thimble", m, 1, -24, (o, r) => { // steel thimbles in a row, tapped with a needle
+export const thimble = (m: number) => note("thimble", m, 1, -24, (o, r) => { // steel thimbles in a row, tapped with a needle
   ring(o, hz(m), [[1, 1, 0.8], [1.003, 0.35, 0.65], [2.4, 0.22, 0.2], [4.3, 0.15, 0.08]]); hiss(o, r, { f: 4200, q: 1, rise: 0.0005, fall: 0.01, gain: 0.4 }); room(o, 0.16, 0.7, 5200); });
 const gut = (m: number) => note("gut", m, 0.75, -21.5, (o, r) => { // a tub, a broomstick and one fat string
   pluck(o, r, hz(m), 0.4, 0.985); level(o); tone(o, { f: [[0, hz(m) * 1.02], [0.05, hz(m)]], wave: "saw", rise: 0.003, fall: 0.45, gain: 0.45 }); drive(o, 2.8); filter(o, "band", 560, 0.8, 0.4, 1.1); wood(o, r, 0, 330, 0.15); shape(o, { rise: 0.001, hold: 0.08, fall: 0.8 }); });

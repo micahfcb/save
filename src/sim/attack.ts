@@ -18,17 +18,22 @@ export const CREEP = 0;
 export const WINDUP = 1;
 export const JUMP = 2;
 const attacks = (u: Body) => u.act === "windup" || u.act === "lunge" || (u.act === "turned" && u.mind.b !== CREEP);
-const waits = (w: World, u: Body) => (u.kind === "grabber" && u.act === "hunt") || (w.cheeky < 0.5 && u.act === "turned" && u.mind.b === CREEP && u.mind.a <= 0);
+const waits = (w: World, u: Body) => (u.kind === "grabber" && u.act === "hunt") || (w.cheeky < 0.5 && u.act === "turned" && u.mind.b === CREEP && u.mind.a <= 0 && !alone(w));
+/** Two or fewer are left before a boss: then he is danger enough, and the masked ones only keep near. So they can be freed. */
+const alone = (w: World) => w.state.phase === "boss" && w.state.setup.round === 1 && fitOnes(w) < 3;
 
 /** So many may attack at once in the rounds 2 and 3 while 0, 1, 2 and so on of the five are left. Only new attacks wait: whoever has begun goes on. */
 const CROWD = [[1, 1, 1, 9, 9, 9], [1, 1, 1, 1, 2, 9]];
 /** So many may attack at once now. In round 1 it is one, and two late in the last wave. */
 function most(w: World): number {
   const s = w.state;
-  const more = Math.floor(w.cheeky * 2);
+  const more = Math.floor(w.cheeky * 2) + Math.min(7, Math.floor(w.cheek.long / LONG));
   if (s.setup.round > 1) return Math.min(w.tune.attackers, CROWD[s.setup.round - 2][fitOnes(w)] ?? 9) + more;
   return (s.phase === "wave" && s.wave >= 3 && s.phaseT > ATTACK.late && w.tune.ease < 0.25 ? 2 : 1) + more;
 }
+
+/** After so many seconds of full cheek one more of them attacks at the same time. */
+const LONG = 20;
 
 export function stepQueue(w: World): void {
   const q = w.attack;
@@ -72,7 +77,8 @@ export function stepQueue(w: World): void {
   }
   if (!q.next && now && waits(w, now)) q.next = now.id;
   q.prey = p.id;
-  q.left = 5;
+  // Cheeky ones do not wait for the one who has the longest way.
+  q.left = w.cheeky === 1 ? 1 : 5;
 }
 
 /** 1 right, -1 left, seen by the camera. */
@@ -84,8 +90,8 @@ function choosePrey(w: World): Body | undefined {
   const p = partnerOf(w);
   const ok = (u: Body | undefined): u is Body =>
     !!u && isFit(u) && u.mind.safe <= 0 && u.act !== "squashed" && u.act !== "catchAndSlam" && !w.state.warnings.some((d) => covers(d, u.pos[0], u.pos[2], 1.5));
-  // At a boss the others leave a hero with a crack alone.
-  const mercy = w.state.phase === "boss" && a.cracked;
+  // At a boss the others leave a hero alone who was hit just now.
+  const mercy = w.state.phase === "boss" && a.mind.spared > 0;
   const pals = units(w).filter((u) => u.mind.team && u.kind === "pal" && u !== a && u !== p && ok(u));
   if (pals.length && w.rnd() < ATTACK.pals) return w.rnd.pick(pals);
   const list = mercy ? [p] : w.attack.last === a.id ? [p, a] : [a, p];
@@ -181,9 +187,9 @@ export function inView(w: World, u: { pos: V3 }): boolean {
   return hyp(x, z) > 4 && Math.abs(wrap(headingOf(x, z) - w.camera)) < 0.55;
 }
 
-/** Whom a boss goes for: the played hero, or the partner while the hero has a crack. That is his time to heal. */
+/** Whom a boss goes for: the played hero, or the partner for some time after the hero was hit. */
 export function bossPrey(w: World): Body {
   const a = active(w);
   const p = partnerOf(w);
-  return a.cracked && p && isFit(p) ? p : a;
+  return a.mind.spared > 0 && p && isFit(p) ? p : a;
 }

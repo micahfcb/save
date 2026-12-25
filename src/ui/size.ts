@@ -12,7 +12,7 @@ export const stageUnit = (): number => nowUnit;
 /** A window that is higher than wide, with a mouse: the game does not turn there. The row at the top is too long for it, so the boss and the hoods stand below the heroes. */
 export const isUpright = (s: Pick<StageSize, "w" | "h"> = now): boolean => s.h > s.w;
 /** How much further down the signs, arrows and films begin then, in units. The style sheet has the same number. */
-export const stageRow = (): number => (isUpright() ? 15 : 0);
+export const stageRow = (): number => (isUpright() ? 18 : 0);
 
 /** Pointer position to stage pixels. */
 export function toStage(clientX: number, clientY: number, stage: StageSize = now): [number, number] {
@@ -38,3 +38,10 @@ export function unitFor(w: number, h: number, fine: boolean): number {
   const most = fine && h > 640 ? 6.4 : 9;
   return Math.min(most, Math.max(least, share));
 }
+
+/** The three round controls for the right thumb: their middle from the lower right corner of the stage, and their radius, in units. The style sheet has the same numbers. */
+export const BUTTONS = { action: { x: 20.5, y: 20.5, r: 12.5 }, grab: { x: 50.5, y: 17.5, r: 11.5 }, swap: { x: 36, y: 40, r: 7.5 } } as const;
+/** A place on the stage, as units from the edge of one of them. Below zero: on it. */
+export const fromButton = (job: keyof typeof BUTTONS, x: number, y: number, w: number, h: number, u: number): number => { const b = BUTTONS[job]; return Math.hypot((w - x) / u - b.x, (h - y) / u - b.y) - b.r; };
+/** A phone on its side: a film on the right has no room between the top row and the switch button, so there it is small and goes up. The style sheet has the same number. */
+export const isShort = (h: number, u: number): boolean => h < 95 * u;

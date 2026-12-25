@@ -8,13 +8,13 @@ import { active, flatDist, type Body, type World } from "./world.ts";
 
 /**
  * A hero who plays for the bad guys: slow, and with the same line on the ground as a grabber. Whose turn it is: attack.ts.
- * A touch of the played hero frees him at any moment. While he winds up, `dur` is above 0.
+ * A touch of the played hero frees him at any moment, only not in the first seconds while the crooks are cheeky. While he winds up, `dur` is above 0.
  * mind.b: what he does (see attack.ts). mind.a: seconds until he thinks of the next attack.
  */
 export function stepTurned(w: World, u: Body): void {
   const a = active(w);
   const m = u.mind;
-  if (a.act !== "squashed" && a.act !== "turned" && m.b !== JUMP && flatDist(a.pos, u.pos) < CAUGHT.touch) {
+  if (a.act !== "squashed" && a.act !== "turned" && m.b !== JUMP && m.safe <= 0 && flatDist(a.pos, u.pos) < CAUGHT.touch) {
     letBe(w, u);
     rescue(w, u);
     return;
@@ -45,7 +45,7 @@ export function stepTurned(w: World, u: Body): void {
   m.think = 0.15;
   // He is on the other side now, so he dodges the hero who could free him. He is slower.
   // While the crooks are cheeky he only keeps away: the grabbers do the work, and nobody frees him by accident.
-  if (flatDist(a.pos, u.pos) < TURNED.shy + 4 * w.cheeky) steer(w, u, u.pos[0] - a.pos[0], u.pos[2] - a.pos[2], TURNED.run + 1.6 * w.cheeky);
+  if (flatDist(a.pos, u.pos) < TURNED.shy + 9 * w.cheeky) steer(w, u, u.pos[0] - a.pos[0], u.pos[2] - a.pos[2], TURNED.run + 3.4 * w.cheeky);
   else {
     goToPost(w, u, TURNED.speed, 0.3);
   }

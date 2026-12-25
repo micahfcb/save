@@ -3,15 +3,20 @@
  * In the console: `await go("until", "swoop")` runs to a moment, `await go("film", "name", 8, 4)` takes 8 pictures, 4 steps apart.
  */
 import { InstancedBufferGeometry, type InstancedMesh, type Object3D } from "three";
-import type { GameEvent, GameState, LevelSetup, Tier, Unit, V3 } from "../../../contract.ts";
+import type { BossId, GameEvent, GameState, LevelSetup, Tier, Unit, V3 } from "../../../contract.ts";
+import { JOINING } from "../../../game/heroes.ts";
 import { createGame } from "../../../sim/index.ts";
 import { PLAYERS } from "../../../sim/players/index.ts";
+import { WORLDS } from "../../../worlds/index.ts";
 import { bench, createScene } from "../../index.ts";
 import { castStats } from "../index.ts";
 
 const q = new URLSearchParams(location.search), canvas = document.querySelector("canvas")!, W = Number(q.get("w") ?? 1280), H = Number(q.get("h") ?? 800), tier = (q.get("tier") ?? "high") as Tier; canvas.style.width = `${W}px`;
 const scene = createScene(canvas, tier); scene.resize(W, H, Number(q.get("dpr") ?? 1));
 let game = createGame({ world: "painting", round: 1, seed: 3, pals: 3, losses: 0, help: 0 }), player = PLAYERS.planner(3), events: GameEvent[] = [], blind = false, it = -1;
+let used = 0;
+// Here every boss joins.
+JOINING.ready = Object.values(WORLDS).map((w) => w.boss);
 const seen = { calls: 0, triangles: 0, cast: 0, castCalls: 0, figures: 0 };
 function step(draw = true): void {
   const lead = game.state.units.find((u) => u.id === game.state.active); game.step(player(game.state, blind ? (lead?.heading ?? 0) : scene.camera())); for (const e of game.state.events) if ("unit" in e && ["turned", "rescued", "ballHit", "jailed"].includes(e.type)) it = e.unit; events.push(...game.state.events);
@@ -68,6 +73,27 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
     }
     bench.follow!.still = false; return send(c, name);
   },
+  /**
+   * A boss hero between the two children, as the player sees him from behind. Each entry is [act, seconds in, length, act of his power, who he holds]. turned: he looks another way. flying: speed ahead.
+   * Start the level with him in the `team` first. alone: without the children. With a list of heroes, each entry is one row, with a column for each hero. The last value of an entry changes the unit: { cracked: true }.
+   */
+  async star(name: string, ids: BossId | BossId[], list: [Unit["act"], number, number, string?, boolean?, Partial<Unit>?][], cols = 4, w = 360, h = 390, turned = 0, speed = 0, alone = false, near = 0) {
+    const c = document.createElement("canvas"), real = canvas.width / W, k = Math.max(1, 360 / w); c.width = cols * w * k; c.height = Math.ceil((list.length * [ids].flat().length) / cols) * h * k; const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.font = "18px sans-serif";
+    const s = structuredClone(game.state), unit = (n: number, kind: Unit["kind"], x: number): Unit => ({ id: 900 + n, side: "hero", kind, look: 0, vel: [0, 0, 0], heading: 0, act: "idle", t: 0, dur: 0, pos: [x, 0.9, 12] });
+    Object.assign(s, { warnings: [], events: [], patches: [], bombs: [], target: null, aim: null, prop: undefined, boss: null }); s.ball.pos = [-3, 0.3, 14]; s.ball.state = "ready";
+    for (const [i, [id, [act, t, dur, power, holds, change]]] of list.flatMap((entry) => [ids].flat().map((id) => [id, entry] as const)).entries()) {
+      const u = Object.assign(unit(++used, id, 0), change), kids = alone ? [] : [unit(-2, "lamine", -1.5), unit(-1, "sprinkle", 1.5)], caught: Unit = { ...unit(500 + used, "sneak", 0), side: "crook", act: "carried", carriedBy: u.id }; u.heading = turned; u.act = "idle"; s.units = [u, ...kids, ...(holds ? [caught] : [])]; if (holds) u.carries = caught.id; s.active = near ? -5 : u.id;
+      if (near) s.units.push({ ...unit(-900 - 5, "lamine", 0), id: -5, pos: [-1.5, 0.9, 12 + near] });
+      bench.follow!.cut({ ...s, active: near ? -5 : u.id }); bench.follow!.still = true;
+      for (let n = -30; n <= Math.round(t * 60); n++) {
+        for (const x of [u, ...kids]) { x.act = n < 0 ? "idle" : act; x.dur = n < 0 ? 0 : dur; x.t = n < 0 ? 1 + n / 60 : n / 60; x.pos[2] -= speed / 60; } if (speed) bench.follow!.still = false;
+        const far = power === "out" ? 1 + n * 0.45 : power === "back" ? 8 - n * 0.45 : 0; if (far && holds) caught.pos = [Math.sin(turned) * far, 0.9, u.pos[2] - Math.cos(turned) * far];
+        s.powers = power && n >= 0 ? [{ id: 5000 + used, by: u.id, kind: id, act: power, pos: far ? [Math.sin(turned) * far, 0.9, u.pos[2] - Math.cos(turned) * far] : [...u.pos], vel: [0, 0, 0], heading: turned, r: 2.8, t: n / 60, dur }] : []; s.time += 1 / 60; scene.frame(1 / 60, s, [], 1);
+      }
+      const p = scene.project([u.pos[0], 1.7, u.pos[2]]), x = Math.max(0, Math.min(W - w, p.x - w / 2)), y = Math.max(0, Math.min(H - h, p.y - h / 2)), px = (i % cols) * w * k, py = Math.floor(i / cols) * h * k; g.drawImage(canvas, x * real, y * real, w * real, h * real, px, py, w * k, h * k); g.fillText(`${act} ${power ?? ""} ${t}`, px + 8, py + 22);
+    }
+    bench.follow!.still = false; return send(c, name);
+  },
   /** Everybody with the light model, close to the camera: three looks of each crook, and pals of all four bodies, seen from both sides. */
   async light(name: string, away = 1, act: Unit["act"] = "move") {
     castStats.light = true; const kinds = ["sneak", "shield", "dasher", "grabber"] as const, s = structuredClone(game.state), hero = s.units.find((u) => u.kind === "lamine")!; Object.assign(hero, { pos: [0, 0.9, 12.4], vel: [0, 0, 0], heading: 0, act: "idle" }); s.active = hero.id; Object.assign(s, { warnings: [], events: [], patches: [], bombs: [], target: null, aim: null, prop: undefined, boss: null });
@@ -95,14 +121,19 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
   async shot(name: string) { step(); return send(canvas, name); },
   /** The fullest picture: 44 heroes, 34 crooks, the boss, two patches, two dangers and a slam. Says what each part costs, and what happens when the camera turns away and back. */
   async crowd(name: string) {
-    const s = structuredClone(game.state), lead = s.units.filter((u) => u.kind === "lamine" || u.kind === "sprinkle"), hero = lead[0], follow = bench.follow!, info = bench.picture!.renderer.info.render, acts: Unit["act"][] = ["flee", "dizzy", "hunt", "windup", "stuck", "idle"];
+    const s = structuredClone(game.state), lead = s.units.filter((u) => u.side === "hero" && u.kind !== "pal"), hero = lead[0], follow = bench.follow!, info = bench.picture!.renderer.info.render, acts: Unit["act"][] = ["flee", "dizzy", "hunt", "windup", "stuck", "idle"];
     const extra = (i: number, side: Unit["side"], kind: Unit["kind"], act: Unit["act"]): Unit => ({ id: 500 + i, side, kind, pos: [((i * 7) % 23) - 11, side === "hero" ? 0.9 : 0, 6 - ((i * 5) % 19)], vel: [0, 0, 0], heading: i, act, t: 0.4, dur: 3, look: i });
-    Object.assign(hero, { pos: [0, 0.9, 13], heading: 0, vel: [0, 0, 0], act: "idle" }); lead[1].pos = [2, 0.9, 11]; s.active = hero.id; s.units = [...lead, ...Array.from({ length: 42 }, (_, i) => extra(i, "hero", "pal", i % 3 ? "move" : "cheer")), ...Array.from({ length: 34 }, (_, i) => extra(50 + i, "crook", (["sneak", "shield", "dasher", "grabber"] as const)[i % 4], acts[i % 6]))];
+    Object.assign(hero, { pos: [0, 0.9, 13], heading: 0, vel: [0, 0, 0], act: "idle" }); lead.slice(1).forEach((u, i) => { u.pos = [2 - i * 1.6, 0.9, 11 - i]; }); s.active = hero.id; s.units = [...lead, ...Array.from({ length: 44 - lead.length }, (_, i) => extra(i, "hero", "pal", i % 3 ? "move" : "cheer")), ...Array.from({ length: 34 }, (_, i) => extra(50 + i, "crook", (["sneak", "shield", "dasher", "grabber"] as const)[i % 4], acts[i % 6]))];
     s.patches = [0, 1].map((i) => ({ id: 70 + i, pos: [i * 7 - 3, 0, 4], r: 2.4, t: 1, dur: 4 })); s.warnings = [{ id: 80, pos: [4, 0, 5], t: 0.5, dur: 1, shape: { kind: "ring", r: 5.2 } }, { id: 81, pos: [-6, 0, 2], t: 0.5, dur: 1, shape: { kind: "line", to: [-2, 0, 12], w: 2 } }]; s.target = 551; s.events = [];
     const slam: GameEvent[] = [{ type: "jailed", route: "bounce", boss: false, pos: [0, 0, -14], left: 1, stars: 4 }], draw = (n: number, e: GameEvent[] = []) => { for (let i = 0; i < n; i++) { s.time += 1 / 60; scene.frame(1 / 60, s, i ? [] : e, 1); } return { calls: info.calls, triangles: info.triangles, figures: castStats.figures }; };
     follow.cut(s); follow.still = true; draw(30); const full = draw(8, slam), costs = bench.space!()!.children.map(cost), out: Record<string, unknown> = { tier, full: { ...full } }; await send(canvas, name);
     const [, shade, cast, fx, boss] = costs; Object.assign(out, { shade, cast, fx, boss });
     hero.heading = Math.PI; follow.cut(s); follow.heading = Math.PI; draw(40); out.away = castStats.figures; hero.heading = 0; follow.cut(s); follow.heading = 0; draw(40); out.back = castStats.figures; follow.still = false; await send(canvas, `${name}-back`); return out;
+  },
+  /** The boss of this level appears as a hero, as in the joining moment. Says what lies on the graphics card and how long the frames take, before and after. */
+  async arrives(name: string, id: BossId) {
+    const s = structuredClone(game.state), info = bench.picture!.renderer.info, times = (n: number) => { let most = 0; for (let i = 0; i < n; i++) { s.time += 1 / 60; const t = performance.now(); scene.frame(1 / 60, s, [], 1); bench.picture!.renderer.getContext().finish(); most = Math.max(most, performance.now() - t); } return { longest: +most.toFixed(1), programs: info.programs!.length, textures: info.memory.textures, shapes: info.memory.geometries, calls: info.render.calls }; };
+    const lead = s.units.find((u) => u.id === s.active)!; times(60); const before = times(60); s.units.push({ ...structuredClone(lead), id: 990, kind: id, pos: [lead.pos[0] + 1.2, 0.9, lead.pos[2] - 1.5], act: "cheer", t: 0, dur: 0 }); const first = times(1), after = times(60); await send(canvas, name); return { before, first, after };
   },
   /** The most that one frame has drawn since the start. */
   async numbers() { return { tier, ...seen, triangles: Math.round(seen.triangles) }; },

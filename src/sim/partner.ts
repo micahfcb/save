@@ -1,6 +1,7 @@
 import { STEP } from "../contract.ts";
 import { apart } from "./aim.ts";
 import { stepSlam } from "./carry.ts";
+import { wary } from "./cheek.ts";
 import { makeWay } from "./crowd.ts";
 import { lesson } from "./crooks/shield.ts";
 import { cast, isFree } from "./ground.ts";
@@ -118,7 +119,7 @@ export function stepPartner(w: World, u: Body): void {
     u.act = "idle";
     return;
   }
-  if (jumpAside(w, u, w.tune.partnerDodge, 7)) return;
+  if (jumpAside(w, u, wary(w, u) ? 1 : w.tune.partnerDodge, 7)) return;
   if (a.carries !== undefined) {
     // The thrower may have moved on behind a house.
     const near = hyp(w.wait.x - a.pos[0], w.wait.z - a.pos[2]) < NEAR;

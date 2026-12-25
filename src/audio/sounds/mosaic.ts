@@ -11,7 +11,7 @@ export const clink = (o: Buf, r: Rng, at: number, f: number, gain = 1, long = 1)
 
 const mallet = (m: number) => note("mallet", m, 1, -20.5, (o, r) => { // bars of thick glass, struck with cork: a round "tok" and a bright, short bloom
   const f = hz(m); ring(o, f, [[1, 1, 0.95], [1.003, 0.25, 0.8], [2, m < 68 ? 0.6 : 0.12, 0.8], [3.02, 0.35, 0.3], [5.95, 0.22, 0.09]]); ring(o, 760, [[1, 0.4, 0.05]]); hiss(o, r, { f: 3600, q: 0.8, rise: 0.0005, fall: 0.012, gain: 0.4 }); room(o, 0.14, 0.7, 5200, 1.1); });
-const prism = (m: number) => note("prism", m, 1.4, -22.5, (o, r) => { // thin glasses on threads: high, and they beat a little
+export const prism = (m: number) => note("prism", m, 1.4, -22.5, (o, r) => { // thin glasses on threads: high, and they beat a little
   const f = hz(m); ring(o, f, [[1, 0.9, 1.3], [1.0035, 0.4, 1.1], [2.32, 0.22, 0.4], [4.25, 0.16, 0.15]]); hiss(o, r, { f: 6000, q: 1, rise: 0.0005, fall: 0.008, gain: 0.35 }); room(o, 0.18, 0.9, 5600, 1.2); });
 const bowed = (m: number) => note("bowed", m, 2.3, -26, (o, r) => { // a bow along the rim of a glass plate: it speaks late, and shimmers
   const f = hz(m), amp = [[0, 0], [0.16, 0.6], [0.5, 1], [1.5, 0.8], [2.1, 0]] as const;
@@ -20,7 +20,7 @@ const flask = (m: number) => note("flask", m, 1.4, -20.5, (o, r) => { // somebod
   const f = hz(m), amp = [[0, 0], [0.025, 0.9], [0.1, 1], [0.8, 0.8], [1.2, 0]] as const, vib = [5, 0.006] as const;
   tone(o, { f: [[0, f * 0.97], [0.04, f]], amp, vib }); tone(o, { f: f * 2, amp, vib, gain: 0.16 }); tone(o, { f: f * 3, amp, vib, gain: 0.12 });
   hiss(o, r, { f, q: 5, amp: [[0, 0], [0.012, 1], [0.07, 0.3], [0.9, 0.18], [1.2, 0]] }); hiss(o, r, { f: 3000, q: 0.8, rise: 0.003, fall: 0.05, gain: 0.25 }); room(o, 0.16, 0.8, 5200); });
-const conch = (m: number) => note("conch", m, 1.05, -19.5, (o, r) => { // a horn that the sea has made: it opens like a mouth
+export const conch = (m: number) => note("conch", m, 1.05, -19.5, (o, r) => { // a horn that the sea has made: it opens like a mouth
   const f = hz(m); for (const d of [0.998, 1.002]) tone(o, { f: [[0, f * d * 0.95], [0.05, f * d]], wave: "saw", vib: [5, 0.004], amp: [[0, 0], [0.03, 0.9], [0.12, 1], [0.55, 0.75], [0.9, 0]], gain: 0.5 });
   filter(o, "low", [[0, 500 + f], [0.08, 1900 + 2 * f], [0.9, 700 + f]], 0.9); filter(o, "band", 780, 0.9, 0.6, 0.8); hiss(o, r, { f: f * 2, q: 2, rise: 0.008, fall: 0.06, gain: 0.2 }); room(o, 0.18, 0.8, 3800, 1.2); });
 const tide = (m: number) => note("tide", m, 1.3, -20.5, (o, r) => { // the deep one, soft and round. Its overtones are what a tablet can play

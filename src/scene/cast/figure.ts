@@ -3,6 +3,7 @@
  * like an animated film, and the count starts anew with every act, so the first picture of a kick is never late.
  */
 import { STEP, type Act, type GameState, type Unit } from "../../contract.ts";
+import type { HeroLook, Moment } from "../heroes/types.ts";
 import { held, turn, type Holder } from "./hold.ts";
 import { BODY, clayOf, faceOf, isCrookBody, mouthBit, partsOf, CLAY, type BodyInfo, type BodyName, type Side } from "./looks.ts";
 import type { PosePicture } from "./rig.ts";
@@ -12,14 +13,14 @@ export const HELD = 1 / 12;
 /** Hangs loose: slot of its first turn, how far it swings forward and sideways, and how late it comes (1 or 2). */
 type Loose = { slot: number; lean: number; tip: number; late: number };
 /** Bones and ready clips of one body. Shared by all figures that have it. */
-export type Kit = { name: BodyName; skeleton: Skeleton; moves: Record<string, ReadyClip>; crookMoves: Record<string, ReadyClip>; loose: Loose[]; at: Record<string, number> };
+export type Kit = { name: BodyName; skeleton: Skeleton; moves: Record<string, ReadyClip>; crookMoves: Record<string, ReadyClip>; loose: Loose[]; at: Record<string, number>; /** Only a boss hero has one. */ look?: HeroLook };
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 const soft = (k: number) => { const x = clamp(k, 0, 1); return x * x * (3 - 2 * x); };
 /** These begin on their first pose at once. */
 const SNAP = new Set<Act>(["kick", "throwBomb", "squashed", "toss", "lunge", "plop", "grab", "swapIn", "flying"]);
 
-export function makeKit(name: BodyName, skeleton: Skeleton): Kit {
+export function makeKit(name: BodyName, skeleton: Skeleton, look?: HeroLook): Kit {
   const ready = (m?: Record<string, Clip>) => Object.fromEntries(Object.entries(m ?? {}).map(([k, c]) => [k, skeleton.clip(c)]));
   const loose: Loose[] = [], hang = (bone: string, lean: number, tip: number, late: number) => { const slot = skeleton.slot(bone); if (slot >= 0) loose.push({ slot, lean, tip, late }); };
   hang("tuft", 26, 18, 1); hang("bunchL", 30, 30, 1); hang("bunchR", 30, 30, 1); hang("skirt", 9, 8, 1);
@@ -27,8 +28,8 @@ export function makeKit(name: BodyName, skeleton: Skeleton): Kit {
   else { hang("cape1", -30, 14, 1); hang("cape2", -36, 20, 2); }
   // The lower part of a hood sits close to the skull, so only the tip swings far.
   hang("hood1", 14, 11, 1); hang("hood2", 50, 42, 2); hang("sack", -16, 14, 1);
-  const names = ["head", "chest", "body", "hips", "browL", "browR", "legL", "legR", "footL", "footR", "shinL", "shinR", "hood1", "hood2", "cape1", "cape2", "cape3", "cape4"];
-  return { name, skeleton, moves: ready(BODY[name].moves), crookMoves: ready(BODY[name].crookMoves), loose, at: Object.fromEntries(names.map((n) => [n, skeleton.slot(n)])) };
+  const names = ["head", "chest", "body", "hips", "browL", "browR", "legL", "legR", "footL", "footR", "shinL", "shinR", "hood1", "hood2", "cape1", "cape2", "cape3", "cape4", "handL"];
+  return { name, skeleton, moves: ready(BODY[name].moves), crookMoves: ready(BODY[name].crookMoves), loose, look, at: Object.fromEntries(names.map((n) => [n, skeleton.slot(n)])) };
 }
 
 /** Where somebody looks. The cast fills it in for each figure. */
@@ -43,6 +44,8 @@ export class Figure {
   readonly hand: [number, number, number] = [0, 0, 0];
   /** Set by the cast: the one who holds him spins. */
   swinging = false;
+  /** A boss hero tells it to his own files. The cast fills in `shot`. */
+  moment: Moment | null = null;
   private side: Side = "hero"; private act: Act = "idle"; private before: Act = "idle"; private lastT = 0; private wound = false; private swung = false;
   private px = 0; private py = 0; private pz = 0; private dx = 0; private dy = 0; private dz = 0; private yawRate = 0;
   private cur!: Float32Array; private from!: Float32Array; private goal!: Float32Array; private full!: Float32Array; private clip!: ReadyClip;
@@ -53,6 +56,7 @@ export class Figure {
   private readonly lifted: [number, number, number] = [0, 0, 0]; private liftedYaw = 0;
 
   begin(u: Unit, kit: Kit, row: number, picture: PosePicture): void {
+    this.moment = kit.look ? { unit: u, act: u.act, t: 0, k: 0, tick: 0, fresh: true, place: this.root, bone: (name) => { const at = picture.bones(this.row) + (kit.skeleton.slot(name) / kit.skeleton.per) * 12; return picture.data.subarray(at, at + 12); }, carries: false, masked: false, cracked: false, carried: false, speed: 0, ahead: 0, aside: 0, shot: null, time: 0, hand: this.hand, grip: null } : null;
     this.id = u.id; this.kit = kit; this.info = BODY[kit.name]; this.row = row; this.unit = u; const n = kit.skeleton.size;
     if (!this.cur || this.cur.length !== n) { this.cur = new Float32Array(n); this.from = new Float32Array(n); this.goal = new Float32Array(n); this.full = new Float32Array(n); }
     this.side = sideOf(u); this.act = this.before = u.act; this.lastT = u.t; this.wound = u.act === "turned" && u.t < u.dur; this.swung = false; this.clock = 0; this.tick = -1; this.blend = 0; this.random = ((u.id * 7919) % 97) / 97; this.phase = this.random; this.blink = 1 + this.random * 3;
@@ -90,7 +94,7 @@ export class Figure {
 
     const tick = Math.floor(this.clock / HELD + 1e-4), drawn = tick !== this.tick; this.clock += dt;
     if (drawn) { this.tick = tick; this.draw(u, gaze, time, picture, u.cracked === true && state.phase !== "won"); }
-    this.stand(state, holder, time); return drawn;
+    this.stand(state, holder, time); if (this.moment) this.moment.fresh = drawn; return drawn;
   }
 
   private choose(u: Unit): void {
@@ -127,10 +131,11 @@ export class Figure {
       if (at.hood1 >= 0) { p[at.hood1] += 7 * Math.cos(u.t * 9); p[at.hood1 + 2] += 7 * Math.sin(u.t * 9); p[at.hood2] += 62 * Math.cos(u.t * 9); p[at.hood2 + 2] += 62 * Math.sin(u.t * 9); }
       if (u.t < 0.17) { const tall = u.t < 0.08; p[w] *= tall ? 0.76 : 1.26; p[w + 1] *= tall ? 1.36 : 0.76; p[w + 2] *= tall ? 0.76 : 1.26; }
     }
-    const f = faceOf(this.side, u.act, u.t, u.dur), second = f.mouth2 && Math.floor(time * 3 + this.random * 5) % 3 === 0, lid = u.act === "dizzy" ? 0 : this.shut > 0 ? 1 : f.lid;
+    const f = faceOf(kit.name, this.side, u.act, u.t, u.dur), second = f.mouth2 && Math.floor(time * 3 + this.random * 5) % 3 === 0, lid = u.act === "dizzy" ? 0 : this.shut > 0 ? 1 : f.lid;
     if (at.browL >= 0) { const lift = f.brow - (this.shut > 0 ? 0.5 : 0); p[at.browL] += lift; p[at.browR] += lift; p[at.browL + 1] += f.worry; p[at.browR + 1] += f.worry; }
+    const m = this.moment; if (m) { m.unit = u; m.act = u.act; m.t = u.t; m.k = u.dur ? Math.min(1, u.t / u.dur) : 0; m.tick = this.tick; m.carries = u.carries !== undefined; m.carried = u.carriedBy !== undefined; m.masked = this.side === "turned"; m.cracked = cracked; m.speed = speed; m.ahead = ahead; m.aside = aside; m.time = time; kit.look!.pose?.(p, skeleton, m); }
     skeleton.solve(p, picture.data, picture.bones(this.row));
-    if (u.carries !== undefined) { skeleton.palms(this.hand); this.hand[0] *= p[w]; this.hand[1] *= p[w + 1]; this.hand[2] *= p[w + 2]; }
+    if (u.carries !== undefined && at.handL >= 0) { skeleton.palms(this.hand); this.hand[0] *= p[w]; this.hand[1] *= p[w + 1]; this.hand[2] *= p[w + 2]; }
     picture.face(this.row, clamp(this.look / 60, -1, 1) * 0.32, clamp(this.nod / 50, -1, 1) * 0.26, lid, f.slant, f.pupil, u.act === "dizzy" ? 1 : 0, partsOf(kit.name, this.side, u.look, cracked) | mouthBit(second ? f.mouth2! : f.mouth));
     picture.extra(this.row, this.wipeAt(u), 0, this.flash); this.flash = 0;
   }
@@ -184,7 +189,7 @@ export class Figure {
   /** The whole figure in the world. */
   private stand(state: GameState, holder: Holder | null, time: number): void {
     const p = this.full, w = this.kit.skeleton.whole, r = this.root, i = this.info, jolt = this.shake > 0.002 ? Math.sin(time * 90) * this.shake : 0, s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    if (holder) held(r, holder, state, this.lifted, this.liftedYaw, i.tall, i.thick, 1, time);
+    if (holder) held(r, holder, state, this.lifted, this.liftedYaw, i.tall, i.thick, 1, time, holder.unit.carries === this.unit.id ? null : holder.grip);
     else if (this.unit.act === "flying") { place(r, this.x, this.y, this.z, this.yaw, Math.PI / 2 - 0.3, 0, p[w] * 1.05, p[w + 1] * 1.12, p[w + 2] * 0.92); centre(r, i.tall / 2); }
     else { place(r, this.x, this.y + p[w + 4], this.z, this.yaw, 0, 0, p[w], p[w + 1], p[w + 2]); r[3] += p[w + 3] * c + p[w + 5] * s; r[11] += p[w + 5] * c - p[w + 3] * s; }
     r[3] += jolt;

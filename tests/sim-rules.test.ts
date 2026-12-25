@@ -6,6 +6,7 @@ import { inSight } from "../src/sim/crooks/visit.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera } from "../src/sim/players/run.ts";
 import { hitHero, turnHero } from "../src/sim/caught.ts";
+import { lightLamp } from "../src/sim/lamps.ts";
 import { HERO, SPIN } from "../src/sim/tuning.ts";
 import { setAct, type World } from "../src/sim/world.ts";
 import { active, crook, has, input, put, run, setup, stage, units } from "./help/sim.ts";
@@ -128,17 +129,19 @@ function lift(x: number, z: number) {
   const w = stage(x, z);
   const c = crook(w, "sneak", x, z - 1, "dizzy");
   run(w, 0.05);
-  assert.equal(w.state.button, "grab");
-  run(w, 0.45, (t) => ({ action: t < 0.1 }));
+  assert.equal(w.state.grabs, "grab");
+  assert.equal(w.state.grabTarget, c.id);
+  run(w, 0.45, (t) => ({ grab: t < 0.1 }));
   assert.equal(c.act, "carried");
   assert.equal(active(w).carries, c.id);
-  assert.equal(w.state.button, "toss");
+  assert.equal(w.state.grabs, "toss");
+  assert.equal(w.state.button, "none", "his hands are full");
   return { w, c };
 }
 
 test("kick, dizzy, grab, spin, let go when it lights up, jail: one star", () => {
   const { w, c } = lift(2, 4);
-  const l = run(w, 6, (_t, w) => ({ action: w.state.aim?.lock !== "jail" && c.act === "carried" }), () => c.act === "jailed");
+  const l = run(w, 6, (_t, w) => ({ grab: w.state.aim?.lock !== "jail" && c.act === "carried" }), () => c.act === "jailed");
   assert.equal(c.act, "jailed");
   const e = l.all.find((x) => x.e.type === "jailed")!.e as { route: string; stars: number };
   assert.equal(e.route, "jail");
@@ -146,52 +149,190 @@ test("kick, dizzy, grab, spin, let go when it lights up, jail: one star", () => 
   assert.equal(w.state.left, 0);
 });
 
-test("one turn takes 1.7 s, and slows down only while the line is lit", () => {
-  const { w } = lift(2, 4);
-  const a = active(w);
-  run(w, 0.1, { action: true });
-  const h = a.heading;
-  run(w, 0.25, { action: true });
-  assert.ok(Math.abs(((a.heading - h + 7) % (2 * Math.PI)) - ((0.25 / 1.7) * 2 * Math.PI + 7) % (2 * Math.PI)) < 0.02);
-  let lit = 0;
-  run(w, 6, () => {
-    if (w.state.aim?.lock) lit += STEP;
-    return { action: true };
-  }, () => w.spin.turned > 2 * Math.PI);
-  assert.ok(lit > 0.5, `lit for ${lit.toFixed(2)} s in one turn`);
-  assert.ok(SPIN.litRate < 0.5);
+test("the spin: one turn takes 1.7 s, the way is lit after 0.8 s and stays, and he throws whenever he lets go", () => {
+  for (const wait of [0.05, 0.4, 1.1, 2.6]) {
+    const { w, c } = lift(2, 4);
+    const a = active(w);
+    run(w, 0.1, { grab: true });
+    const h = a.heading;
+    run(w, 0.25, { grab: true });
+    assert.ok(Math.abs(((a.heading - h + 7) % (2 * Math.PI)) - ((0.25 / 1.7) * 2 * Math.PI + 7) % (2 * Math.PI)) < 0.02);
+    const l = run(w, 2, { grab: true }, () => !!w.state.aim?.lock);
+    assert.ok(Math.abs(l.all.find((x) => x.e.type === "lock")!.t + 0.35 - SPIN.gather) < 0.05);
+    const more = run(w, wait, { grab: true });
+    assert.ok(!has(more, "lock"), "it does not change by itself");
+    run(w, 2, {}, () => c.act === "jailed");
+    assert.equal(c.act, "jailed", `let go ${wait} s later`);
+  }
+});
+
+test("the stick chooses the trick while he spins: held to the partner he throws to the partner, and that stays", () => {
+  const { w, c } = lift(2, 4);
+  const p = put(w.byId.get(w.state.partner!)!, -6, 2);
+  const to = Math.atan2(p.pos[0] - 2, -(p.pos[2] - 4));
+  run(w, 1, { grab: true });
+  assert.equal(w.state.aim!.lock, "jail");
+  run(w, 0.3, () => {
+    put(p, -6, 2);
+    return { grab: true, move: [Math.sin(to), Math.cos(to)] };
+  });
+  assert.equal(w.state.aim!.lock, "partner");
+  run(w, 0.5, { grab: true });
+  assert.equal(w.state.aim!.lock, "partner", "also without the stick");
+  const l = run(w, 3, {}, () => c.act === "jailed");
+  assert.equal((l.all.find((x) => x.e.type === "jailed")!.e as { route: string }).route, "partner");
 });
 
 test("short presses only plop him down, and he runs off", () => {
   const { w, c } = lift(2, 4);
-  const l = run(w, 1.4, (t) => ({ action: t < 0.3 }));
+  const l = run(w, 1.4, (t) => ({ grab: t < 0.3 }));
   assert.ok(l.all.some((x) => x.e.type === "toss" && x.e.route === "weak"));
   assert.ok(has(l, "plop"));
   assert.equal(c.act, "flee");
   assert.ok(Math.hypot(c.pos[0] - 2, c.pos[2] - 4) < 9);
 });
 
+test("the finger stays down after the grab: he lifts, spins and throws, all in one press", () => {
+  const w = stage(2, 4);
+  const c = crook(w, "sneak", 2, 3, "dizzy");
+  run(w, 0.05);
+  const at = (act: string) => run(w, 3, { grab: true }, () => active(w).act === act).all;
+  at("carry");
+  const beat = w.state.time;
+  at("spin");
+  assert.ok(Math.abs(w.state.time - beat - HERO.holdOn) < 0.05, "after a short beat");
+  run(w, 3, { grab: true }, () => w.state.aim?.lock === "jail");
+  assert.equal(active(w).act, "spin");
+  run(w, 3, {}, () => c.act === "jailed");
+  assert.equal(c.act, "jailed");
+});
+
+test("a long press on the grab, let go at any moment before the throw is ready, keeps him in his hands. A new tap puts him down", () => {
+  for (let held = 0.05; held < 1.2; held += 0.05) {
+    const w = stage(2, 4);
+    const c = crook(w, "sneak", 2, 3, "dizzy");
+    run(w, 0.05);
+    const l = run(w, held, { grab: true });
+    if (w.state.aim && (w.state.aim.lock !== null || w.state.aim.power >= 1)) break;
+    const after = run(w, 0.8);
+    assert.ok(!has(l, "toss") && !has(after, "toss") && !has(after, "plop"), `held ${held.toFixed(2)} s`);
+    assert.equal(c.act, "carried");
+    assert.equal(active(w).act, "carry");
+    assert.equal(w.state.aim, null, "no line is left");
+    const tap = run(w, 1, (t) => ({ grab: t < 0.15 }));
+    assert.ok(tap.all.some((x) => x.e.type === "toss" && x.e.route === "weak") && has(tap, "plop"));
+  }
+});
+
+test("a boss who lies there: the same press lifts him and spins", () => {
+  const w = createWorld(setup({ from: { wave: 3, bossStage: 1 } }));
+  while (w.state.phase !== "boss") step(w, input());
+  const b = w.state.boss!;
+  put(active(w), b.pos[0], b.pos[2] + 1.5);
+  Object.assign(b, { act: "dizzy", t: 0, dur: 9 });
+  run(w, 0.05);
+  assert.equal(w.state.grabTarget, -1);
+  run(w, 3, { grab: true }, () => active(w).act === "spin");
+  assert.equal(active(w).act, "spin");
+  assert.equal(active(w).carries, -1);
+});
+
 test("a second quick tap while he lifts does not drop the crook", () => {
   const w = stage(2, 4);
   const c = crook(w, "sneak", 2, 3, "dizzy");
   run(w, 0.05);
-  run(w, 1, (t) => ({ action: t < 0.06 || (t > 0.12 && t < 0.18) }));
+  run(w, 1, (t) => ({ grab: t < 0.06 || (t > 0.12 && t < 0.18) }));
   assert.equal(c.act, "carried");
 });
 
-test("a press keeps the meaning that it had when the finger came down", () => {
-  // The finger is down as Kick while a dizzy crook comes into reach: nothing is grabbed until a fresh press.
+test("a button never changes its job: attack never grabs, and grab never kicks", () => {
   const w = stage(-4, 12);
-  const c = crook(w, "sneak", -4, 5, "dizzy");
-  w.state.ball.state = "returning";
-  w.kick.dur = 9;
-  const l = run(w, 1.5, { action: true, move: [0, 1] });
-  assert.ok(!has(l, "grab"));
-  put(active(w), -4, 6);
+  const c = crook(w, "sneak", -4, 11, "dizzy");
+  const l = run(w, 1.5, (t) => ({ action: t % 0.3 < 0.1 }));
+  assert.ok(!has(l, "grab") && has(l, "kick"));
+  run(w, 3, {}, () => w.state.ball.state === "ready");
+  put(c, 16, -13);
+  const awake = crook(w, "shield", -4, 9);
   run(w, 0.05);
-  assert.equal(w.state.button, "grab");
-  run(w, 0.4, (t) => ({ action: t < 0.1 }));
-  assert.equal(c.act, "carried");
+  assert.equal(w.state.grabs, "none");
+  const g = run(w, 0.4, (t) => ({ grab: t < 0.1 }));
+  assert.ok(!has(g, "kick") && g.all.some((x) => x.e.type === "refused" && x.e.why === "nobody"));
+  assert.notEqual(awake.act, "dizzy");
+  const full = lift(2, 4);
+  const k = run(full.w, 0.4, (t) => ({ action: t < 0.1 }));
+  assert.ok(!has(k, "kick") && k.all.some((x) => x.e.type === "refused" && x.e.why === "hands"));
+  assert.equal(full.c.act, "carried");
+});
+
+test("the attack finds the nearest one all around, and the hero turns to him in the kick", () => {
+  for (let i = 0; i < 12; i++) {
+    const w = stage(-8, 8);
+    // All lanterns are lit, so none of them catches the ball.
+    for (const p of w.spec.props) if (p.kind === "lantern") lightLamp(w, p.id);
+    const h = (i * Math.PI) / 6;
+    const c = crook(w, "shield", -8 + Math.sin(h) * 4, 8 - Math.cos(h) * 4);
+    c.heading = h;
+    crook(w, "shield", -8 - Math.sin(h) * 6, 8 + Math.cos(h) * 6).heading = h + Math.PI;
+    run(w, 0.02);
+    assert.equal(w.state.target, c.id, `at ${i * 30} degrees`);
+    run(w, 0.5, (t) => ({ action: t < 0.1 }));
+    assert.equal(c.act, "dizzy", `at ${i * 30} degrees`);
+  }
+});
+
+test("the stick decides between two, and the mark does not jump between two who are as near", () => {
+  const w = stage(-8, 8);
+  const still = (x: number, z: number) => {
+    const c = crook(w, "shield", x, z, "flat");
+    c.act = "idle";
+    return c;
+  };
+  const near = still(-8, 4);
+  const far = still(-8, 13.5);
+  const hold = () => {
+    for (const [c, z] of [[near, 4], [far, 13.5]] as const) {
+      put(c, -8, z);
+      c.heading = z < 8 ? 0 : Math.PI;
+    }
+  };
+  run(w, 0.6, () => (hold(), {}));
+  assert.equal(w.state.target, near.id);
+  run(w, 0.5, () => {
+    put(active(w), -8, 8);
+    hold();
+    return { move: [0, -0.5] };
+  });
+  assert.equal(w.state.target, far.id, "the stick points at the other one");
+  let changes = 0;
+  let last: number | null = w.state.target;
+  run(w, 6, (t) => {
+    // He sways to and fro in the middle between both.
+    put(active(w), -8, 8.75 + Math.sin(t * 5) * 0.4);
+    hold();
+    if (w.state.target !== last) changes++;
+    last = w.state.target;
+    return {};
+  });
+  assert.ok(changes <= 1, `${changes} changes in 6 s`);
+});
+
+test("the grab goes to a dizzy one within 5 m by itself, also behind his back, and not through a wall", () => {
+  const w = stage(-8, 8);
+  const c = crook(w, "sneak", -8, 12.5, "dizzy", 0.2);
+  run(w, 0.02);
+  assert.equal(w.state.grabTarget, c.id);
+  const l = run(w, 1, (t) => ({ grab: t < 0.1, move: [0, 1] }), () => c.act === "carried");
+  assert.equal(c.act, "carried", "and he does not wake up on the last metre");
+  assert.ok(l.all.find((x) => x.e.type === "grab")!.t < 0.35);
+  const far = stage(-8, 8);
+  crook(far, "sneak", -8, 13.4, "dizzy");
+  run(far, 0.02);
+  assert.equal(far.state.grabs, "none");
+  // The fountain is between them.
+  const wall = stage(0, 1.9);
+  crook(wall, "sneak", 0, -3, "dizzy");
+  run(wall, 0.02);
+  assert.equal(wall.state.grabs, "none");
 });
 
 test("an early press is remembered for 150 ms, and a refused one says why", () => {
@@ -209,14 +350,15 @@ test("an early press is remembered for 150 ms, and a refused one says why", () =
 test("thrown at another crook: both go dizzy", () => {
   const { w, c } = lift(2, 8);
   const other = crook(w, "shield", 2, 3);
-  // Straight behind the hero there is no goal, so the other one stands there.
-  put(other, 2, 14);
-  let h = 0;
-  run(w, 8, () => {
-    put(other, 2, 14);
-    h = active(w).heading;
-    const south = Math.abs(Math.abs(h) - Math.PI) < 0.1;
-    return { action: !(w.state.aim && w.state.aim.power >= 1 && south) && c.act === "carried" };
+  // From here no throw has a goal, so he flies where the stick points.
+  w.state.partner = null;
+  put(active(w), 9, -18);
+  put(other, 14, -13);
+  const to = Math.atan2(5, -5);
+  run(w, 3, (t) => {
+    if (c.act === "carried") put(active(w), 9, -18);
+    if (other.act !== "dizzy") put(other, 14, -13);
+    return { grab: t < 1.2, move: [Math.sin(to), Math.cos(to)] };
   }, () => other.act === "dizzy");
   assert.equal(other.act, "dizzy");
   assert.equal(c.act, "dizzy");
@@ -226,7 +368,7 @@ test("on the way to the jail he sweeps dizzy crooks along", () => {
   const { w, c } = lift(3, 6);
   const more = [crook(w, "sneak", 2.1, 0, "dizzy"), crook(w, "sneak", 1.2, -6, "dizzy")];
   w.state.left = 3;
-  run(w, 6, () => ({ action: w.state.aim?.lock !== "jail" && c.act === "carried" }), () => w.state.left === 0);
+  run(w, 6, () => ({ grab: w.state.aim?.lock !== "jail" && c.act === "carried" }), () => w.state.left === 0);
   assert.deepEqual(more.map((u) => u.act), ["jailed", "jailed"]);
 });
 
@@ -249,6 +391,7 @@ test("first hit: flat and cracked. Second hit: a mask, and the player is the nex
   assert.ok(hitHero(w, me, "sack"));
   assert.equal(me.act, "squashed");
   assert.ok(me.cracked);
+  assert.equal(me.hearts, 1);
   assert.ok(!hitHero(w, me, "sack"), "safe while flat");
   run(w, 1);
   assert.notEqual(me.act, "squashed");
@@ -261,11 +404,37 @@ test("first hit: flat and cracked. Second hit: a mask, and the player is the nex
   assert.equal(w.byId.get(w.state.partner!)!.kind, "pal", "swap goes to a pal");
 });
 
-test("the crack heals", () => {
+test("danger does not go away with time. A throw into the jail ends it, and so does a new wave", () => {
+  const { w, c } = lift(2, 4);
+  const me = active(w);
+  me.hearts = 1;
+  me.cracked = true;
+  run(w, 25, () => {
+    me.mind.safe = 1;
+    return {};
+  });
+  assert.equal(me.hearts, 1);
+  const l = run(w, 4, (t) => ({ grab: t < 1.2 }), () => c.act === "jailed");
+  assert.ok(l.all.some((x) => x.e.type === "heart" && x.e.unit === me.id && x.e.hearts === 2));
+  assert.equal(me.hearts, 2);
+  assert.equal(me.cracked, false);
+  const next = waveOver();
+  const pal = next.w.byId.get(next.w.state.team![3])!;
+  pal.hearts = 1;
+  pal.cracked = true;
+  run(next.w, 5, {}, () => next.w.state.phase === "wave");
+  assert.equal(pal.hearts, 2);
+  assert.ok(!pal.cracked);
+});
+
+test("one attack that meets several of the five costs one of them a hit, and the others are only squashed", () => {
   const w = stage();
-  hitHero(w, active(w), "sack");
-  run(w, 20.2);
-  assert.equal(active(w).cracked, false);
+  run(w, 1);
+  const other = w.byId.get(w.state.team![3])!;
+  assert.ok(hitHero(w, active(w), "sack") && hitHero(w, other, "sack"));
+  assert.equal(active(w).hearts, 1);
+  assert.equal(other.act, "squashed");
+  assert.equal(other.hearts, 2);
 });
 
 test("a touch frees a turned hero, and he can be played again", () => {
@@ -276,6 +445,7 @@ test("a touch frees a turned hero, and he can be played again", () => {
   put(s, 0, 4.4);
   const l = run(w, 0.5, { move: [0, 1] });
   assert.ok(has(l, "rescued"));
+  assert.equal(s.hearts, 2);
   assert.equal(w.state.partner, s.id);
 });
 
@@ -364,7 +534,7 @@ test("it says what turned the last hero", () => {
   const w = stage();
   assert.equal(w.state.turnedBy, null);
   const p = w.byId.get(w.state.team![2])!;
-  p.cracked = true;
+  p.hearts = 1;
   hitHero(w, p, "sack");
   assert.equal(w.state.turnedBy, "sack");
 });
@@ -448,9 +618,9 @@ test("hints of the first level: one control after the other, each gone once it w
   run(w, 0.5, (t) => ({ action: t < 0.1 }));
   assert.equal(w.state.hint, "grab");
   put(active(w), c.pos[0], c.pos[2] + 1);
-  run(w, 0.4, (t) => ({ action: t > 0.02 && t < 0.1 }));
+  run(w, 0.4, (t) => ({ grab: t > 0.02 && t < 0.1 }));
   assert.equal(w.state.hint, "spin");
-  run(w, 5, { action: true }, () => !!w.state.aim?.lock);
+  run(w, 5, { grab: true }, () => !!w.state.aim?.lock);
   assert.equal(w.state.hint, "letGo");
   const later = createGame(setup());
   for (let i = 0; i < 90; i++) later.step(input());

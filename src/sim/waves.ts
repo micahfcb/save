@@ -1,5 +1,5 @@
 import { MAX_HEROES, STEP, type Phase } from "../contract.ts";
-import { rescue } from "./caught.ts";
+import { mendAll, rescue } from "./caught.ts";
 import { calmDown } from "./cheek.ts";
 import { lesson } from "./crooks/shield.ts";
 import { giveRoles } from "./crowd.ts";
@@ -56,6 +56,7 @@ export function startWave(w: World, wave: number): void {
   w.lonely = 0;
   calmDown(w);
   w.visit = { id: 0, empty: 0, left: 0 };
+  mendAll(w);
   w.attack.next = 0;
   w.attack.gap = 2;
   setPhase(w, "wave");
@@ -67,15 +68,17 @@ const LONELY = 45;
 const EMPTY = 15;
 /** While the crooks are cheeky (cheek.ts) grabbers come every HURRY seconds, until there are MANY. */
 const HURRY = 15;
+/** Later so often. */
+const HURRY_MORE = 8;
 const MANY = 3;
 /**
- * One crook alone (world 6) is no danger to somebody who only hammers. So there the grabbers come at once at that pace,
- * and one more for every MORE seconds that they have been fully cheeky, up to four more. Whoever plays stays far below HAMMERS (4.4 at most in the tests).
+ * One more for every MORE seconds that they have been fully cheeky, up to nine more. So nobody who only hammers holds out for ever, and still each hit is only one hit.
+ * One crook alone (world 6) is no danger to somebody who only hammers. So there the grabbers come at once at that pace. Whoever plays stays far below HAMMERS (4.4 at most in the tests).
  */
 const HAMMERS = 10;
 const MORE = 30;
 const hammers = (w: World) => w.state.phase === "wave" && w.level.waves[w.state.wave - 1].length === 1 && w.cheek.vain >= HAMMERS;
-export function sendHunter(w: World, most = hammers(w) ? MANY + Math.min(4, Math.floor(w.cheek.long / MORE)) : w.cheeky === 1 ? MANY : 1): void {
+export function sendHunter(w: World, most = w.cheeky === 1 || hammers(w) ? MANY + Math.min(9, Math.floor(w.cheek.long / MORE)) : 1): void {
   const a = active(w);
   if (units(w).filter((u) => u.kind === "grabber" && u.act !== "jailed" && u.side === "crook").length >= most) return;
   let far = 0;
@@ -233,7 +236,7 @@ export function stepPhase(w: World): void {
   } else if (s.phase === "wave" && s.left > 0) {
     w.lonely = s.events.some((e) => e.type === "jailed") ? 0 : w.lonely + STEP;
     // Nobody disturbs the lesson of world 6, unless the player only hammers.
-    if (!(lesson(w) && !hammers(w)) && (w.lonely >= (w.cheeky === 1 || hammers(w) ? HURRY : LONELY) || w.visit.empty >= EMPTY)) {
+    if (!(lesson(w) && !hammers(w)) && (w.lonely >= (w.cheeky === 1 || hammers(w) ? (w.cheek.long > MORE ? HURRY_MORE : HURRY) : LONELY) || w.visit.empty >= EMPTY)) {
       w.lonely = 0;
       w.visit.empty = 0;
       sendHunter(w);

@@ -7,13 +7,13 @@ import { note } from "./orchestra.ts";
 
 type Call = { at?: number; f: readonly (readonly [number, number])[]; say: string; size?: number; rough?: number; vib?: readonly [number, number]; gain?: number };
 /** One call out of the wool. Pitches are [seconds, Hz], the vowels go evenly over it. */
-function call(o: Buf, r: Rng, { at = 0, f, say, size = 0.82, rough = 0.22, vib = [6, 0.025], gain = 1 }: Call) {
+export function call(o: Buf, r: Rng, { at = 0, f, say, size = 0.82, rough = 0.22, vib = [6, 0.025], gain = 1 }: Call) {
   const len = f[f.length - 1][0], mouth = [...say] as Vowel[];
   voice(o, r, { at, f: f as Path, amp: [[0, 0], [0.02, 0.9 * gain], [len * 0.6, gain], [len, 0]], say: mouth.map((v, i) => [(len * i) / Math.max(1, mouth.length - 1), v] as const), size, rough, vib, breath: 0.16 });
 }
-const wool = (o: Buf) => { filter(o, "low", 3300, 0.7); walls(o, 0.16); };
+export const wool = (o: Buf) => { filter(o, "low", 3300, 0.7); walls(o, 0.16); };
 /** A slide whistle: up is a jump, down is a fall. */
-const slide = (o: Buf, r: Rng, at: number, len: number, from: number, to: number, gain = 1) => { tone(o, { at, f: [[0, from], [len, to]], vib: [9, 0.012], amp: [[0, 0], [0.03, 0.7 * gain], [len * 0.8, 0.8 * gain], [len, 0]] }); hiss(o, r, { at, f: [[0, from * 2], [len, to * 2]], q: 3, amp: [[0, 0], [0.03, 0.3 * gain], [len, 0]] }); };
+export const slide = (o: Buf, r: Rng, at: number, len: number, from: number, to: number, gain = 1) => { tone(o, { at, f: [[0, from], [len, to]], vib: [9, 0.012], amp: [[0, 0], [0.03, 0.7 * gain], [len * 0.8, 0.8 * gain], [len, 0]] }); hiss(o, r, { at, f: [[0, from * 2], [len, to * 2]], q: 3, amp: [[0, 0], [0.03, 0.3 * gain], [len, 0]] }); };
 /** Something round goes down a long sleeve. */
 const glug = (o: Buf, at: number, f: number, gain = 1) => tone(o, { at, f: [[0, f], [0.04, f * 0.62], [0.09, f * 1.25]], rise: 0.005, fall: 0.11, gain, drive: 1.4 });
 
@@ -56,7 +56,7 @@ export const sockSounds: Recipe[] = [
   { name: "sock.hello", seconds: 0.9, lufs: -19, make(o, r) { call(o, r, { f: [[0, 190], [0.2, 250]], say: "ua" }); call(o, r, { at: 0.24, f: [[0, 320], [0.2, 390], [0.5, 230]], say: "uau" }); wool(o); } }, // wah-ooh: food!
   { name: "sock.aah", seconds: 0.95, lufs: -20, takes: 2, make(o, r, n) { call(o, r, { f: [[0, 190], [0.5, 270 + 20 * n], [0.75, 285 + 20 * n]], say: "oaaa", vib: [5, 0.04] }); wool(o); } }, // his mouth is open. Is there more?
   { name: "sock.mmm", seconds: 1.1, lufs: -20, takes: 2, make(o, r, n) { call(o, r, { f: [[0, 210], [0.15, 280], [0.38, 220]], say: "eao", rough: 0.1 }); call(o, r, { at: 0.46, f: [[0, 230], [0.2, 330 + 20 * n], [0.52, 230]], say: "eaa", rough: 0.1 }); wool(o); } },
-  { name: "sock.uhoh", seconds: 0.6, lufs: -19, make(o, r) { call(o, r, { f: [[0, 330], [0.12, 310]], say: "aa" }); call(o, r, { at: 0.2, f: [[0, 250], [0.3, 215]], say: "oou" }); wool(o); } },
+  { name: "sock.oops", seconds: 0.6, lufs: -19, make(o, r) { call(o, r, { f: [[0, 330], [0.12, 310]], say: "aa" }); call(o, r, { at: 0.2, f: [[0, 250], [0.3, 215]], say: "oou" }); wool(o); } },
   { name: "sock.woozy", seconds: 1.4, lufs: -20, make(o, r) { call(o, r, { f: [[0, 360], [0.2, 250], [0.42, 330], [0.65, 210], [0.88, 270], [1.2, 150]], say: "oaoaoa", vib: [4, 0.05] }); wool(o); } },
   { name: "sock.hihi", seconds: 0.5, lufs: -23, takes: 2, make(o, r, n) { for (let i = 0; i < 4; i++) call(o, r, { at: i * 0.105, f: [[0, 400 + 25 * ((i + n) % 3)], [0.07, 330]], say: "ie", size: 1, rough: 0 }); wool(o); } }, // it tickles
   { name: "sock.fly", seconds: 1, lufs: -20, make(o, r) { call(o, r, { f: [[0, 420], [0.25, 700], [0.55, 520], [0.85, 640]], say: "uaaoa", size: 1.2, vib: [10, 0.07] }); wool(o); } },

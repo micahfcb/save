@@ -1,4 +1,5 @@
 import { STEP, type V3 } from "../contract.ts";
+import { wary } from "./cheek.ts";
 import { lesson } from "./crooks/shield.ts";
 import { makeDizzy } from "./crooks/state.ts";
 import { makeWay } from "./crowd.ts";
@@ -144,7 +145,7 @@ export function stepPals(w: World): void {
       if (u.act !== "cheer" || u.t >= u.dur) u.act = m.wx || m.wz ? "move" : "idle";
       continue;
     }
-    if (jumpAside(w, u, !m.team ? CROWD_DODGE : w.attack.bold ? 0 : w.tune.palDodge, 5)) continue;
+    if (jumpAside(w, u, !m.team ? CROWD_DODGE : wary(w, u) ? 1 : w.attack.bold ? 0 : w.tune.palDodge, 5)) continue;
     if (alone && !(u.act === "cheer" && u.t < u.dur && flatDist(u.pos, alone.pos) > WATCH.near)) {
       watch(w, u, alone);
       continue;

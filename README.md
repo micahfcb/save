@@ -9,11 +9,13 @@ Live at https://micahfcb.github.io/save/. On an iPhone or iPad, open it in Safar
 | | Touch | Keyboard | Gamepad |
 | --- | --- | --- | --- |
 | Fly | left thumb, anywhere on the left half | arrows or WASD | left stick |
-| Kick, bomb, grab; hold to spin, let go to toss | the large button | space | A or X |
-| Switch heroes | the small button beside it | shift or tab | B or Y |
+| Attack: kick or bomb | the large button in the corner | space or J | A |
+| Grab; hold to spin, let go to toss | the hand beside it | K or E | B or X |
+| Switch heroes | the small button above them | shift or L | Y |
+| Play a certain hero | tap the portrait at the top | 1 to 5 | |
 | Pause | top right corner | escape | start |
 
-Kick a crook until he is dizzy, grab him, spin, and let go when the button lights up. A throw off a wall or to the partner earns more stars. Caught crooks say sorry and join the team.
+Both buttons aim by themselves. Kick a crook until he is dizzy, grab him, hold to spin, and let go when the button lights up. The first hit breaks the ring around a hero, the second one turns him, and a touch of a friend brings him back. A throw off a wall or to the partner earns more stars. Caught crooks say sorry and join the team.
 
 ## Files
 
@@ -60,6 +62,10 @@ npm run icons -- <work folder>/icon.png  # writes public/icons. Without a file i
 ```
 
 Names after the folder limit the work to these pieces. The lettering uses the open font Lexend, also in `src/ui/font` with its licence.
+
+## Bosses who join the team
+
+`src/game/heroes.ts` has the list `JOINING.ready`. A boss in it joins when he is beaten, also in an old save. Before he goes in, he needs his power in the rules (`src/sim/powers`), his model (`src/scene/heroes`), his sounds (`src/audio/heroes.ts`), two portraits (`public/pictures/cast/hero-<boss>.webp` and `-turned.webp`), a picture for the attack button (`POWER` in `src/ui/pic.tsx`), and a tiny film of his power (`src/ui/Power.tsx`, `power.css`). With an empty list nobody joins, and there is no page to choose a team.
 
 ## Saved data
 

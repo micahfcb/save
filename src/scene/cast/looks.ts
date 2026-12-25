@@ -1,10 +1,11 @@
 /** Who has which body, colors and parts. */
-import type { Act, Unit, WorldId } from "../../contract.ts";
+import type { Act, BossId, Unit, WorldId } from "../../contract.ts";
 import { PART, paint, type Colors, type Mouth } from "./rig.ts";
 import { CROOK, DASHER, GRABBER, HERO, PAL, SHIELD, SPRINKLE } from "./moves/index.ts";
 import type { Clip } from "./skeleton.ts";
 
-export type BodyName = "lamine" | "sprinkle" | "sneak" | "shield" | "dasher" | "grabber";
+/** A boss who joined the heroes has a body under his own name. */
+export type BodyName = "lamine" | "sprinkle" | "sneak" | "shield" | "dasher" | "grabber" | BossId;
 export const CROOKS = ["sneak", "shield", "dasher", "grabber"] as const;
 export const BODIES: readonly BodyName[] = ["lamine", "sprinkle", ...CROOKS];
 
@@ -13,21 +14,26 @@ export type BodyInfo = {
   tall: number; top: number;
   /** Half the thickness, for lying down. */
   thick: number;
+  /** Half the width of his shade on the ground. */
+  wide?: number;
   /** One step with each foot, in metres, and how far the legs swing, in degrees. */
   stride: number; swing: number; bob: number;
   moves: Record<string, Clip>; crookMoves?: Record<string, Clip>;
 };
-export const BODY: Record<BodyName, BodyInfo> = {
+export const BODY = {
   lamine: { tall: 1.62, top: 1.5, thick: 0.16, stride: 1.1, swing: 34, bob: 0.03, moves: HERO },
   sprinkle: { tall: 1.3, top: 1.1, thick: 0.2, stride: 0.8, swing: 28, bob: 0.03, moves: SPRINKLE },
   sneak: { tall: 1.1, top: 0.98, thick: 0.17, stride: 0.95, swing: 62, bob: 0.07, moves: PAL, crookMoves: CROOK },
   shield: { tall: 0.86, top: 0.72, thick: 0.25, stride: 0.42, swing: 40, bob: 0.03, moves: PAL, crookMoves: SHIELD },
   dasher: { tall: 0.78, top: 0.62, thick: 0.18, stride: 0.95, swing: 78, bob: 0.05, moves: PAL, crookMoves: DASHER },
   grabber: { tall: 1.38, top: 1.42, thick: 0.24, stride: 0.8, swing: 36, bob: 0.05, moves: PAL, crookMoves: GRABBER },
-};
+} as Record<BodyName, BodyInfo>;
 export const isCrookBody = (b: BodyName) => b !== "lamine" && b !== "sprinkle";
 /** Pals who come along from the start have no crook past in this level, so their number picks the body. */
 export const bodyOf = (u: Unit): BodyName => (u.kind === "pal" ? CROOKS[u.look % 4] : u.kind);
+/** Boss heroes of the team. Their files are loaded with the level (../heroes). */
+const enlisted = new Map<BodyName, { colors: Float32Array; turned: Float32Array; faces: Partial<Record<string, Face>> }>();
+export function enlist(id: BossId, body: BodyInfo, colors: Float32Array, turned: Float32Array, faces: Partial<Record<string, Face>> = {}): void { BODY[id] = body; enlisted.set(id, { colors, turned, faces }); }
 
 const LAMINE: Colors = { skin: "#c98f63", hair: "#3a241a", main: "#c92a22", trim: "#f7bd18", second: "#1f3576", third: "#cf2a24", shoe: "#1fb5ad", white: "#f3ead8", dark: "#2c2036", mouth: "#3a1420", tongue: "#d9606a", eye: "#f6f1e6", cape: "#5c0d16" };
 const SPRINKLED: Colors = { skin: "#d29a6e", hair: "#2e1b16", main: "#ef5f98", trim: "#f8c42c", second: "#ffc4d6", third: "#35b8b0", shoe: "#d3317a", white: "#f6ede0", dark: "#2c2036", mouth: "#3a1420", tongue: "#d9606a", eye: "#f6f1e6", metal: "#c4ccdc", accent: "#ffaccb", cape: "#cc1f30", lining: "#2750cf" };
@@ -60,6 +66,7 @@ export type Side = "hero" | "turned" | "crook";
 export function clayOf(body: BodyName, side: Side, look: number): Float32Array {
   if (body === "lamine") return side === "turned" ? CLAY.lamineTurned : CLAY.lamine;
   if (body === "sprinkle") return side === "turned" ? CLAY.sprinkleTurned : CLAY.sprinkle;
+  const star = enlisted.get(body); if (star) return side === "turned" ? star.turned : star.colors;
   return side === "crook" ? CLAY.crooks[look % 3] : side === "turned" ? CLAY.palsTurned[look % 4] : CLAY.pals[look % 4];
 }
 const bit = (n: number) => 1 << n;
@@ -87,7 +94,8 @@ const CROOK_FACE: Partial<Record<Act, Face>> = {
   idle: face("oh", 0.3, 0.2, 0.42, 0, 0, "wobble"), move: face("sad", 0.3, 0.3, 0.46), flee: face("shout", 0, 0.24, 0.3, 0, 0, "oh"), hide: face("wobble", 0.06, 0.34, 0.34), hunt: face("grin", 0.32, -0.3, 0.44), windup: face("grit", 0.24, -0.4, 0.34), lunge: face("shout", 0.1, -0.36, 0.3), flat: face("wobble", 0.42, 0.26, 0.4),
   dizzy: face("wobble", 0, 0, 0.5, 0, 0, "oh"), stuck: face("grit", 0.06, 0.32, 0.32, 0, 0, "oh"), carried: face("shout", 0, 0.3, 0.26, 0, 0, "wobble"), flying: face("shout", -0.02, 0.26, 0.2), plop: face("wobble", 0.7, 0.2, 0.4), jailed: face("sad", 0.36, 0.34, 0.5), sorry: face("sad", 0.2, 0.4, 0.62), rest: face("shout", 0.46, 0.36, 0.42, 0, 0, "oh"), cheer: face("shout", 0.3, 0, 0.56, 0, 0, "grin"),
 };
-export function faceOf(side: Side, act: Act, t: number, dur: number): Face {
+export function faceOf(body: BodyName, side: Side, act: Act, t: number, dur: number): Face {
+  const own = enlisted.get(body)?.faces[side === "turned" ? "turned" : act]; if (own) return own;
   if (side === "turned" || act === "turned") return HERO_FACE.turned!;
   if (side === "hero") return HERO_FACE[act] ?? CROOK_FACE[act] ?? GLAD;
   if (act === "sorry" && t > dur * 0.7) return CROOK_FACE.cheer!;

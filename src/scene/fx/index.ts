@@ -4,15 +4,18 @@ import { STEP, type GameEvent, type GameState, type ScenePart, type Unit, type V
 import { BODY, bodyOf } from "../cast/looks.ts";
 import { Bits, SPRINKLES } from "./bits.ts";
 import { Bursts } from "./bursts.ts";
+import { Danger } from "./danger.ts";
 import { MARK, Marks, TINT } from "./marks.ts";
 import { createPlayed } from "./played.ts";
 
 const TURNS = Math.PI * 2;
+/** Seconds that a mark needs to fade when nobody is aimed at any more. */
+const HOLD = 0.35, /** Whoever is hit loses the mark at once. */ HIT = new Set<Unit["act"]>(["dizzy", "flying", "carried", "jailed"]);
 /** A fixed random number for thing i of owner id, so that nothing has to be stored. */
 const dice = (id: number, i: number) => { const x = Math.sin(id * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export function createFx(): ScenePart {
-  const root = new Group(), bits = new Bits(), bursts = new Bursts(bits), played = createPlayed(bits); let marks: Marks | undefined, spec: WorldSpec | undefined, slow = 0, shown = 0, high = 0, lit = 0, roll = 0; const trail = Array.from({ length: 10 }, (): V3 => [0, -9, 0]); let trailT = 0, beside = 1; const /** From the world to the last picture. */ view = new Matrix4(), spot = new Vector3();
+  const root = new Group(), bits = new Bits(), bursts = new Bursts(bits), played = createPlayed(bits); let marks: Marks | undefined, danger: Danger | undefined, spec: WorldSpec | undefined, slow = 0, shown = 0, taken = 0, high = 0, lit = 0, roll = 0; const trail = Array.from({ length: 10 }, (): V3 => [0, -9, 0]); let trailT = 0, beside = 1; const /** The last one aimed at, and the seconds since then. */ held = { id: null as number | null, thing: undefined as string | null | undefined, t: HOLD }, /** From the world to the last picture. */ view = new Matrix4(), spot = new Vector3();
 
   /** Dangers on the ground. */
   function warnings(s: GameState, m: Marks): void {
@@ -28,18 +31,31 @@ export function createFx(): ScenePart {
   const told = (s: GameState, u: Unit): boolean => s.hint === "kick" || s.hint === "grab" || s.hint === "rescue" || (!!s.hint && !!s.hintAt && Math.hypot(s.hintAt[0] - u.pos[0], s.hintAt[2] - u.pos[2]) < 1);
   /** Is he in the picture? Whoever has the arrow already keeps it a little longer, so that it does not flicker at the edge. */
   const inside = (u: Unit): boolean => { spot.set(u.pos[0], u.pos[1] + BODY[bodyOf(u)].tall / 2, u.pos[2]).applyMatrix4(view); const edge = high > 0 ? 1 : 0.92; return spot.z < 1 && Math.abs(spot.x) < edge && Math.abs(spot.y) < edge; };
+  /** Where a target is, and how wide the hooks around it are. id: a crook, -1 the boss, below it a part of him. */
+  function placeOf(s: GameState, id: number | null | undefined, thing: string | null | undefined): { x: number; z: number; r: number; unit?: Unit } | null {
+    const u = id != null ? s.units.find((v) => v.id === id) : undefined; if (u) return { x: u.pos[0], z: u.pos[2], r: 0.78, unit: u };
+    const b = id != null && id < 0 ? s.boss : null, part = b?.parts?.[-2 - id!]; if (part) return { x: part.pos[0], z: part.pos[2], r: 1.3 }; if (b) return { x: b.pos[0], z: b.pos[2], r: 1.45 * b.size + 0.3 };
+    const p = thing && spec?.props.find((v) => v.id === thing); return p ? { x: p.pos[0], z: p.pos[2], r: 1 } : null;
+  }
   /**
-   * Whom the button would reach: hooks on the ground, and an arrow of clay that hops over the head.
-   * The arrow is only for somebody whom the ball or the bomb would reach. Beside the hero it would cover his face, and at bosses and things the display has its signs.
+   * Whom the attack would reach: gold hooks on the ground, and an arrow of clay that hops over the head. The hero finds his target by himself, also behind him:
+   * when it is not in the picture, a smaller arrow beside the hero points there. Whom GRAB would take has blue hooks.
+   * The arrow over the head is only for a crook. Beside the hero it would cover his face, and at bosses and things the display has its signs.
    */
   function target(s: GameState, m: Marks, dt: number, time: number): void {
-    let x = 0, z = 0, r = 0; const u = s.target !== null ? s.units.find((v) => v.id === s.target) : undefined, prop = s.prop && spec?.props.find((p) => p.id === s.prop), boss = s.target !== null && s.target < 0 ? s.boss : null, letter = boss?.parts?.[-2 - s.target!];
-    if (u) { x = u.pos[0]; z = u.pos[2]; r = 0.78; } else if (letter) { x = letter.pos[0]; z = letter.pos[2]; r = 1.3; } else if (boss) { x = boss.pos[0]; z = boss.pos[2]; r = 1.45 * boss.size + 0.3; } else if (prop) { x = prop.pos[0]; z = prop.pos[2]; r = 1; } else { shown = high = 0; return; }
-    shown = Math.min(1, shown + dt * 8); const grab = s.button === "grab", over = 1 + (1 - shown) * 0.9; m.add(MARK.target, grab ? TINT.blue : TINT.gold, x, z, x, z, r * over, 0, shown);
-    const hero = s.units.find((v) => v.id === s.active); if (!u || !hero || grab || told(s, u) || !inside(u)) { high = 0; return; }
-    const far = Math.hypot(x - hero.pos[0], z - hero.pos[2]); if (far < 2.4) { high = 0; return; }
+    const take = placeOf(s, s.grabTarget, s.grabProp); taken = take ? Math.min(1, taken + dt * 8) : 0; if (take) m.add(MARK.target, TINT.blue, take.x, take.z, take.x, take.z, take.r * (1 + (1 - taken) * 0.9), 0, taken);
+    // A target that is gone for a moment, such as behind a corner, only fades. So the marks never blink.
+    if (s.target !== null || s.prop) { held.id = s.target; held.thing = s.prop; held.t = 0; } else held.t += dt;
+    const at = held.t < HOLD ? placeOf(s, held.id, held.thing) : null; if (!at || (held.t > 0 && at.unit && HIT.has(at.unit.act))) { shown = high = 0; held.t = HOLD; return; } const { x, z, unit: u } = at;
+    // When both buttons mean the same one, the gold hooks stand around the blue ones.
+    shown = held.t > 0 ? Math.max(0, shown - dt / HOLD) : Math.min(1, shown + dt * 8); m.add(MARK.target, TINT.gold, x, z, x, z, (at.r + (take && take.x === x && take.z === z ? 0.26 : 0)) * (1 + (1 - shown) * 0.9), 0, shown);
+    const hero = s.units.find((v) => v.id === s.active); if (!u || !hero || told(s, u)) { high = 0; return; } const dx = x - hero.pos[0], dz = z - hero.pos[2], far = Math.hypot(dx, dz);
+    if (!inside(u)) {
+      high = 0; if (far > 0.5) bits.compass(hero.pos[0], hero.pos[1] + 0.75, hero.pos[2], dx, dz, 1.35 + 0.1 * Math.sin(time * 8), 0.62 * shown); return;
+    }
+    if (far < 2.4) { high = 0; return; }
     // Far away it is larger, so that it can still be seen.
-    high = Math.min(1, high + dt * 8); const size = 0.87 * high * (1 + 0.7 * Math.min(1, Math.max(0, far - 5) / 10));
+    high = held.t > 0 ? Math.max(0, high - dt / HOLD) : Math.min(1, high + dt * 8); const size = 0.87 * high * (1 + 0.7 * Math.min(1, Math.max(0, far - 5) / 10));
     bits.pointer(x, BODY[bodyOf(u)].tall + 0.3 + size * 0.58 + Math.abs(Math.sin(time * 5.2)) * 0.16, z, size);
   }
   /** The way that a throw would take. Each goal has its own sign at the end: door, wall, partner. */
@@ -94,13 +110,13 @@ export function createFx(): ScenePart {
 
   return {
     root,
-    async prepare(_setup, world, tier) { spec = world; await bits.prepare(tier); marks = m2 = new Marks(); marks.add(MARK.ring, 0, 0, -99, 0, -99, 1, 0); marks.done(); bursts.begin(marks, world, tier); root.add(marks.mesh, bits.root); marks.mesh.onBeforeRender = (_r, _s, camera) => { const e = camera.matrixWorld.elements; bits.eye = Math.atan2(e[8], e[10]); bits.lift = Math.asin(Math.max(-1, Math.min(1, e[9]))); view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); }; },
+    async prepare(_setup, world, tier) { spec = world; await bits.prepare(tier); marks = m2 = new Marks(); marks.add(MARK.ring, 0, 0, -99, 0, -99, 1, 0); marks.done(); bursts.begin(marks, world, tier); danger = new Danger(bits); root.add(marks.mesh, bits.root, danger.mesh); marks.mesh.onBeforeRender = (_r, _s, camera) => { const e = camera.matrixWorld.elements; bits.eye = Math.atan2(e[8], e[10]); bits.lift = Math.asin(Math.max(-1, Math.min(1, e[9]))); view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); }; },
     frame(dt, s: GameState, events: GameEvent[], alpha, time) {
       if (!marks) return; const back = STEP * (1 - alpha); for (const e of events) slow = Math.max(slow, bursts.on(e, s));
       // The weight of a hit: the effects stand still for a moment. Only the picture waits, never the rules.
       let step = dt; if (slow > 0) { slow -= dt; step = dt * 0.12; }
-      marks.clear(); bits.clear(); warnings(s, marks); played(s, spec, marks, dt, back); bursts.frame(step, s); aim(s, marks, dt, time); target(s, marks, dt, time); bombs(s, time, back); ball(s, dt, back); dizzy(s, time); sweat(s); bits.frame(step); bits.done(); marks.done();
+      marks.clear(); bits.clear(); warnings(s, marks); played(s, spec, marks, dt, back); bursts.frame(step, s); aim(s, marks, dt, time); target(s, marks, dt, time); bombs(s, time, back); ball(s, dt, back); dizzy(s, time); sweat(s); danger?.frame(dt, s, events, back, time); bits.frame(step); bits.done(); marks.done();
     },
-    clear() { bits.dispose(); marks?.dispose(); marks = undefined; root.clear(); slow = shown = lit = 0; for (const p of trail) p[1] = -9; },
+    clear() { bits.dispose(); marks?.dispose(); danger?.dispose(); marks = danger = undefined; root.clear(); slow = shown = taken = lit = 0; held.t = HOLD; for (const p of trail) p[1] = -9; },
   };
 }

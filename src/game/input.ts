@@ -3,6 +3,7 @@
  * Each finger is followed by its own id, so both thumbs work together, and a finger never changes its job.
  */
 import type { Input } from "../contract.ts";
+import { fromButton } from "../ui/size.ts";
 
 /** One button as the rules will see it. A press and its release between two steps are kept in order, so the fastest tap still counts. */
 export class Latch {
@@ -47,9 +48,11 @@ export class Stick {
 const KEYS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1],
 };
-const ACT = new Set(["Space", "Enter", "KeyJ"]), SWAP = new Set(["ShiftLeft", "ShiftRight", "Tab", "KeyK"]);
+/** The five portraits, from left to right. */
+const PICK = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5"];
+const ACT = new Set(["Space", "Enter", "KeyJ"]), GRAB = new Set(["KeyE", "KeyK"]), SWAP = new Set(["ShiftLeft", "ShiftRight", "Tab", "KeyL"]);
 
-type Job = "stick" | "action" | "swap";
+type Job = "stick" | "action" | "grab" | "swap";
 export type Host = {
   /** The stage. */
   area: HTMLElement;
@@ -60,29 +63,33 @@ export type Host = {
   onPause(): void;
 };
 export type Controls = {
-  stick: Stick; action: Latch; swap: Latch;
+  stick: Stick; /** The attack. */ action: Latch; grab: Latch; swap: Latch;
   /** Off outside of play: then menus own fingers and keys. */
   live: boolean;
   /** Somebody is carried in a spin now. The loop says it. */
   carrying: boolean;
   read(camera: number): Input;
-  /** Lets go of everything. In a spin the large button stays held until the player presses again, so a pause never tosses anybody away. */
+  /** Which of the five portraits was tapped since the last step, 0 to 4. The loop knows who that is. */
+  takePick(): number | null;
+  /** The portrait that was tapped last, and when. */
+  tapped: { place: number; at: number };
+  /** Lets go of everything. In a spin the grab button stays held until the player presses again, so a pause never tosses anybody away. */
   release(): void;
   dispose(): void;
 };
 
 export function createControls(host: Host): Controls {
-  const { area } = host, stick = new Stick(host.unit), action = new Latch(), swap = new Latch();
+  const { area } = host, stick = new Stick(host.unit), action = new Latch(), grab = new Latch(), swap = new Latch();
   const fingers = new Map<number, Job>(), keys = new Set<string>();
   /** Fingers that lie on the side of the stick without a job, and where: they landed in the jump or in a pause, or were there before it. */
   const waiting = new Map<number, [number, number]>();
   /** The finger that took over the stick and has not moved since. A new thumb may take the stick from it. */
   let still: number | null = null;
-  let kept = false, pad = { action: false, swap: false, pause: false }, padMove: [number, number] = [0, 0];
+  let picked: number | null = null, kept = false, pad = { action: false, grab: false, swap: false, pause: false }, padMove: [number, number] = [0, 0];
 
   const held = (job: Job) => { for (const j of fingers.values()) if (j === job) return true; return false; };
   const keyed = (set: Set<string>) => { for (const k of keys) if (set.has(k)) return true; return false; };
-  const settle = () => { action.set(kept || held("action") || pad.action || keyed(ACT)); swap.set(held("swap") || pad.swap || keyed(SWAP)); };
+  const settle = () => { action.set(held("action") || pad.action || keyed(ACT)); grab.set(kept || held("grab") || pad.grab || keyed(GRAB)); swap.set(held("swap") || pad.swap || keyed(SWAP)); };
 
   const onStick = (x: number, y: number) => x < host.size().w * 0.5 && y > 14 * host.unit();
   const hold = (id: number) => { try { area.setPointerCapture(id); } catch { /* the finger is already gone */ } };
@@ -92,14 +99,16 @@ export function createControls(host: Host): Controls {
     for (const [id, [x, y]] of waiting) if (onStick(x, y)) { waiting.clear(); fingers.set(id, "stick"); still = id; stick.start(x, y); hold(id); return; }
   };
 
-  /** A button says its job in data-play. Beside them, the left half is the stick, and the lower right corner is the large button. */
+  /** A button says its job in data-play. Beside them, the left half is the stick. In the lower right corner a thumb that misses hits the nearer one of the two large buttons. */
   const jobAt = (e: PointerEvent, x: number, y: number): Job | null => {
     const el = (e.target as Element).closest?.("[data-play], button, [data-screen]"), job = el?.getAttribute("data-play");
+    if (job === "pick") { picked = Number(el!.getAttribute("data-place")); return null; }
     if (job) return job as Job;
     if (el) return null;
-    const { w, h } = host.size();
+    const { w, h } = host.size(), u = host.unit();
     if (x < w * 0.5) return onStick(x, y) ? "stick" : null;
-    return x > w - 40 * host.unit() && y > h - 42 * host.unit() ? "action" : null;
+    if (x < w - 68 * u || y < h - 46 * u) return null;
+    return fromButton("action", x, y, w, h, u) <= fromButton("grab", x, y, w, h, u) ? "action" : "grab";
   };
   const down = (e: PointerEvent) => {
     if (e.button > 0) return;
@@ -111,7 +120,7 @@ export function createControls(host: Host): Controls {
     e.preventDefault();
     fingers.set(e.pointerId, job);
     if (job === "stick") stick.start(x, y);
-    if (job === "action") kept = false;
+    if (job === "grab") kept = false;
     hold(e.pointerId);
     settle();
   };
@@ -129,25 +138,26 @@ export function createControls(host: Host): Controls {
     fingers.delete(e.pointerId); if (still === e.pointerId) still = null;
     if (job === "stick") stick.stop();
     // The system took the finger away, for example for its own gesture. That is not "let go".
-    if (job === "action" && e.type !== "pointerup" && c.carrying) kept = true;
+    if (job === "grab" && e.type !== "pointerup" && c.carrying) kept = true;
     settle();
   };
   const key = (e: KeyboardEvent) => {
     if (e.type === "keyup") { keys.delete(e.code); settle(); return; }
     if (!c.live || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === "Escape" || e.code === "KeyP") { if (!e.repeat) host.onPause(); return; }
-    if (!KEYS[e.code] && !ACT.has(e.code) && !SWAP.has(e.code)) return;
+    if (PICK.includes(e.code)) { if (!e.repeat) picked = PICK.indexOf(e.code); return; }
+    if (!KEYS[e.code] && !ACT.has(e.code) && !GRAB.has(e.code) && !SWAP.has(e.code)) return;
     e.preventDefault();
     // A direction that is still held from before counts again. A button needs a new press.
-    if (!e.repeat || KEYS[e.code]) { keys.add(e.code); if (ACT.has(e.code)) kept = false; settle(); }
+    if (!e.repeat || KEYS[e.code]) { keys.add(e.code); if (GRAB.has(e.code)) kept = false; settle(); }
   };
   const readPad = () => {
     const p = typeof navigator.getGamepads === "function" ? [...navigator.getGamepads()].find((g) => g?.connected) : null;
-    if (!p) { if (pad.action || pad.swap || padMove[0] || padMove[1]) { pad = { action: false, swap: false, pause: false }; padMove = [0, 0]; settle(); } return; }
+    if (!p) { if (pad.action || pad.grab || pad.swap || padMove[0] || padMove[1]) { pad = { action: false, grab: false, swap: false, pause: false }; padMove = [0, 0]; settle(); } return; }
     const on = (...n: number[]) => n.some((i) => p.buttons[i]?.pressed), x = (p.axes[0] ?? 0) + (on(15) ? 1 : 0) - (on(14) ? 1 : 0), y = -(p.axes[1] ?? 0) + (on(12) ? 1 : 0) - (on(13) ? 1 : 0), d = Math.hypot(x, y);
     padMove = d < 0.2 ? [0, 0] : [x / Math.max(1, d), y / Math.max(1, d)];
-    const next = { action: on(0, 2, 7), swap: on(1, 3, 4, 5), pause: on(9) };
-    if (next.action && !pad.action) kept = false;
+    const next = { action: on(0, 7), grab: on(1, 2, 6), swap: on(3, 4, 5), pause: on(9) };
+    if (next.grab && !pad.grab) kept = false;
     if (next.pause && !pad.pause) host.onPause();
     pad = next; settle();
   };
@@ -161,7 +171,7 @@ export function createControls(host: Host): Controls {
   addEventListener("keydown", key); addEventListener("keyup", key);
 
   const c: Controls = {
-    stick, action, swap, live: false, carrying: false,
+    stick, action, grab, swap, live: false, carrying: false,
     read(camera) {
       readPad(); takeOver();
       let [x, y] = stick.move();
@@ -171,13 +181,16 @@ export function createControls(host: Host): Controls {
         const d = Math.hypot(x, y);
         if (d > 1) { x /= d; y /= d; }
       }
-      return { move: [x, y], action: action.read(), swap: swap.read(), camera };
+      return { move: [x, y], action: action.read(), grab: grab.read(), swap: swap.read(), camera };
     },
+    tapped: { place: -1, at: -1e9 },
+    takePick() { const p = picked; picked = null; if (p !== null) c.tapped = { place: p, at: performance.now() }; return p; },
     release() {
-      const was = action.down;
+      picked = null;
+      const was = grab.down;
       for (const [id, job] of fingers) { if (job === "stick") waiting.set(id, [stick.x, stick.y]); try { area.releasePointerCapture(id); } catch { /* gone */ } }
-      fingers.clear(); still = null; keys.clear(); stick.stop(); swap.clear(); kept = c.carrying && was;
-      if (!kept) action.clear();
+      fingers.clear(); still = null; keys.clear(); stick.stop(); action.clear(); swap.clear(); kept = c.carrying && was;
+      if (!kept) grab.clear();
     },
     dispose() {
       c.carrying = false; c.release();

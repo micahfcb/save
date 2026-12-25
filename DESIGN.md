@@ -66,10 +66,9 @@ Three stages each, a trick shown once in safety, warnings of 1.3 s or longer, th
 | 6 | Mosaic and stained glass, under water | Octopus goalie with eight gloves | distract, then shoot |
 | 7 | Chalk on a blackboard | Vacuum cleaner | redraw the path |
 | 8 | Folded paper | Dragon that refolds itself | read the next shape |
-| 9 | Pixels and cross-stitch | Glitch king | spot the pattern |
-| 10 | Children's crayon on a fridge | The Scribble, who draws his own helpers | rub out what he draws |
+| 9 | Children's crayon on a fridge | The Scribble, who draws his own helpers | rub out what he draws |
 
-Levels: worlds 1 to 3 in round 1, again in round 2 and 3 with new waves and one new boss trick, then world 4 and on.
+Levels: one level for each world, and one boss for each level. There are no rematches. A boss is a puzzle that is solved about three times, more often when it is easy.
 
 ## Look
 

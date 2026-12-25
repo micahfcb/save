@@ -40,8 +40,10 @@ export const popup: WorldSound = {
     // Somebody was behind it or on it: the card lands on him, and the bells run on. When the Pitch goes down with it, his own cue has the bells.
     const hit = (e.type === "propOn" || e.type === "propOff") && just(s, "dizzy").length > 0, falls = s.boss?.act === "fall" && s.boss.t < NOW;
     if (hit) d.say("stand.slap", "reward", { from: e.pos, delay: 0.1 });
-    if (e.type === "propOn") { d.say("stand.up", "reward", { from: e.pos }); if (!falls) d.notes("glock", hit ? [79, 84, 88, 91, 96] : [79, 84, 91], 0.06, { gain: hit ? 1 : 0.8, delay: 0.3 }); return true; }
-    if (e.type === "propOff") { d.say("stand.down", "reward", { from: e.pos }); if (!falls) d.notes("glock", hit ? [79, 84, 88, 91, 96] : [84, 79], hit ? 0.06 : 0.09, { gain: hit ? 1 : 0.6, delay: 0.3 }); return true; }
+    // Who pulls the same tab again and again hears the card each time, and the bells only once.
+    const card = e.type === "propOn" || e.type === "propOff", bells = card && !falls && (hit || d.seldom("stand", 1)), gain = bells || falls ? 1 : 0.6;
+    if (e.type === "propOn") { d.say("stand.up", "reward", { from: e.pos, gain }); if (bells) d.notes("glock", hit ? [79, 84, 88, 91, 96] : [79, 84, 91], 0.06, { gain: hit ? 1 : 0.8, delay: 0.3 }); return true; }
+    if (e.type === "propOff") { d.say("stand.down", "reward", { from: e.pos, gain }); if (bells) d.notes("glock", hit ? [79, 84, 88, 91, 96] : [84, 79], hit ? 0.06 : 0.09, { gain: hit ? 1 : 0.6, delay: 0.3 }); return true; }
     if (e.type === "bounce") { d.say("stand.bounce", "reward", { from: e.pos }); d.notes("glock", [76, 79, 84], 0.05, { gain: 0.9 }); return true; }
     // The crowd is an echo of the game, so the event itself goes on to the director.
     if (e.type === "wave") d.say("whistle", "action", { delay: 0.02 });

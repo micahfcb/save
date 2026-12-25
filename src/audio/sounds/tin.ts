@@ -5,11 +5,11 @@ import { boing, pat, tin, whoosh, wood } from "./clay.ts";
 import { note } from "./orchestra.ts";
 import { flutter } from "./popup.ts";
 
-const musicbox = (m: number) => note("musicbox", m, 1.1, -23, (o, r) => { // a tooth of a steel comb, plucked by a pin, on a thin lid
+export const musicbox = (m: number) => note("musicbox", m, 1.1, -23, (o, r) => { // a tooth of a steel comb, plucked by a pin, on a thin lid
   const f = hz(m); ring(o, f, [[1, 1, 0.95], [1.004, 0.4, 0.8], [2.01, 0.14, 0.4], [6.27, 0.34, 0.1], [9.1, 0.12, 0.04]]); ring(o, 830, [[1, 0.22, 0.05], [1.9, 0.14, 0.03]]); hiss(o, r, { f: 4600, q: 1.2, rise: 0.0005, fall: 0.012, gain: 0.5 }); room(o, 0.13, 0.6, 5200); });
 const toypiano = (m: number) => note("toypiano", m, 0.75, -22, (o, r) => { // short rods, hard little hammers, and one hears the keys
   const f = hz(m); ring(o, f, [[1, 1, 0.6], [2, 0.3, 0.3], [3.02, 0.55, 0.22], [5.93, 0.35, 0.09]]); wood(o, r, 0, 760, 0.45); drive(o, 1.5); walls(o, 0.16); });
-const tinhorn = (m: number) => note("tinhorn", m, 0.85, -20.5, (o, r) => { // stamped out of sheet metal: all nose, no chest
+export const tinhorn = (m: number) => note("tinhorn", m, 0.85, -20.5, (o, r) => { // stamped out of sheet metal: all nose, no chest
   const f = hz(m); tone(o, { f: [[0, f * 0.96], [0.025, f]], wave: "saw", vib: [7, 0.006], rise: 0.005, hold: 9 }); tone(o, { f: f * 2.004, wave: "saw", rise: 0.005, hold: 9, gain: 0.35 }); drive(o, 2.2);
   filter(o, "band", [[0, 1100], [0.05, 2300], [0.4, 1900]], 1.3, 0.3, 1); filter(o, "low", 5200, 0.7); hiss(o, r, { f: 2600, q: 1.5, rise: 0.002, fall: 0.03, gain: 0.2 }); shape(o, { amp: [[0, 0], [0.014, 1], [0.1, 0.72], [0.5, 0.62], [0.68, 0]] }); room(o, 0.12, 0.5, 4600); });
 const oompah = (m: number) => note("oompah", m, 0.6, -20.5, (o, r) => { // the biggest horn of the toy band, as big as a thumb

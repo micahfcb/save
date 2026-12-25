@@ -16,6 +16,8 @@ const SHOTS: Record<string, Shot> = {
   lamine: { side: "hero", kind: "lamine", look: 0, act: "idle", t: 0.4, mid: 0.83, high: 0.5 }, sprinkle: { side: "hero", kind: "sprinkle", look: 0, act: "idle", t: 0.4, mid: 0.8, high: 0.58 },
   "pal-1": { side: "hero", kind: "pal", look: 0, act: "idle", t: 0.5, mid: 0.75, high: 0.74 }, "pal-2": { side: "hero", kind: "pal", look: 1, act: "idle", t: 0.5, mid: 0.62, high: 0.95 }, "pal-3": { side: "hero", kind: "pal", look: 2, act: "idle", t: 0.5, mid: 0.64, high: 0.95 }, "pal-4": { side: "hero", kind: "pal", look: 3, act: "idle", t: 0.5, mid: 0.7, high: 0.66 },
   "crook-sneak": { side: "crook", kind: "sneak", look: 0, act: "hunt", t: 0.5, mid: 0.74, high: 0.76 }, "crook-shield": { side: "crook", kind: "shield", look: 1, act: "idle", t: 0.4, mid: 0.6, high: 1.02 }, "crook-dasher": { side: "crook", kind: "dasher", look: 2, act: "hunt", t: 0.5, mid: 0.62, high: 1 }, "crook-grabber": { side: "crook", kind: "grabber", look: 0, act: "hunt", t: 0.5, mid: 0.7, high: 0.68 },
+  "hero-ghost": { side: "hero", kind: "ghost", look: 0, act: "idle", t: 0.4, mid: 0.8, high: 0.84 }, "hero-ghost-turned": { side: "hero", kind: "ghost", look: 0, act: "turned", t: 0.6, mid: 0.76, high: 0.86 },
+  "hero-sock": { side: "hero", kind: "sock", look: 0, act: "idle", t: 0.4, mid: 0.7, high: 0.82 }, "hero-sock-turned": { side: "hero", kind: "sock", look: 0, act: "turned", t: 0.6, mid: 0.68, high: 0.84 },
   "lamine-turned": { side: "hero", kind: "lamine", look: 0, act: "turned", t: 0.6, mid: 0.72, high: 0.56 }, "sprinkle-turned": { side: "hero", kind: "sprinkle", look: 0, act: "turned", t: 0.6, mid: 0.7, high: 0.64 }, "pal-turned": { side: "hero", kind: "pal", look: 0, act: "turned", t: 0.6, mid: 0.72, high: 0.7 },
 };
 /** Act, stage and seconds of the four faces of the ghost. */
@@ -40,7 +42,7 @@ export const jobs = {
     const back = studio(), out: string[] = [];
     try {
       for (const [name, p] of Object.entries(SHOTS)) {
-        if (only && !name.includes(only)) continue; await fresh(); const u = unit(3, p.side, p.kind, [0, 0, 0], Math.PI, p.act, { look: p.look, dur: p.dur ?? 0 }), tall = BODY[bodyOf(u)].tall; runTo(state([u], { active: 99 }), p.t);
+        if (only && !name.includes(only)) continue; await fresh(undefined, p.kind === "ghost" || p.kind === "sock" ? [p.kind] : undefined); const u = unit(3, p.side, p.kind, [0, 0, 0], Math.PI, p.act, { look: p.look, dur: p.dur ?? 0 }), tall = BODY[bodyOf(u)].tall; runTo(state([u], { active: 99 }), p.t);
         const fov = 20, high = tall * p.high, far = high / 2 / Math.tan((fov * Math.PI) / 360), a = p.turn ?? 0.5; aim([Math.sin(a) * far, tall * p.mid + far * 0.1, Math.cos(a) * far], [0, tall * p.mid, 0], fov); out.push(await keep(name));
       }
       for (const [name, [act, stage, t]] of Object.entries(GHOSTS)) {

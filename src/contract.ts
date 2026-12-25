@@ -10,6 +10,8 @@
 export const STEP = 1 / 60;
 export const HERO_H = 1.6;
 export const HOVER = 0.9;
+/** Hits that a hero of the team can take: after the first he is in danger, the second turns him. */
+export const HEARTS = 2;
 export const MAX_HEROES = 44;
 export const MAX_CROOKS = 34;
 
@@ -74,12 +76,36 @@ export type LevelSetup = {
   from?: { wave: number; bossStage?: number };
   /** The very first level: hints show one control after the other. */
   first?: boolean;
+  /**
+   * The heroes who fly along, 2 to 5, the first two begin as the played one and the partner. Without it: Super Lamine and Super Sprinkle.
+   * Free places up to five are filled with pals. With five heroes no pal follows: they all cheer at the edge.
+   */
+  team?: StarKind[];
+  /** Bosses who joined before this level began, in the team or not. The boss of this level joins at its end only when he is not among them. */
+  joined?: BossId[];
+  /** How strong the power of a boss hero is: the rounds of his level that were won, 1 to 3. */
+  power?: Partial<Record<BossId, number>>;
 };
 
 /** Move is relative to the camera: x right, y away from the camera, length 0 to 1. The rules find the edges of the buttons. */
-export type Input = { move: [number, number]; action: boolean; swap: boolean; /** Heading of the camera. */ camera: number };
+export type Input = {
+  move: [number, number];
+  /** The attack button: kick, bomb or power, never anything else. */
+  action: boolean;
+  /** The grab button: lift, pull, and while somebody is carried hold to spin and let go to throw. */
+  grab?: boolean;
+  swap: boolean;
+  /** A tap on a portrait: the unit of the team who should be played now. Only in the step of the tap. */
+  pick?: number | null;
+  /** Heading of the camera. */
+  camera: number;
+};
 
-export type HeroKind = "lamine" | "sprinkle" | "pal";
+/** Heroes with a name: the two, and every boss who was beaten and joined. */
+export type StarKind = "lamine" | "sprinkle" | BossId;
+export type HeroKind = StarKind | "pal";
+/** What the power of a boss hero has in the world now, for picture and sound. `kind` says whose. Documented in src/sim/powers/. */
+export type PowerShot = { id: number; by: number; kind: BossId; act: string; pos: V3; vel: V3; heading: number; r: number; t: number; dur: number; /** Whom it holds or pulls. */ units?: number[] };
 export type CrookKind = "sneak" | "shield" | "dasher" | "grabber";
 export type Act =
   | "idle" | "move" | "kick" | "throwBomb" | "grab" | "carry" | "spin" | "toss" | "swapIn"
@@ -103,7 +129,9 @@ export type Unit = {
   /** Unit that this one holds overhead, or that holds it. */
   carries?: number;
   carriedBy?: number;
-  /** A hero with a crack turns at the next hit. */
+  /** The team only: hits that are left, HEARTS when he is well. A hit takes one. With the last one he is turned, and whoever is freed is well again. */
+  hearts?: number;
+  /** In danger: he turns at the next hit. */
   cracked?: boolean;
   /** Fixed for a unit's life. Picks color, size and voice. */
   look: number;
@@ -151,7 +179,8 @@ export type Boss = {
 export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. Pepper: 1 ripe, 0 picked. */ on: number; /** Seconds left, 0 to 1. Pepper: how far the new one has grown. */ left: number; /** A wall of card in world 4: 1 a lump of cooled lava sticks in it, 2 it is burned and stops nothing. */ lava?: number; /** 0 to 1: the lump has just landed and glows, or it is dark and can be kicked. */ cool?: number };
 
 export type Phase = "intro" | "wave" | "release" | "bossIntro" | "boss" | "won" | "lost";
-export type Button = "kick" | "bomb" | "grab" | "toss" | "none";
+/** `state.button` is the attack button ("kick", "bomb", "power", "none"), `state.grabs` the grab button ("grab", "toss", "none"). */
+export type Button = "kick" | "bomb" | "power" | "grab" | "toss" | "none";
 export type Hint = "move" | "kick" | "grab" | "spin" | "letGo" | "swap" | "rescue" | "lantern" | "lure" | "dodge"
   /** World 2: flip a door, kick the nose, make B run into a wall. World 3: pull a tab or a flag, kick into the mouth. */
   | "door" | "nose" | "wall" | "pull" | "tab" | "mouth" | string;
@@ -179,8 +208,15 @@ export type GameState = {
   bombBack: number;
   aim: Aim | null;
   button: Button;
-  /** The crook that Grab would take, or Kick would hit now. */
+  /** The crook that the attack would hit now. It is the nearest one, wherever the hero looks. */
   target: number | null;
+  /** What the grab button does now, and whom or what it would take: a unit, the boss (-1 and below), or a tab. */
+  grabs?: Button;
+  grabTarget?: number | null;
+  grabProp?: string | null;
+  /** 0 to 1 until the played hero's power is ready again, and all powers in the world. */
+  powerBack?: number;
+  powers?: PowerShot[];
   /** The door that Kick would flip now, the lantern that it would light, or the tab that Grab would pull. `target` is null then. */
   prop?: string | null;
   warnings: Warning[];
@@ -227,6 +263,8 @@ export type GameEvent =
   | { type: "swap"; from: number; to: number } | { type: "warn"; id: number }
   | { type: "lunge"; unit: number } | { type: "lungeMissed"; unit: number }
   | { type: "squashed"; unit: number; pos: V3 } | { type: "turned"; unit: number; pos: V3 } | { type: "rescued"; unit: number; pos: V3 }
+  /** He is out of danger, because he put somebody in jail. */
+  | { type: "heart"; unit: number; pos: V3; hearts: number }
   | { type: "sorry"; unit: number; pos: V3 } | { type: "joined"; unit: number; total: number }
   | { type: "wave"; wave: number } | { type: "waveDone"; wave: number }
   | { type: "propOn"; id: string; pos: V3 } | { type: "propOff"; id: string; pos: V3 }
@@ -234,7 +272,9 @@ export type GameEvent =
   | { type: "pepperSwing"; id: string; pos: V3 }
   | { type: "boss"; what: string; pos: V3; stage: number }
   /** A button did nothing, and why: the ball or the bomb is away, nobody can swap in, or the hands are full. */
-  | { type: "refused"; why: "ball" | "bomb" | "partner" | "hands" }
+  | { type: "refused"; why: "ball" | "bomb" | "power" | "nobody" | "partner" | "hands" }
+  /** A boss hero uses his power. `hits` counts whom it reached, when it lands (what "hit"). */
+  | { type: "power"; unit: number; kind: BossId; what: "start" | "hit" | "end"; pos: V3; hits?: number }
   | { type: "won" } | { type: "lost" };
 
 export type Game = { state: GameState; step(input: Input): void };
@@ -288,7 +328,8 @@ export type Audio = {
   place(where: "title" | "gallery" | WorldId | null): void;
   /** `camera` is Scene.camera(), so that left and right are right. */
   frame(dt: number, state: GameState | null, events: GameEvent[], camera?: number): void;
-  ui(s: UiSound): void;
+  /** `join` when a boss becomes a hero (2.3 s), `pick` and `drop` when his card is tapped for the team. */
+  ui(s: UiSound | `${"join" | "pick" | "drop"}:${StarKind}`): void;
   pause(on: boolean): void;
 };
 export type CreateAudio = () => Audio;

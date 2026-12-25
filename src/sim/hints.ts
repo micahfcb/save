@@ -75,6 +75,13 @@ function learn(w: World, e: GameEvent): void {
   }
 }
 
+/** What only a ball can do. A hero who throws bombs, with a kicker at his side, always sees it: the picture makes the switch of it. */
+const BALL_ONLY = new Set(["nose", "mouth", "lump", "pepper"]);
+function needsKicker(w: World, h: string): boolean {
+  const p = partnerOf(w);
+  return BALL_ONLY.has(h) && !!p && !canKick(active(w)) && canKick(p);
+}
+
 const open = (w: World, h: string) => w.hints[h].done < ENOUGH[h];
 
 /** Does something solid stand between these two places? What he lies on or in does not count. */
@@ -96,7 +103,7 @@ function choose(w: World): Hint | null {
   const s = w.state;
   const a = active(w);
   if (s.phase !== "wave" && s.phase !== "boss") return null;
-  if (s.button === "toss") {
+  if (s.grabs === "toss") {
     // From here no throw reaches the jail: the arrow shows the nearest place from which one does.
     if (w.lead.at) {
       s.hintAt = w.lead.at;
@@ -111,7 +118,7 @@ function choose(w: World): Hint | null {
     return lies.hint;
   }
   // The lesson: switch when the partner has arrived behind him, and then hit him from there.
-  const lid = s.button === "grab" ? undefined : teacher(w);
+  const lid = s.grabs === "grab" ? undefined : teacher(w);
   if (lid) {
     const p = partnerOf(w);
     const ready = p && hyp(p.mind.gx - p.pos[0], p.mind.gz - p.pos[2]) < 1 && lidWatches(w, a);
@@ -129,13 +136,12 @@ function choose(w: World): Hint | null {
     s.hintAt = lies!.at;
     return "grab";
   }
-  if (s.button === "grab" && s.prop) {
-    // At a tab there is nobody to grab.
-    if (!open(w, "tab")) return null;
-    s.hintAt = w.spec.props.find((p) => p.id === s.prop)!.pos;
+  const tab = s.grabProp ? w.spec.props.findIndex((p) => p.id === s.grabProp) : -1;
+  if (tab >= 0 && open(w, "tab") && tabPays(w, tab)) {
+    s.hintAt = w.spec.props[tab].pos;
     return "tab";
   }
-  if (s.button === "grab") return open(w, "grab") ? "grab" : null;
+  if (s.grabs === "grab" && open(w, "grab")) return "grab";
   // A lid is down, for a moment: the plain kick, and not another hero.
   const tired = s.button === "kick" ? units(w).find((u) => rests(u) && flatDist(u.pos, a.pos) < BALL.palRange) : undefined;
   if (tired) {
@@ -149,7 +155,7 @@ function choose(w: World): Hint | null {
     const h = b.hint;
     s.hintAt = b.at;
     // What to do now, for whoever has tried in vain or meets this boss for the first time.
-    return w.hints[h] === undefined || open(w, h) || h === "kick" || h === "swap" ? h : null;
+    return w.hints[h] === undefined || open(w, h) || h === "kick" || h === "swap" || needsKicker(w, h) ? h : null;
   }
   if (open(w, "move") && w.walked < 3) return "move";
   if (open(w, "swap") && s.partner !== null && s.wave >= 2 && s.phaseT > 5 && a.kind !== "sprinkle") return "swap";
@@ -180,7 +186,7 @@ const LEAD = { every: 0.25, after: 0.5 };
 function stepLead(w: World): void {
   const l = w.lead;
   const a = active(w);
-  if (w.state.button !== "toss") {
+  if (w.state.grabs !== "toss") {
     l.at = null;
     l.t = 0;
     return;

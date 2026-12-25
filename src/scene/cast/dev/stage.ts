@@ -22,9 +22,9 @@ export const state = (units: Unit[], more: Partial<GameState> = {}): GameState =
 });
 export const parts: ScenePart[] = [];
 let clock = 0;
-/** A fresh start for the next scene. */
-export async function fresh(make: () => ScenePart[] = () => [createCast()]): Promise<void> {
-  for (const p of parts) { space.remove(p.root as Object3D); p.clear(); } parts.length = 0; parts.push(...make()); await Promise.all(parts.map((p) => p.prepare(setup, WORLDS.painting!, tier))); for (const p of parts) space.add(p.root as Object3D); clock = 0;
+/** A fresh start for the next scene. team: the boss heroes in it need their files. */
+export async function fresh(make: () => ScenePart[] = () => [createCast()], team?: LevelSetup["team"]): Promise<void> {
+  for (const p of parts) { space.remove(p.root as Object3D); p.clear(); } parts.length = 0; parts.push(...make()); await Promise.all(parts.map((p) => p.prepare({ ...setup, team }, WORLDS.painting!, tier))); for (const p of parts) space.add(p.root as Object3D); clock = 0;
 }
 /** One frame of 1/60 s. `move` may change the state first. */
 export function tick(s: GameState, events: GameEvent[] = [], dt = STEP): void { clock += dt; s.time += dt; look.uTime.value = clock; for (const p of parts) p.frame(dt, s, events, 1, clock); }

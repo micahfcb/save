@@ -4,9 +4,9 @@ import { BODY, type BodyName } from "./looks.ts";
 import { centre, place } from "./skeleton.ts";
 
 /** The holder as he is shown in this frame. */
-export type Holder = { x: number; y: number; z: number; yaw: number; /** Middle between his palms, seen from himself. */ hand: readonly number[]; body: BodyName; unit: Unit; /** Seconds since he began to spin, below 0 when he does not. */ spun: number };
+export type Holder = { x: number; y: number; z: number; yaw: number; /** Middle between his palms, seen from himself. */ hand: readonly number[]; /** Where a boss hero holds him in the world when it is not in his hands, such as in a mouth. */ grip: Readonly<V3> | null; body: BodyName; unit: Unit; /** Seconds since he began to spin, below 0 when he does not. */ spun: number };
 /** Everybody who holds somebody in this frame. The cast writes it before the boss is drawn. */
-export const holding: { list: Holder[]; n: number } = { list: Array.from({ length: 4 }, (): Holder => ({ x: 0, y: 0, z: 0, yaw: 0, hand: [0, 1.5, 0], body: "lamine", unit: null!, spun: -1 })), n: 0 };
+export const holding: { list: Holder[]; n: number } = { list: Array.from({ length: 4 }, (): Holder => ({ x: 0, y: 0, z: 0, yaw: 0, hand: [0, 1.5, 0], grip: null, body: "lamine", unit: null!, spun: -1 })), n: 0 };
 /** Whoever holds the boss or one of his parts now, for `held`. id: -1 the boss, -2 and so on his parts. */
 export function holderOf(id: number): Holder | null { for (let i = 0; i < holding.n; i++) if (holding.list[i].unit.carries === id) return holding.list[i]; return null; }
 const soft = (k: number) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
@@ -19,8 +19,10 @@ const SWING = -Math.PI / 2 - 0.66;
  * from: where he stood when he was lifted, with his yaw. tall and thick: his size in metres now.
  * Overhead he lies across the two hands with his face to the camera. In the spin he is held by the feet and gets longer.
  */
-export function held(out: Float32Array, h: Holder, state: GameState, from: V3, fromYaw: number, tall: number, thick: number, size: number, time: number): void {
+export function held(out: Float32Array, h: Holder, state: GameState, from: V3, fromYaw: number, tall: number, thick: number, size: number, time: number, grip: Readonly<V3> | null = null): void {
   const b = BODY[h.body], u = h.unit, dx = Math.sin(h.yaw), dz = Math.cos(h.yaw), hx = h.x + h.hand[0] * dz + h.hand[2] * dx, hz = h.z - h.hand[0] * dx + h.hand[2] * dz, top = h.y + Math.max(b.top * 0.92, h.hand[1]) + thick * 0.9;
+  // Across the mouth, so that arms and legs show on both sides of a head.
+  if (grip) { place(out, grip[0], grip[1], grip[2], h.yaw + Math.PI, -0.3, 1.45 + 0.2 * Math.sin(time * 22), size, size, size); centre(out, tall / 2 / size); return; }
   if (u.act === "spin") {
     const power = state.aim?.power ?? 1, k = soft(h.spun / 0.16), long = 1 + 0.25 * k + 0.45 * power * k, slim = 1 / Math.sqrt(long), wave = Math.sin(time * 19) * 0.05 * power;
     place(out, blend(h.x, hx, k), blend(top, h.y + h.hand[1], k), blend(h.z, hz, k), h.yaw + (1 - k) * Math.PI, blend(-0.7, SWING + 0.45 * (1 - power) + wave, k), blend(1.4, Math.PI, k), size * slim, size * long, size * slim);

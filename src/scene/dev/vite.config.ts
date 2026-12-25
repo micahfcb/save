@@ -1,4 +1,5 @@
 // The test page's own dev server: `PICTURES=<folder> npx vite --config src/scene/dev/vite.config.ts --host 127.0.0.1 --port 5302 --strictPort`.
+// `LAB=<folder>` lets a page also load code from there: import("/@fs/<folder>/...").
 // It has a separate cache, so that several servers can run side by side, and it writes the pictures that the page sends into the folder.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,4 +20,4 @@ const savePictures = (): Plugin => ({
     });
   },
 });
-export default mergeConfig(base, { root: join(import.meta.dirname, "../../.."), cacheDir: join(tmpdir(), "save-world-vite"), server: { hmr: false }, plugins: [savePictures()] });
+export default mergeConfig(base, { root: join(import.meta.dirname, "../../.."), cacheDir: join(tmpdir(), "save-world-vite"), server: { hmr: false, fs: { allow: [join(import.meta.dirname, "../../.."), ...(process.env.LAB ? [process.env.LAB] : [])] } }, plugins: [savePictures()] });

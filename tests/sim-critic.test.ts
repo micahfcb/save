@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Boss, WorldId } from "../src/contract.ts";
 import { goalsFrom, placeToThrow, type AimWorld } from "../src/sim/aim.ts";
-import { graspable } from "../src/sim/carry.ts";
+import { takes } from "../src/sim/reach.ts";
 import { createGround, isFree, pose } from "../src/sim/ground.ts";
 import { createWorld, step } from "../src/sim/index.ts";
 import { hyp } from "../src/sim/math.ts";
@@ -39,8 +39,8 @@ test("a crook in the jail ends the cheeky time at once", () => {
   put(active(w), 0, -9);
   put(c, 0, -10);
   run(w, 0.05);
-  run(w, 0.4, (t) => ({ action: t < 0.1 }));
-  run(w, 5, { action: true }, () => w.state.aim?.lock === "jail");
+  run(w, 0.4, (t) => ({ grab: t < 0.1 }));
+  run(w, 5, { grab: true }, () => w.state.aim?.lock === "jail");
   run(w, 3, {}, () => c.act === "jailed");
   assert.equal(c.act, "jailed");
   step(w, input());
@@ -203,7 +203,7 @@ test("only hammering or being away makes the crooks cheeky, and it fades when th
   assert.ok(m.cheeky < 0.1, `${m.cheeky}`);
 });
 
-for (const world of ["painting", "popup"] as const) test(`${world}: a dizzy boss is in reach from where he looks near, but a closer crook comes first, and a hint calls after 2 s`, () => {
+for (const world of ["painting", "popup"] as const) test(`${world}: a dizzy boss is in reach from 6 m, but a closer dizzy crook comes first, and a hint calls after 2 s`, () => {
   const w = createWorld(setup({ world, pals: PALS[world], from: { wave: 3, bossStage: 1 } }));
   run(w, 8);
   const b = w.state.boss!;
@@ -212,18 +212,21 @@ for (const world of ["painting", "popup"] as const) test(`${world}: a dizzy boss
     b.act = "dizzy";
     b.t = 0;
     b.pos = [0, 0, 0];
-    h.pos = [0, 0, 3.2];
+    h.pos = [0, 0, 5.8];
   };
   lie();
-  assert.equal(graspable(w, h), -1);
-  h.pos = [0, 0, 3.8];
-  assert.equal(graspable(w, h), null);
-  h.pos = [0, 0, 3.2];
+  assert.equal(takes(w, h).id, -1);
+  h.pos = [0, 0, 6.2];
+  assert.equal(takes(w, h).id, null);
+  h.pos = [0, 0, 5.8];
   const c = units(w).find((u) => u.kind === "pal" && u.side === "hero")!;
   c.side = "crook";
+  c.pos = [0.5, 0, 2.5];
   c.act = "idle";
-  c.pos = [0.5, 0, 1.5];
-  assert.equal(graspable(w, h), null);
+  assert.equal(takes(w, h).id, -1, "an awake one is no matter for this button");
+  c.act = "dizzy";
+  assert.equal(takes(w, h).id, c.id);
+  c.act = "idle";
   c.side = "hero";
   c.pos = [9, 0, 9];
   for (const k in w.hints) w.hints[k].done = 9;

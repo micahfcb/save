@@ -1,11 +1,10 @@
 import type { Aim, V3 } from "../contract.ts";
 import { cast, isFree, met, type Block, type Ground } from "./ground.ts";
 import { dirX, dirZ, headingOf, wrap, hyp } from "./math.ts";
-import { TOSS } from "./tuning.ts";
+import { SPIN, TOSS } from "./tuning.ts";
 
 /**
  * Where a thrown crook goes. This file alone knows it: the drawn line and the throw use the same path.
- * A goal pulls the line to its middle while the turning hero points near it.
  */
 export type Goal = {
   kind: "jail" | "bounce" | "partner";
@@ -173,31 +172,46 @@ export function placeToThrow(a: AimWorld, x: number, z: number): V3 | null {
 }
 export const createAim = (): Aim => ({ heading: 0, power: 0, path: [], lock: null });
 
-/** Fills `aim` for a hero who points to `heading` with this power. */
-export function aimAt(a: AimWorld, x: number, z: number, heading: number, power: number, aim: Aim): Aim {
+/**
+ * Fills `aim`, whose `power` says if he has gathered enough. The best way from here is taken by itself: the jail, else a bounce, else the partner.
+ * The stick chooses a trick instead, when it points to a wall that would bounce or to the partner. What is chosen stays, until the stick clearly
+ * asks for another one or the way is shut. Without any goal he flies where the stick points, or to the jail.
+ */
+export function aimBest(a: AimWorld, x: number, z: number, heading: number, stick: number | null, aim: Aim): Aim {
+  const before = aim.lock;
+  const old = aim.path[1];
+  const ox = before && old ? old[0] : 0;
+  const oz = before && old ? old[2] : 0;
   aim.heading = heading;
-  aim.power = power;
   aim.lock = null;
-  if (power >= 1) {
-    const { list, n } = goalsFrom(a, x, z);
-    let best = 1;
-    let pick: Goal | null = null;
-    for (let i = 0; i < n; i++) {
-      const off = Math.abs(wrap(heading - list[i].heading)) / list[i].half;
-      if (off < best) {
-        best = off;
-        pick = list[i];
-      }
-    }
-    if (pick) {
-      aim.lock = pick.kind;
-      write(aim, pick.points, pick.n);
-      return aim;
-    }
+  if (aim.power < 1) {
+    fly(a, x, z, heading, TOSS.weak, aim);
+    return aim;
   }
-  fly(a, x, z, heading, power >= 1 ? TOSS.miss : TOSS.weak, aim);
+  const { list, n } = goalsFrom(a, x, z);
+  let best = Infinity;
+  let pick: Goal | null = null;
+  for (let i = 0; i < n; i++) {
+    const g = list[i];
+    let l = 0;
+    for (let k = 1; k < g.n; k++) l += hyp(g.points[k][0] - g.points[k - 1][0], g.points[k][2] - g.points[k - 1][2]);
+    const off = stick === null ? 9 : Math.abs(wrap(g.heading - stick));
+    // The same wall, or the same friend.
+    const moved = g.kind === before ? hyp(g.points[1][0] - ox, g.points[1][2] - oz) : 9;
+    const same = moved < 2;
+    const meant = off < (same ? SPIN.keepCone : SPIN.cone);
+    const v = meant ? off - (same ? SPIN.keep : 0) : same ? 10 + moved : 100 + RANK[g.kind] * 100 + l;
+    if (v >= best) continue;
+    best = v;
+    pick = g;
+  }
+  if (pick) {
+    aim.lock = pick.kind;
+    write(aim, pick.points, pick.n);
+  } else fly(a, x, z, stick ?? headingOf(a.ground.door.x - x, a.ground.door.z - z), TOSS.miss, aim);
   return aim;
 }
+const RANK = { jail: 0, bounce: 1, partner: 2 };
 
 const corners: V3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
 /** A throw without a goal: straight on, off springy walls, until the first thing that stops him. */

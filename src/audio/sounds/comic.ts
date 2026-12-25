@@ -4,7 +4,7 @@ import type { Recipe } from "../render/recipe.ts";
 import { boing, pat, squelch, whoosh, wood } from "./clay.ts";
 import { note, section } from "./orchestra.ts";
 
-const trumpets = (m: number) => note("trumpets", m, 1.15, -19.5, (o, r) => { // two of them, bright at once, with a small fall at the end
+export const trumpets = (m: number) => note("trumpets", m, 1.15, -19.5, (o, r) => { // two of them, bright at once, with a small fall at the end
   const f = hz(m); section(o, r, m, 2); drive(o, 1.8); filter(o, "low", [[0, 1200 + f], [0.03, 5200 + f], [0.25, 3000 + f], [1, 1400 + f]], 0.8); filter(o, "band", 1350, 0.8, 0.6, 1);
   hiss(o, r, { f: f * 2, q: 1.5, rise: 0.004, fall: 0.05, gain: 0.2 }); shape(o, { amp: [[0, 0], [0.018, 1], [0.12, 0.72], [0.7, 0.68], [1, 0]] }); room(o, 0.2, 0.9, 3800, 1.2); });
 const mute = (m: number) => note("mute", m, 1.2, -21, (o, r) => { // a trumpet with a rubber cup in front: wah
@@ -18,7 +18,7 @@ const sax = (m: number) => note("sax", m, 0.85, -21, (o, r) => { // the big one,
   drive(o, 2); hiss(o, r, { f: 1700, q: 1, rise: 0.004, fall: 0.05, gain: 0.25 }); room(o, 0.16, 0.7, 3200, 1.1); });
 const upright = (m: number) => note("upright", m, 0.75, -21.5, (o, r) => { // a fat string, and the finger that lets go of it
   pluck(o, r, hz(m), 0.45, 0.99, 1); level(o); tone(o, { f: hz(m), wave: "saw", rise: 0.004, fall: 0.5, gain: 0.4 }); drive(o, 2.8); filter(o, "band", 720, 0.8, 0.45, 1); shape(o, { rise: 0.001, hold: 0.12, fall: 0.75 }); wood(o, r, 0, 310, 0.18); hiss(o, r, { f: 1900, fall: 0.014, gain: 0.3 }); });
-const vibes = (m: number) => note("vibes", m, 1.5, -23.5, (o, r) => { // bars of metal, and a fan that turns
+export const vibes = (m: number) => note("vibes", m, 1.5, -23.5, (o, r) => { // bars of metal, and a fan that turns
   ring(o, hz(m), [[1, 1, 1.7], [1.003, 0.25, 1.4], [4, 0.28, 0.5], [10.2, 0.07, 0.06]]); for (let i = 0; i < o.length; i++) o[i] *= 0.86 + 0.14 * Math.cos((i / samples(1)) * 2 * Math.PI * 5.2);
   hiss(o, r, { f: 1500, rise: 0.001, fall: 0.02, gain: 0.25 }); room(o, 0.22, 1.1, 4200, 1.2); });
 

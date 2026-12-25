@@ -12,14 +12,22 @@ export const HERO = {
   spinSpeed: 1.8,
   r: 0.55,
   deadZone: 0.12,
+  /** From here on the stick points at somebody. */
+  pointing: 0.4,
   /** Turning to the way of travel, radians per second. */
   turn: 14,
   /** An early press is remembered this long. */
   buffer: 0.15,
+  /** So near he only has to bend down. */
   grabReach: 2,
-  /** So much more for a boss who lies there dizzy. */
+  /** From so far he darts there by himself, at this speed. */
+  dart: 5,
+  dartSpeed: 16,
+  /** A boss who lies there is large: he seems to be so much nearer. */
   bossReach: 1,
   grabTime: 0.28,
+  /** He has him in his hands, and the finger is still down: after this beat the spin begins. */
+  holdOn: 0.3,
 };
 export const CROOK_R = 0.5;
 export const PAL_SPEED = 6;
@@ -37,15 +45,22 @@ export const BALL = {
   quick: 0.4,
   dizzy: 4,
 };
+/**
+ * Whom an attack means, see target.ts. `cone`: so clearly the stick has to point at somebody, who may be `farther` times as far then.
+ * Whoever was meant before counts as nearer (`keep`, `keepNear` metres), and for `stay` seconds nobody takes the mark from him. `danger`: so near an attacker is as important as what the boss needs.
+ */
+export const TARGET = { cone: 35 * DEG, keepCone: 50 * DEG, farther: 1.6, keep: 0.8, keepNear: 0.3, stay: 0.4, danger: 6 };
 export const BOMB = { reach: 5, near: 1.5, flight: 0.42, r: 2.4, stick: 3.5, back: 2.2 };
 
 export const SPIN = {
-  /** One turn in 1.7 s. While the line is lit the turn slows down, so that there is time to let go. */
+  /** One turn in 1.7 s. */
   rate: (Math.PI * 2) / 1.7,
-  litRate: 0.4,
   gather: 0.8,
-  /** The line stays lit this long after the good direction has passed. */
-  grace: 0.16,
+  /** The stick chooses a trick that lies within this angle. The one that is chosen stays a little longer. */
+  cone: 40 * DEG,
+  keepCone: 55 * DEG,
+  /** Another one has to lie so much nearer to the stick. */
+  keep: 20 * DEG,
 };
 export const TOSS = {
   speed: 19,
@@ -57,7 +72,7 @@ export const TOSS = {
   from: 2.6,
 };
 
-export const CAUGHT = { squash: 0.8, safe: 1.5, touch: 1.5, rescueSafe: 2.5 };
+export const CAUGHT = { squash: 0.8, safe: 1.5, touch: 1.5, rescueSafe: 2.5, mask: 4 };
 
 /** Attacks begin between `near` and `far` from the prey. `wait`: where the others stand. `pals`: how often one of them is meant. */
 export const ATTACK = { near: 5, far: 6.6, wait: 8.5, pals: 0.1, late: 20, firstWarn: 2.4 };
@@ -88,8 +103,8 @@ export type Tune = {
   /** A crook runs off this long after he has seen the hero. */
   startle: number;
   crookSpeed: number;
-  /** Seconds until a crack is gone. */
-  heal: number;
+  /** After a hit a boss goes for the partner, for so many seconds. */
+  spared: number;
   dizzyMore: number;
   /** How often a pal jumps aside, 0 to 1. */
   palDodge: number;
@@ -114,7 +129,7 @@ export function tune(s: LevelSetup): Tune {
     attackGap: [1.2, 0.5, 0.3][hard] * (1 + ease),
     startle: 0.3 + 0.2 * up,
     crookSpeed: 1 + 0.05 * hard - 0.12 * ease,
-    heal: hard ? 20 : 14,
+    spared: 60,
     dizzyMore: 1.2 * up,
     // Most friends look after themselves. A turned one is a rare and big moment.
     palDodge: clamp([0.92, 0.8, 0.75][hard] + 0.3 * ease, 0, 0.95),

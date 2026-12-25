@@ -23,6 +23,7 @@ const boss = (w: World) => w.state.boss!;
 const lump = (w: World, i = 2) => boss(w).parts![4 + i];
 const did = (l: Log, what: string) => l.all.some((x) => x.e.type === "boss" && x.e.what === what);
 const tap = (t: number) => ({ action: t < 0.1 });
+const take = (t: number) => ({ grab: t < 0.1 });
 
 test("a wall stops the lava, it cools into a lump, and the kicked lump makes him dizzy", () => {
   const w = fight();
@@ -53,12 +54,12 @@ test("a second shot burns the lump and the wall, and a new sheet comes later", (
   assert.equal(lump(w).act, "none");
   put(active(w), 0, 3.8);
   run(w, 0.4);
-  assert.equal(w.state.button, "grab", "the new sheet can be pulled up");
+  assert.equal(w.state.grabs, "grab", "the new sheet can be pulled up");
 });
 
 test("a press behind a raised wall never takes the cover away", () => {
   const w = fight();
-  const l = run(w, 6, (t) => ({ action: Math.floor(t * 4) % 2 === 0 }));
+  const l = run(w, 6, (t) => ({ action: Math.floor(t * 4) % 2 === 0, grab: Math.floor(t * 4) % 2 === 1 }));
   assert.ok(!has(l, "propOff"));
   assert.ok(w.turnedOn[2]);
 });
@@ -202,4 +203,23 @@ test("a wall between the hero and the dizzy robot: the hint to grab him comes at
   put(active(w), 0, -0.5);
   run(w, 0.05);
   assert.equal(w.state.hint, "grab", "also when he has come round the wall");
+});
+
+test("whoever only throws bombs: he shakes the third one off and shoots, and the sign asks for the lump", () => {
+  const w = fight();
+  const p = units(w).find((u) => u.kind === "sprinkle")!, kicker = active(w);
+  w.state.active = p.id;
+  w.state.partner = kicker.id;
+  put(p, 0, 3.8);
+  put(kicker, 1.5, 4);
+  for (const h of Object.values(w.hints)) h.done = 9;
+  const bomb = () => w.boss!.bomb(w, boss(w).pos[0], boss(w).pos[2], 2);
+  let stuck = 0;
+  const l = run(w, 60, () => {
+    if (boss(w).act !== "stuck" && bomb()) stuck++;
+    return {};
+  }, () => w.state.hint === "lump");
+  assert.ok(did(l, "shoot") && did(l, "stick"));
+  assert.ok(stuck >= 2, "bombs still hold him");
+  assert.equal(w.state.hint, "lump");
 });

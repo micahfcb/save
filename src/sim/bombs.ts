@@ -10,30 +10,6 @@ import { at, isAwake, say, setAct, units, type Body, type World } from "./world.
 type Lob = Bomb & { t: number; dur: number; aimed?: number };
 const spot: [number, number, number] = [0, 0, 0];
 
-/** Whom the bomb would reach now. The lob lands on him when he is near the way the hero looks. */
-export function aimBomb(w: World, u: Body): number | null {
-  let best = Infinity;
-  let found: number | null = null;
-  const try1 = (id: number, x: number, z: number, far = BOMB.reach) => {
-    const d = hyp(x - u.pos[0], z - u.pos[2]);
-    if (d > far + BOMB.r * 0.8) return;
-    const off = Math.abs(wrap(headingOf(x - u.pos[0], z - u.pos[2]) - u.heading));
-    if (off > 0.75) return;
-    const v = d + off * 3;
-    if (v < best) {
-      best = v;
-      found = id;
-      w.shot.heading = headingOf(x - u.pos[0], z - u.pos[2]);
-      w.shot.at = id < 0 ? "boss" : "crook";
-    }
-  };
-  w.shot.heading = u.heading;
-  w.shot.at = null;
-  for (const c of units(w)) if (isAwake(c)) try1(c.id, c.pos[0], c.pos[2]);
-  if (w.state.boss && w.boss) for (const s of w.boss.spots(w)) try1(s.id, s.x, s.z, s.far);
-  return found;
-}
-
 export function throwBomb(w: World, u: Body): void {
   let d = BOMB.reach * 0.8;
   const id = w.state.target;

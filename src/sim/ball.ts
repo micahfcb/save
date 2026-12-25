@@ -3,117 +3,22 @@ import { blow, rests } from "./crooks/shield.ts";
 import { makeDizzy } from "./crooks/state.ts";
 import { cast, met } from "./ground.ts";
 import { dirX, dirZ, distToLine, headingOf, turnTo, wrap, hyp } from "./math.ts";
-import type { Spot } from "./bosses/boss.ts";
 import { lightLamp } from "./lamps.ts";
-import { knock, pepperPays } from "./peppers.ts";
-import { doorAhead, flip } from "./props.ts";
+import { knock } from "./peppers.ts";
+import { flip } from "./props.ts";
 import { BALL, BOMB, CROOK_R, SHIELD } from "./tuning.ts";
 import { active, at, isAwake, isFit, say, setAct, units, type Body, type World } from "./world.ts";
 
-/** The ball: aim help, flight, bounces, hits, and the way back. */
+/** The ball: flight, bounces, hits, and the way back. Whom it is meant for: target.ts. */
 
 const LOW = 0.45;
 const kicks = (k: string) => k !== "sprinkle";
 export const canKick = (u: Body) => kicks(u.kind as HeroKind);
-const rangeOf = (u: Body) => (u.kind === "pal" ? BALL.palRange : BALL.range);
+export const rangeOf = (u: Body) => (u.kind === "pal" ? BALL.palRange : BALL.range);
 
 /** True when the lid of this crook is between him and somebody who comes from direction (dx, dz). */
 export const shielded = (u: Body, dx: number, dz: number) =>
   u.kind === "shield" && !rests(u) && Math.abs(wrap(headingOf(-dx, -dz) - u.heading)) < SHIELD.cover;
-
-const CLOSE = 1.2;
-/**
- * Finds what a kick would hit now, a little to each side of where the hero looks.
- * The picture marks `target`, so the child sees before the kick whom it will reach.
- */
-export function aimKick(w: World, u: Body): number | null {
-  const range = rangeOf(u);
-  const shot = w.shot;
-  shot.heading = u.heading;
-  shot.at = null;
-  let best = 1;
-  let found: number | null = null;
-  const look = (x: number, z: number, vx: number, vz: number, r: number, penalty: number, runs = 9, turning: Spot | null = null): boolean => {
-    const x0 = x - u.pos[0];
-    const z0 = z - u.pos[2];
-    let dx = x0;
-    let dz = z0;
-    let d = hyp(dx, dz);
-    if (d > range + r || d < 1e-3) return false;
-    // Where he is when the ball arrives. `runs` is how long he keeps this way.
-    if (vx !== 0 || vz !== 0)
-      for (let i = 0; i < 4; i++) {
-        const t = Math.min(runs, d / BALL.speed);
-        if (turning?.spin) {
-          const c = Math.cos(turning.spin * t);
-          const s = Math.sin(turning.spin * t);
-          dx = turning.cx + (x - turning.cx) * c - (z - turning.cz) * s - u.pos[0];
-          dz = turning.cz + (x - turning.cx) * s + (z - turning.cz) * c - u.pos[2];
-        } else {
-          dx = x0 + vx * t;
-          dz = z0 + vz * t;
-        }
-        d = hyp(dx, dz) || 1e-3;
-      }
-    // Out of reach by then, so he is not marked.
-    if (d > range + r) return false;
-    const h = headingOf(dx, dz);
-    const off = Math.abs(wrap(h - u.heading));
-    // Near things are wide, so the help grows there.
-    const help = w.tune.kick + Math.atan2(r + BALL.r * 0.5, d);
-    // Whoever stands right beside him is reached in any direction.
-    if (off > help && d > r + CLOSE) return false;
-    const value = Math.min(1.2, off / help) * 0.7 + (d / range) * 0.3 + penalty;
-    if (value >= best) return false;
-    if (cast(w.ground, u.pos[0], u.pos[2], dx / d, dz / d, d - r, BALL.r, "ball") < d - r - 0.01) return false;
-    best = value;
-    shot.heading = h;
-    return true;
-  };
-  for (const c of units(w)) {
-    // The mark is a promise, so nobody behind his lid gets it.
-    if (!isAwake(c) || shielded(c, c.pos[0] - u.pos[0], c.pos[2] - u.pos[2])) continue;
-    // A dasher starts at once and ends on time, so his way is known better than by his speed now.
-    const m = c.mind;
-    const dash = c.kind === "dasher" && c.act === "flee";
-    if (look(c.pos[0], c.pos[2], dash ? m.wx * m.speed : c.vel[0], dash ? m.wz * m.speed : c.vel[2], CROOK_R, 0, dash ? m.a : 9)) {
-      found = c.id;
-      shot.at = "crook";
-    }
-  }
-  if (w.state.boss && w.boss) {
-    for (const p of w.boss.spots(w)) {
-      if (!look(p.x, p.z, p.vx, p.vz, p.r, p.sure ? 0 : 0.35, 9, p)) continue;
-      found = p.sure ? p.id : null;
-      shot.at = "boss";
-    }
-    for (let i = 0; i < w.spec.props.length; i++) {
-      const p = w.spec.props[i];
-      if (p.kind !== "lantern" || w.state.props[i].on > 0) continue;
-      if (look(p.pos[0], p.pos[2], 0, 0, 0.5, 0.1)) {
-        found = null;
-        shot.at = "prop";
-        w.state.prop = p.id;
-      }
-    }
-  }
-  for (let i = 0; i < w.spec.props.length; i++) {
-    const p = w.spec.props[i];
-    if (p.kind !== "pepper" || !pepperPays(w, i, u.pos[0], u.pos[2]) || !look(p.pos[0], p.pos[2], 0, 0, 0.5, 0.1)) continue;
-    found = null;
-    shot.at = "prop";
-    w.state.prop = p.id;
-  }
-  if (shot.at === null) {
-    // Nobody to hit, so perhaps a door. Its whole length counts, and the mark is what the ball would meet.
-    const door = doorAhead(w, u.pos[0], u.pos[2], u.heading, range);
-    if (door >= 0) {
-      shot.at = "prop";
-      w.state.prop = w.spec.props[door].id;
-    }
-  }
-  return found;
-}
 
 export function kick(w: World, u: Body): void {
   const b = w.state.ball;

@@ -14,6 +14,9 @@ export const game: Recipe[] = [
   // Not now: a small gesture for each reason, far softer than a kick, and never a buzzer.
   { name: "no.ball", seconds: 0.4, lufs: -29, takes: 2, make(o, r, n) { hiss(o, r, { f: [[0, 700], [0.1, 1500]], q: 1.4, amp: [[0, 0], [0.05, 0.6], [0.12, 0]] }); pat(o, r, 0.12, 0.6, 0.6); pat(o, r, 0.24, 0.5, 0.4 + 0.05 * n); } }, // a foot that scuffs and taps: where is my ball?
   { name: "no.bomb", seconds: 0.45, lufs: -29, takes: 2, make(o, r, n) { for (const at of [0, 0.17]) { wood(o, r, at, 1150 + 60 * n, 0.35); sprinkles(o, r, at + 0.015, 0.07, 4, 0.8); } } }, // shake, shake: only a few sprinkles in the bag
+  { name: "power.ready", seconds: 0.4, lufs: -25, make(o, r) { [0, 0.05, 0.1].forEach((t, i) => wood(o, r, t, 560 * 1.12 ** i, 0.35)); whoosh(o, r, 0.06, 0.24, 900, 2300, 0.4, 0.7); plop(o, r, 0.16, 520, 0.8); } }, // wound up again
+  { name: "no.power", seconds: 0.42, lufs: -29, takes: 2, make(o, r, n) { [0, 0.09, 0.18].forEach((t, i) => wood(o, r, t, (620 + 25 * n) * 1.12 ** i, 0.35)); tone(o, { at: 0.24, f: [[0, 520], [0.13, 390]], amp: [[0, 0], [0.02, 0.5], [0.14, 0]] }); } }, // three teeth of a spring, and it slips back: not wound up yet
+  { name: "no.nobody", seconds: 0.4, lufs: -28, takes: 2, make(o, r, n) { whoosh(o, r, 0, 0.16, 900, 1900 + 100 * n, 0.5, 0.6); pat(o, r, 0.15, 0.45, 0.8); pat(o, r, 0.25, 0.35, 0.5); } }, // two hands close around nothing, and dust themselves off
   { name: "no.partner", seconds: 0.5, lufs: -28, takes: 2, make(o, r, n) { const f = 494 + 12 * n; tone(o, { f: [[0, f], [0.09, f * 1.06]], amp: [[0, 0], [0.02, 0.7], [0.11, 0]] }); tone(o, { at: 0.17, f: [[0, f * 0.94], [0.18, f * 0.84]], amp: [[0, 0], [0.02, 0.8], [0.2, 0]] }); hiss(o, r, { f, q: 5, amp: [[0, 0], [0.03, 0.4], [0.11, 0], [0.17, 0], [0.2, 0.4], [0.36, 0]] }); walls(o, 0.16); } }, // mm-mm, hummed into a clay flute
   { name: "no.hands", seconds: 0.4, lufs: -28, takes: 2, make(o, r, n) { squelch(o, r, 0, 0.2, 300, 850, 0.8); plop(o, r, 0.21, 250 + 15 * n, 0.7); } }, // the arms are full of clay
 
@@ -35,6 +38,11 @@ export const game: Recipe[] = [
 
   // ------------------------------------------------ grab, spin, let go
   { name: "grab", seconds: 0.45, lufs: -19, takes: 3, make(o, r, n) { pat(o, r, 0, 0.8, 0.8); squelch(o, r, 0.01, 0.2, 260, 1000, 1); plop(o, r, 0.2, 340 + 30 * n, 1); hiss(o, r, { at: 0.2, f: 2600, kind: "high", fall: 0.015, gain: 0.35 }); } },
+  { name: "dart", seconds: 0.32, lufs: -23, takes: 2, make(o, r, n) { whoosh(o, r, 0, 0.28, 650, 2300 + 150 * n, 1, 0.55); [0, 0.07, 0.13].forEach((t, i) => pat(o, r, t, 0.45, 0.6 - 0.1 * i)); } }, // three quick steps and a slide: he runs to the dizzy one by himself. The grip comes with "grab"
+  // The boss becomes a hero after the win. Small and without words: the win music has the melody, and his fanfare comes a second later on the page.
+  { name: "join.puff", seconds: 0.55, lufs: -20, make(o, r) { plop(o, r, 0, 380, 1); hiss(o, r, { f: [[0, 700], [0.1, 2100], [0.4, 900]], q: 0.7, amp: [[0, 0], [0.008, 1], [0.12, 0.6], [0.42, 0]] }); pat(o, r, 0, 1.1, 0.8); for (let i = 0; i < 5; i++) ring(o, 1500 * 1.16 ** i, [[1, 0.3, 0.07], [2.7, 0.1, 0.03]], 0.5, 0.06 + i * 0.045); drive(o, 1.4); } }, // foff, and a bit of glitter
+  { name: "join.whirl", seconds: 0.68, lufs: -19.5, make(o, r) { whoosh(o, r, 0, 0.62, 500, 2200, 1, 0.5); [0.1, 0.22, 0.33, 0.45].forEach((t, i) => whoosh(o, r, t, 0.13, 900, i === 1 || i === 2 ? 2700 : 2000, 0.6, 0.5)); } }, // once round in the air, and the cape flaps
+  { name: "join.land", seconds: 0.35, lufs: -20, make(o, r) { pat(o, r, 0, 1.3, 1); pat(o, r, 0.045, 0.9, 0.6); plop(o, r, 0.05, 330, 0.5); hiss(o, r, { at: 0.02, f: [[0, 1500], [0.2, 600]], q: 0.8, rise: 0.003, fall: 0.16, gain: 0.4 }); drive(o, 1.5); } }, // two feet of clay
   { name: "windTick", seconds: 0.09, lufs: -32, takes: 2, make(o, r, n) { wood(o, r, 0, 980 + 40 * n, 0.8); pat(o, r, 0, 0.35, 0.3); } },
   { name: "spinTurn", seconds: 0.4, lufs: -25, takes: 2, make(o, r, n) { whoosh(o, r, 0, 0.38, 420, 1500 + 90 * n, 1, 0.45); } },
   { name: "spinBed", seconds: 2.2, lufs: -28, loop: true, make(o, r) { // two arms go round: each turn of the recording has two breaths of air

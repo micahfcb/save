@@ -28,9 +28,12 @@ function place(w: World, x: number, z: number) {
 }
 const did = (l: Log, what: string) => l.all.some((x) => x.e.type === "boss" && x.e.what === what);
 const tap = (t: number) => ({ action: t < 0.1 });
+const take = (t: number) => ({ grab: t < 0.1 });
 
 test("in the dark a kick flies through him and he giggles", () => {
   const w = fight();
+  run(w, 0.5);
+  assert.equal(w.state.target, null, "no mark, because it would not count");
   const l = run(w, 1, tap);
   assert.ok(did(l, "giggle"));
   assert.ok(l.all.some((x) => x.e.type === "ballBlocked" && x.e.why === "ghost"));
@@ -123,11 +126,11 @@ test("he is grabbed and thrown like a crook", () => {
   b.t = 0;
   b.dur = 5;
   run(w, 0.05);
-  assert.equal(w.state.button, "grab");
-  assert.equal(w.state.target, -1);
-  run(w, 0.5, tap);
+  assert.equal(w.state.grabs, "grab");
+  assert.equal(w.state.grabTarget, -1);
+  run(w, 0.5, take);
   assert.equal(active(w).carries, -1);
-  run(w, 6, { action: true }, () => !!w.state.aim?.lock);
+  run(w, 6, { grab: true }, () => !!w.state.aim?.lock);
   const l = run(w, 4);
   assert.ok(did(l, "shut"));
   assert.equal(b.stage, 2);

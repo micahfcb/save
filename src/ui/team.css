@@ -1,0 +1,39 @@
+/* The page where five heroes are chosen. Each card is a dish of clay with a portrait in it. The card that was tapped last plays what the hero can do. */
+.cards { position: absolute; left: calc(var(--s) * 20); right: calc(var(--s) * 3); top: max(calc(var(--s) * 1.5), var(--safe-t)); bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 32); display: grid; grid-template-columns: repeat(4, calc(var(--s) * 25)); gap: 0 calc(var(--s) * 4); align-content: center; justify-content: center; justify-items: center; }
+.cards.many { grid-template-columns: repeat(6, calc(var(--s) * 21.5)); gap: 0 calc(var(--s) * .8); }
+.upright .cards { left: calc(var(--s) * 3); top: calc(var(--s) * 24); grid-template-columns: repeat(3, calc(var(--s) * 48)); gap: calc(var(--s) * 6) calc(var(--s) * 3); }
+.upright .card.press, .upright .cards.many .card { width: calc(var(--s) * 44); }
+.card.press { width: calc(var(--s) * 23.5); animation: pop .3s var(--settle) both; }
+.cards.many .card { width: calc(var(--s) * 21.5); }
+.card.press::before { inset: 0; }
+/* The dish is a tile: wider than high. */
+.card.press > img:first-child { filter: brightness(.72) saturate(.75); transition: filter .2s; }
+.card.in > img:first-child { filter: none; }
+.card > .face { position: absolute; inset: 9% 10% 13%; width: 80%; height: 78%; object-fit: contain; border-radius: 0 0 50% 50%; opacity: .72; transition: opacity .2s; }
+.card.in > .face { opacity: 1; }
+.card > .power { position: absolute; left: -9%; top: 2%; width: 118%; }
+.card > .tick { position: absolute; right: -3%; top: -1%; width: 34%; height: 34%; opacity: 0; transform: scale(.3); transition: transform .24s var(--settle), opacity .12s; z-index: 4; }
+.card.in > .tick { opacity: 1; transform: none; }
+.card > .plate { position: absolute; left: 50%; bottom: -9%; translate: -50% 0; z-index: 5; font-size: calc(var(--s) * 3.6); min-height: calc(var(--s) * 6.6); padding: calc(var(--s) * .8) calc(var(--s) * 4.4); }
+.card.shown { z-index: 2; }
+.places .things { gap: calc(var(--s) * 2.6); align-items: flex-end; }
+.places .place > .face { position: absolute; inset: 5% 9% 13%; width: 82%; height: 82%; object-fit: contain; border-radius: 0 0 50% 50%; animation: pop .3s var(--settle) both; }
+.place.empty > img:first-child { opacity: .45; }
+.place.empty { animation: wants 1.4s ease-in-out infinite; }
+@keyframes wants { 50% { transform: scale(1.07); } }
+.places .wait { width: calc(var(--s) * 30); margin-bottom: calc(var(--s) * 9.6); }
+
+/* A new hero, large in the middle, before rays of light. When many are welcomed, those who came before him stand in a row above. */
+.new { --size: 48; --space: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 33); position: absolute; margin: 0; left: 50%; top: calc((100% - var(--space)) / 2); translate: -50% -50%; width: calc(var(--s) * var(--size)); aspect-ratio: 1; animation: welcome .6s var(--settle) both; }
+.new.low { --size: 35; top: calc((100% - var(--space) + var(--s) * 13) / 2); }
+@keyframes welcome { from { transform: scale(0) rotate(-14deg); } 60% { transform: scale(1.12) rotate(3deg); } }
+.new .dish { position: absolute; inset: 0; width: 100%; height: 100%; }
+.new .power { position: absolute; left: -8%; top: 3%; width: 116%; }
+.new .plate { position: absolute; left: 50%; bottom: -13%; translate: -50% 0; z-index: 5; }
+.new .rays { position: absolute; inset: -46%; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 222, 130, .55) 0 12deg, transparent 12deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent); animation: rays 24s linear infinite; }
+@keyframes rays { to { rotate: 360deg; } }
+.before { position: absolute; left: 0; right: 0; top: max(calc(var(--s) * 1.5), var(--safe-t)); display: flex; justify-content: center; gap: calc(var(--s) * 1.4); }
+.before span { position: relative; width: calc(var(--s) * 13); aspect-ratio: 1; animation: pop .4s var(--settle) both; }
+.before img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.before .face { inset: 5% 9% 13%; width: 82%; height: 82%; object-fit: contain; border-radius: 0 0 50% 50%; }
+.welcome .says { font-size: calc(var(--s) * 7); min-height: calc(var(--s) * 13); margin-bottom: calc(var(--s) * 12); }

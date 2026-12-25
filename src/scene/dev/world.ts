@@ -1,9 +1,9 @@
 /**
  * Test page of the picture. It stages moments of the game without the rules and sends pictures to the dev server.
- * Address: ?world=painting&tier=low|mid|high&w=1280&h=800, &round=2|3 for later rounds, and &plain=1 for stand-ins, &boxes=1 for boxes in place of the parts of a boss. In the console: `await shot("hero", "name")`.
+ * Address: ?world=painting&tier=low|mid|high&w=1280&h=800, &round=2|3 for later rounds, and &plain=1 for stand-ins, &boxes=1 for boxes in place of the parts of a boss, &team=lamine,octopus for the heroes who fly along. In the console: `await shot("hero", "name")`.
  */
 import { BoxGeometry, InstancedMesh, InstancedBufferGeometry, Mesh, MeshBasicMaterial, Raycaster, Texture, Vector3, type Object3D, type ShaderMaterial } from "three";
-import { HERO_H, type GameEvent, type GameState, type LevelSetup, type MuseumView, type Tier, type Unit, type V3, type WorldId } from "../../contract.ts";
+import { HERO_H, type GameEvent, type GameState, type LevelSetup, type MuseumView, type StarKind, type Tier, type Unit, type V3, type WorldId } from "../../contract.ts";
 import { createGame } from "../../sim/index.ts";
 import { EASY, HOT } from "../camera.ts";
 import { PLAYERS } from "../../sim/players/index.ts";
@@ -17,15 +17,15 @@ canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
 const world = (q.get("world") ?? "painting") as WorldId; if (!LEVELS.some((l) => l.world === world)) { LEVELS.push({ world, round: 1 }); if (COMING.includes(world)) COMING.splice(COMING.indexOf(world), 1); }
 // A layout that the game does not know yet.
 if (world === "felt") WORLDS.felt ??= (await import("../../worlds/felt.ts")).felt;
-const scene = createScene(canvas, tier), mine = LEVELS.findIndex((l) => l.world === world), setup: LevelSetup = { world, round: Number(q.get("round") ?? 1) as LevelSetup["round"], seed: 1, pals: Number(q.get("pals") ?? 3), losses: 0, help: 0 };
+const scene = createScene(canvas, tier), mine = LEVELS.findIndex((l) => l.world === world), setup: LevelSetup = { world, round: Number(q.get("round") ?? 1) as LevelSetup["round"], seed: 1, pals: Number(q.get("pals") ?? 3), losses: 0, help: 0, ...(q.get("team") && { team: q.get("team")!.split(",") as StarKind[] }) };
 scene.resize(W, H, Number(q.get("dpr") ?? 1));
 
 const unit = (id: number, side: Unit["side"], kind: Unit["kind"], pos: V3, heading: number, act: Unit["act"], more: Partial<Unit> = {}): Unit => ({ id, side, kind, pos, vel: [0, 0, 0], heading, act, t: 0.35, dur: 0, look: id, ...more });
 function base(at: V3, heading: number): GameState {
-  const spec = WORLDS[setup.world]!;
+  const spec = WORLDS[setup.world]!, kinds: Unit["kind"][] = setup.team ?? ["lamine", "sprinkle"], who = (i: number) => kinds[i] ?? "pal";
   return {
     setup, phase: "wave", time: 10, phaseT: 5, wave: 1, waves: 3, active: 1, partner: 2, ball: { pos: at, vel: [0, 0, 0], state: "ready", back: 1 }, bombs: [], patches: [], bombBack: 1, aim: null, button: "kick", target: null, warnings: [],
-    units: [unit(1, "hero", "lamine", at, heading, "idle"), unit(2, "hero", "sprinkle", [3.3, 0.9, -13.2], 2.9, "idle"), unit(3, "hero", "pal", [-4, 0.9, 1], 0.6, "idle"), unit(4, "hero", "pal", [5, 0.9, -7], -0.6, "cheer"), unit(5, "crook", "sneak", [-2.6, 0, -6], 2.4, "flee"), unit(6, "crook", "dasher", [-6, 0, -10], 0.4, "flee"), unit(7, "crook", "grabber", [8, 0, -3], 3.4, "hunt")],
+    units: [unit(1, "hero", who(0), at, heading, "idle"), unit(2, "hero", who(1), [3.3, 0.9, -13.2], 2.9, "idle"), unit(3, "hero", who(2), [-4, 0.9, 1], 0.6, "idle"), unit(4, "hero", who(3), [5, 0.9, -7], -0.6, "cheer"), unit(5, "crook", "sneak", [-2.6, 0, -6], 2.4, "flee"), unit(6, "crook", "dasher", [-6, 0, -10], 0.4, "flee"), unit(7, "crook", "grabber", [8, 0, -3], 3.4, "hunt")],
     props: spec.props.map((p) => ({ id: p.id, on: p.kind === "lantern" || p.start ? 1 : 0, left: 1 })), boss: null, jail: { inside: 1, door: 1 }, left: 3, score: { stars: 0, tricks: 0, turned: 0, caught: 0 }, hint: null, events: [],
   };
 }

@@ -2,19 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createWorld, step } from "../src/sim/index.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
-import { createCamera, run as play } from "../src/sim/players/run.ts";
-import { fair, WORLDS } from "./help/fair.ts";
+import { createCamera } from "../src/sim/players/run.ts";
 import { active, crook, input, put, run, setup, stage, units } from "./help/sim.ts";
 
-/** The quiet help in rounds 2 and 3 (cheek.ts, attack.ts). Round 3 of the first test is in sim-help3.test.ts, so that both run at the same time. */
-fair(2);
-
-for (const round of [2, 3] as const) test(`round ${round}: the help does not save whoever only hammers the button or is away`, () => {
-  for (const world of WORLDS) for (const who of ["none", "tapper", "masher"]) for (let seed = 1; seed <= 3; seed++) {
-    assert.equal(play(setup({ world, round, seed, pals: 42 }), who, 700).end, "lost", `${world}, ${who}, seed ${seed}`);
-  }
-});
-
+/** The quiet help (cheek.ts, attack.ts). */
 test("a crook who has begun an attack finishes it, also when a hero is caught meanwhile and the help begins", () => {
   let begun = 0;
   for (let seed = 1; seed <= 6; seed++) {

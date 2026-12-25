@@ -3,7 +3,8 @@
  * Below each thing lies a dark round place, and a weaker long one points away from the moon. One draw call for all.
  */
 import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, type Object3D } from "three";
-import type { GameState } from "../contract.ts";
+import type { BossId, GameState } from "../contract.ts";
+import { BODY } from "./cast/looks.ts";
 import { SHADE, look, shades, shadeUnder } from "./kit.ts";
 
 const VERTEX = /* glsl */ `${SHADE}
@@ -51,7 +52,7 @@ export function createContact(): Contact {
     root: mesh,
     frame(state) {
       if (state) {
-        for (const u of state.units) if (u.act !== "jailed" && u.carriedBy === undefined) shadeUnder(u.pos, WIDTH[u.kind] * (u.act === "squashed" || u.act === "flat" ? 1.35 : 1));
+        for (const u of state.units) if (u.act !== "jailed" && u.carriedBy === undefined) shadeUnder(u.pos, (WIDTH[u.kind] ?? BODY[u.kind as BossId].wide ?? 0.6) * (u.act === "squashed" || u.act === "flat" ? 1.35 : 1));
         if (state.ball.state !== "ready") shadeUnder(state.ball.pos, 0.3); for (const b of state.bombs) shadeUnder(b.pos, 0.28);
         if (state.boss && state.boss.act !== "jailed") shadeUnder(state.boss.pos, 1.7 * state.boss.size, 0.9);
       }

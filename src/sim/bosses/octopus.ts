@@ -29,6 +29,7 @@
 import { STEP, type Boss, type V3 } from "../../contract.ts";
 import { PLACES } from "../../worlds/mosaic.ts";
 import { hitHero } from "../caught.ts";
+import { breaks } from "../cheek.ts";
 import { covers, endWarning, findWarning, warnLine, warnRing } from "../danger.ts";
 import { cast } from "../ground.ts";
 import { clamp, dirX, dirZ, headingOf, hyp } from "../math.ts";
@@ -106,8 +107,8 @@ function calm(w: World, b: Boss): void {
   go(part(b, FLOAT), "none");
 }
 function guard(w: World, b: Boss, share = 1): void {
-  // Who is cracked gets more time between two attacks.
-  go(b, "guard", (TIME.guard + 0.8 * w.tune.ease) * share * (watched(w, b).cracked ? 2 : 1));
+  // With few heroes left, or with one in danger, there is more time between two attacks.
+  go(b, "guard", (TIME.guard + 0.8 * w.tune.ease) * share * Math.min(3.5, breaks(w)));
 }
 function stand(w: World, b: Boss, i: number): void {
   const p = PLACES[i];

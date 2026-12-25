@@ -23,6 +23,7 @@ function fight(stage = 1, more = {}): World {
 }
 const did = (l: Log, what: string) => l.all.some((x) => x.e.type === "boss" && x.e.what === what);
 const tap = (t: number) => ({ action: t < 0.1 });
+const take = (t: number) => ({ grab: t < 0.1 });
 const boss = (w: World) => w.state.boss!;
 /** Waits for the poke and steps aside in time. */
 function dodge(w: World): Log {
@@ -37,7 +38,7 @@ function lies(w: World): World {
   const f = boss(w).parts!.find((p) => p.act === "stuck")!;
   put(active(w), f.pos[0], f.pos[2] + 1);
   run(w, 0.1);
-  run(w, 0.3, tap);
+  run(w, 0.3, take);
   run(w, 1.2, {}, () => boss(w).act === "lying" && boss(w).x.mouth > 0.9);
   put(active(w), boss(w).pos[0], boss(w).pos[2] + 7);
   active(w).heading = 0;
@@ -53,8 +54,8 @@ test("a poke that misses sticks, Grab pulls the flag out, and he falls down with
   assert.equal(w.state.hint, "pull");
   put(active(w), f.pos[0], f.pos[2] + 1);
   run(w, 0.1);
-  assert.equal(w.state.button, "grab");
-  const l = run(w, 1.4, tap);
+  assert.equal(w.state.grabs, "grab");
+  const l = run(w, 1.4, take);
   assert.ok(did(l, "pull") && did(l, "fall") && did(l, "open"));
   assert.equal(boss(w).act, "lying");
   // The flag flies off by itself, so the hands are free.
@@ -102,7 +103,7 @@ test("one ball in the mouth in stage 1, two later, and then he can be carried to
     assert.equal(boss(w).act, "dizzy");
     put(active(w), boss(w).pos[0], boss(w).pos[2] + 1.5);
     run(w, 0.4);
-    run(w, 0.6, tap);
+    run(w, 0.6, take);
     assert.equal(active(w).carries, -1);
   }
 });
@@ -145,13 +146,13 @@ test("Grab beside a tab folds a stand up or down, and only then it is a wall", (
   boss(w).t = 0;
   active(w).heading = Math.PI;
   run(w, 0.05);
-  assert.equal(w.state.prop, tab.id);
-  assert.equal(w.state.button, "grab");
-  assert.ok(has(run(w, 0.4, tap), "propOn"));
+  assert.equal(w.state.grabProp, tab.id);
+  assert.equal(w.state.grabs, "grab");
+  assert.ok(has(run(w, 0.4, take), "propOn"));
   assert.ok(!w.ground.blocks.find((b) => b.prop === 2)!.off);
   run(w, 0.4);
   assert.equal(w.state.props[2].on, 1);
-  assert.ok(has(run(w, 0.4, tap), "propOff"));
+  assert.ok(has(run(w, 0.4, take), "propOff"));
   assert.ok(w.ground.blocks.find((b) => b.prop === 2)!.off);
 });
 
@@ -185,28 +186,41 @@ function atTab(up: boolean, x: number, z: number): { w: World; crook: number } {
 test("a pull at a tab makes whoever is behind the stand dizzy, whether it falls or pops up, and nobody else", () => {
   for (const up of [true, false]) {
     const { w, crook } = atTab(up, -6.5, 1.5);
-    assert.equal(w.state.button, "grab");
-    assert.equal(w.state.prop, "stand-3");
-    run(w, 0.1, tap);
+    assert.equal(w.state.grabs, "grab");
+    assert.equal(w.state.grabProp, "stand-3");
+    run(w, 0.1, take);
     assert.equal(w.byId.get(crook)!.act, "dizzy", up ? "it falls on him" : "it pops up under him");
     const far = atTab(up, -13, 1.5);
-    run(far.w, 0.1, tap);
+    run(far.w, 0.1, take);
     assert.notEqual(far.w.byId.get(far.crook)!.act, "dizzy");
   }
 });
 
-test("after two pulls in vain the button is free for a kick, until the hero goes away and comes back", () => {
+test("after two pulls in vain the grab button lets go of the tab, until the hero goes away and comes back", () => {
   const { w } = atTab(false, 17, -12);
   for (let i = 0; i < 2; i++) {
-    assert.equal(w.state.button, "grab");
-    run(w, 0.5, tap);
+    assert.equal(w.state.grabs, "grab");
+    run(w, 0.5, take);
   }
-  assert.equal(w.state.button, "kick");
+  assert.equal(w.state.grabs, "none");
+  assert.equal(w.state.button, "kick", "the attack button never changes");
   put(active(w), -6.5, 11);
   run(w, 0.05);
   put(active(w), -6.5, 6.6);
   run(w, 0.05);
-  assert.equal(w.state.button, "grab");
+  assert.equal(w.state.grabs, "grab");
+});
+
+test("a dizzy crook beside a tab is lifted, and the tab waits", () => {
+  const { w, crook } = atTab(false, 17, -12);
+  const c = w.byId.get(crook)!;
+  put(c, -6.5, 9);
+  Object.assign(c, { act: "dizzy", t: 0, dur: 9 });
+  run(w, 0.05);
+  assert.equal(w.state.grabTarget, crook);
+  assert.equal(w.state.grabProp, null);
+  assert.ok(!has(run(w, 0.6, take), "propOn"));
+  assert.equal(active(w).carries, crook);
 });
 
 test("the tab of a stand that caught a flag brings him down, in every round", () => {
@@ -218,7 +232,7 @@ test("the tab of a stand that caught a flag brings him down, in every round", ()
     boss(w).pos[2] = -3;
     run(w, 6, {}, () => boss(w).act === "tug");
     assert.equal(w.state.hint, "tab");
-    const l = run(w, 1.4, tap);
+    const l = run(w, 1.4, take);
     assert.ok(did(l, "pull") && did(l, "open"), `round ${round}`);
     assert.equal(boss(w).act, "lying");
     assert.equal(w.turnedOn[2], false);
@@ -230,8 +244,8 @@ test("he comes to a stand while a hero waits at its tab, and falls for it once i
   boss(w).dur = 60;
   put(active(w), -6.5, 6.6);
   run(w, 5);
-  assert.ok(w.state.prop, "the tab is there to pull");
-  assert.ok(did(run(w, 1, tap), "pull"));
+  assert.ok(w.state.grabProp, "the tab is there to pull");
+  assert.ok(did(run(w, 1, take), "pull"));
   assert.equal(boss(w).act, "lying");
   assert.equal(w.boss!.tab!(w, 2, false), false);
   boss(w).act = "drift";
@@ -258,4 +272,19 @@ test("the very last time he shuts the mouth on the second ball and gets up, but 
   Object.assign(boss(w), { pos: [0, 0, 0], heading: Math.PI });
   lies(w);
   assert.ok(did(run(w, 0.9, tap, () => boss(w).act === "dizzy"), "full"));
+});
+
+test("his mouth is open and a bomb hero is played: the sign stays, however often it was learned. A kicker who knows it sees none", () => {
+  const w = lies(fight(3));
+  const kicker = active(w), p = units(w).find((u) => u.kind === "sprinkle")!;
+  for (const h of Object.values(w.hints)) h.done = 9;
+  boss(w).dur = 99;
+  run(w, 0.05);
+  assert.equal(w.state.hint, null, "learned");
+  w.state.active = p.id;
+  w.state.partner = kicker.id;
+  put(p, kicker.pos[0], kicker.pos[2]);
+  run(w, 0.05);
+  assert.equal(w.state.hint, "mouth");
+  assert.equal(w.state.button, "bomb");
 });

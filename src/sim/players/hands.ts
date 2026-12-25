@@ -19,7 +19,7 @@ export type Style = {
   late: [number, number];
   /** How often he taps the throw instead of holding it. */
   early: number;
-  /** He kicks although nobody is marked, when the crook is within this angle. 0: never. */
+  /** He kicks although nobody is marked, when the crook is in reach. 0: never. Else the chance each time he thinks of it. */
   wild: number;
   /** Seconds that he stands and looks after each thing he has done: up to this. */
   dawdle: number;
@@ -47,6 +47,9 @@ export function hands(style: Style, seed: number): Player {
   let now = 0;
   let down = false;
   let since = 0;
+  /** The other finger, on the grab button. */
+  let grip = false;
+  let gripped = 0;
   let wobble = 0;
   let wobbleAt = 0;
   let stuck = 0;
@@ -82,12 +85,13 @@ export function hands(style: Style, seed: number): Player {
   return (s, camera) => {
     now += DT;
     since += DT;
+    gripped += DT;
     const a = s.units.find((u) => u.id === s.active)!;
     const spec = WORLDS[s.setup.world]!;
     ground ??= createGround(spec);
     field ??= createField(ground);
     const jail = spec.jail.pos;
-    const input: Input = { move: [0, 0], action: false, swap: false, camera };
+    const input: Input = { move: [0, 0], action: false, grab: false, swap: false, camera };
     if (now > wobbleAt) {
       wobbleAt = now + rnd.range(0.4, 0.9);
       wobble = rnd.range(-1, 1) * style.wobble;
@@ -132,12 +136,22 @@ export function hands(style: Style, seed: number): Player {
         since = 0;
       }
     };
+    const take = () => {
+      if (!grip && gripped > 0.18) {
+        grip = true;
+        gripped = 0;
+      }
+    };
     const dist = (p: V3) => Math.hypot(p[0] - a.pos[0], p[2] - a.pos[2]);
 
-    // The finger comes up again by itself, except while he spins.
-    if (down && since > 0.12 && a.act !== "spin" && !(s.button === "toss" && a.act === "carry")) {
+    // The fingers come up again by themselves, except while he spins.
+    if (down && since > 0.12) {
       down = false;
       since = 0;
+    }
+    if (grip && gripped > 0.12 && a.act !== "spin" && a.act !== "carry") {
+      grip = false;
+      gripped = 0;
     }
 
     if (s.events.some((e) => (e.type === "toss" || e.type === "ballBack" || e.type === "bombBurst" || e.type === "swap") && style.dawdle > 0)) look = now + rnd() * style.dawdle;
@@ -150,10 +164,10 @@ export function hands(style: Style, seed: number): Player {
       roam[2] = rnd.range(-8, 14);
     }
     if (now < backAt) {
-      down = false;
+      down = grip = false;
       return input;
     }
-    if (now < roamTo && s.button !== "toss") {
+    if (now < roamTo && s.grabs !== "toss") {
       goTo(roam, 1);
       return input;
     }
@@ -164,13 +178,13 @@ export function hands(style: Style, seed: number): Player {
       go(out.x, out.z);
       if (a.act === "spin") {
         // He keeps spinning and steps away as well as he can.
-        input.action = down;
+        input.grab = grip;
         return input;
       }
       return input;
     }
 
-    if (s.button === "toss") {
+    if (s.grabs === "toss") {
       if (a.act !== "spin") {
         letGo = -1;
         spun = 0;
@@ -180,38 +194,38 @@ export function hands(style: Style, seed: number): Player {
         if (s.hint === "move" && s.hintAt) goTo(s.hintAt, 0.4);
         else if (badPlace) goTo([a.pos[0] * 0.3, 0, jail[2] + 14], 1);
         else if (noticed("carry", true, style.react * 0.6)) {
-          if (!down) tap = rnd() < style.early;
-          press();
+          if (!grip) tap = rnd() < style.early;
+          take();
         }
-        if (down && since > 0.12 && a.act !== "carry") down = false;
-        input.action = down;
+        input.grab = grip;
         return input;
       }
       seen.delete("carry");
       spun += DT;
       const lock = s.aim!.lock;
-      // No goal from here: he walks to the middle while he spins.
+      // No goal from here: he walks to the middle while he spins. The planner holds the stick to the partner, for the trick.
+      const mate = style.plan && spun < 2.5 ? s.units.find((u) => u.id === s.partner) : undefined;
       if (lock === null && spun > 3.5) go(-a.pos[0], 2 - a.pos[2]);
-      const wanted = lock !== null && (!style.plan || lock !== "jail" || spun > 3.6);
+      else if (mate) go(mate.pos[0] - a.pos[0], mate.pos[2] - a.pos[2]);
+      const wanted = lock !== null && (!mate || lock !== "jail");
       if (letGo < 0 && tap && spun > 0.25) letGo = now;
       if (letGo < 0 && wanted) letGo = now + rnd.range(style.late[0], style.late[1]);
-      // The light went out before he let go. A quick hand waits for the next turn, a slow one is already moving.
-      if (letGo >= 0 && !wanted && !tap && letGo - now > 0.12) letGo = -1;
       if (letGo >= 0 && now >= letGo) {
-        down = false;
-        since = 0;
+        grip = false;
+        gripped = 0;
         letGo = -1;
       }
-      input.action = down;
+      input.grab = grip;
       return input;
     }
 
-    if (noticed("grab", s.button === "grab", style.react * 0.5)) {
-      press();
-      input.action = down;
+    if (noticed("grab", s.grabs === "grab", style.react * 0.5)) {
+      take();
+      input.grab = grip;
       return input;
     }
 
+    input.grab = grip;
     if (now < look) {
       input.action = down;
       return input;
@@ -250,11 +264,11 @@ export function hands(style: Style, seed: number): Player {
       return true;
     }
     function shootAt(p: V3, ok: boolean, key: string, far?: number): void {
-      const off = Math.abs(wrap(headingOf(p[0] - a.pos[0], p[2] - a.pos[2]) - a.heading));
       const ready = s.button === "kick" ? s.ball.state === "ready" : s.bombBack >= 1;
       const reach = s.button === "bomb" ? (far ?? 5) : a.kind === "pal" ? 8.5 : 11;
-      if (dist(p) > reach || off > 0.5 || !ok) goTo(p, 1.5);
-      if (noticed(key, (ok || (off < style.wild && dist(p) < reach)) && ready, style.react * 0.7)) press();
+      // He does not turn to anybody. The kick does.
+      if (dist(p) > reach || !ok) goTo(p, 1.5);
+      if (noticed(key, (ok || (style.wild > 0 && dist(p) < reach)) && ready, style.react * 0.7) && (ok || rnd() < style.wild)) press();
     }
 
     /** The planner sees by himself when a tab pays. The others go where the hint points. The button does the rest. */

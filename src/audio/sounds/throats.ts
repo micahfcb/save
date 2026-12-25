@@ -4,13 +4,13 @@ import type { Recipe } from "../render/recipe.ts";
 
 type Style = { size: number; breath?: number; rough?: number; vib?: readonly [number, number] };
 /** One call. `f` in Hz over the call, `say` spreads the vowels evenly over it. */
-function call(o: Buf, r: Rng, at: number, len: number, f: readonly number[], say: string, st: Style, gain = 1) {
+export function call(o: Buf, r: Rng, at: number, len: number, f: readonly number[], say: string, st: Style, gain = 1) {
   const spread = <T>(list: readonly T[]) => list.map((v, i) => [(len * i) / Math.max(1, list.length - 1), v] as const);
   voice(o, r, { at, f: spread(f) as Path, amp: [[0, 0], [0.02, 0.8 * gain], [len * 0.35, gain], [len * 0.7, 0.75 * gain], [len, 0]], say: spread([...say] as Vowel[]), ...st });
 }
 const huff = (o: Buf, r: Rng, at: number, f = 1500, gain = 0.4, fall = 0.05) => hiss(o, r, { at, f, q: 1.2, rise: 0.012, fall, gain });
 /** ha-ha-ha. Each laugh is a little lower or higher than the last one. */
-function laugh(o: Buf, r: Rng, at: number, n: number, f: number, step: number, gap: number, say: string, st: Style, gain = 1) {
+export function laugh(o: Buf, r: Rng, at: number, n: number, f: number, step: number, gap: number, say: string, st: Style, gain = 1) {
   for (let i = 0; i < n; i++) { const p = f * step ** i * between(r, 0.97, 1.04); huff(o, r, at + i * gap, p * 4, 0.25 * gain, 0.03); call(o, r, at + i * gap + 0.012, gap * 0.72, [p * 1.12, p, p * 0.86], say, st, gain * (1 - (0.35 * i) / n)); }
 }
 const boy: Style = { size: 1.24, breath: 0.1 }, girl: Style = { size: 1.4, breath: 0.12 }, pal: Style = { size: 1.55, breath: 0.1, vib: [7, 0.02] };
@@ -27,6 +27,7 @@ export const throats: Recipe[] = [
     () => { call(o, r, 0, 0.7, [340, 620, 580, 440], "uuau", boy); }, // wuuuhu
     () => { for (const i of [0, 1, 2]) call(o, r, i * 0.2, i === 2 ? 0.42 : 0.15, i === 2 ? [560, 600, 430] : [400 + i * 60, 420 + i * 60], i === 2 ? "eaa" : "oe", boy, 0.8 + i * 0.1); })()),
   say("lamine.oof", 0.4, -22, 1, (o, r, n) => { call(o, r, 0, 0.26, by(n, [380, 300, 190], [330, 360, 200]), by(n, "auu", "ouu"), { ...boy, rough: 0.15 }); huff(o, r, 0.2, 900, 0.3, 0.1); }),
+  say("lamine.uhoh", 0.6, -21, 1, (o, r) => { call(o, r, 0, 0.13, [350, 340], "a", boy); call(o, r, 0.21, 0.27, [272, 262, 235], "ou", boy); }), // the two notes that every child knows, a third down
   say("sprinkle.hup", 0.28, -26, 2, (o, r, n) => { huff(o, r, 0, 2200, 0.35); call(o, r, 0.015, 0.15, by(n, [470, 560, 520], [520, 480, 590], [440, 540, 460]), by(n, "ia", "ei", "ia"), girl); }),
   say("sprinkle.ha", 0.46, -21, 2, (o, r, n) => { huff(o, r, 0, 2100, 0.5, 0.06); call(o, r, 0.02, 0.33, by(n, [520, 690, 640, 500], [560, 720, 560], [480, 640, 760, 600]), by(n, "iaa", "eaa", "iaii"), girl); }),
   say("sprinkle.cheer", 0.95, -19, 3, (o, r, n) => by(n,
@@ -34,12 +35,14 @@ export const throats: Recipe[] = [
     () => { laugh(o, r, 0, 3, 620, 1.08, 0.13, "ie", girl, 0.8); call(o, r, 0.42, 0.4, [700, 860, 660], "iei", girl); },
     () => { call(o, r, 0, 0.18, [600, 660], "uu", girl, 0.8); call(o, r, 0.2, 0.55, [660, 880, 700], "uiu", girl); })()),
   say("sprinkle.oof", 0.4, -22, 1, (o, r, n) => { call(o, r, 0, 0.27, by(n, [640, 500, 340], [560, 600, 330]), by(n, "iou", "auu"), girl); huff(o, r, 0.2, 1300, 0.25, 0.1); }),
+  say("sprinkle.uhoh", 0.6, -21, 1, (o, r) => { call(o, r, 0, 0.12, [560, 545], "a", girl); call(o, r, 0.2, 0.27, [440, 425, 385], "ou", girl); }),
   say("pal.hup", 0.24, -27, 2, (o, r, n) => call(o, r, 0, 0.14, by(n, [500, 640], [620, 540], [560, 690, 600]), by(n, "ui", "o", "iu"), pal)),
   say("pal.ha", 0.4, -22, 2, (o, r, n) => { huff(o, r, 0, 2300, 0.4, 0.05); call(o, r, 0.02, 0.28, by(n, [620, 820, 740, 580], [680, 840, 640]), by(n, "uaa", "iaa"), pal); }),
   say("pal.cheer", 0.6, -22, 3, (o, r, n) => by(n,
     () => call(o, r, 0, 0.5, [560, 840, 660], "uia", pal), () => laugh(o, r, 0, 4, 640, 1.06, 0.12, "i", pal),
     () => { call(o, r, 0, 0.14, [600, 700], "e", pal); call(o, r, 0.17, 0.36, [740, 880, 600], "eaa", pal); },
     () => call(o, r, 0, 0.55, [480, 700, 620, 800], "ouiu", pal))()),
+  say("pal.uhoh", 0.5, -23, 1, (o, r) => { call(o, r, 0, 0.1, [670, 650], "u", pal); call(o, r, 0.17, 0.22, [530, 515, 460], "ou", pal); }),
   say("pal.oof", 0.36, -24, 1, (o, r, n) => call(o, r, 0, 0.26, by(n, [700, 520, 380], [600, 660, 400]), "iou", pal)),
 
   // Crooks. Each kind has its own body, its own laugh and its own way to be surprised.
@@ -75,7 +78,7 @@ export const throats: Recipe[] = [
 ];
 
 /** The ghost: thin and hollow, half voice and half draft. He finds himself very funny. */
-const air: Style = { size: 1.12, breath: 0.34, vib: [6.5, 0.045] };
+export const air: Style = { size: 1.12, breath: 0.34, vib: [6.5, 0.045] };
 export const ghostThroats: Recipe[] = [
   say("ghost.giggle", 0.95, -20, 3, (o, r, n) => { laugh(o, r, 0, by(n, 5, 6, 4, 5), by(n, 640, 700, 590, 760), by(n, 1.07, 0.95, 1.1, 0.93), 0.12, by(n, "u", "i", "iu", "ui"), air); tone(o, { f: [[0, 1200], [0.6, 1700]], vib: [8, 0.03], amp: [[0, 0], [0.1, 0.05], [0.7, 0]] }); }),
   say("ghost.ouch", 0.75, -18, 2, (o, r, n) => call(o, r, 0, 0.6, by(n, [620, 980, 700, 420], [900, 760, 1040, 500], [700, 1100, 640]), by(n, "uaou", "iauu", "oiu"), { ...air, breath: 0.2 })),

@@ -1,7 +1,9 @@
 /** Measurements in the browser, on the real sound engine. `lab` in the console of lab/index.html. */
-import type { GameEvent, GameState } from "../../contract.ts";
+import { STEP, type BossId, type GameEvent, type GameState } from "../../contract.ts";
+import { JOINING } from "../../game/heroes.ts";
 import { after, loss, museum, release, win } from "../music/pieces.ts";
 import type { Mood, Score } from "../music/score.ts";
+import { HEROES, type TeamSound } from "../heroes.ts";
 import { BOSSES, WORLDS } from "../places.ts";
 import type { Buf } from "../render/dsp.ts";
 import { integrated, momentary, truePeak } from "../render/loudness.ts";
@@ -56,6 +58,12 @@ export const MOMENTS: Record<string, () => Scene> = {
   kick: one([{ type: "kick", unit: 0 }]), ballHit: one([{ type: "ballHit", unit: 10, pos: near, row: 0 }]), "ballHit, third in a row": one([{ type: "ballHit", unit: 10, pos: near, row: 2 }]), "ballBlocked shield": one([{ type: "ballBlocked", pos: near, why: "shield" }]), "lid crook rests": () => scene(quiet(still("won")), 4, [{ t: 0.5, do: (s) => { s.units.push({ ...s.units[0], id: 10, side: "crook", kind: "shield", act: "rest", t: 0, dur: 2.6, pos: near }); } }, { t: 2.46, do: (s) => { s.units.at(-1)!.t = 1.96; } }]), "ballBlocked ghost": one([{ type: "ballBlocked", pos: near, why: "ghost" }]), "ballBlocked wall": one([{ type: "ballBlocked", pos: near, why: "wall" }]),
   ballBounce: one([{ type: "ballBounce", pos: near }]), ballBack: one([{ type: "ballBack" }]), bombThrown: one([{ type: "bombThrown", unit: 1 }]), "bombBurst, none": one([{ type: "bombBurst", pos: near, caught: 0 }]), "bombBurst, two": one([{ type: "bombBurst", pos: near, caught: 2 }]),
   dizzy: one([{ type: "dizzy", unit: 10, pos: near }]), wokeUp: one([{ type: "wokeUp", unit: 10 }]), grab: one([{ type: "grab", unit: 0, victim: 10 }]), spinTurn: one([{ type: "spinTurn", turns: 1 }]), "lock jail": one([{ type: "lock", on: "jail" }]), "lock bounce": one([{ type: "lock", on: "bounce" }]), "lock partner": one([{ type: "lock", on: "partner" }]),
+  dart: one((s) => { Object.assign(s.units[0], { act: "grab", t: 0 }); return []; }), "lock, another way": () => scene(quiet(still("won")), 4, [{ t: 0.1, do: (s) => { s.units[0].act = "spin"; s.aim = { heading: 0, power: 1, path: [], lock: "jail" }; return [{ type: "lock", on: "jail" }]; } }, { t: 1.6, do: () => [{ type: "lock", on: "bounce" }] }]),
+  "first hit": () => scene(quiet(still("won")), 4, [{ t: 0, do: (s) => { s.units[0].hearts = 2; } }, { t: 0.5, do: (s) => { Object.assign(s.units[0], { hearts: 1, cracked: true }); return [{ type: "squashed", unit: 0, pos: near }]; } }]),
+  "out of danger": () => scene(quiet(still("won")), 4, [{ t: 0, do: (s) => { s.units[0].hearts = 1; } }, { t: 0.5, do: (s) => { s.units[0].hearts = 2; return [{ type: "heart", unit: 0, pos: near, hearts: 2 }]; } }]),
+  ...Object.fromEntries((Object.keys(HEROES) as BossId[]).flatMap((kind) => ([["power", (s) => { s.powers = [{ id: 1, by: 0, kind, act: HEROES[kind]!.land ?? "", pos: near, vel: [0, 0, 0], heading: 0, r: 1, t: 0, dur: 0.5 }]; return [{ type: "power", unit: 0, kind, what: "start", pos: near }, { type: "power", unit: 0, kind, what: "hit", pos: near, hits: 3 }]; }], ["comes", () => [{ type: "swap", from: 1, to: 0 }]], ["first hit", () => [{ type: "squashed", unit: 0, pos: near }]]] as [string, (s: GameState) => GameEvent[]][]).map(([name, act]) => [`hero ${kind}, ${name}`, one((s) => { s.units[0].kind = kind; return act(s); })]))),
+  ...Object.fromEntries([true, false].map((comes) => [comes ? "win, the boss joins" : "win, nobody joins", () => { const ready = JOINING.ready; return scene(quiet(still("boss")), 6, [{ t: 0, do: (s) => { ghostOn("jailed")(s); } }, ...Array.from({ length: 330 }, (_, i) => ({ t: 0.5 + i * STEP, do: (s: GameState) => { s.phase = "won" as const; s.phaseT = i * STEP; if (!i) { JOINING.ready = comes ? ["ghost"] : []; return [{ type: "won" } as GameEvent]; } if (i > 9) JOINING.ready = ready; } }))]); }])),
+  "power ready": () => scene(quiet(still("won")), 4, [{ t: 0, do: (s) => { s.powerBack = 0.5; } }, { t: 0.5, do: (s) => { s.powerBack = 1; } }]),
   "spin, whole": () => scene(quiet(still("won")), 4, [{ t: 0.5, do: (s) => { s.units[0].act = "spin"; s.aim = { heading: 0, power: 0, path: [], lock: null }; } }, { t: 2.2, do: (s) => { s.units[0].act = "move"; s.aim = null; } }]),
   "toss jail": one([{ type: "toss", unit: 0, victim: 10, route: "jail" }]), "toss miss": one([{ type: "toss", unit: 0, victim: 10, route: "miss" }]), "toss weak": one([{ type: "toss", unit: 0, victim: 10, route: "weak" }]), bounce: one([{ type: "bounce", pos: near }]), partnerCatch: one([{ type: "partnerCatch", unit: 1, pos: near }]),
   "jailed, straight": one([{ type: "jailed", pos: JAIL, route: "jail", boss: false, left: 2, stars: 1 }]), "jailed, bounce": trick(1, "bounce"), "jailed, partner": trick(1, "partner"), "jailed, 2nd trick in a row": trick(2, "bounce"), "jailed, 3rd": trick(3, "partner"), "jailed, 5th": trick(5, "bounce"), "jailed, boss": one([{ type: "jailed", pos: JAIL, route: "jail", boss: true, left: 0 }], ghostOn("drift", 0, 3)),
@@ -63,7 +71,7 @@ export const MOMENTS: Record<string, () => Scene> = {
   lunge: one([{ type: "lunge", unit: 13 }]), lungeMissed: one([{ type: "lungeMissed", unit: 13 }]), squashed: one([{ type: "squashed", unit: 0, pos: near }]), turned: one([{ type: "turned", unit: 0, pos: near }]), rescued: one([{ type: "rescued", unit: 0, pos: near }]), sorry: one([{ type: "sorry", unit: 10, pos: near }]), joined: one([{ type: "joined", unit: 2, total: 6 }]),
   wave: one([{ type: "wave", wave: 1 }]), waveDone: one([{ type: "waveDone", wave: 1 }]), propOn: one([{ type: "propOn", id: "lantern-1", pos: near }]), propOff: one([{ type: "propOff", id: "lantern-1", pos: near }]),
   "boss swoop": one((s) => { s.boss!.act = "swoop"; return []; }, ghostOn("drift")), "boss boo": one((s) => { s.boss!.act = "boo"; return []; }, ghostOn("drift")), "boss blow": one((s) => { s.boss!.act = "blow"; return []; }, ghostOn("drift")), "boss solid": one((s) => { s.boss!.solid = 1; return []; }, ghostOn("drift")), "boss dizzy": one((s) => { s.boss!.act = "dizzy"; return []; }, ghostOn("drift")), "boss slip": one((s) => { s.boss!.act = "slip"; return []; }, ghostOn("jailed")), "boss hurt": one((s) => { s.boss!.act = "hurt"; return [{ type: "ballHit", unit: -1, pos: near, row: 1 }]; }, ghostOn("drift")),
-  ...Object.fromEntries((["ball", "bomb", "partner", "hands"] as const).map((why) => [`refused ${why}`, one([{ type: "refused", why }])])),
+  ...Object.fromEntries((["ball", "bomb", "power", "nobody", "partner", "hands"] as const).map((why) => [`refused ${why}`, one([{ type: "refused", why }])])),
   ...Object.fromEntries((["comic", "popup", "tin", "felt"] as const).flatMap((where) => [["on", { type: "propOn", id: "1", pos: near }], ["off", { type: "propOff", id: "1", pos: near }], ["bounce", { type: "bounce", pos: near }]].map(([name, e]) => [`${where} ${{ comic: "door", popup: "stand", tin: "card", felt: "pepper" }[where]} ${name as string}`, one([e as GameEvent], undefined, where)]))),
   "popup tab hits": one((s) => { Object.assign(s.units.find((u) => u.side === "crook")!, { act: "dizzy", t: 0 }); return [{ type: "dizzy", unit: 10, pos: near }, { type: "propOff", id: "1", pos: near }]; }, undefined, "popup"),
   "tin card hits": one((s) => { Object.assign(s.units.find((u) => u.side === "crook")!, { act: "dizzy", t: 0 }); return [{ type: "dizzy", unit: 10, pos: near }, { type: "propOff", id: "1", pos: near }]; }, undefined, "tin"),
@@ -96,6 +104,21 @@ export async function events(names = Object.keys(MOMENTS)) {
     rows.push({ name, lufs: r1(momentary(x, RATE)), peak: r1(truePeak(t.mix)), starts: Math.round((first / RATE - 0.5) * 1000), seconds: r1(last / RATE - 0.5), voices: t.voices });
   }
   return rows;
+}
+/** The page of the team, over the music of the gallery. */
+export async function team(sounds: TeamSound[]) {
+  const rows = [];
+  for (const name of sounds) { const t = await record(null, 6, (d, at) => { if (at === 0) d.place("gallery"); if (Math.abs(at - 2) < 0.001) d.ui(name); }), x = part(t.rest, 2, 6); let last = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > 0.01) last = i; rows.push({ name, lufs: r1(momentary(x, RATE)), over: r1(momentary(x, RATE) - momentary(part(t.music, 2.2, 4), RATE)), peak: r1(truePeak(t.mix)), seconds: r1(last / RATE), voices: t.voices }); }
+  return rows;
+}
+/** The seconds after a win, in half seconds: nobody joins, the boss joins, and his page comes at `page`. */
+export async function winning(page = 3.2) {
+  const tape = (name: string, ui: boolean) => record(MOMENTS[name](), 8, (d, t) => { if (ui && Math.abs(t - 0.5 - page) < STEP / 2) d.ui("join:ghost"); }), none = await tape("win, nobody joins", false), only = await tape("win, the boss joins", false), all = await tape("win, the boss joins", true);
+  const rows = Array.from({ length: 12 }, (_, i) => { const a = 0.5 + i / 2, loud = (x: Float32Array) => r1(power(part(x, a, a + 0.5))); return { after: i / 2, nobody: loud(none.mix), joins: loud(only.mix), page: loud(all.mix), music: loud(all.music), rest: loud(all.rest) }; });
+  // Each new sound alone is the difference of the two tapes (same dice, same frames). It is heard when it stands out in one band.
+  const own = only.rest.map((v, i) => v - none.rest[i]), under = none.music.map((v, i) => v + none.rest[i]);
+  const heard = ([["puff", 1.15, 0.3], ["whirl", 1.4, 0.6], ["land", 2.05, 0.25]] as const).map(([name, at, long]) => { const a = part(own, 0.5 + at, 0.5 + at + long), b = part(under, 0.5 + at, 0.5 + at + long), best = [500, 800, 1250, 2000, 3150].map((hz) => ({ hz, over: r1(power(pass(a, "band", hz, 1.6)) - power(pass(b, "band", hz, 1.6))) })).reduce((m, y) => (y.over > m.over ? y : m)); return { name, ...best, all: r1(power(a) - power(b)) }; });
+  return { peaks: [none, only, all].map((t) => r1(truePeak(t.mix))).join(" "), loudest: [none, only, all].map((t) => r1(momentary(t.mix, RATE))).join(" "), voices: [none, only, all].map((t) => t.voices).join(" "), heard, rows };
 }
 /** Each danger sign against everything else at the same time, in its best band. The filling belly of the robot is a sign too. */
 function signs(t: Tape) {

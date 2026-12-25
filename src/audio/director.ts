@@ -3,7 +3,8 @@
  *
  * Who is loud: danger, then success, then what the player does, then all others. An attempt is quiet and dry.
  */
-import type { Audio, Boss, CrookKind, GameEvent, GameState, Unit, UiSound, V3 } from "../contract.ts";
+import { HEARTS, type Audio, type Boss, type CrookKind, type GameEvent, type GameState, type Unit, type UiSound, type V3, type BossId } from "../contract.ts";
+import { HEROES, isTeam, JOIN_AT, joins, type TeamSound } from "./heroes.ts";
 import type { BossSound, Desk, WorldSound } from "./kinds.ts";
 import { Mixer, type Group } from "./mixer.ts";
 import { after, loss, museum, release, win } from "./music/pieces.ts";
@@ -35,8 +36,22 @@ export class Director {
   /** What was true for the boss in the last frame, see `turns`. */
   private readonly was = new Map<string, boolean>();
   private wound = -1;
+  /** This spin has shown a way already. */
+  private aimed = false;
+  /** Seconds of the grip of the played hero in the last frame, or infinite. */
+  private reach = Infinity;
   private lockAt = -1;
   private chatAt = 0;
+  /** The hits that each hero could take in the last frame, and when the next heartbeat is due. */
+  private readonly had = new Map<number, number>();
+  private beatAt = 0;
+  /** The last shot of a power that arrived, whom each use has reached so far, and the clock of the played hero. */
+  private landed = -1;
+  private readonly reached = new Map<number, number>();
+  private back = { who: -1, at: 1 };
+  /** Seconds since the win in the last frame, and what sounds of the boss who joins. After the first tap or page it is over. */
+  private wonFor = -1;
+  private joining: Voice[] | null = null;
   /** Shut in by one throw, after the first of them. */
   private inRow = 0;
   /** Cues that sound now, each with the warnings that it speaks for. */
@@ -68,7 +83,7 @@ export class Director {
     this.desk = {
       get round() { return mood.round; },
       say: (name, group, more) => this.say(name, group, more), notes: (inst, near, gap, more) => this.notes(inst, near, gap, more),
-      hush: (db, s) => this.hush(db, s), aside: (db) => { for (const g of ["reward", "action", "crook", "voice"] as const) this.mixer.duck(g, db, 0.06); },
+      seldom: (what, gap) => this.seldom(what, gap), hush: (db, s) => this.hush(db, s), aside: (db) => { for (const g of ["reward", "action", "crook", "voice"] as const) this.mixer.duck(g, db, 0.06); },
       bed: (name, level, from, rate = 1, group = "world", inStep = false) => { const w = from && place(this.here, from); this.voices.bed(name, group, level * (w?.gain ?? 1), rate, 12000, name, w?.pan ?? 0, inStep); },
     };
   }
@@ -90,10 +105,10 @@ export class Director {
   }
   private step(inst: string, n: number, gain: number, delay = 0, length = 0.8) { this.player.note(inst, this.player.step(n), this.ctx.currentTime + delay, length, gain, 5, this.mixer.out.reward); }
   private hush(db: number, seconds: number) { this.mixer.duck("music", db, seconds); this.mixer.duck("world", db, seconds); this.mixer.duck("crook", db * 0.6, seconds); this.mixer.update(); }
-  /** Each one keeps an own voice for life: a little higher or lower by its look. */
+  /** Each pal and crook keeps an own voice for life: a little higher or lower by its look. Whoever has a name has his own already. */
   private speak(u: Unit | undefined, what: string, more: Partial<Play> & { delay?: number } = {}) {
     if (!u) return;
-    const line = this.say(`${u.kind}.${what}`, "voice", { from: u.pos, ...more, rate: (more.rate ?? 1) * (u.kind === "lamine" || u.kind === "sprinkle" ? 1 : 0.9 + 0.045 * (Math.abs(u.look) % 6)) }), old = this.lines.get(u.id);
+    const line = this.say(`${u.kind}.${what}`, "voice", { from: u.pos, ...more, rate: (more.rate ?? 1) * (u.kind !== "pal" && !CROOKS.includes(u.kind) ? 1 : 0.9 + 0.045 * (Math.abs(u.look) % 6)) }), old = this.lines.get(u.id);
     if (line) this.lines.set(u.id, old ? this.voices.oneByOne(old, line) : line);
   }
   private warn(name: string, seconds: number, from: V3, id: number) {
@@ -137,13 +152,17 @@ export class Director {
 
   frame(s: GameState | null, events: GameEvent[], camera?: number) {
     if (!s) { if (this.inLevel) { this.leave(); if (!this.menus) this.player.change(null, "bar"); } return; }
-    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.was.clear(); this.wound = -1; this.wave = -1; this.teaser = -1; this.lines.clear(); this.tired.clear(); }
+    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.was.clear(); this.wound = -1; this.wave = -1; this.teaser = -1; this.lines.clear(); this.tired.clear(); this.had.clear(); this.landed = -1; this.reached.clear(); this.back = { who: -1, at: 1 }; }
     this.seen = this.ctx.currentTime;
     ears(s, camera, this.here);
     this.feel(s);
     if (s.phase !== this.phase) this.enter(s);
     for (const e of events) if (!this.world?.tell?.(this.desk, e, s)) this.tell(e, s);
     this.calm(s);
+    this.dart(s, events);
+    this.energy(s, events);
+    this.power(s);
+    this.join(s);
     this.spin(s);
     if (s.boss) this.watch(s);
     this.pant(s);
@@ -157,7 +176,7 @@ export class Director {
     const m = this.player.mood;
     let crooks = 0, danger = 0;
     for (const u of s.units) {
-      if (u.act === "windup" || (u.side === "hero" && u.cracked)) danger = 1;
+      if (u.act === "windup" || (u.id === s.active && u.cracked)) danger = 1;
       if (u.side === "crook" && u.act !== "jailed" && u.act !== "sorry") crooks++;
     }
     m.wave = s.phase === "intro" ? 0 : Math.max(1, s.wave || 1, Math.min(3, Math.floor(crooks / 6) + 1)); m.crooks = crooks; m.danger = danger;
@@ -183,9 +202,57 @@ export class Director {
   private spin(s: GameState) {
     const u = s.units.find((x) => x.id === s.active), on = u?.act === "spin", power = on ? s.aim?.power ?? 0 : 0;
     this.voices.bed("spinBed", "action", on ? 0.55 + 0.45 * power : 0, 0.72 + 0.88 * power, 2200 + 6000 * power);
-    if (!on) { this.wound = -1; return; }
+    if (!on) { this.wound = -1; this.aimed = false; return; }
     const k = Math.floor(power * 5.999);
     if (k > this.wound) { this.wound = k; this.say("windTick", "action", { rate: 1 + k * 0.06, gain: 1 + k * 0.08 }); this.step("pizz", k, 0.55 + k * 0.05, 0, 0.3); }
+  }
+
+  /**
+   * The first hit breaks the ring of energy, and he says "uh-oh" when he stands again. The second hit has the mask, see "turned".
+   * While the played hero is in danger his heart beats. It is silent during any warning: that one is more important, and nothing may sound like its rhythm.
+   */
+  private energy(s: GameState, events: GameEvent[]) {
+    const t = this.ctx.currentTime, me = s.units.find((u) => u.id === s.active); let whole = false;
+    for (const u of s.units) {
+      if (u.hearts === undefined) continue;
+      const n = u.hearts, was = this.had.get(u.id) ?? n; this.had.set(u.id, n);
+      if (n < was && n > 0 && this.seldom("ring.break", 0.15)) { const gain = u === me ? 1 : 0.6; this.say("ring.break", "reward", { from: u.pos, delay: 0.12, gain }); this.speak(u, "uhoh", { delay: 0.95, gain }); }
+      if (u === me && n < was) this.beatAt = t + 2;
+      if (n > was && n >= HEARTS) whole = true;
+    }
+    if (whole && this.seldom("ring.whole", 0.5)) { // after the slam, or after the cheer of whoever was freed
+      const delay = events.some((e) => e.type === "heart") ? 0.6 : events.some((e) => e.type === "rescued") ? 0.75 : 0.2;
+      this.say("ring.whole", "reward", { delay }); this.notes("kalimba", [67, 72, 76], 0.08, { gain: 0.8, delay: delay + 0.02 });
+    }
+    if (!me?.cracked || me.act === "squashed" || me.act === "turned" || (s.phase !== "wave" && s.phase !== "boss") || s.warnings.length) this.beatAt = Math.max(this.beatAt, t + 0.4);
+    else if (t >= this.beatAt) { this.beatAt = t + 1.3; this.say("ring.beat", "world"); }
+  }
+
+  /** The power of a boss hero: his shot arrives, and later he is ready again. */
+  private power(s: GameState) {
+    for (const p of s.powers ?? []) if (p.act === HEROES[p.kind]?.land && p.id !== this.landed) { this.landed = p.id; this.say(`power.${p.kind}.land`, "action", { from: p.pos }); }
+    const now = s.powerBack ?? 1, before = this.back; this.back = { who: s.active, at: now };
+    if (before.who === s.active && before.at < 1 && now >= 1 && !s.warnings.length) { this.say("power.ready", "action"); this.notes("kalimba", [76, 79], 0.07, { gain: 0.5, delay: 0.16 }); } // after a switch it is another clock
+  }
+
+  /** The boss becomes a hero in the picture. Each sound begins in its own frame, never ahead: a press may bring the page at any time. */
+  private join(s: GameState) {
+    const t = s.phaseT, was = this.wonFor;
+    if (s.phase !== "won") { this.wonFor = -1; this.joining = null; return; }
+    if (was < 0) this.joining = joins(s) ? [] : null;
+    this.wonFor = t;
+    if (!this.joining) return;
+    for (const [what, name] of [["puff", "join.puff"], ["leap", "join.whirl"], ["land", "join.land"]] as const) if (was < JOIN_AT[what] && t >= JOIN_AT[what]) {
+      const v = this.say(name, "reward"); if (v) this.joining.push(v);
+      if (what === "land") this.notes("kalimba", [72, 79], 0.05, { gain: 0.6 });
+    }
+  }
+
+  /** He runs to the dizzy one by himself. The rules send no event for it: the grip has begun, and nothing is in the hands yet. An empty grab begins in the same way, but it says so. */
+  private dart(s: GameState, events: GameEvent[]) {
+    const u = s.units.find((x) => x.id === s.active), t = u?.act === "grab" ? u.t : Infinity, began = t < this.reach;
+    this.reach = t;
+    if (u && began && !events.some((e) => e.type === "grab" || e.type === "refused" || e.type === "propOn" || e.type === "propOff" || e.type === "boss")) this.say("dart", "action", { from: u.pos });
   }
 
   /** Too many balls at the lid: it falls, he pants, and two notes say "now!". Just before he is ready again one hears him strain. */
@@ -261,7 +328,17 @@ export class Director {
       case "partnerCatch": this.say("catch", "reward", { from: e.pos }); this.speak(unit(e.unit), "ha", { delay: 0.05 }); this.notes("brass", [60, 64], 0.05, { gain: 0.7, length: 0.3 }); break;
       case "jailed": this.slam(e, s); break;
       case "plop": this.say("plop", "crook", { from: e.pos }); if (!isBoss(e.unit)) this.speak(unit(e.unit), "giggle", { delay: 0.42 }); break;
-      case "swap": this.say("swap", "action"); this.notes("pizz", [67, 74], 0.09, { gain: 0.8, length: 0.3 }); this.speak(unit(e.to), "hup", { delay: 0.1, gain: 1.3 }); break;
+      case "swap": { this.say("swap", "action"); this.notes("pizz", [67, 74], 0.09, { gain: 0.8, length: 0.3 }); const to = unit(e.to), boss = !!to && !!HEROES[to.kind as BossId]; this.speak(to, boss ? "hi" : "hup", { delay: 0.1, gain: boss ? 0.8 : 1.3 }); break; }
+      case "power": { // the sound of the shot itself comes from the state, see `power`
+        const u = unit(e.unit), gain = u === hero ? 1 : 0.6;
+        if (e.what === "start") { this.reached.set(e.unit, 0); this.say(`power.${e.kind}.start`, "action", { from: e.pos, gain }); this.speak(u, "ha", { gain: 0.8 * gain, delay: 0.03 }); }
+        if (e.what === "hit") { // each one who is reached is a step up
+          const had = this.reached.get(e.unit) ?? 0, all = Math.max(had + 1, e.hits ?? 0); this.reached.set(e.unit, all);
+          if (HEROES[e.kind]?.hit) this.say(`power.${e.kind}.hit`, "reward", { from: e.pos, gain });
+          for (let n = had; n < Math.min(all, had + 4); n++) this.step("kalimba", 2 + Math.min(8, n * 2), 0.9 * gain, 0.03 + 0.06 * (n - had));
+          this.speak(this.near(s, e.pos), "ouch", { delay: 0.1 });
+        }
+        break; }
       case "refused": this.refuse(e.why, hero); break;
       case "warn": this.danger(e, s); break;
       case "lunge": this.say("lunge", "crook", { from: unit(e.unit)?.pos }); this.say("grabber.lunge", "voice", { from: unit(e.unit)?.pos }); break;
@@ -279,7 +356,7 @@ export class Director {
       case "waveDone": if (s.phase === "wave") this.player.change(null, "now"); this.say("doorOpen", "action", { delay: 0.3, gain: 0.8, from: [0, 0, -14] }); this.notes("bell", [72, 76, 79, 84], 0.06, { gain: 0.7, delay: 0.34 }); break; // the last slam was the fanfare. Now the bolt, and out they run
       case "boss": if (b && e.what !== b.act && e.what !== "giggle") this.boss?.act(this.desk, e.what, b, e.pos); break; // acts are heard from the state
       case "propOn": case "propOff": break; // props belong to their world
-      case "won": this.hush(12, 0.7); this.player.change(win, "now", 0.7); this.speak(hero, "cheer", { delay: 0.04 }); this.say("pal.cheer", "voice", { delay: 0.16, pan: -0.4 }); this.speak(s.units.find((u) => u.kind === "sprinkle" && u !== hero), "cheer", { delay: 0.28 }); this.say("pal.cheer", "voice", { delay: 0.4, pan: 0.5, rate: 0.88 }); this.after(6.8); break; // they shout first, then the band. Its big chord comes at 2.8 s, just before the page
+      case "won": this.hush(12, 0.7); this.player.change(win, "now", 0.7); this.speak(hero, "cheer", { delay: 0.04 }); this.say("pal.cheer", "voice", { delay: 0.16, pan: -0.4 }); this.speak(s.units.find((u) => u.side === "hero" && u.kind !== "pal" && u !== hero), "cheer", { delay: 0.28 }); this.say("pal.cheer", "voice", { delay: 0.4, pan: 0.5, rate: 0.88 }); this.after(6.8); break; // they shout first, then the band. Its big chord comes at 2.8 s, just before the page
       case "lost": this.player.change(loss, "now", 0.8); this.after(6.6); break;
     }
   }
@@ -299,13 +376,15 @@ export class Director {
   }
   private sorry(u: Unit | undefined) { return u?.kind === "dasher" ? "sorry.high" : u?.kind === "grabber" || u?.kind === "shield" ? "sorry.low" : "sorry.mid"; }
 
-  /** "Let go now": the landing note of the hero tune. With a wall or a partner it gets company. */
+  /** "Let go now": the landing note of the hero tune. With a wall or a partner it gets company. The throw finds its way by itself, so another way in the same spin is only a small turn of the bells. */
   private lock(on: Of<"lock">["on"]) {
     const t = this.ctx.currentTime;
-    if (!on || t - this.lockAt < 0.2) return;
+    if (!on || t - this.lockAt < (this.aimed ? 0.4 : 0.2)) return;
     this.lockAt = t;
+    this.notes("bell", on === "jail" ? [79] : on === "bounce" ? [79, 86] : [79, 76], 0.07, { gain: this.aimed ? 0.6 : 0.95 });
+    if (this.aimed) return;
+    this.aimed = true;
     this.say("tray", "action", { gain: 1.3 });
-    this.notes("bell", on === "jail" ? [79] : on === "bounce" ? [79, 86] : [79, 76], 0.07, { gain: 0.95 });
     this.notes("ocarina", [79], 0, { gain: 0.4, length: 0.25 });
   }
   private toss(e: Of<"toss">, u: Unit | undefined, v: Unit | undefined, b: Boss | null) {
@@ -370,7 +449,21 @@ export class Director {
 
   // ---------------------------------------------------------- menus
 
-  ui(sound: UiSound) {
+  /** Joining is a great moment: the band of his world plays his call in the key of now, and he shouts. Choosing him is a tap, and his "here I am". */
+  private team(sound: TeamSound) {
+    const [what, kind] = sound.split(":"), t = this.ctx.currentTime, boss = !!HEROES[kind as BossId], line = (name: string, delay: number, gain = 1) => this.voices.play(`${kind}.${name}`, { group: "screen", at: t + delay, gain });
+    if (what === "join") {
+      this.mixer.duck("music", 14, 2.4); this.mixer.update();
+      if (boss) this.voices.play(`${kind}.fanfare`, { group: "screen", rate: 2 ** ((this.player.step(0) - 72) / 12) });
+      line(boss ? "hi" : "hup", 0.75); line("cheer", 1.5); return;
+    }
+    this.ui(what === "pick" ? "tap" : "back");
+    if (what === "pick") line(boss ? "hi" : "hup", 0.08, 0.8);
+  }
+
+  ui(sound: UiSound | TeamSound) {
+    if (this.joining) { for (const v of this.joining) this.voices.stop(v, 0.06); this.joining = null; } // the page is there, and his fanfare has the word
+    if (isTeam(sound)) { this.team(sound); return; }
     const t = this.ctx.currentTime, p = this.player;
     if (this.phase === "won" || this.phase === "lost") this.voices.cut(false); // the page is there, also when somebody skipped the view
     this.say(`ui.${sound}`, "screen");

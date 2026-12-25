@@ -2,33 +2,35 @@
  * Sound and music of the game. See README.md for the parts, and for adding a world or a boss.
  * All sounds are made by code, in a worker, from the moment that createAudio runs. Nothing sounds before unlock().
  */
-import type { Audio, BossId, Volumes, WorldId } from "../contract.ts";
+import type { Audio, BossId, LevelSetup, UiSound, Volumes, WorldId } from "../contract.ts";
 import { WORLDS as PLACES } from "../worlds/index.ts";
 import { Director } from "./director.ts";
+import { HEROES, isTeam, packsOf, type TeamSound } from "./heroes.ts";
 import { BOSSES, WORLDS } from "./places.ts";
 import { orders } from "./render/order.ts";
 import type { PackId } from "./sounds/packs.ts";
 import { listener } from "./speech.ts";
 import { Store } from "./store.ts";
 
-export function createAudio(): Audio & { readonly director: Director | null; /** Milliseconds of work for each pack, for the tests. */ readonly work: Partial<Record<PackId, number>> } {
+export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the page of the team, "join:ghost" and so on. */ ui(s: UiSound | TeamSound): void; readonly director: Director | null; /** Milliseconds of work for each pack, for the tests. */ readonly work: Partial<Record<PackId, number>> } {
   const store = new Store(), names = new Map<PackId, string[]>(), work: Partial<Record<PackId, number>> = {}, asked = new Set<PackId>(["museum", "game"]);
   let ctx: AudioContext | null = null, director: Director | null = null, volumes: Volumes = { music: true, effects: true, voice: true };
-  let where: Parameters<Audio["place"]>[0] = "title", held = false, lastFrame = 0, turn = 0; const listen = listener();
+  let where: Parameters<Audio["place"]>[0] = "title", held = false, lastFrame = 0, turn = 0, setup: LevelSetup | null = null; const listen = listener();
 
+  const ready = new Map<PackId, Promise<void>>();
   const shop = orders((made, pack) => {
     if (!asked.has(pack)) return; // the player went elsewhere in the meantime
     store.add(made); names.set(pack, [...(names.get(pack) ?? []), made.name]);
   });
-  const order = (pack: PackId) => { asked.add(pack); void shop.get(pack).then((ms) => { work[pack] = ms; }); };
+  const order = (pack: PackId) => { asked.add(pack); ready.set(pack, shop.get(pack).then((ms) => { work[pack] = ms; })); };
   order("museum"); order("game");
 
-  /** Only the sounds of this world and its boss stay in memory. */
+  /** Only the sounds of this world, its boss and the bosses in the team stay in memory. */
   const settle = (id: WorldId) => {
     const world = WORLDS[id] ?? null, boss = BOSSES[PLACES[id]?.boss as BossId] ?? null;
     if (director) { director.world = world; director.boss = boss; }
-    const want = [world?.pack, boss?.pack].filter((p) => p !== undefined);
-    for (const p of [...asked]) if (p !== "museum" && p !== "game" && !want.includes(p)) { asked.delete(p); for (const n of names.get(p) ?? []) store.drop(n); names.delete(p); }
+    const want = [world?.pack, boss?.pack, ...packsOf(setup?.team)].filter((p) => p !== undefined);
+    for (const p of [...asked]) if (p !== "museum" && p !== "game" && !want.includes(p)) { asked.delete(p); delete work[p]; ready.delete(p); for (const n of names.get(p) ?? []) store.drop(n); names.delete(p); }
     for (const p of want) if (!asked.has(p)) order(p);
   };
   const isWorld = (w: typeof where): w is WorldId => w !== null && w !== "title" && w !== "gallery";
@@ -69,13 +71,19 @@ export function createAudio(): Audio & { readonly director: Director | null; /**
       director?.place(w);
     },
     frame(_dt, state, events, camera) {
-      if (state && state.setup.world !== where) { where = state.setup.world; settle(where); }
+      if (state && state.setup !== setup) { setup = state.setup; where = setup.world; settle(where); }
       if (ctx?.state !== "running" || held) return;
+      if (state?.phase === "won") { const p = HEROES[PLACES[state.setup.world]?.boss as BossId]?.pack; if (p && !asked.has(p)) order(p); } // he may join in a moment
       if (state) lastFrame = performance.now();
       director?.frame(state, events, camera);
     },
     ui(s) {
       if (!ctx || document.hidden) return;
+      const pack = isTeam(s) ? HEROES[s.split(":")[1] as BossId]?.pack : undefined, asks = performance.now();
+      if (pack && !work[pack]) { // the first time in this visit his sounds are made now. After a second it would be too late for a tap
+        if (!asked.has(pack)) order(pack);
+        void ready.get(pack)?.then(() => { if (performance.now() - asks < 1000) director?.ui(s); }); return;
+      }
       if (ctx.state === "running") director?.ui(s);
       else void ctx.resume().then(() => director?.ui(s)).catch(() => {}); // the very first tap is heard too
     },

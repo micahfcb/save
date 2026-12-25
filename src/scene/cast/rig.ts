@@ -58,12 +58,21 @@ const EYES = /* glsl */ `
     base = mix(c, vLid * (1. - .45 * line), lid); gloss = mix(1., .3, lid);
   }`;
 
-export function clayFigures(pose: Texture, relief: Texture, options: { rim?: number; iris?: string; /** Changes the point `q` before the bones do. */ shape?: string; vertexHead?: string; /** Added after the shared code. */ vertexMain?: string; fragmentHead?: string; fragmentColor?: string; /** Draws only how far away it is. */ depthOnly?: boolean; fragmentEnd?: string; transparent?: boolean; uniforms?: Record<string, { value: unknown }> } = {}): ShaderMaterial {
+/** The crack of a hero in danger, on his back, where the player sees him: a crooked dark gap with a light broken edge, from the shoulder down. It belongs to the clay, so it bends with the pose. */
+const BACK = {
+  head: "varying vec4 vBack;", main: `vBack = vec4(position, mod(floor(look2.w / ${2 ** PART.crack}.), 2.) * step(normal.z, .35));`,
+  color: /* glsl */ `if (vBack.w > .5 && vBack.z < 0.) {
+    float y = vBack.y, bend = abs(fract(y * 3.6) - .5) * 4. - 1., d = abs(vBack.x - .02 - (y - .85) * .30 - bend * .055), wide = .026 * smoothstep(.42, .70, y) * (1. - smoothstep(1.02, 1.12, y)), aa = fwidth(vBack.x) + .002;
+    if (wide > .002) { base = mix(base, base * .5 + vec3(.55, .48, .38), 1. - smoothstep(wide * 1.7 - aa, wide * 1.7 + aa, d)); base = mix(base, vec3(.03, .012, .03), 1. - smoothstep(wide - aa, wide + aa, d)); }
+  }`,
+};
+
+export function clayFigures(pose: Texture, relief: Texture, options: { rim?: number; /** Draws the crack on the back too. */ backCrack?: boolean; iris?: string; /** Changes the point `q` before the bones do. */ shape?: string; vertexHead?: string; /** Added after the shared code. */ vertexMain?: string; fragmentHead?: string; fragmentColor?: string; /** Draws only how far away it is. */ depthOnly?: boolean; fragmentEnd?: string; transparent?: boolean; uniforms?: Record<string, { value: unknown }> } = {}): ShaderMaterial {
   const m = clay({
     relief, grain: "uv", grainScale: 3.7, grainDepth: 0.8, rim: options.rim ?? 0.8, defines: { RIG: 1 },
     uniforms: { uPose: { value: pose }, uIris: { value: new Color(options.iris ?? "#6b3a1c") }, ...options.uniforms },
-    vertexHead: HEAD + (options.vertexHead ?? ""), vertexMain: MAIN.replace("//SHAPE", options.shape ?? "") + (options.vertexMain ?? ""), fragmentHead: FHEAD + (options.fragmentHead ?? ""), fragmentSurface: "tilt *= 1. - vEye.w; shade = mix(shade, 1., vEye.w); grain = mix(grain, vec4(.5), vEye.w);",
-    fragmentColor: EYES + (options.fragmentColor ?? ""), fragmentEnd: options.fragmentEnd,
+    vertexHead: HEAD + (options.backCrack ? BACK.head : "") + (options.vertexHead ?? ""), vertexMain: MAIN.replace("//SHAPE", options.shape ?? "") + (options.backCrack ? BACK.main : "") + (options.vertexMain ?? ""), fragmentHead: FHEAD + (options.backCrack ? BACK.head : "") + (options.fragmentHead ?? ""), fragmentSurface: "tilt *= 1. - vEye.w; shade = mix(shade, 1., vEye.w); grain = mix(grain, vec4(.5), vEye.w);",
+    fragmentColor: EYES + (options.backCrack ? BACK.color : "") + (options.fragmentColor ?? ""), fragmentEnd: options.fragmentEnd,
   });
   m.transparent = options.transparent ?? false; m.colorWrite = !options.depthOnly; return m;
 }

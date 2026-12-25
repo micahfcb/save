@@ -1,6 +1,6 @@
 /** All words of the game. At most four short words on a line, and never without a picture beside them. */
 import type { News, Sign } from "./Story.tsx";
-import type { BossId, Button, GameState, Hint, WorldId } from "../contract.ts";
+import type { BossId, Button, GameState, Hint, StarKind, WorldId } from "../contract.ts";
 
 export const WORLD_NAMES: Record<WorldId, string> = {
   painting: "Ghost Town", comic: "Comic City", popup: "Pop-Up Park", tin: "Toy Box", felt: "Sock Land",
@@ -11,6 +11,13 @@ export const BOSS_NAMES: Record<BossId, string> = {
   octopus: "The Octopus", vacuum: "The Vacuum", dragon: "The Paper Dragon", glitch: "The Glitch King", scribble: "The Scribble",
 };
 
+/** The names of the heroes: said when a card is tapped, and written under it. */
+export const HERO_NAMES: Record<StarKind, string> = {
+  lamine: "Super Lamine", sprinkle: "Super Sprinkle", ghost: "Ghost", word: "Boss Word", pitch: "Soccer Field", robot: "Lava Robot", sock: "Sock Monster",
+  octopus: "Octopus", vacuum: "Vacuum", dragon: "Paper Dragon", glitch: "Glitch King", scribble: "Scribble",
+};
+export const JOINS = "He joins your team!", ALL_JOIN = "They join your team!";
+
 const HINTS: Record<string, string> = {
   move: "Drag to fly!", kick: "Kick the ball!", grab: "Grab him!", spin: "Hold to spin!", letGo: "Let go now!", swap: "Switch heroes!",
   rescue: "Touch your friend!", lantern: "Kick a lantern!", lure: "Stay near the light!", dodge: "Fly away!",
@@ -19,16 +26,17 @@ const HINTS: Record<string, string> = {
   candy: "Throw sprinkles at him!", thread: "Pull the red thread!", goal: "Hit the gong!",
 };
 /** Only a ball will do: he sticks in sprinkles, his mouth is open, his own ball lies there, or a pepper has to fly. Then whoever holds the bomb has to switch. */
-const needsBall = (s: Pick<GameState, "hint" | "boss">): boolean => s.hint === "mouth" || s.hint === "lump" || s.hint === "pepper" || ((s.hint === "kick" || s.hint === "rescue") && s.boss?.act === "stuck") || (s.hint === "kick" && s.boss?.id === "pitch");
+const needsBall = (s: Pick<GameState, "hint" | "boss">): boolean => s.hint === "nose" || s.hint === "mouth" || s.hint === "lump" || s.hint === "pepper" || ((s.hint === "kick" || s.hint === "rescue") && s.boss?.act === "stuck") || (s.hint === "kick" && s.boss?.id === "pitch");
+export const POWER_LINE = "Use your power!", /** The first time that there are more heroes than the switch button shows. */ PICK_LINE = "Tap a hero!";
 /** What to ask for now. */
 export const hintNow = (s: Pick<GameState, "hint" | "button" | "boss" | "partner">): Hint | null => (s.button === "bomb" && s.partner !== null && needsBall(s) ? "swap" : s.hint);
 /** The same hint has other words in the tin town: there it is a ring, and against the robot the wall is what counts. The sock has a thread and no flag. */
 export const hintKey = (hint: Hint, s: Pick<GameState, "phase" | "setup">): string => (hint === "tab" && s.setup.world === "tin" ? (s.phase === "boss" ? "raise" : "ring") : hint === "pull" && s.setup.world === "felt" ? "thread" : hint);
-export const hintLine = (hint: Hint, button: Button): string | null => (hint === "kick" && button === "bomb" ? "Throw the bomb!" : HINTS[hint] ?? null);
+export const hintLine = (hint: Hint, button: Button): string | null => (hint === "kick" && button === "bomb" ? "Throw the bomb!" : hint === "kick" && button === "power" ? POWER_LINE : HINTS[hint] ?? null);
 
 /** What the player did, and the hints that it answers. Their line has nothing more to say then. */
 const ANSWERS: Record<string, string[]> = { kick: ["kick", "lantern", "nose", "mouth"], bombThrown: ["kick"], grab: ["grab"], propOn: ["door", "tab", "ring", "raise", "lantern"], propOff: ["door", "tab", "ring", "pepper"], stick: ["cover"], back: ["lump"], taste: ["pepper"], yum: ["candy"], thread: ["thread"], pull: ["pull", "tab"], gulp: ["mouth"], bong: ["goal"], swap: ["swap"], rescued: ["rescue"], toss: ["spin", "letGo"] };
-export const answered = (what: string): string[] => (ANSWERS[what] ?? []).map((h) => hintLine(h as Hint, what === "bombThrown" ? "bomb" : "kick")!);
+export const answered = (what: string): string[] => what === "power" ? [POWER_LINE] : (ANSWERS[what] ?? []).map((h) => hintLine(h as Hint, what === "bombThrown" ? "bomb" : "kick")!);
 
 export type Tip = { pic: string; line: string; /** A small story instead of the picture. */ sign?: Sign };
 const LAMP: Tip = { pic: "lantern-lit", line: "Kick a lantern first!", sign: "lamp" }, AWAY: Tip = { pic: "marker", line: "Leave the red ground!", sign: "away" }, BOMB: Tip = { pic: "bomb", line: "Bombs make them stick!" };
@@ -38,6 +46,8 @@ const HIDE: Tip = { pic: "card", line: "Hide behind the wall!", sign: "cover" },
 const FEED: Tip = { pic: "pepper", line: "Kick him a pepper!", sign: "pepper" }, HOLE: Tip = { pic: "hole", line: "Leave the shaking hole!", sign: "hole" };
 /** Two holes shake, and a ball of yarn lies at the one where he comes out. */
 const YARN: Tip = { pic: "yarn", line: "Watch the yarn ball!", sign: "yarn" };
+/** The first time that a hero of the team is hit. */
+export const DANGER_LINE = "Careful! One more hit!";
 /** The words of the film about the goalie, and of the tip after it. */
 export const TRICK_LINE = "Switch, then shoot!";
 const TRICK: Tip = { pic: "gong", line: TRICK_LINE, sign: "trick" };

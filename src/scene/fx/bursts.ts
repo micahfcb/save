@@ -56,9 +56,11 @@ export class Bursts {
       case "plop": this.spray(kinds.dust, 9, e.pos, 0.2, 3, 0.8); this.spray(kinds.creamCrumb, 4, e.pos, 0.2, 2, 3); this.ring(e.pos[0], e.pos[2], 1.3, 0.3, TINT.cream); return 0;
       case "dizzy": if (e.unit > 0) this.spray(kinds.crumb, 4, e.pos, 1.1, 1.8, 3); return 0;
       case "swap": { const to = s.units.find((u) => u.id === e.to), from = s.units.find((u) => u.id === e.from); if (from) this.spray(kinds.creamDust, 6, from.pos, from.pos[1] + 0.6, 2, 0.8); if (to) { this.ring(to.pos[0], to.pos[2], 1.9, 0.36, TINT.gold); this.rays("gold", to.pos, to.pos[1] + 0.8, 10, 6); this.spray(kinds.crumb, 7, to.pos, to.pos[1] + 0.6, 2.4, 4); } return 0; }
+      // The heroes draw their powers themselves (heroes/). Here is only the bang, larger for each one who was hit.
+      case "power": if (e.what === "hit") { const big = 1 + 0.2 * Math.min(4, e.hits ?? 1), high = 1.1; this.star(kinds.goldBang, e.pos, high); this.rays("gold", e.pos, high, 8, 7 * big); this.rods(6 * big, e.pos, high, 3, 5); return 0.03 * big; } return 0;
       case "lunge": if (who) this.spray(kinds.dust, 8, who.pos, 0.2, 3, 0.8); return 0;
       case "lungeMissed": if (who) { this.spray(kinds.dust, 10, who.pos, 0.2, 3.4, 1); this.ring(who.pos[0], who.pos[2], 1.5, 0.3, TINT.cream); } return 0;
-      case "squashed": this.spray(kinds.plumDust, 7, e.pos, 0.2, 3.4, 0.6); this.ring(e.pos[0], e.pos[2], 1.6, 0.3, TINT.danger); return 0.04;
+      case "squashed": this.spray(kinds.plumDust, 7, e.pos, 0.2, 3.4, 0.6); /* Cream: a red ring on the floor would look like the next attack. */ this.ring(e.pos[0], e.pos[2], 1.6, 0.3, TINT.cream); return 0.04;
       case "turned": this.spray(kinds.plumDust, 10, e.pos, 0.8, 2, 2, 0.4); this.spray(kinds.plumCrumb, 8, e.pos, 1, 2.6, 4); return 0;
       case "rescued": this.star(kinds.goldBang, e.pos, 1); this.rods(18, e.pos, 0.8, 3, 6); this.spray(kinds.plumCrumb, 6, e.pos, 0.9, 3.4, 3); this.ring(e.pos[0], e.pos[2], 2.4, 0.4, TINT.gold); return 0.05;
       case "joined": if (who) { this.rods(8, who.pos, 1, 2, 5); this.bits.toss(STARS[0], who.pos[0], 1.4, who.pos[2], any(-0.6, 0.6), 3.4, 0); } return 0;

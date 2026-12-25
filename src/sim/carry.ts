@@ -1,6 +1,6 @@
 import { HERO_H, STEP, type V3 } from "../contract.ts";
-import { aimAt, flightHeight, type AimWorld } from "./aim.ts";
-import { choosePartner } from "./caught.ts";
+import { aimBest, flightHeight, type AimWorld } from "./aim.ts";
+import { choosePartner, mend } from "./caught.ts";
 import { calm, makeDizzy } from "./crooks/state.ts";
 import { callHaul } from "./haul.ts";
 import { putInJail, worth } from "./jail.ts";
@@ -11,29 +11,6 @@ import { active, at, flatDist, isAwake, isLoose, partnerOf, say, setAct, units, 
 /** Lift, spin, let go, fly, and what a flying crook does to others. */
 
 const posOf = (w: World, id: number): V3 => (id < 0 ? w.boss!.posOf(w, id) : w.byId.get(id)!.pos);
-
-/** The nearest one who can be lifted, or null. */
-export function graspable(w: World, u: Body): number | null {
-  const reach = HERO.grabReach + 0.3 * Math.max(0, w.tune.ease);
-  let best = reach;
-  let found: number | null = null;
-  for (const c of units(w)) {
-    if (!isLoose(c)) continue;
-    const d = hyp(c.pos[0] - u.pos[0], c.pos[2] - u.pos[2]);
-    if (d < best) {
-      best = d;
-      found = c.id;
-    }
-  }
-  if (found !== null || !w.boss || !w.state.boss) return found;
-  const near = w.boss.grab(u.pos[0], u.pos[2], reach + 0.4, w);
-  if (near !== null || w.state.boss.act !== "dizzy") return near;
-  // A whole boss who lies there is large: he can be reached from where he seems to be near. But a crook who is closer comes first.
-  const far = w.boss.grab(u.pos[0], u.pos[2], reach + 0.4 + HERO.bossReach, w);
-  if (far === null) return null;
-  const d = flatDist(w.boss.posOf(w, far), u.pos);
-  return units(w).some((c) => (isAwake(c) || isLoose(c)) && flatDist(c.pos, u.pos) < d) ? null : far;
-}
 
 export function grab(w: World, u: Body, id: number): void {
   setAct(u, "grab", HERO.grabTime);
@@ -89,7 +66,7 @@ const shared = { partner: null, throwHelp: 0 } as unknown as AimWorld;
 export function startSpin(w: World, u: Body): void {
   setAct(u, "spin");
   w.spin.turned = 0;
-  w.spin.grace = 0;
+  w.spin.soft = false;
   w.aim.power = 0;
   w.aim.lock = null;
   w.aim.path.length = 0;
@@ -97,42 +74,34 @@ export function startSpin(w: World, u: Body): void {
   w.state.aim = w.aim;
 }
 
-/** One step of spinning. The turn slows down while the line is lit. */
+/** One step of spinning. As soon as he has gathered his power the line shows where the throw would go, and it stays there until he lets go. */
 export function stepSpin(w: World, u: Body): void {
   const a = w.aim;
   const before = a.lock;
-  const lit = before !== null && w.spin.grace <= 0;
-  const step = SPIN.rate * (lit ? SPIN.litRate : 1) * STEP;
+  const step = SPIN.rate * STEP;
   u.heading = wrap(u.heading + step);
   const turns = Math.floor(w.spin.turned / TAU);
   w.spin.turned += step;
   if (Math.floor(w.spin.turned / TAU) > turns) say(w, { type: "spinTurn", turns: turns + 1 });
-  const power = Math.min(1, a.power + STEP / SPIN.gather);
-  const world = aimWorld(w);
-  aimAt(world, u.pos[0], u.pos[2], u.heading, power, a);
-  if (a.lock !== null) w.spin.grace = 0;
-  else if (before !== null) {
-    // The good direction has just passed. The line stays there for a moment, for a finger that is a little late.
-    if (w.spin.grace === 0) {
-      w.spin.grace = SPIN.grace;
-      kept.heading = wrap(u.heading - step);
-    }
-    w.spin.grace -= STEP;
-    if (w.spin.grace > 0) {
-      aimAt(world, u.pos[0], u.pos[2], kept.heading, power, a);
-      a.heading = u.heading;
-    } else w.spin.grace = 0;
-  }
+  a.power = Math.min(1, a.power + STEP / SPIN.gather);
+  aimBest(aimWorld(w), u.pos[0], u.pos[2], u.heading, w.stick, a);
   if (a.lock !== before) say(w, { type: "lock", on: a.lock });
 }
-const kept = { heading: 0 };
+
+/** Whoever only held the grab a little too long has not meant a throw. He keeps him in his hands. */
+export function endSpin(w: World, u: Body): boolean {
+  if (!w.spin.soft || w.aim.lock !== null || w.aim.power >= 1) return false;
+  w.state.aim = null;
+  setAct(u, "carry");
+  return true;
+}
 
 /** Lets go: he flies along the line that is drawn now. */
 export function toss(w: World, u: Body): void {
   const id = u.carries!;
   const a = w.aim;
   // The partner was hit in this very moment, so the line to him is gone.
-  if (a.lock === "partner" && !aimWorld(w).partner) aimAt(aimWorld(w), u.pos[0], u.pos[2], u.heading, a.power, a);
+  if (a.lock === "partner" && !aimWorld(w).partner) aimBest(aimWorld(w), u.pos[0], u.pos[2], u.heading, null, a);
   const path = a.path.length > 1 ? a.path.map(at) : [at(u.pos), at(u.pos)];
   let len = 0;
   for (let i = 1; i < path.length; i++) len += hyp(path[i][0] - path[i - 1][0], path[i][2] - path[i - 1][2]);
@@ -198,6 +167,7 @@ export function stepFlights(w: World): void {
     if (f.route === "jail" || f.route === "bounce") {
       putInJail(w, f.id, f.route);
       for (const id of f.riders) putInJail(w, id, f.route);
+      mend(w, f.thrower);
     } else if (f.route === "partner") catchIt(w, f);
     else if (bonked && f.id > 0) {
       p[1] = 0;
@@ -262,6 +232,7 @@ function catchIt(w: World, f: Flight): void {
     return;
   }
   p.mind.mark = 0;
+  p.mind.thrower = f.thrower;
   p.carries = f.id;
   if (f.id > 0) {
     setAct(w.byId.get(f.id)!, "carried");
@@ -292,7 +263,11 @@ export function stepSlam(w: World, u: Body): void {
   u.carries = undefined;
   setAct(u, "cheer", 0.6);
   if (id !== undefined) {
-    if (u.mind.team) putInJail(w, id, "partner");
+    if (u.mind.team) {
+      putInJail(w, id, "partner");
+      mend(w, u.mind.thrower);
+      mend(w, u.id);
+    }
     else putInJail(w, id, "jail", u.mind.b);
   }
   choosePartner(w);

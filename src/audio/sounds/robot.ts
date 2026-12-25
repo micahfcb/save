@@ -10,7 +10,7 @@ import { ratchet } from "./tin.ts";
 function can(o: Buf, f: number, hold = 0.7) { const n = samples(1 / f); for (let i = n; i < o.length; i++) o[i] += o[i - n] * hold; filter(o, "band", 1250, 0.7, 0.45, 1); }
 /** Syllables that jump from note to note and never slide, unless `to` says so. The jaw claps before each. */
 type Syllable = { at: number; len: number; midi: number; to?: number; say: string };
-function talk(o: Buf, r: Rng, list: Syllable[], size = 0.95) {
+export function talk(o: Buf, r: Rng, list: Syllable[], size = 0.95) {
   for (const { at, len, midi, to = midi, say } of list) {
     const mouth = [...say] as Vowel[]; ring(o, 1150 * size, [[1, 0.5, 0.025], [1.7, 0.4, 0.015]], 0.5, at);
     voice(o, r, { at, f: [[0, hz(midi)], [len * 0.3, hz(midi)], [len, hz(to)]], amp: [[0, 0], [0.012, 1], [len - 0.03, 0.55], [len, 0]], say: mouth.map((v, i) => [(len * i) / Math.max(1, mouth.length - 1), v] as const), size, rough: 0.12, breath: 0.08, vib: [27, 0.014] });
@@ -20,7 +20,7 @@ function talk(o: Buf, r: Rng, list: Syllable[], size = 0.95) {
 /** One bubble in something thick. */
 const blub = (o: Buf, at: number, f: number, gain = 1) => tone(o, { at, f: [[0, f], [0.05, f * 1.9]], rise: 0.004, fall: 0.09, gain, drive: 1.4 });
 /** Thick and soft: a spoon of porridge, not a fire. */
-function glorp(o: Buf, r: Rng, at: number, size: number, gain = 1) { pat(o, r, at, size, 1.2 * gain); squelch(o, r, at + 0.01, 0.16 * size, 260, 850, 0.8 * gain); }
+export function glorp(o: Buf, r: Rng, at: number, size: number, gain = 1) { pat(o, r, at, size, 1.2 * gain); squelch(o, r, at + 0.01, 0.16 * size, 260, 850, 0.8 * gain); }
 
 export const robotSounds: Recipe[] = [
   // ------------------------------------------------ his voice

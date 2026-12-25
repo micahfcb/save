@@ -11,6 +11,8 @@ export type Desk = {
   bed(name: string, level: number, from?: V3, rate?: number, group?: "world" | "danger", inStep?: boolean): void;
   /** Notes of the chord that sounds now, near these MIDI heights, `gap` seconds apart. */
   notes(inst: string, near: number[], gap: number, more?: { gain?: number; delay?: number; length?: number; group?: Play["group"] }): void;
+  /** False when the same `what` was asked for less than `gap` seconds ago. */
+  seldom(what: string, gap: number): boolean;
   /** Which visit to this place it is, 1 to 3. */
   readonly round: number;
   /** Lowers the music and the world for a big moment. */

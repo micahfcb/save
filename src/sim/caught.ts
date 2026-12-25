@@ -1,4 +1,4 @@
-import { STEP } from "../contract.ts";
+import { HEARTS, STEP } from "../contract.ts";
 import { breathe, helpOut } from "./cheek.ts";
 import { drop } from "./carry.ts";
 import { teacher } from "./crooks/shield.ts";
@@ -6,26 +6,29 @@ import { headingOf } from "./math.ts";
 import { CAUGHT } from "./tuning.ts";
 import { active, at, flatDist, isFit, say, setAct, units, type Body, type World } from "./world.ts";
 
-/** Being hit, the crack, playing for the bad guys, rescue, and who is played next. */
+/** Being hit, danger, playing for the bad guys, rescue, and who is played next. */
 
-/** After so many seconds of nothing but hammering, or of nobody at the glass, with the crooks fully cheeky (cheek.ts), one hit is enough. So such a run comes to its end. */
-const ENOUGH = 60;
+const TOGETHER = 0.5;
 /** A hit that has landed. `by` names it, see `turnedBy` in the contract. True when it counted. */
 export function hitHero(w: World, u: Body, by: string): boolean {
   if (u.side !== "hero" || u.act === "turned" || u.act === "squashed" || u.mind.safe > 0) return false;
   drop(w, u);
   u.mind.wx = 0;
   u.mind.wz = 0;
-  // The crowd is only squashed. The five get a crack first, and only the second hit turns them.
-  if (!u.mind.team) {
+  // The crowd is only squashed, and so are friends who are caught together with somebody of the five: one attack costs one hit.
+  // For the five each hit counts, and the last one turns them.
+  const together = u.id !== w.state.active && w.state.time - w.hitAt < TOGETHER && w.cheeky < 0.5;
+  if (!u.mind.team || together) {
     u.mind.safe = CAUGHT.squash + CAUGHT.safe;
     setAct(u, "squashed", CAUGHT.squash);
     say(w, { type: "squashed", unit: u.id, pos: at(u.pos) });
     return true;
   }
-  if (!u.cracked && w.cheek.long < ENOUGH) {
-    u.cracked = true;
-    u.mind.heal = w.tune.heal;
+  w.hitAt = w.state.time;
+  setHearts(u, (u.hearts ?? HEARTS) - 1);
+  if (u.hearts! > 0) {
+    u.mind.spared = w.tune.spared;
+    breathe(w);
     u.mind.safe = CAUGHT.squash + CAUGHT.safe;
     setAct(u, "squashed", CAUGHT.squash);
     say(w, { type: "squashed", unit: u.id, pos: at(u.pos) });
@@ -36,10 +39,30 @@ export function hitHero(w: World, u: Body, by: string): boolean {
   return true;
 }
 
+function setHearts(u: Body, n: number): void {
+  u.hearts = Math.max(0, Math.min(HEARTS, n));
+  u.cracked = u.hearts === 1;
+}
+/** He threw somebody into the jail: that ends his danger. */
+export function mend(w: World, id: number): void {
+  const u = w.byId.get(id);
+  if (!u?.mind.team || u.act === "turned" || (u.hearts ?? HEARTS) >= HEARTS) return;
+  setHearts(u, u.hearts! + 1);
+  breathe(w);
+  say(w, { type: "heart", unit: u.id, pos: at(u.pos), hearts: u.hearts! });
+}
+/** At a new wave and at a new stage of the boss all are well again. */
+export function mendAll(w: World): void {
+  for (const u of units(w)) if (u.mind.team && u.act !== "turned") setHearts(u, HEARTS);
+  breathe(w);
+}
+
 export function turnHero(w: World, u: Body): void {
   if (u.id === w.state.active || u.kind !== "pal") w.state.score.turned++;
   setAct(u, "turned");
-  u.cracked = false;
+  setHearts(u, 0);
+  // Whoever only hammers does not free him again by luck, in the same moment.
+  u.mind.safe = CAUGHT.mask * w.cheeky;
   u.mind.a = 1.5;
   u.mind.b = 0;
   say(w, { type: "turned", unit: u.id, pos: at(u.pos) });
@@ -54,7 +77,7 @@ export function turnHero(w: World, u: Body): void {
 
 export function rescue(w: World, u: Body): void {
   setAct(u, "cheer", 0.6);
-  u.cracked = false;
+  if (u.mind.team) setHearts(u, HEARTS);
   breathe(w);
   u.mind.safe = CAUGHT.rescueSafe;
   say(w, { type: "rescued", unit: u.id, pos: at(u.pos) });
@@ -106,17 +129,15 @@ export function play(w: World, u: Body): void {
   // Otherwise he keeps the speed that he had, so the change does not stop him.
   s.partner = isFit(old) ? from : null;
   choosePartner(w);
+  breathe(w);
   say(w, { type: "swap", from, to: u.id });
 }
 
-/** Cracks heal, safety runs out. */
+/** The safe time runs out, and so does the time in which a boss leaves him alone. */
 export function stepHealth(u: Body): void {
   const m = u.mind;
   if (m.safe > 0) m.safe = Math.max(0, m.safe - STEP);
-  if (u.cracked) {
-    m.heal -= STEP;
-    if (m.heal <= 0) u.cracked = false;
-  }
+  if (m.spared > 0) m.spared = Math.max(0, m.spared - STEP);
 }
 
 export const allTurned = (w: World) => units(w).every((u) => !u.mind.team || u.act === "turned");

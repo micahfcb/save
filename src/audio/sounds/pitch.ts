@@ -4,10 +4,10 @@ import type { Recipe } from "../render/recipe.ts";
 import { boing, pat, plop, squelch, tin, whoosh, wood } from "./clay.ts";
 import { flutter } from "./popup.ts";
 
-const talk = (o: Buf, r: Rng, len: number, f: readonly number[], say: string) => {
+export const talk = (o: Buf, r: Rng, len: number, f: readonly number[], say: string, size = 0.7, rough = 0.4, at = 0) => {
   const spread = <T>(list: readonly T[]) => list.map((v, i) => [(len * i) / (list.length - 1), v] as const);
-  voice(o, r, { f: spread(f), amp: [[0, 0], [0.03, 1], [len * 0.7, 0.8], [len, 0]], say: spread([...say] as Vowel[]), size: 0.7, rough: 0.4, breath: 0.22, vib: [6, 0.02] });
-  flutter(o, r, 0, len, Math.round(len * 30), 1500, 1900, 0.4); walls(o, 0.2);
+  voice(o, r, { at, f: spread(f), amp: [[0, 0], [0.03, 1], [len * 0.7, 0.8], [len, 0]], say: spread([...say] as Vowel[]), size, rough, breath: 0.22, vib: [6, 0.02] });
+  flutter(o, r, at, len, Math.round(len * 30), 1500, 1900, 0.4); walls(o, 0.2);
 };
 export const pitchSounds: Recipe[] = [
   { name: "pitch.laugh", seconds: 0.95, lufs: -20, takes: 2, make(o, r, n) { for (let i = 0; i < 4; i++) voice(o, r, { at: i * 0.19, f: [[0, (185 + 12 * n) * 0.96 ** i], [0.13, (160 + 12 * n) * 0.96 ** i]], amp: [[0, 0], [0.02, 1], [0.08, 0.8], [0.15, 0]], say: [[0, "o"], [0.15, n ? "o" : "a"]], size: 0.7, rough: 0.4, breath: 0.25 }); flutter(o, r, 0, 0.75, 20, 1400, 1900, 0.35); walls(o, 0.2); } },

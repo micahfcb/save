@@ -30,6 +30,29 @@ def star_off():
     handmade(joined([slab(edge, .34, holes=(hole,)), slab(edge, .10)], c), .016, 5, .012)
 
 
+def energy(whole):
+    """The ring around a portrait. In danger the upper half is gone, and the rest is red and torn at both ends."""
+    if whole:
+        handmade(joined([coil(arc(1.0, 0, 360, .14, 90)[:-1], .115, closed=True)], clay(hexa("#39c79a"), .4, .9, .4)), .018, 4, .02)
+        return
+    red = clay(hexa("#e0281c"), .4, .9, .4)
+    way = arc(1.0, 160, 372, .15, 60)
+    thick = [1.18 if 6 < k < 55 else .72 + .5 * abs(math.sin(k * 1.7)) for k in range(61)]
+    handmade(joined([coil(way, .125, taper=thick)], red), .018, 3, .03)
+    for a, r, s in ((146, 1.03, .085), (136, .98, .05), (386, 1.04, .08), (396, .97, .05)):  # crumbs
+        handmade(joined([ball(s, (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), .12), (1.2, .9, 1))], red), .012, 2, .02)
+
+
+def alert():
+    """Danger: a red triangle of clay with a cream edge, and a fat mark on it."""
+    tip = [(-.86, -.62), (.86, -.62), (0, .88)]
+    edge = [q[:2] for q in round_poly(tip, .26)]
+    cream = clay(hexa("#fff0d0"), .5, 1, .4)
+    handmade(joined([slab(edge, .30)], clay(hexa("#e0281c"), .4, .9, .4)), .018, 5, .014)
+    handmade(joined([coil([(x, y, .26) for x, y in edge], .10, closed=True)], cream), .014, 4, .012)
+    handmade(joined(rolled([(0, .34, .36), (0, .10, .37), (0, -.10, .36)], .15, taper=[1.12, .98, .74]) + [ball(.145, (0, -.37, .36))], cream), .012, 3, .01)
+
+
 def beads(color, r=.105):
     """Sixteen pellets around a button. The page shows as many as are ready. At a lock-on they swell and turn hot, to stand out from the golden glow."""
     for i in range(16):
@@ -243,8 +266,8 @@ def ring_bed():
 INK, HOT, SUN, SKY = hexa("#1d1830"), hexa("#f2551e"), hexa("#ffd21a"), hexa("#3fb4ea")
 
 
-def word_letter(ch):
-    """One letter of the boss of the comic world: orange clay, black ink on its front, and two eyes on top."""
+def word_letter(ch, side=None):
+    """One letter of the boss of the comic world: orange clay, black ink on its front, and two eyes on top. `side`: another color for the letters of the hero."""
     if ch == "o":
         lines = [([p[:2] for p in arc(.50, 0, 360, steps=60)][:-1], True)]
     elif ch == "s":
@@ -252,7 +275,7 @@ def word_letter(ch):
     else:
         lines = [([(-.38, -.68), (-.38, .64)], False), ([(-.38, .64), (.06, .64), (.30, .52), (.34, .32), (.22, .10), (-.05, .02), (-.38, .0)], False), ([(-.38, .0), (.08, -.02), (.36, -.14), (.44, -.36), (.32, -.58), (.06, -.68), (-.38, -.68)], False)]
     tall = 1.28 if ch == "o" else 1
-    for r, z, color in ((.25, .22, HOT), (.185, .38, INK)):
+    for r, z, color in ((.25, .22, side or HOT), (.185, .38, INK)):
         parts = []
         for pts, closed in lines:
             q = [(x, y * tall - .16, z) for x, y in pts]
@@ -496,9 +519,84 @@ def halo():
     joined([coil([(.90 * math.cos(a), .40 * math.sin(a), .1) for a in [math.tau * k / 48 for k in range(48)]], .085, closed=True)], clay(GOLD, .4, .6, .4))
 
 
+def boo():
+    """The power of the ghost: he bursts out with a wide open mouth, and his call goes round him in rays."""
+    m = clay(GHOST, .5, .8, .36, .05)
+    for k in range(12):
+        a = math.tau * (k + .5) / 12
+        joined(rolled([(.86 * math.cos(a), .86 * math.sin(a), .05), ((1.08 if k % 2 else .98) * math.cos(a), (1.08 if k % 2 else .98) * math.sin(a), .05)], .055), clay(HOOD, .5, .8, .4))
+    pts = [(-.50, -.62)] + [p[:2] for p in arc(.50, 180, 0, center=(0, .16))] + [(.50, -.62), (.30, -.46), (.13, -.68), (-.04, -.48), (-.22, -.68), (-.35, -.48)]
+    arms = rolled([(-.40, .0, .3), (-.72, .24, .4)], .13) + rolled([(.40, .0, .3), (.72, .24, .4)], .13)
+    handmade(joined([slab(round_poly(pts, .09), .40), ball(.45, (0, .14, .28), (1, 1.05, .8))] + arms, m), .02, 14, .014)
+    for s in (-1, 1):
+        ball(.105, (.18 * s, .28, .62), (.9, 1.3, .45), glaze(hexa("#20142b")))
+    handmade(joined([ball(1, (0, -.12, .60), (.20, .25, .12))], clay(hexa("#4a1f55"), .45, .5, .4)), .012, 2, .003)
+
+
+def balls():
+    """The power of the soccer field: three balls at once."""
+    g = (1 + 5 ** .5) / 2
+    for i, (x, y) in enumerate(((0, .46), (-.50, -.38), (.50, -.38))):
+        c = Vector((x, y, .5))
+        handmade(joined([ball(.47, tuple(c))], clay(WHITE, .52, 1, .34, .04)), .016, 3, .008)
+        turn = Matrix.Rotation(.50 + i, 3, "X") @ Matrix.Rotation(.36 + i * .7, 3, "Y")
+        for v in [Vector(q) for a in (-1, 1) for b in (-g, g) for q in ((0, a, b), (a, b, 0), (b, 0, a))]:
+            v = turn @ v.normalized()
+            if v.z < -.1:
+                continue
+            o = slab([(.16 * math.cos(math.tau * k / 5), .16 * math.sin(math.tau * k / 5)) for k in range(5)], .03)
+            o.matrix_world = Matrix.Translation(v * .458 + c) @ v.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            joined([o], clay(hexa("#2a56b8"), .5, .8, .4))
+
+
+def splat():
+    """The power of the robot: a lump that splashes. Never red or orange, those are dangers."""
+    goo, light = clay(hexa("#78c81e"), .3, .8, .4), clay(hexa("#d8f59a"), .3, .6, .4)
+    r = [.62, .98, .60, .80, .52, .92, .58, .74, .56, 1.0, .60, .84, .54, .88]
+    edge = []
+    for k in range(140):  # wide, soft lobes that run into each other
+        a = 14 * k / 140
+        i, f = int(a), (1 - math.cos(math.pi * (a % 1))) / 2
+        q = r[i] * (1 - f) + r[(i + 1) % 14] * f
+        edge.append((q * math.cos(math.tau * k / 140), .92 * q * math.sin(math.tau * k / 140)))
+    drops = [ball(.11, (.80, .74, .1), (1, 1, .7)), ball(.08, (-.92, .56, .1), (1, 1, .7)), ball(.10, (-.66, -.84, .1), (1, 1, .7))]
+    handmade(joined([slab(edge, .20), ball(.52, (0, 0, .16), (1, .92, .62))] + drops, goo), .016, 16, .012)
+    for x, y, q in ((-.16, .18, .13), (.12, .08, .07)):
+        ball(q, (x, y, .47), (1, .7, .3), light)
+
+
+def gobble():
+    """The power of the sock: his long neck shoots up, and the mouth stands wide open."""
+    yellow, stripe, lip, inside, tongue = clay(hexa("#f0b429"), .8, 1, .3), clay(hexa("#2f7fd0"), .8, 1, .3), clay(hexa("#d9727f"), .75, 1, .3), clay(hexa("#4a1f35"), .8, .6, .3), clay(hexa("#e0261c"), .6, 1, .35)
+    way = [(-.78, -.86, .1), (-.62, -.50, .14), (-.30, -.24, .2), (.02, -.04, .3)]
+    handmade(joined(rolled(way, .27) + [ball(.50, (.24, .20, .0), (1, 1, .8))], yellow), .016, 10, .012)
+    for x, y, t in ((-.72, -.66, .3), (-.42, -.32, .8), (-.10, -.10, .75)):
+        joined(rolled([(x - .24 * math.cos(t) * -1 * .9, y - .24 * math.sin(t) * .9, .36), (x, y, .46), (x + .24 * math.cos(t) * -1 * .9, y + .24 * math.sin(t) * .9, .36)], .06), stripe)
+    mouth = [(.34 + .42 * math.cos(a), .20 + .50 * math.sin(a), .62) for a in [math.tau * k / 40 for k in range(40)]]
+    joined([slab([p[:2] for p in mouth], .06, .56)], inside)
+    handmade(joined([coil(mouth, .115, closed=True)], lip), .014, 6, .01)
+    handmade(joined(rolled([(.30, .04, .70), (.52, -.14, .82), (.74, -.34, .84)], .12, [1, 1.2, 1.3]), tongue), .012, 4, .006)
+    for x, y in ((-.10, .74), (.26, .86)):
+        ball(.19, (x, y, .5), (1, 1.05, .7), glaze(hexa("#fbf6ea")))
+        ball(.085, (x + .05, y + .02, .63), (1, 1, .5), glaze(hexa("#1b1420")))
+
+
+def fist():
+    """The power of the octopus: a blue glove that knocks, with the flash of the hit behind it."""
+    blue, dark = clay(hexa("#1767e0"), .45, 1, .35), clay(hexa("#22304f"), .5, .8, .3)
+    flash = [((1.02 if k % 2 == 0 else .70) * math.cos(math.tau * k / 20), (1.02 if k % 2 == 0 else .70) * math.sin(math.tau * k / 20)) for k in range(20)]
+    handmade(joined([slab(flash, .10, -.05)], clay(GOLD, .5, .8, .4)), .016, 3, .010)
+    knuckles = [ball(.20, (-.36 + .24 * i, .22 + (.05 if i in (1, 2) else 0), .62), (1, 1.25, .9)) for i in range(4)]
+    thumb = rolled([(-.42, -.24, .60), (-.16, -.12, .82), (.12, -.10, .84)], .145)
+    handmade(joined([ball(.50, (0, .0, .40), (1.04, .95, .75))] + knuckles + thumb, blue), .014, 6, .010)
+    cuff = [(.34 * math.cos(a), -.50 + .10 * math.sin(a), .40 + .20 * math.sin(a)) for a in [math.tau * k / 24 for k in range(24)]]
+    joined([coil(cuff, .10, closed=True)], dark)
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
+    "energy": (lambda: energy(True), 2.4, 170, None, 0), "energy-low": (lambda: energy(False), 2.4, 170, None, 0), "alert": (alert, 2.3, 120, None, 6),
     "beads-on": (lambda: beads(GOLD), 2.3, 200, None, 0), "beads-off": (lambda: beads(hexa("#5b5168")), 2.3, 200, None, 0), "beads-lock": (lambda: beads(hexa("#ff4a12"), .135), 2.3, 200, None, 0),
     "bed": (lambda: bed(CREAM), 2.26, 200, None, 12), "bed-gold": (lambda: bed(GOLD), 2.26, 200, None, 12),
     "stick-base": (stick_base, 2.1, 220, None, 0), "stick-knob": (stick_knob, 2.2, 110, None, 8),
@@ -516,6 +614,7 @@ THINGS = {
     "card": (card_wall, 2.2, 180, None, 0), "can-ring": (can_ring, 2.1, 120, None, 0), "lava": (lambda: lava_ball(True), 2.1, 120, None, 0), "lump": (lambda: lava_ball(False), 2.1, 120, None, 0),
     "gong": (gong, 2.1, 160, None, 0), "gloves": (gloves, 2.15, 200, None, 0), "goal": (glass_goal, 4.0, 330, 190, 0), "halo": (halo, 2.1, 160, 80, 0),
     "yarn": (yarn, 2.3, 150, None, 8), "thread": (thread, 2.3, 150, None, 8), "tie": (tie, 2.3, 150, None, 0), "candy": (candy, 2.3, 150, None, 0),
+    "boo": (boo, 2.4, 160, None, 0), "balls": (balls, 2.15, 160, None, 0), "splat": (splat, 2.1, 160, None, 0), "gobble": (gobble, 2.3, 160, None, 0), "fist": (fist, 2.2, 160, None, 0), "roll-b": (lambda: word_letter("b", hexa("#25b4d6")), 2.36, 160, None, 0),
     "pepper": (pepper, 2.1, 120, None, 0),
     "hole": (knit_hole, 2.15, 150, None, 0),
     "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),

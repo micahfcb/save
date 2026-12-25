@@ -9,9 +9,9 @@ const CLEAR = 3;
 const flat = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** `last`: the lantern that the sign pointed at before. */
-export function lampToLight(s: Pick<GameState, "phase" | "boss" | "props" | "prop" | "hintAt" | "button">, props: PropSpec[], hero: V3 | undefined, last: string | null): PropSpec | null {
+export function lampToLight(s: Pick<GameState, "phase" | "boss" | "props" | "prop" | "hintAt" | "grabs">, props: PropSpec[], hero: V3 | undefined, last: string | null): PropSpec | null {
   const b = s.boss;
-  if (!hero || !b || b.id !== "ghost" || s.phase !== "boss" || b.solid > 0.5 || s.button === "toss") return null;
+  if (!hero || !b || b.id !== "ghost" || s.phase !== "boss" || b.solid > 0.5 || s.grabs === "toss") return null;
   const lamps = props.filter((p) => p.kind === "lantern"), lit = (p: PropSpec) => (s.props.find((x) => x.id === p.id)?.on ?? 0) > 0.5;
   if (lamps.some((p) => lit(p) && Math.min(flat(p.pos, b.pos), flat(p.pos, hero)) < p.r + NEAR)) return null;
   const dark = lamps.filter((p) => !lit(p));

@@ -47,20 +47,26 @@ export function captionSpot(x: number, half: number, b: Box | null, min: number,
   return right <= hi ? Math.max(lo, right) : b.left - min > max - b.right ? lo : hi;
 }
 
-/** Where the film of the goalie hangs on an upright screen: below his goal, or else below the hero, and above the buttons. The last place is the corner beside the buttons, above the words. It stays where it is as long as it hides neither of them. Null: no room. */
+/** An arrow never lies on the buttons: from the right part of their corner it goes up beside the edge, from the left part it goes to their side. `r`: its half, in units. */
+export function offButtons(x: number, y: number, r: number, w: number, h: number, u: number, top: number): [number, number] {
+  if (x < w - (64 + r) * u || y < h - (49 + r) * u) return [x, y];
+  return x > w - 40 * u ? [Math.max(x, w - 13 * u), Math.min(y, Math.max(top, h - (36 + r) * u))] : [w - (64 + r) * u, y];
+}
+
+/** Where the film of the goalie hangs on an upright screen: below his goal, or else below the hero, and above the buttons. The last place is just above the words. It stays where it is as long as it hides neither of them. Null: no room. */
 export function lowSpot(goal: Box, hero: Box | null, last: { top: number; right: boolean } | null, w: number, h: number, u: number): { top: number; right: boolean } | null {
   const free = (p: { top: number; right: boolean }): boolean => {
     const box: Box = { left: p.right ? w - 48.5 * u : 0, right: p.right ? w : 48.5 * u, top: p.top - u, bottom: p.top + 23 * u };
-    return p.top >= goal.bottom + u && box.bottom <= h - (p.right ? 38 : 13) * u && !(hero && touches(box, hero));
+    return p.top >= goal.bottom + u && box.bottom <= h - (p.right ? 50 : 32) * u && !(hero && touches(box, hero));
   };
   if (last && free(last)) return last;
-  const sides = last?.right ? [true, false] : [false, true], tops = [goal.bottom + 4 * u, ...(hero ? [hero.bottom + 3 * u] : []), h - 37 * u];
+  const sides = last?.right ? [true, false] : [false, true], tops = [goal.bottom + 4 * u, ...(hero ? [hero.bottom + 3 * u] : []), h - 56 * u];
   return tops.flatMap((top) => sides.map((right) => ({ top, right }))).find(free) ?? null;
 }
 
 /** Where the sign of an open mouth stands: beside `box`, first on the side away from the hero at `from`. It keeps off the row of heroes and the large buttons. Null when both sides are too narrow. */
 export function besideMouth(box: Box, from: number, w: number, h: number, u: number, /** Where it stands already. */ last: boolean | null = null): { x: number; y: number; right: boolean } | null {
-  const LONG = 30 * u, y = Math.max(29 * u, Math.min(h - 13 * u, (box.top + box.bottom) / 2)), wall = y > h - 48 * u ? w - 42 * u : w - 2 * u;
+  const LONG = 30 * u, y = Math.max(29 * u, Math.min(h - 13 * u, (box.top + box.bottom) / 2)), wall = y > h - 41 * u ? w - 64 * u : y > h - 58 * u ? w - 46 * u : w - 2 * u;
   const side = (right: boolean) => ({ x: right ? box.right + 2 * u : box.left - 2 * u, y, right }), fits = (right: boolean) => (right ? box.right + 2 * u + LONG <= wall : box.left - 2 * u - LONG >= 2 * u);
   const first = last ?? from <= (box.left + box.right) / 2;
   return fits(first) ? side(first) : fits(!first) ? side(!first) : null;
@@ -76,7 +82,7 @@ export function signSpot(p: { x: number; y: number }, gap: number, keep: Box[], 
     return [{ ...span(0, 12), top: y - 6 * u, bottom: y + 6 * u }, { ...span(11, 28), top: y - 9 * u, bottom: y + 9 * u }];
   };
   // The row of the heroes and of the boss, and the corner of the buttons, stay free too.
-  const walls: Box[] = [{ left: -1e5, right: 1e5, top: -1e5, bottom: (15 + row) * u }, { left: -1e5, right: 2 * u, top: -1e5, bottom: 1e5 }, { left: w - 2 * u, right: 1e5, top: -1e5, bottom: 1e5 }, { left: -1e5, right: 1e5, top: h - 2 * u, bottom: 1e5 }, { left: w - 53 * u, right: 1e5, top: h - 36 * u, bottom: 1e5 }];
+  const walls: Box[] = [{ left: -1e5, right: 1e5, top: -1e5, bottom: (15 + row) * u }, { left: -1e5, right: 2 * u, top: -1e5, bottom: 1e5 }, { left: w - 2 * u, right: 1e5, top: -1e5, bottom: 1e5 }, { left: -1e5, right: 1e5, top: h - 2 * u, bottom: 1e5 }, { left: w - 36 * u, right: 1e5, top: h - 36 * u, bottom: 1e5 }, { left: w - 64 * u, right: 1e5, top: h - 31 * u, bottom: 1e5 }, { left: w - 45 * u, right: w - 27 * u, top: h - 49 * u, bottom: 1e5 }];
   const side: Spot["mode"][] = from <= p.x ? ["right", "left"] : ["left", "right"], order: Spot["mode"][] = [...(last ? [last] : []), "up", ...side];
   for (const mode of order) {
     const x = p.x + (mode === "right" ? gap : mode === "left" ? -gap : 0), y = mode === "up" ? p.y - gap : p.y;

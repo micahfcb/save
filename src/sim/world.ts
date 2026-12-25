@@ -34,7 +34,10 @@ export type Mind = {
   team: boolean;
   /** Seconds in which nothing can hit it. */
   safe: number;
-  heal: number;
+  /** Seconds in which a boss leaves him alone after a hit. */
+  spared: number;
+  /** Who threw the one that he slams now. */
+  thrower: number;
   /** The last kick that hit it, so that one kick counts once. */
   kick: number;
   /** The warning that this unit has already decided about, and if it jumps aside. */
@@ -81,8 +84,13 @@ export type World = {
   byId: Map<number, Body>;
   boss: BossRules | null;
   /** Buttons in the last step, and a press that waits for its moment. */
-  held: { action: boolean; swap: boolean };
-  press: { left: number; as: Button };
+  held: { action: boolean; grab: boolean; swap: boolean; /** The finger on the grab button is still down from the press that took somebody. */ took: boolean };
+  press: { left: number };
+  take: { left: number };
+  /** On his way to somebody or something that he will lift or pull: how long still. See reach.ts. */
+  dart: { id: number | null; prop: number; left: number };
+  /** Where the stick points, as a heading, or null. */
+  stick: number | null;
   /** Pulls at the tab beside the hero that hit nobody. */
   pulls: number;
   /** So long a boss lies there who could be lifted. */
@@ -91,8 +99,8 @@ export type World = {
   kick: { id: number; range: number; gone: number; row: number; hit: boolean; t: number; dur: number; by: number; /** The marked one, or 0. */ at: number };
   aim: Aim;
   /** Where the next kick would go. */
-  shot: { heading: number; at: "crook" | "boss" | "prop" | null };
-  spin: { turned: number; grace: number };
+  shot: { heading: number; at: "crook" | "boss" | "prop" | null; /** Who was meant in the last step. See target.ts. */ key: string; /** Since when he is meant. */ since: number };
+  spin: { turned: number; /** It began by holding on after the grab. Letting go too early only ends the spin. */ soft: boolean };
   /** Where the partner waits while somebody is carried. */
   wait: { chosen: boolean; x: number; z: number };
   flights: Flight[];
@@ -126,6 +134,10 @@ export type World = {
   mercy: number;
   trial: Partial<Tune>;
   cheeky: number;
+  /** When one of the five was hit last. */
+  hitAt: number;
+  /** Stage of the boss in the last step. */
+  stage: number;
   /** The crook who comes to a player who sees none, how long he still tries, and for how long none was seen. See crooks/visit.ts. */
   visit: { id: number; empty: number; left: number };
   /** Places of the cheerers, and seconds that they still clap. See crowd.ts. */
@@ -147,7 +159,7 @@ export type World = {
 
 export function createMind(x: number, y: number, z: number): Mind {
   return {
-    vx: 0, vz: 0, wx: 0, wz: 0, speed: 0, think: 0, side: 1, a: 0, b: 0, gx: x, gz: z, mark: 0, prey: 0, reach: 0, team: false, safe: 0, heal: 0,
+    vx: 0, vz: 0, wx: 0, wz: 0, speed: 0, think: 0, side: 1, a: 0, b: 0, gx: x, gz: z, mark: 0, prey: 0, reach: 0, team: false, safe: 0, spared: 0, thrower: 0,
     kick: 0, seen: 0, dodge: false, seat: -1, px: x, py: y, pz: z,
   };
 }

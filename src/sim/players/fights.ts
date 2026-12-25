@@ -1,5 +1,4 @@
 import type { BossId, GameState, Input, PropSpec, Unit, V3 } from "../../contract.ts";
-import { headingOf, wrap } from "../math.ts";
 import type { Style } from "./hands.ts";
 
 /** What the scripted players know about each boss. Stepping out of dangers, grabbing, throwing and rescue are in hands.ts. */
@@ -27,8 +26,6 @@ export type Kit = {
   last: Record<string, number>;
 };
 
-const facing = (k: Kit, p: V3) => Math.abs(wrap(headingOf(p[0] - k.a.pos[0], p[2] - k.a.pos[2]) - k.a.heading));
-
 function ghost(k: Kit): void {
   const { s, a, style, dist, goTo, go, press, noticed, shootAt } = k;
   const b = s.boss!;
@@ -44,7 +41,7 @@ function ghost(k: Kit): void {
   }
   noticed("bossDizzy", false);
   if (!k.knows) {
-    shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.25, "vain");
+    shootAt(b.pos, dist(b.pos) < 10, "vain");
     return;
   }
   if (style.plan && dist(b.pos) < 6 && s.bombBack >= 1 && k.swap("bomb", 4)) return;
@@ -64,10 +61,9 @@ function ghost(k: Kit): void {
     return;
   }
   const l = lamps[0];
-  const off = facing(k, l.p.pos);
-  if (l.d < 1.6) go(a.pos[0] - l.p.pos[0], a.pos[2] - l.p.pos[2]);
-  else if (l.d > 7 || off > 0.2) goTo(l.p.pos, 1.5);
-  if (noticed("lamp", l.d < 8 && off < 0.2 && s.ball.state === "ready", style.react * 0.6)) press();
+  const marked = s.prop === l.p.id;
+  if (l.d > 7 || !marked) goTo(l.p.pos, 1.5);
+  if (noticed("lamp", marked && s.ball.state === "ready", style.react * 0.6)) press();
 }
 
 function word(k: Kit): void {
@@ -100,7 +96,7 @@ function word(k: Kit): void {
     return;
   }
   if (a.kind === "sprinkle" && k.swap("ball")) return;
-  if (b.x.nose > 0.5 || !k.knows) shootAt(b.pos, s.target === -1 || (!k.knows && dist(b.pos) < 9 && facing(k, b.pos) < 0.2), "nose");
+  if (b.x.nose > 0.5 || !k.knows) shootAt(b.pos, s.target === -1 || (!k.knows && dist(b.pos) < 9), "nose");
   else if (dist(b.pos) < 6) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
 }
 
@@ -124,7 +120,7 @@ function pitch(k: Kit): void {
     return;
   }
   if (!k.knows) {
-    shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");
+    shootAt(b.pos, dist(b.pos) < 10, "vain");
     return;
   }
   if (k.tab()) return;
@@ -165,7 +161,7 @@ function robot(k: Kit): void {
   noticed("lump", false);
   const arrow = (s.hint === "tab" || s.hint === "cover") && s.hintAt !== null;
   if (!k.knows && !noticed("arrow", arrow, style.react * 2)) {
-    shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");
+    shootAt(b.pos, dist(b.pos) < 10, "vain");
     return;
   }
   if (style.plan && dist(b.pos) < 6.5 && s.bombBack >= 1 && k.swap("bomb", 4)) return;
@@ -208,12 +204,12 @@ function sock(k: Kit): void {
   const arrow = s.hint === "pepper" && s.hintAt ? s.hintAt : null;
   // Until he has seen the arrow he tries the ball.
   if (!noticed("arrow", arrow !== null, k.knows ? 0 : style.react * 2)) {
-    if (!k.knows && up) shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");
+    if (!k.knows && up) shootAt(b.pos, dist(b.pos) < 10, "vain");
     else if (dist(b.pos) < 5 && b.act !== "under") go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
     return;
   }
   const marked = s.prop != null && s.button === "kick";
-  if (!marked && (dist(arrow!) > 1.4 || facing(k, arrow!) > 0.5)) goTo(arrow!, 1.2);
+  if (!marked) goTo(arrow!, 1.2);
   if (noticed("pepper", marked && s.ball.state === "ready", style.react * 0.7)) press();
 }
 
@@ -251,7 +247,7 @@ function octopus(k: Kit): void {
     return;
   }
   if (!k.knows && a.kind !== "sprinkle") {
-    shootAt(b.pos, dist(b.pos) < 11 && facing(k, b.pos) < 0.25, "vain");
+    shootAt(b.pos, dist(b.pos) < 11, "vain");
     return;
   }
   // Before the goal, on his own side.

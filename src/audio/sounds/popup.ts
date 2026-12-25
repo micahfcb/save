@@ -4,7 +4,7 @@ import type { Recipe } from "../render/recipe.ts";
 import { boing, pat, wood } from "./clay.ts";
 import { note } from "./orchestra.ts";
 
-const cornet = (m: number) => note("cornet", m, 1.1, -20.5, (o, r) => { // tin, small, proud, and never quite clean
+export const cornet = (m: number) => note("cornet", m, 1.1, -20.5, (o, r) => { // tin, small, proud, and never quite clean
   const f = hz(m); tone(o, { f: [[0, f * 0.97], [0.03, f]], wave: "saw", vib: [6.2, 0.005], rise: 0.006, hold: 9 }); tone(o, { f: f * 1.005, wave: "hollow", rise: 0.006, hold: 9, gain: 0.6 }); drive(o, 1.6);
   filter(o, "low", [[0, 1500 + f], [0.04, 4200 + f], [0.3, 2600 + f]], 0.8); filter(o, "band", 1650, 1.1, 0.35, 1); hiss(o, r, { f: f * 3, q: 2, rise: 0.003, fall: 0.04, gain: 0.2 }); shape(o, { amp: [[0, 0], [0.02, 1], [0.12, 0.75], [0.7, 0.68], [0.95, 0]] }); room(o, 0.15, 0.7, 4000); });
 const tuba = (m: number) => note("tuba", m, 0.8, -20.5, (o, r) => { // oom
@@ -12,7 +12,7 @@ const tuba = (m: number) => note("tuba", m, 0.8, -20.5, (o, r) => { // oom
 const concertina = (m: number) => note("concertina", m, 1.4, -22, (o, r) => { // folded paper that breathes: two reeds for each button
   const f = hz(m), amp = [[0, 0], [0.05, 0.9], [0.2, 0.8], [0.8, 1], [1.15, 0]] as const; tone(o, { f: f * 0.9965, wave: "saw", amp, gain: 0.6 }); tone(o, { f: f * 1.0035, wave: "saw", phase: 0.4, amp, gain: 0.6 }); tone(o, { f: f * 2, wave: "hollow", amp, gain: 0.2 });
   filter(o, "low", 3600, 0.7); filter(o, "band", 1250, 1, 0.5, 0.7); hiss(o, r, { f: 1700, q: 1, amp, gain: 0.03 }); wood(o, r, 0, 900, 0.12); room(o, 0.14, 0.7, 4200); });
-const glock = (m: number) => note("glock", m, 1.1, -24, (o, r) => { // a toy with a wooden hammer
+export const glock = (m: number) => note("glock", m, 1.1, -24, (o, r) => { // a toy with a wooden hammer
   ring(o, hz(m), [[1, 1, 1.1], [2.76, 0.3, 0.35], [5.4, 0.16, 0.1]]); wood(o, r, 0, 1300, 0.2); room(o, 0.18, 0.9, 5000); });
 
 /** Many small sheets, one after the other: a stand that unfolds, a flag, a page. */

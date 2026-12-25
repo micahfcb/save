@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { CUT, LEAST, LONGEST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
-import { beside, besideMouth, captionSpot, edgePoint, lowSpot, signSpot, touches } from "../src/ui/hud/draw.ts";
+import { beside, besideMouth, captionSpot, edgePoint, lowSpot, offButtons, signSpot, touches } from "../src/ui/hud/draw.ts";
 import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
 import { boxAt, keepOf } from "../src/ui/hud/keep.ts";
 import { hitHim, lidNext } from "../src/ui/hud/lid.ts";
 import { plantForHim, plantToShow } from "../src/ui/hud/plant.ts";
 import { hidden } from "../src/ui/hud/sight.ts";
 import type { GameState, Unit, V3, WorldSpec } from "../src/contract.ts";
-import { isUpright, toStage, unitFor } from "../src/ui/size.ts";
+import { BUTTONS, fromButton, isUpright, toStage, unitFor } from "../src/ui/size.ts";
 import { allowVoice, speak } from "../src/ui/voice.ts";
 import { ALL_TIPS, BOSS_NAMES, NEWS, WORLD_NAMES, answered, hintKey, hintLine, hintNow, newsOf, tipFor } from "../src/ui/words.ts";
 
@@ -97,7 +97,7 @@ test("the arrow keeps to one crook for a while", () => {
 });
 test("the arrow knows what counts in each fight", () => {
   const part = (id: string, act: string, x: number) => ({ id, act, pos: [x, 0, 0] as V3, heading: 0, t: 0, dur: 0 });
-  const state = (id: string, act: string, parts: object[], button = "kick") => ({ phase: "boss", button, boss: { id, act, pos: [0, 0, 0], parts } }) as unknown as GameState;
+  const state = (id: string, act: string, parts: object[], grabs = "none") => ({ phase: "boss", button: "kick", grabs, boss: { id, act, pos: [0, 0, 0], parts } }) as unknown as GameState;
   const word = state("word", "apart", [part("b", "charge", 9), part("o", "roll", 2), part("s1", "tangled", 5), part("s2", "tangled", 5.7)]);
   assert.deepEqual(goalsOf(word, [0, 0, 0]).map((g) => [g.key, g.face, !!g.hot]), [["b", "letter-b", true], ["s1", "letter-s", false], ["o", "letter-o", false]]);
   assert.deepEqual(goalsOf(state("word", "march", [part("b", "word", 1)]), [0, 0, 0]), []);
@@ -183,6 +183,7 @@ test("the caption is never cut off and never over the buttons, wherever the hero
 
 test("the sock: a pepper needs a ball, and each way to lose has a tip of its own", () => {
   assert.equal(hintNow({ hint: "pepper", button: "bomb", partner: 2, boss: null }), "swap"); assert.equal(hintNow({ hint: "pepper", button: "kick", partner: 2, boss: null }), "pepper");
+  assert.equal(hintNow({ hint: "nose", button: "bomb", partner: 2, boss: null }), "swap", "her bombs do nothing to the nose of the word"); assert.equal(hintNow({ hint: "nose", button: "kick", partner: 2, boss: null }), "nose");
   assert.ok(answered("propOff").includes(hintLine("pepper", "kick")!) && answered("taste").includes(hintLine("pepper", "kick")!));
   for (const by of ["bite", "spit"]) assert.deepEqual([tipFor(by, 0).sign, tipFor(by, 1).sign], ["away", "pepper"]); assert.match(tipFor("pop", 0).line, /hole/); assert.equal(tipFor("pop", 0).sign, "hole"); assert.equal(tipFor("pop", 1).sign, "pepper");
 });
@@ -228,9 +229,9 @@ test("the lesson with the lid: right after the switch the sign says hit him, and
   assert.equal(lidNext(s(), behind).hint, "kick"); assert.deepEqual(lidNext(s(), behind).hintAt, [0, 0, 0]); assert.ok(hitHim(lidNext(s(), behind))); assert.equal(lidNext(s(), before).hint, null);
   assert.equal(lidNext(s({}, "rest"), before).hint, "kick", "a lid that hangs down covers nothing");
   for (const act of ["stuck", "dizzy", "carried", "jailed"]) assert.equal(lidNext(s({}, act), behind).hint, null, act);
-  for (const more of [{ hint: "swap" }, { hint: "dodge" }, { button: "grab" }, { wave: 2 }, { phase: "boss" }, { setup: { world: "tin", round: 1 } }]) assert.equal(lidNext(s(more), behind).hint, (more as { hint?: string }).hint ?? null, JSON.stringify(more));
+  for (const more of [{ hint: "swap" }, { hint: "dodge" }, { grabs: "grab" }, { wave: 2 }, { phase: "boss" }, { setup: { world: "tin", round: 1 } }]) assert.equal(lidNext(s(more), behind).hint, (more as { hint?: string }).hint ?? null, JSON.stringify(more));
   const far = s({ hint: "move", hintAt: [0, 0, 0] }); assert.equal(lidNext(far, behind), far, "what the rules say goes first"); assert.ok(hitHim(far));
-  assert.ok(!hitHim(s({ hint: "move", hintAt: [0, 0, 0], button: "toss" })), "there the arrow shows from where to throw"); assert.ok(!hitHim(s({ hint: "move" })));
+  assert.ok(!hitHim(s({ hint: "move", hintAt: [0, 0, 0], grabs: "toss" })), "there the arrow shows from where to throw"); assert.ok(!hitHim(s({ hint: "move" })));
 });
 
 test("the film of the goalie on an upright screen hides neither the goal nor the hero nor the switch button", () => {
@@ -265,4 +266,15 @@ test("the voice does not wait for the old line when the new one takes its place"
     allowVoice(true); speak("Switch, then shoot!"); speak("Grab him!"); assert.deepEqual(said, ["-", "Switch, then shoot!"], "usually it does not talk over itself");
     speak("Hit the gong!", undefined, true); assert.deepEqual(said.slice(2), ["-", "Hit the gong!"]);
   } finally { allowVoice(false); [g.window, g.speechSynthesis, g.SpeechSynthesisUtterance] = old; if (old[0] === undefined) delete g.window; }
+});
+
+test("the two large buttons are far apart, and no arrow at the edge lies on one of the three", () => {
+  for (const [w, h, fine] of [[1280, 800, true], [1180, 820, true], [844, 390, true], [390, 844, false], [1920, 1080, false]] as const) {
+    const u = unitFor(w, h, fine), { action: a, grab: g, swap: s } = BUTTONS, gap = (x: { x: number; y: number; r: number }, y: { x: number; y: number; r: number }) => Math.hypot(x.x - y.x, x.y - y.y) - x.r - y.r;
+    assert.ok(2 * g.r * u >= 72 && 2 * a.r * u >= 72, `${w} x ${h}: large enough for a thumb`); assert.ok(gap(a, g) >= 5 && gap(a, s) >= 4 && gap(g, s) >= 4);
+    for (let i = 0; i < 200; i++) {
+      const [ex, ey] = edgePoint((i / 200) * Math.PI * 2, w, h, { x: 13 * u, top: 25 * u, bottom: 12.5 * u }), [x, y] = offButtons(ex, ey, 9, w, h, u, 25 * u);
+      for (const b of ["action", "grab", "swap"] as const) assert.ok(fromButton(b, x, y, w, h, u) > 4.2, `${w} x ${h}: ${b} is free at step ${i}`);
+    }
+  }
 });

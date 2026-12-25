@@ -49,6 +49,13 @@ export class Bits {
   pointer(x: number, y: number, z: number, size: number): void {
     this.put("arrow", "gold", x, y, z, this.eye + Math.PI, -Math.PI / 2, 0, size, size * 2.9, size); this.put("arrow", "dark", x, y, z, this.eye + Math.PI, -Math.PI / 2, 0, size * 1.3, size * 1.2, size * 1.26);
   }
+  /** The same arrow, `far` from a place, that points away from it to the way (dx, dz) on the ground, as the eye sees it: up is ahead, down is behind the player. */
+  compass(x: number, y: number, z: number, dx: number, dz: number, far: number, size: number): void {
+    const s = Math.sin(this.eye), c = Math.cos(this.eye), sp = Math.sin(this.lift), cp = Math.cos(this.lift), right = dx * c - dz * s, up = -(dx * s + dz * c), l = Math.hypot(right, up) || 1, u = right / l, v = up / l;
+    // Its tip lies at -z of the model and its front at +y, so it looks back along the way and rolls until its front meets the eye.
+    const wx = c * u - s * sp * v, wy = cp * v, wz = -s * u - c * sp * v, yaw = Math.atan2(-wx, -wz), lean = Math.asin(Math.max(-1, Math.min(1, wy))), ky = Math.sin(yaw), cy = Math.cos(yaw), kx = Math.sin(lean), cx = Math.cos(lean), ex = s * cp, ez = c * cp, tip = Math.atan2(-(ex * cy - ez * ky), ex * ky * kx + sp * cx + ez * cy * kx), px = x + wx * far, py = y + wy * far, pz = z + wz * far;
+    this.put("arrow", "gold", px, py, pz, yaw, lean, tip, size, size * 2.9, size); this.put("arrow", "dark", px - ex * 0.04, py - sp * 0.04, pz - ez * 0.04, yaw, lean, tip, size * 1.3, size * 1.2, size * 1.26);
+  }
   /** Lets a thing fly. The oldest one makes room when there are too many. */
   toss(what: Throw, x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
     const f = this.flying[this.next]; this.next = (this.next + 1) % POOL; f.on = true; f.what = what; f.x = x; f.y = y; f.z = z; f.vx = vx; f.vy = vy; f.vz = vz; f.t = -(what.delay ?? 0); const s = what.spin ?? 6; f.a = what.yaw ?? Math.random() * 6.3; f.b = what.lean ?? (s ? Math.random() * 6.3 : 0); f.c = what.tip ?? 0; f.sa = (Math.random() - 0.5) * 2 * s; f.sb = (Math.random() - 0.5) * 2 * s;

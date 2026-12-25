@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { isUpright, measureStage, type StageSize } from "./size.ts";
+import { isShort, isUpright, measureStage, type StageSize } from "./size.ts";
 import { Pic, src } from "./pic.tsx";
 
 /** So long the picture "turn your device" stays. The game already lies the right way behind it, also when the device never turns its screen. */
@@ -19,7 +19,7 @@ export function Stage({ onSize, onTurned, children }: { onSize(s: StageSize): vo
       node.style.setProperty("--u", `${s.unit}px`);
       node.style.setProperty("--s", `${s.screenUnit}px`);
       node.style.width = `${s.w}px`; node.style.height = `${s.h}px`;
-      node.classList.toggle("turned", s.turned); node.classList.toggle("upright", isUpright(s));
+      node.classList.toggle("turned", s.turned); node.classList.toggle("upright", isUpright(s)); node.classList.toggle("short", !isUpright(s) && isShort(s.h, s.unit));
       tell.current.onSize(s);
       if (s.turned && !was) { setTurn(true); tell.current.onTurned(); }
       if (!s.turned) setTurn(false);

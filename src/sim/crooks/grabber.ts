@@ -38,7 +38,8 @@ export function grabber(w: World, u: Body, slow: number): void {
   m.think -= STEP;
   if (m.think > 0) return;
   m.think = 0.1;
-  goToPost(w, u, GRABBER.speed * slow, 0.3);
+  // The longer somebody only hammers, the better they keep up with him.
+  goToPost(w, u, GRABBER.speed * slow * (1 + Math.min(0.5, w.cheek.long / 200)), 0.3);
   const a = active(w);
   if (!m.wx && !m.wz) u.heading = turnTo(u.heading, headingOf(a.pos[0] - u.pos[0], a.pos[2] - u.pos[2]), 0.8);
 }

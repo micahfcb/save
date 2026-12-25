@@ -49,6 +49,8 @@ const WIDE: Partial<Record<BossId, number>> = { pitch: 2.4 }, /** So far from th
 const SWITCH: Partial<Record<BossId, { time: number; most: number }>> = { sock: { time: 0.6, most: 5 } };
 /** A thrown boss who flies out of the picture: the camera turns after him so fast at most (radians in a second), and goes back so far (meters). */
 const CHASE: Partial<Record<BossId, { most: number; back: number }>> = { octopus: { most: 3.6, back: 3 } };
+/** Faster than the stick can move a hero (meters in a second): he darts to somebody by himself, also backward. The camera does not turn after him. */
+const DART = 11;
 /** How much the camera climbs at most to look over a raised wall, and in which steps it tries. Meanwhile it goes back a little, so that the hero stays in the picture. */
 const PEEK = 0.24, PEEK_STEP = 0.04, PEEK_ROOM = 6;
 /** On an upright screen: room beside a pepper and beside the hero, how far the camera goes back at most, and how long it waits when the mark goes (meters, seconds). */
@@ -178,12 +180,12 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
       // In the lesson with the lid it looks from the side, from his left or from his right: the nearer way.
       else if (lid !== null) { const a = asideOf(camera.aspect), left = turnTo(self.heading, lid - a), right = turnTo(self.heading, lid + a); turn = Math.max(-1.8, Math.min(1.8, (Math.abs(left) < Math.abs(right) ? left : right) * 2.2)); }
       // Turning by the sine of the difference: flying toward the camera never flips the view.
-      else if (speed > 0.8 && u.act !== "toss") turn = Math.sin(turnTo(self.heading, Math.atan2(u.vel[0], -u.vel[2]))) * Math.min(1, speed / 5) * 0.95;
+      else if (speed > 0.8 && speed < DART && u.act !== "toss") turn = Math.sin(turnTo(self.heading, Math.atan2(u.vel[0], -u.vel[2]))) * Math.min(1, speed / 5) * 0.95;
       // A hunter who comes from behind is seen early, because the camera makes room for him.
       if (w && !carries) for (const x of state.units) if (x.side === "crook" && (x.act === "hunt" || x.act === "windup")) { const dx = x.pos[0] - hero.x, dz = x.pos[2] - hero.z; if (dx * dx + dz * dz < 64 && dx * Math.sin(self.heading) - dz * Math.cos(self.heading) < -1) { far2 = Math.max(far2, FAR + WARY); break; } }
       const show = onStage(state), stage = STAGE[b?.id ?? "ghost"]; if (!show) view = null; else if (stage && view === null) view = sideOf(state, stage); if (view !== null) turn += (Math.max(-1.2, Math.min(1.2, turnTo(self.heading, view) * 1.8)) - turn) * show;
       if (self.still) turn = side = 0; side += (turn - side) * ease(quick ? 14 : 5, dt); self.heading += side * dt;
-      const reach = Math.min(1.6, speed * 0.28); goal.set(speed > 0.3 ? u.vel[0] / speed * reach : 0, 0, speed > 0.3 ? u.vel[2] / speed * reach : 0); const aside = lean * 1.15 * Math.min(1, camera.aspect / 1.3); if (carries) goal.set(Math.cos(self.heading) * aside, 0, Math.sin(self.heading) * aside);
+      const reach = speed < DART ? Math.min(1.6, speed * 0.28) : 0; goal.set(speed > 0.3 ? u.vel[0] / speed * reach : 0, 0, speed > 0.3 ? u.vel[2] / speed * reach : 0); const aside = lean * 1.15 * Math.min(1, camera.aspect / 1.3); if (carries) goal.set(Math.cos(self.heading) * aside, 0, Math.sin(self.heading) * aside);
       // It leans toward the boss. Not on an upright screen while the hero carries a crook: the camera is near then, and the hero would leave the narrow picture.
       if (fight && !(carries && camera.aspect < 1)) { const k = 0.22; goal.set(Math.max(-3, Math.min(3, (boss.x - hero.x) * k)), 0, Math.max(-3, Math.min(3, (boss.z - hero.z) * k))); }
       const near = fight && w && !carries ? pepperOf(w, state, dt) : null;

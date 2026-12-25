@@ -16,7 +16,7 @@
  *   rest         out of breath, the belly is empty
  *   erupt        from stage 2: three high balls out of the volcano, over the walls. They leave at 0.45, 0.55 and 0.65 of the act
  *   hurt 1.2     a lump has met him, one more is needed
- *   stuck        his feet are in sprinkles
+ *   stuck        his feet are in sprinkles. Twice in a row, then he shakes them off until he has shot once more: without a shot there is no lump
  *   dizzy        the spring has run down, he can be lifted. Then carried, flying, jailed, slip 1.2
  *
  * A WALL HOLDS ONE LUMP. A second shot at it burns lump and wall. After 10 s a new sheet lies there. Kick the lump off first, and the wall is clean.
@@ -35,7 +35,7 @@
  *   wound    1 to 0: the spring. 0 is dizzy
  *   hits     lumps that met him in this stage. need: so many until he is dizzy
  *   m0       id of the warning of the lane. m1 m2 m3: those of the high balls. 0 none
- *   (own memory of the rules: glue, turn, again, from, burnt, seen, sway, side, fromX, fromZ, gx, gz)
+ *   (own memory of the rules: glue, glued, turn, again, from, burnt, seen, sway, side, fromX, fromZ, gx, gz)
  *
  * EVENTS { type: "boss", what }
  *   rise, show, load, shoot, stick, cool, burn, back (a lump was kicked), clang (a ball at the tin), hurt, belly (the lump went into the
@@ -72,6 +72,8 @@ const AT = { side: 1.15, up: 1.02, r: 1 };
 const LANE = { w: 1.6, far: 24, past: 4, speed: 15, hit: 0.9, back: 17 };
 /** Seconds until the belly is full. Before the second of two shots it is still half full, and the time is long enough to kick the first lump. */
 const LOAD = 1.9;
+/** So many bombs hold him between two shots. */
+const STICKS = 2;
 const REFILL = [1.5, 1.2, 1];
 const HOT = 1.3;
 const BURNT = 10;
@@ -413,6 +415,7 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     }
     if (b.t < b.dur) return;
     go(b, "shoot", 0.5);
+    b.x.glued = 0;
     go(parts(b)[0], "fly");
     tell(w, "shoot");
   },
@@ -517,7 +520,7 @@ export const robot: BossRules = {
     });
     return {
       id: "robot", pos: [p[0], 0, p[2]], vel: [0, 0, 0], heading: Math.PI, stage, act: "rise", t: 0, dur: 1.6, size: 0, solid: 0, parts: list,
-      x: { lava: 0, wound: 1, hits: 0, need: stage === 1 ? 1 : 2, m0: 0, m1: 0, m2: 0, m3: 0, glue: 0, turn: 0, again: 0, from: 0, burnt: 0, seen: 0, sway: 0, side: 1, fromX: 0, fromZ: 0, gx: 0, gz: 0 },
+      x: { lava: 0, wound: 1, hits: 0, need: stage === 1 ? 1 : 2, m0: 0, m1: 0, m2: 0, m3: 0, glue: 0, glued: 0, turn: 0, again: 0, from: 0, burnt: 0, seen: 0, sway: 0, side: 1, fromX: 0, fromZ: 0, gx: 0, gz: 0 },
     };
   },
   begin(w) {
@@ -562,7 +565,7 @@ export const robot: BossRules = {
     bodySpot.vz = b.vel[2];
     bodySpot.r = R;
     // A ball only clangs. Sprinkles hold his feet.
-    bodySpot.sure = active(w).kind === "sprinkle" && b.act !== "stuck";
+    bodySpot.sure = active(w).kind === "sprinkle" && b.act !== "stuck" && b.x.glued < STICKS;
     some.push(bodySpot);
     return some;
   },
@@ -598,11 +601,12 @@ export const robot: BossRules = {
   },
   bomb(w, x, z, r) {
     const b = boss(w);
-    if (gone(b) || early(b) || b.act === "stuck" || b.act === "hurt" || hyp(b.pos[0] - x, b.pos[2] - z) > r + R) return false;
+    if (gone(b) || early(b) || b.act === "stuck" || b.act === "hurt" || b.x.glued >= STICKS || hyp(b.pos[0] - x, b.pos[2] - z) > r + R) return false;
     // What flies already comes down. Only the next shot has to wait.
     if (b.act === "aim") calm(w, b);
     b.x.again = 0;
     b.x.lava = 0;
+    b.x.glued++;
     b.x.glue = 2.5 + w.tune.dizzyMore;
     go(b, "stuck", b.x.glue);
     return true;

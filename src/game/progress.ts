@@ -1,7 +1,8 @@
 /** What is kept between visits: stars, pals, switches, and how it went lately. Pure, so it can be tested without a page. */
-import type { GameState, LevelSetup, Volumes } from "../contract.ts";
+import type { BossId, GameState, LevelSetup, StarKind, Volumes } from "../contract.ts";
 import { createStore } from "../store.js";
-import { COMING, LEVELS, type Level } from "../worlds/index.ts";
+import { COMING, LEVELS, WORLDS, type Level } from "../worlds/index.ts";
+import { joinedOf, namesOf, teamOf, withNew } from "./heroes.ts";
 
 /** Finished, six or more trick throws, no hero turned. */
 export type Goals = [boolean, boolean, boolean];
@@ -23,6 +24,16 @@ export type Progress = {
   begun?: Begun;
   /** The step of the picture that this device can hold (quality.ts). */
   quality?: number;
+  /** Has used the grab button. Before that, the hand shows it once. */
+  grab?: true;
+  /** Was hit once and has seen what the broken ring means. */
+  danger?: true;
+  /** Has tapped a portrait to play that hero. */
+  pick?: true;
+  /** The heroes who were chosen for the team, the played one first. Not there: nobody has chosen yet. */
+  team?: StarKind[];
+  /** Bosses who have joined, and whose welcome was shown. */
+  met?: BossId[];
 };
 export const fresh = (): Progress => ({ levels: {}, pals: FIRST_PALS, losses: {}, streak: 0, volumes: { music: true, effects: true, voice: true } });
 
@@ -33,19 +44,29 @@ const count = (x: unknown, least: number, most: number, other: number): number =
 /** Every value is put right by itself: a save with one broken value loses only that one. */
 export function repaired(raw: unknown): Progress {
   const s = things(raw), base = fresh(), v = things(s.volumes), levels: Progress["levels"] = {}, losses: Progress["losses"] = {};
-  for (const [k, x] of Object.entries(things(s.levels))) if (Array.isArray(x)) levels[k] = [true, x[1] === true, x[2] === true];
+  // A world once came back in two more rounds. Their stars count for its one level now.
+  for (const [k, x] of Object.entries(things(s.levels))) {
+    if (!Array.isArray(x)) continue;
+    const key = k.replace(/-[23]$/, "-1"), had = levels[key];
+    levels[key] = [true, x[1] === true || !!had?.[1], x[2] === true || !!had?.[2]];
+  }
   for (const [k, x] of Object.entries(things(s.losses))) losses[k] = count(x, 0, 99, 0);
   const on = (k: keyof Volumes) => (typeof v[k] === "boolean" ? (v[k] as boolean) : base.volumes[k]);
   return {
     levels, losses, pals: count(s.pals, FIRST_PALS, MOST_PALS, FIRST_PALS), streak: count(s.streak, -99, 99, 0),
     volumes: { music: on("music"), effects: on("effects"), voice: on("voice") },
     ...begunOf(things(s.begun)),
-    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }),
+    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }),
+    ...heroesOf(s),
   };
 }
 function begunOf(b: Record<string, unknown>): Pick<Progress, "begun"> {
   if (typeof b.key !== "string") return {};
   return { begun: { key: b.key, wave: count(b.wave, 1, 99, 1), tricks: count(b.tricks, 0, 999, 0), turned: count(b.turned, 0, 999, 0), ...(Number.isFinite(b.bossStage) && { bossStage: count(b.bossStage, 1, 3, 1) }) } };
+}
+function heroesOf(s: Record<string, unknown>): Pick<Progress, "team" | "met"> {
+  const team = namesOf(s.team).slice(0, 5), met = namesOf(s.met).filter((k): k is BossId => k !== "lamine" && k !== "sprinkle");
+  return { ...(team.length > 1 && { team }), ...(met.length && { met }) };
 }
 const store = createStore(fresh(), { validate: repaired });
 export const loadProgress = (): Progress => store.load() as Progress;
@@ -79,6 +100,8 @@ export function setupFor(p: Progress, index: number, seed: number, harder = fals
   const level = LEVELS[index], key = keyOf(level), b = p.begun?.key === key ? p.begun : null;
   return {
     world: level.world, round: level.round, seed, pals: p.pals, losses: p.losses[key] ?? 0, help: harder ? 1 : helpFor(p),
+    // With the two children alone everything is as before.
+    ...(joinedOf(p).length && { team: teamOf(p), joined: joinedOf(p) }),
     ...(b && { from: { wave: b.wave, ...(b.bossStage && { bossStage: b.bossStage }) } }), ...(!Object.keys(p.levels).length && index === 0 && { first: true }),
   };
 }
@@ -92,10 +115,11 @@ export const reached = (p: Progress, index: number, s: Pick<GameState, "wave" | 
 
 export function afterWin({ begun: _done, ...p }: Progress, index: number, goals: Goals, pals: number): Progress {
   const key = keyOf(LEVELS[index]), best = p.levels[key] ?? [false, false, false];
-  return {
+  const won: Progress = {
     ...p, levels: { ...p.levels, [key]: [true, goals[1] || best[1], goals[2] || best[2]] }, losses: { ...p.losses, [key]: 0 },
     streak: Math.max(1, p.streak + 1), pals: Math.min(MOST_PALS, Math.max(p.pals, pals)),
   };
+  return key in p.levels ? won : withNew(won, WORLDS[LEVELS[index].world]!.boss);
 }
 export function afterLoss(p: Progress, index: number): Progress {
   const key = keyOf(LEVELS[index]);

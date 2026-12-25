@@ -17,18 +17,18 @@ const send = (type: string, id: number, x: number, y: number) => {
 const middle = (sel: string): [number, number] => { const r = document.querySelector(sel)!.getBoundingClientRect(), s = stageSize(), x = r.left + r.width / 2, y = r.top + r.height / 2; return s.turned ? [y, s.h - x] : [x, y]; };
 const breathe = () => new Promise<void>((done) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); done(); }; c.port2.postMessage(0); });
 
-const down = { stick: false, action: false, swap: false };
-let player: ((s: GameState, camera: number) => { move: [number, number]; action: boolean; swap: boolean }) | null = null, who = "", game: object | null = null;
+const down = { stick: false, action: false, grab: false, swap: false };
+let player: ((s: GameState, camera: number) => { move: [number, number]; action: boolean; grab?: boolean; swap: boolean }) | null = null, who = "", game: object | null = null;
 export const log: { t: number; e: string }[] = [];
 
-function touch(want: { move: [number, number]; action: boolean; swap: boolean }) {
+function touch(want: { move: [number, number]; action: boolean; grab?: boolean; swap: boolean }) {
   const { w, h } = stageSize(), u = parseFloat(getComputedStyle(document.querySelector(".stage")!).getPropertyValue("--u")), base: [number, number] = [w * 0.18, h * 0.68];
   const len = Math.hypot(...want.move), r = STICK.dead * u + (STICK.radius - STICK.dead) * u * Math.min(1, len) * 0.999;
   if (len > 0.02) {
     if (!down.stick) { send("pointerdown", 50, ...base); down.stick = true; }
     send("pointermove", 50, base[0] + (want.move[0] / len) * r, base[1] - (want.move[1] / len) * r);
   } else if (down.stick) { send("pointerup", 50, ...base); down.stick = false; }
-  for (const [job, id] of [["action", 51], ["swap", 52]] as const) if (want[job] !== down[job]) { send(want[job] ? "pointerdown" : "pointerup", id, ...middle(`.${job}`)); down[job] = want[job]; }
+  for (const [job, id] of [["action", 51], ["swap", 52], ["grab", 53]] as const) { const on = !!want[job]; if (on !== down[job]) { send(on ? "pointerdown" : "pointerup", id, ...middle(`[data-play="${job}"]`)); down[job] = on; } }
 }
 export const bot = {
   log,
@@ -37,7 +37,7 @@ export const bot = {
     const { g } = hook();
     if (!g.loop || !g.game) return "no level";
     if (g.loop.running) g.loop.run(false);
-    if (who !== style || game !== g.game) { player = PLAYERS[style](7); who = style; game = g.game; down.stick = down.action = down.swap = false; log.length = 0; }
+    if (who !== style || game !== g.game) { player = PLAYERS[style](7); who = style; game = g.game; down.stick = down.action = down.grab = down.swap = false; log.length = 0; }
     const s = g.game.state, frames = Math.round(seconds * hz);
     for (let i = 0; i < frames && g.loop; i++) {
       if (s.phase !== "won" && s.phase !== "lost") touch(player!(s, g.scene.camera()));
@@ -48,13 +48,13 @@ export const bot = {
     }
     return bot.now();
   },
-  now() { const s = hook().g.game?.state; return s ? { view: hook().view().at, phase: s.phase, t: +s.time.toFixed(1), wave: s.wave, left: s.left, button: s.button, hint: s.hint, stage: s.boss?.stage, boss: s.boss?.act, score: s.score } : { view: hook().view().at }; },
+  now() { const s = hook().g.game?.state; return s ? { view: hook().view().at, phase: s.phase, t: +s.time.toFixed(1), wave: s.wave, left: s.left, button: s.button, grabs: s.grabs, hint: s.hint, stage: s.boss?.stage, boss: s.boss?.act, score: s.score } : { view: hook().view().at }; },
   /** Any view at once, for the picture sheet. */
   async show(name: string) {
     const w = hook() as unknown as { setView(v: unknown): void; g: { loop: { run(on: boolean): void } | null } };
     w.g.loop?.run(false);
     const joined = ["pal-1", "pal-2", "pal-3", "pal-4", "pal-1", "pal-2", "pal-3", "pal-4", "pal-1", "pal-2", "pal-3", "pal-4", "pal-1", "pal-2", "pal-3"];
-    w.setView(name === "lost" ? { at: "lost", tip: { pic: "lantern-lit", line: "Kick a lantern first!" } } : name === "won" ? { at: "won", goals: [true, true, false], joined } : { at: name });
+    w.setView(name === "lost" ? { at: "lost", first: "lamine", tip: { pic: "lantern-lit", line: "Kick a lantern first!" } } : name === "won" ? { at: "won", first: "lamine", goals: [true, true, false], joined } : { at: name });
   },
-  lift() { for (const [k, id] of [["stick", 50], ["action", 51], ["swap", 52]] as const) if (down[k]) { send("pointerup", id, 5, 5); down[k] = false; } },
+  lift() { for (const [k, id] of [["stick", 50], ["action", 51], ["swap", 52], ["grab", 53]] as const) if (down[k]) { send("pointerup", id, 5, 5); down[k] = false; } },
 };

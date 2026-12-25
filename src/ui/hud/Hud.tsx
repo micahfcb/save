@@ -5,6 +5,8 @@ import { ALL_NEWS, Dizzy, Story } from "../Story.tsx";
 import { HudView, type HudHandle, type HudParts } from "./view.ts";
 
 const HOODS = 8;
+/** The energy around a portrait: whole, or half broken off with a danger sign. The next hit turns him then. */
+const Ring = () => <span className="energy"><Pic name="energy" className="whole" /><Pic name="energy-low" className="low" /><Pic name="alert" className="alert" /></span>;
 const Beads = () => <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /><Pic name="beads-lock" className="part lock" /></span>;
 
 export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<HudParts, "root">; /** A menu stands in front. */ away: boolean }) {
@@ -44,6 +46,8 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
           <Pic name="halo" className="halo" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="bomb" className="bomb" /><span className="button"><Pic name="bed-gold" /><Pic name="sprinkle" className="f-she" /><Pic name="lamine" className="f-me" /></span><Pic name="hand-point" className="tap" /><Pic name="hand" className="hand" /></span>
         {/* The same trick with a crook and his lid: he holds it to the hero who is played, so the other one hits him from behind. */}
         <span className="for-lid"><Dizzy name="crook-shield" /><Pic name="halo" className="halo" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="ball" className="ball" /><Pic name="bomb" className="bomb" /><span className="button"><Pic name="bed-gold" /><Pic name="sprinkle" className="f-she" /><Pic name="lamine" className="f-me" /></span><Pic name="hand-point" className="tap" /></span>
+        {/* A hit breaks his ring. Whoever throws somebody in jail has it whole again. Two hits, and he wears the mask, until a friend touches him. */}
+        <span className="for-danger"><Pic name="jail" className="cell" /><span className="him"><Pic name="bed" /><Pic name="lamine" className="me" /><Pic name="lamine-turned" className="mask" /><Pic name="energy" className="whole" /><Pic name="energy-low" className="low" /><Pic name="alert" className="alert" /></span><Pic name="crook-dasher" className="bad" /><Pic name="crook-dasher" className="thrown" /><Pic name="sprinkle" className="she" /></span>
         {/* The second and third round of a boss: only what is new. */}
         <Story className="for-news" signs={ALL_NEWS} />
         {/* B, O, S, S go to jail in this order. */}
@@ -51,9 +55,8 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       </div>
 
       <div className="heroes">
-        <span className="hero lamine"><Pic name="lamine" /><Pic name="lamine-turned" className="turned-face" /></span>
-        <span className="hero sprinkle"><Pic name="sprinkle" /><Pic name="sprinkle-turned" className="turned-face" /></span>
-        {[1, 2, 3].map((i) => <span key={i} className="hero pal">{["pal-1", "pal-2", "pal-3", "pal-4"].map((n) => <Pic key={n} name={n} className={`face f-${n}`} />)}<Pic name="pal-turned" className="turned-face" /></span>)}
+        {/* A tap on a portrait plays that hero. Who stands in which place is known when the level begins. */}
+        {[0, 1, 2, 3, 4].map((i) => <button key={i} type="button" className="hero away" data-play="pick" data-place={i} aria-label={`Play hero ${i + 1}`} tabIndex={-1}><img className="own-face" alt="" draggable={false} /><img className="turned-face" alt="" draggable={false} /><Ring /></button>)}
       </div>
       <div className="crooks">{Array.from({ length: HOODS }, (_, i) => <span key={i} className="hood"><Pic name="hood-free" className="free" /><Pic name="hood-in" className="in" /></span>)}<b /></div>
       <div className="boss">
@@ -65,12 +68,15 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
 
       <div className="stick"><Pic name="stick-base" className="base" /><Pic name="stick-knob" className="knob" /></div>
       <button type="button" className="play-button swap" data-play="swap" aria-label="Switch heroes" tabIndex={-1}>
-        <Beads /><Pic name="bed" /><Pic name="bed-gold" className="gold" />{["lamine", "sprinkle", "pal-1", "pal-2", "pal-3", "pal-4"].map((n) => <Pic key={n} name={n} className={`face f-${n}`} />)}
+        <Beads /><Pic name="bed" /><Pic name="bed-gold" className="gold" /><img className="face" alt="" draggable={false} />
       </button>
-      <button type="button" className="play-button action" data-play="action" aria-label="Action" tabIndex={-1}>
-        <Beads /><Pic name="bed" className="bed" /><Pic name="bed-gold" className="bed gold" />
-        <Pic name="ball" className="thing kick" /><Pic name="bomb" className="thing bomb" /><Pic name="hand" className="thing grab" /><Pic name="crook-sneak" className="thing toss" /><Pic name="ghost-dizzy" className="thing toss-boss" />
-        <Pic name="jail" className="thing to-jail" /><Pic name="lamine" className="thing to-lamine" /><Pic name="sprinkle" className="thing to-sprinkle" /><Pic name="pal-1" className="thing to-pal" />
+      {/* Two large buttons, and neither ever changes its place or its job. */}
+      <button type="button" className="play-button big action" data-play="action" aria-label="Attack" tabIndex={-1}>
+        <Beads /><Pic name="bed" className="bed" /><Pic name="bed-gold" className="bed gold" /><Pic name="ball" className="thing kick" /><Pic name="bomb" className="thing bomb" /><img className="thing power-pic" alt="" draggable={false} />
+      </button>
+      <button type="button" className="play-button big grip" data-play="grab" aria-label="Grab" tabIndex={-1}>
+        <Beads /><Pic name="bed" className="bed" /><Pic name="bed-gold" className="bed gold" /><Pic name="hand" className="thing grab" /><Pic name="crook-sneak" className="thing toss" /><Pic name="ghost-dizzy" className="thing toss-boss" />
+        <Pic name="jail" className="thing to-jail" /><img className="thing to-friend" alt="" draggable={false} /><span className="thing to-bounce"><Pic name="jail" /><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 35 14 20 22 31 34 12M25 13l10-3 1 11" /></svg></span>
       </button>
 
       <div className="hint"><Pic name="hand-point" /></div>

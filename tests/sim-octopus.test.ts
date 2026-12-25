@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GONG_ID, SHOW, SHOW2 } from "../src/sim/bosses/octopus.ts";
+import { kick } from "../src/sim/ball.ts";
 import { lesson } from "../src/sim/crooks/shield.ts";
 import { createWorld, step } from "../src/sim/index.ts";
 import { headingOf, hyp, wrap } from "../src/sim/math.ts";
@@ -28,9 +29,9 @@ function fight(stage = 1, more = {}): World {
 const until = (w: World, act: string, seconds = 20, hand = {}) => run(w, seconds, hand, () => boss(w).act === act);
 const settle = (w: World) => run(w, 8, {}, () => boss(w).x.sure === 1);
 
-test("the world is known, and only its first two rounds can be played", () => {
+test("the world is known, and its level can be played", () => {
   assert.ok(WORLDS.mosaic);
-  assert.deepEqual(LEVELS.filter((l) => l.world === "mosaic"), [{ world: "mosaic", round: 1 }, { world: "mosaic", round: 2 }]);
+  assert.deepEqual(LEVELS.filter((l) => l.world === "mosaic"), [{ world: "mosaic", round: 1 }]);
 });
 
 test("one switch and one tap from where she waits: the bomb rings the gong, in the step in which it bursts", () => {
@@ -99,8 +100,10 @@ test("a ball at the free-looking half is caught: the gloves are there after 0.3 
   const w = fight();
   run(w, 0.4);
   const a = put(active(w), 4, 2);
-  a.heading = Math.atan2(-6.5, 8.5);
-  const l = run(w, 2, tap, () => boss(w).act === "catch");
+  // The aim goes to the gloves, so this ball is kicked by hand.
+  w.shot.heading = Math.atan2(-6.5, 8.5);
+  kick(w, a);
+  const l = run(w, 2, {}, () => boss(w).act === "catch");
   assert.ok(did(l, "catch"));
   const b = boss(w);
   assert.ok(b.x.caught < -0.3 && b.x.side > 0, `${b.x.caught.toFixed(2)}, ${b.x.side.toFixed(2)}`);

@@ -10,7 +10,7 @@ import { createContact } from "../contact.ts";
 import { gilded, loadClayModels, matte } from "../home/models.ts";
 import { calm, look, shadeUnder } from "../kit.ts";
 import { makeCast } from "../parts.ts";
-import { artworkOf, emptyFrame, hasFrame, lacquer, loadFrame, viewOf } from "./artworks.ts";
+import { artworkOf, emptyFrame, hasFrame, lacquer, loadFrame } from "./artworks.ts";
 import { createPhotos } from "./photos.ts";
 import { createCanvas, DEEP, HIGH, MIDDLE, WIDE, type Canvas } from "./canvas.ts";
 
@@ -78,12 +78,12 @@ export type Museum = {
 /** `upload` brings a picture to the graphics card now, not when it is first seen. */
 export async function createMuseum(tier: Tier, upload: (t: Texture) => void, rest: (done: number) => Promise<void>): Promise<Museum> {
   const worlds: WorldId[] = [...LEVELS.map((l) => l.world), ...COMING], count = worlds.length, open = LEVELS.length;
-  const setup: LevelSetup = { world: LEVELS[0].world, round: 1, seed: 1, pals: 3, losses: 0, help: 0 }, spec = WORLDS[setup.world]!;
-  const seen = [...new Set(LEVELS.map((l) => l.world))], views = [...new Set(LEVELS.map(viewOf))];
+  const setup: LevelSetup = { world: LEVELS[0].world, round: 1, seed: 1, pals: 3, losses: 0, help: 0, /** No hero joins here, so none is loaded. */ joined: [WORLDS[LEVELS[0].world]!.boss] }, spec = WORLDS[setup.world]!;
+  const seen = [...new Set(LEVELS.map((l) => l.world))];
   const blank = new DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
-  const canvases: Canvas[] = LEVELS.map((l) => createCanvas(blank, artworkOf(l.world).book)), hang = (name: string, t: Texture) => LEVELS.forEach((l, i) => { if (viewOf(l) === name) canvases[i].photo(t); }), photos = createPhotos(tier, views.length, hang, upload);
+  const canvases: Canvas[] = LEVELS.map((l) => createCanvas(blank, artworkOf(l.world).book)), hang = (name: string, t: Texture) => LEVELS.forEach((l, i) => { if (l.world === name) canvases[i].photo(t); }), photos = createPhotos(tier, seen.length, hang, upload);
   canvases.forEach((c, i) => { c.mesh.visible = false; c.mesh.position.set(i * SPACE, MIDDLE, DEEP); });
-  const [{ pack, relief, bytes }, cast] = await Promise.all([loadClayModels("museum", tier), makeCast(), photos.load(views[0], true)]); await rest(0.5);
+  const [{ pack, relief, bytes }, cast] = await Promise.all([loadClayModels("museum", tier), makeCast(), photos.load(seen[0], true)]); await rest(0.5);
   await cast.prepare(setup, spec, tier); await rest(0.7);
   const space = new Scene(), camera = new PerspectiveCamera(FOV, 1.6, 0.08, 60), contact = createContact(), materials: Material[] = [], meshes: InstancedMesh[] = [];
   const own = <T extends Material>(m: T) => { materials.push(m); return m; };
@@ -138,7 +138,7 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
     frame(dt, time) {
       goals(); if (jumping < 0) moveCrew(dt, time); state.time += dt;
       // In the jump only the photo that the heroes fly into matters.
-      photos.near((jumping < 0 ? [at, at + 1, at - 1] : [at]).filter((i) => i >= 0 && i < open).map((i) => viewOf(LEVELS[i])));
+      photos.near((jumping < 0 ? [at, at + 1, at - 1] : [at]).filter((i) => i >= 0 && i < open).map((i) => LEVELS[i].world));
       const k = fresh ? 1 : 1 - Math.exp(-3.6 * dt); if (jumping < 0) { eye.lerp(eye2, k); aim.lerp(aim2, k); camera.position.copy(eye); camera.position.x += 0.10 * Math.sin(time * 0.31); camera.position.y += 0.05 * Math.sin(time * 0.43); camera.lookAt(aim); } camera.updateMatrixWorld(); fresh = false;
       // Every few seconds something inside the picture wants out: it rattles on its nail.
       beat += dt; const p = beat % 4.6, wild = at < open ? step(0.6, 0.9, p) * (1 - step(1.5, 2.3, p)) * (calm() ? 0.15 : mode === "title" ? 1 : 0.35) : 0; shake = jumping < 0 ? wild : 0;
@@ -165,7 +165,7 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
     },
     close() { jumping = -1; fresh = true; for (const c of canvases) { c.wake(0); c.still(null, WIDE, HIGH); c.hit(0, 0, 0, -1, 0); c.hit(1, 0, 0, -1, 0); } },
     later: () => rest_ ??= Promise.all([
-      ...views.slice(1).map((name) => photos.load(name)),
+      ...seen.slice(1).map((name) => photos.load(name)),
       ...[...special].map(async ([w, mesh]) => { const g = await loadFrame(w); if (gone) { g.dispose(); return; } mesh.geometry.dispose(); mesh.geometry = g; }),
     ]).then(() => {}).catch((e) => { rest_ = undefined; throw e; }),
     dispose() { gone = true; cast.clear(); contact.dispose(); for (const mesh of [...special.values(), roof]) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, photos, blank]) x.dispose(); relief.dispose(); pack.dispose(); },

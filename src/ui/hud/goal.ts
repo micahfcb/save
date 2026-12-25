@@ -10,7 +10,7 @@ export const LETTERS = ["letter-b", "letter-o", "letter-s", "letter-s"];
 /** The things of the boss that count right now, the most important ones first. */
 export function goalsOf(s: GameState, hero: V3): Goal[] {
   const b = s.boss, all: (Goal & { rank: number })[] = [];
-  if (s.phase !== "boss" || !b || s.button === "toss") return [];
+  if (s.phase !== "boss" || !b || s.grabs === "toss") return [];
   const add = (rank: number, key: string, face: string, at: V3, after: number, hot = false) => { all.push({ rank, key, face, at, far: Math.hypot(at[0] - hero[0], at[2] - hero[2]), after, hot }); };
   if (b.act === "dizzy") add(1, b.id, `${b.id}-dizzy`, b.pos, 0.4);
   else if (b.id === "word" && b.act === "apart") b.parts?.forEach((p, i) => {

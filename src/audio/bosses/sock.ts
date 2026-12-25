@@ -46,7 +46,7 @@ export const sock: BossSound = {
     else if (act === "spit") own("sock.spit");
     else if (act === "hungry") says("sock.aah", 0.15);
     else if (act === "swallow") { if (b.x.ate !== 2) { own("sock.gulp"); if (show) says("sock.mmm", 1.05); } } // a pepper has its own event. In the fight he burps or spits next
-    else if (act === "taste") { d.hush(8, 1.2); own("sock.gulp", { gain: 0.8 }); says("sock.uhoh", 0.3); d.notes("thimble", [79, 84, 91], 0.06, { gain: 0.9, delay: 0.1 }); }
+    else if (act === "taste") { d.hush(8, 1.2); own("sock.gulp", { gain: 0.8 }); says("sock.oops", 0.3); d.notes("thimble", [79, 84, 91], 0.06, { gain: 0.9, delay: 0.1 }); }
     else if (act === "burp") { d.hush(8, 1.5); good("sock.burp"); }
     else if (act === "sick") { if (!show) d.hush(8, 1.2); good("sock.sick"); if (show) good("sock.brr", { delay: 1.25 }); }
     else if (act === "pat") { own("sock.pat"); if (!show) says("sock.hihi", 0.15); }

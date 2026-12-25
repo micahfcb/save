@@ -11,7 +11,9 @@
 - `state.team` holds the five who can be played and turned. All five turned: lost. The other pals only pop back.
 - Jailed crooks stay in `units` with the act `jailed` until the release. That moment is `state.sorry`: place, time and ids.
 - `unit.role`: at most 6 pals are helpers, the others cheer at the edge. `state.turnedBy`: what turned the last hero.
-- `state.prop`: the lantern, door or tab that the button would reach now. `state.hintAt`: the place that a hint is about. A pull at a tab (`pullTab`) makes everybody behind that stand dizzy, and may bring the Pitch down (`BossRules.tab`). After two pulls in vain the button is free until the hero goes away.
+- `state.prop`: the lantern, pepper or door that the attack would reach now. `state.grabProp`: the tab that Grab would pull. `state.hintAt`: the place that a hint is about. A pull at a tab (`pullTab`) makes everybody behind that stand dizzy, and may bring the Pitch down (`BossRules.tab`). After two pulls in vain the button is free until the hero goes away.
+- Two buttons that never change their job. Attack: `moves.ts` says what it does for each kind of hero, `target.ts` finds whom it means, all around him. At a boss the nearest one gets it, also when it does not count (then without a mark), because the trick is the puzzle. Grab: `reach.ts` finds him and darts there, `carry.ts` spins and throws, `aimBest` in `aim.ts` chooses the way.
+- Two hits (`caught.ts`): the first is danger, the second turns him. Time heals nothing. `mend` ends the danger.
 
 ## Where things are
 - `index.ts` order of a step, `world.ts` what the rules remember, `tuning.ts` every number and the quiet help.
@@ -19,11 +21,11 @@
 - `caught.ts`, `turned.ts`, `lunge.ts`, `danger.ts` (warnings; what is drawn is what hits), `attack.ts` (one queue: whose turn it is to attack).
 - `pals.ts`, `partner.ts`, `units.ts` (moving, keeping apart), `crowd.ts` (helpers and cheerers), `haul.ts` (pals bring the other dizzy ones along), `clear.ts` (nobody stays inside a boss). In a wave the helpers stay about 2 m from the played hero and out of the picture between him and the camera.
 - `peppers.ts`: world 5. A kick picks a ripe pepper. In a wave it knocks down whoever is in its way, at the boss it flies into his mouth. `w.grown` says how ripe each one is, `state.peppers` holds those in the air.
-- `cheek.ts`: `state.cheeky` rises slowly when the player only hammers the button or is away, and the crooks then dare more. After a minute at the full one hit is enough (`ENOUGH` in `caught.ts`). The same file helps quietly in every round: each time the played hero is turned, and while few are left, everything takes its time. In rounds 2 and 3 fewer attack at once then (`CROWD` in `attack.ts`). `tests/sim-help*.test.ts` hold the result.
+- `cheek.ts`: `state.cheeky` rises slowly when the player only hammers the button or is away, and the crooks then dare more. The longer it is at the full, the more grabbers come and attack at the same time. Each hit still costs one hit. The same file helps quietly in every round: each time the played hero is turned, and while few are left, everything takes its time. In rounds 2 and 3 fewer attack at once then (`CROWD` in `attack.ts`). `tests/sim-help*.test.ts` hold the result.
 - `steer.ts`, `field.ts` (the way round walls), `ground.ts`, `props.ts` (doors and tabs), `lamps.ts`, `waves.ts`, `hints.ts`.
 - `players/` plays for tests. `node tests/balance.ts --seeds 200` prints the table; `--world comic --round 2` picks the level; `--trial '{"attackGap":1}'` tries a number.
 
-- `players/` has a `slow` one too: a careful beginner with long breaks. That one must win round 1 of every world. `none`, `masher`, `tapper` and `holder` must not win.
+- `players/` has a `slow` one too: a careful beginner with long breaks. That one must win round 1 of every world. `none`, `masher`, `tapper` and `circler` must not win. `holder` presses for up to 2 s, and that is a real throw now, so he wins sometimes.
 - A throw passes over doors and stands where it is high enough (`flightHeight` in `aim.ts`). Where no throw reaches the jail, `hint` is `move` and `hintAt` a place that works.
 - `across` in a world (world 6): the partner waits behind a crook with a lid, and on the other side of the boss's goal. A first wave with one lid crook alone is a lesson for the switch (`lesson` in `crooks/shield.ts`). Until he is dizzy the pals watch from a ring round him (`watch` in `pals.ts`). Whoever never switches at the octopus gets a gap after a minute without a gong (act `yawn`).
 - After a loss to a boss `state.brief` is set: only his act `rise` is played. The ghost keeps his show (`whole`), because he can be hit in it.

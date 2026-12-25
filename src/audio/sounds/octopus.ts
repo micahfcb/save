@@ -7,13 +7,13 @@ import { note } from "./orchestra.ts";
 
 type Call = { at?: number; f: readonly (readonly [number, number])[]; say: string; size?: number; vib?: readonly [number, number]; gain?: number };
 /** He talks through his nose, with his chin up, and there is always a little water in it. */
-function call(o: Buf, r: Rng, { at = 0, f, say, size = 0.95, vib = [6.5, 0.03], gain = 1 }: Call) {
+export function call(o: Buf, r: Rng, { at = 0, f, say, size = 0.95, vib = [6.5, 0.03], gain = 1 }: Call) {
   const len = f[f.length - 1][0], mouth = [...say] as Vowel[];
   voice(o, r, { at, f: f as Path, amp: [[0, 0], [0.025, 0.9 * gain], [len * 0.7, gain], [len, 0]], say: mouth.map((v, i) => [(len * i) / Math.max(1, mouth.length - 1), v] as const), size, rough: 0.06, vib, breath: 0.08 });
 }
-const nose = (o: Buf) => { filter(o, "band", 1150, 1.1, 0.75, 0.6); drive(o, 1.5); walls(o, 0.14); };
+export const nose = (o: Buf) => { filter(o, "band", 1150, 1.1, 0.75, 0.6); drive(o, 1.5); walls(o, 0.14); };
 /** A wet rubber glove on something hard. */
-const smack = (o: Buf, r: Rng, at: number, size = 1, gain = 1) => { pat(o, r, at, size, gain); hiss(o, r, { at, f: [[0, 2600], [0.05, 1300]], q: 0.8, rise: 0.0005, fall: 0.05, gain: 0.9 * gain }); squelch(o, r, at + 0.012, 0.07, 420, 1500, 0.5 * gain); };
+export const smack = (o: Buf, r: Rng, at: number, size = 1, gain = 1) => { pat(o, r, at, size, gain); hiss(o, r, { at, f: [[0, 2600], [0.05, 1300]], q: 0.8, rise: 0.0005, fall: 0.05, gain: 0.9 * gain }); squelch(o, r, at + 0.012, 0.07, 420, 1500, 0.5 * gain); };
 /** A sucker that lets go. */
 const pop = (o: Buf, r: Rng, at: number, f: number, gain = 1) => { tone(o, { at, f: [[0, f], [0.035, f * 2.2]], rise: 0.001, fall: 0.05, gain }); hiss(o, r, { at, f: f * 3, q: 1.2, rise: 0.0005, fall: 0.012, gain: 0.5 * gain }); };
 /** A pea in a whistle: two tones that rub, broken into a trill. */

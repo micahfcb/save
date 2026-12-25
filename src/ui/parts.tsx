@@ -1,10 +1,11 @@
 /** The few pieces that every menu is made of: a clay button, a brass plate, a shelf, stars. */
 import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import type { UiSound } from "../contract.ts";
+import type { Audio, UiSound } from "../contract.ts";
 import { toStage } from "./size.ts";
 import { Pic } from "./pic.tsx";
 
-export const Sounds = createContext<(s: UiSound) => void>(() => {});
+/** A sound of the menus, or the voice of a hero. */
+export const Sounds = createContext<Audio["ui"]>(() => {});
 /** A finger that comes too late for the last screen must not press the new one. */
 const GUARD = 250;
 let openedAt = 0;

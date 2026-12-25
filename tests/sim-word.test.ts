@@ -89,8 +89,8 @@ test("B: his belly bounces the ball off, and a wall behind the hero catches him"
   assert.ok(!a.cracked);
   put(a, b.pos[0], b.pos[2] + 1.2);
   run(w, 0.02);
-  assert.equal(w.state.target, -2);
-  assert.equal(w.state.button, "grab");
+  assert.equal(w.state.grabTarget, -2);
+  assert.equal(w.state.grabs, "grab");
 });
 
 test("a door: one kick shuts it, the next opens it, and it is a wall for everybody at once", () => {
@@ -172,7 +172,7 @@ test("a new try keeps the letters that are in jail, in the right order", () => {
   assert.equal(w.state.boss!.x.lit, 2);
 });
 
-test("a hit makes him laugh longer, and he leaves a hero with a crack alone", () => {
+test("a hit makes him laugh longer, and he leaves a hero alone who was hit just now", () => {
   const w = fight();
   hitHero(w, active(w), "sack");
   const b = w.state.boss!;

@@ -5,7 +5,6 @@
  */
 import { BufferAttribute, BufferGeometry, type ShaderMaterial } from "three";
 import type { WorldId } from "../../contract.ts";
-import type { Level } from "../../worlds/index.ts";
 import { clay } from "../cast/clay.ts";
 import { loadShapes } from "../home/models.ts";
 
@@ -17,10 +16,6 @@ const OWN: Partial<Record<WorldId, Artwork>> = { comic: { book: 1 }, popup: { bo
 
 export const artworkOf = (world: WorldId): Artwork => OWN[world] ?? { book: 0 };
 export const hasFrame = (world: WorldId): boolean => !!OWN[world];
-/** Rounds with a photo of their own, so that no picture hangs there twice. */
-const AGAIN = new Set(["painting-2", "painting-3", "comic-2", "comic-3", "popup-2", "popup-3", "felt-2", "felt-3"]);
-/** The photo of a level: `public/models/world/view-<name>.webp`. */
-export const viewOf = (l: Level): string => (AGAIN.has(`${l.world}-${l.round}`) ? `${l.world}-${l.round}` : l.world);
 /** The own frame of a world. The caller disposes it. */
 export const loadFrame = async (world: WorldId): Promise<BufferGeometry> => (await loadShapes(`art-${world}`)).geometry("frame");
 /** Hangs there until the frame comes: one triangle without size, with the same attributes. */

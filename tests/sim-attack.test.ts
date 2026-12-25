@@ -9,7 +9,7 @@ import { active, input, put, setup, units } from "./help/sim.ts";
 
 test("attacks of round 1 begin outside 5 m, in view, and one after the other", () => {
   const seen = { starts: 0, twice: 0, pals: 0 };
-  for (let seed = 1; seed <= 16; seed++) {
+  for (let seed = 1; seed <= 28; seed++) {
     const w = createWorld(setup({ seed, first: true, from: { wave: 2 + (seed % 2) } }));
     const hand = PLAYERS.beginner(seed);
     const camera = createCamera();

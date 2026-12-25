@@ -1,0 +1,48 @@
+/* The tiny films of the powers. All sizes are shares of the film, so it is the same on a small card and on the large page of a new hero. One turn lasts 3 s. The hit is at --hit. */
+.power { --t: 3s; --hit: .9s; position: relative; display: block; width: 100%; aspect-ratio: 1.3; }
+.power > * { position: absolute; }
+.power .me { width: 54%; left: 2%; bottom: 4%; z-index: 2; transform-origin: 50% 100%; animation: pw-me var(--t) linear infinite; }
+.power .bad { z-index: 2; width: 29%; aspect-ratio: 1; animation: pw-bad var(--t) linear var(--hit) infinite backwards; }
+.power .bad img { width: 100%; height: 100%; }
+.power .bad .star { position: absolute; width: 40%; height: 40%; left: 30%; top: -14%; opacity: 0; animation: pw-star var(--t) linear var(--hit) infinite; }
+.power .bad .star.two { animation-delay: calc(var(--hit) - .2s); }
+.power .b0 { left: 50%; top: -2%; } .power .b1 { left: 70%; top: 26%; } .power .b2 { left: 50%; top: 54%; }
+.power .shot { width: 20%; left: 34%; top: 38%; z-index: 3; }
+.p-lamine .b0 { left: 62%; top: 30%; width: 36%; }
+.p-lamine .shot { animation: pw-ball var(--t) linear infinite; }
+.p-sprinkle .shot { width: 22%; animation: pw-lob var(--t) linear infinite; }
+.power .burst { width: 62%; left: 45%; top: -2%; z-index: 1; animation: pw-burst var(--t) linear infinite; }
+.p-robot .shot { width: 18%; animation: pw-lob var(--t) linear infinite; }
+/* Through a wall, and there he is: boo! */
+.p-ghost { --hit: 1.02s; } .p-ghost .wall { width: 34%; left: 34%; bottom: 6%; rotate: 90deg; } .p-ghost .me { animation-name: pw-ghost; } .p-ghost .bad { width: 22%; } .p-ghost .b0 { left: 58%; top: 2%; } .p-ghost .b1 { left: 80%; top: 36%; } .p-ghost .b2 { left: 62%; top: 66%; }
+.p-ghost .wave { width: 46%; aspect-ratio: 1; left: 50%; top: 20%; border-radius: 50%; border: calc(var(--s) * .7) solid #b98be0; box-sizing: border-box; animation: pw-wave var(--t) ease-out infinite; }
+/* A letter rolls on through the whole row. */
+.p-word .bad { top: 44%; width: 23%; } .p-word .b0 { left: 42%; --hit: .7s; } .p-word .b1 { left: 60%; --hit: .87s; } .p-word .b2 { left: 78%; --hit: 1.04s; }
+.p-word .shot { width: 30%; top: 38%; left: 12%; animation: pw-roll var(--t) linear infinite; }
+.p-pitch .shot { width: 15%; animation: var(--t) linear infinite; } .p-pitch .n0 { animation-name: pw-to0; } .p-pitch .n1 { animation-name: pw-to1; } .p-pitch .n2 { animation-name: pw-to2; }
+/* His fists go out to all of them, and come back. */
+.p-octopus { --hit: .75s; } .p-octopus .shot { width: 24%; animation: var(--t) linear infinite; } .p-octopus .n0 { animation-name: pw-fist0; } .p-octopus .n1 { animation-name: pw-fist1; } .p-octopus .n2 { animation-name: pw-fist2; }
+/* He shoots up to one of them, and comes back with him. */
+.p-sock .bad:not(.b1) { animation: none; } .p-sock .bad:not(.b1) .star { animation: none; } .p-sock .b0 { left: 50%; top: -2%; } .p-sock .b2 { left: 56%; top: 62%; }
+.p-sock .b1 { --hit: 0s; left: 74%; top: 34%; z-index: 4; animation-name: pw-eaten; }
+.p-sock .shot { width: 34%; left: 24%; top: 24%; animation: pw-gobble var(--t) linear infinite; }
+.p-sock .neck { left: 24%; top: 47%; width: 50%; height: 9%; border-radius: 9% / 50%; z-index: 2; background: repeating-linear-gradient(90deg, #f0b429 0 12%, #2f7fd0 12% 17%); box-shadow: inset 0 -3px 0 rgba(90, 50, 0, .28); transform-origin: 0 50%; animation: pw-neck var(--t) linear infinite; }
+
+@keyframes pw-me { 0%, 8% { transform: none; } 15% { transform: scale(1.06, .92) rotate(-5deg); } 21% { transform: scale(.98, 1.05) rotate(7deg); } 30%, 100% { transform: none; } }
+@keyframes pw-bad { 0% { transform: none; } 3% { transform: translateX(6%) scale(1.22, .62); } 9% { transform: rotate(-14deg); } 18% { transform: rotate(13deg); } 27% { transform: rotate(-12deg); } 36% { transform: rotate(10deg); } 46% { transform: rotate(-8deg); } 58%, 100% { transform: none; } }
+@keyframes pw-star { 0%, 2% { opacity: 0; transform: translateX(-60%); } 6% { opacity: 1; } 18% { transform: translate(60%, -12%); } 30% { transform: translateX(-60%); } 42% { transform: translate(60%, -12%); opacity: 1; } 52%, 100% { transform: translateX(-60%); opacity: 0; } }
+@keyframes pw-ball { 0%, 18% { transform: none; } 30% { transform: translate(150%, -15%) rotate(300deg); } 44% { transform: translate(-10%, -90%) rotate(120deg); } 52%, 100% { transform: none; } }
+@keyframes pw-lob { 0%, 16% { transform: scale(.7); opacity: 0; } 18% { opacity: 1; } 24% { transform: translate(70%, -130%) scale(1); } 30% { transform: translate(150%, -20%) scale(1.1); opacity: 1; } 31%, 100% { transform: translate(150%, -20%); opacity: 0; } }
+@keyframes pw-burst { 0%, 29% { transform: scale(.2); opacity: 0; } 31% { opacity: 1; } 36% { transform: scale(1.08); } 40%, 60% { transform: none; opacity: 1; } 74%, 100% { transform: scale(1.05); opacity: 0; } }
+@keyframes pw-ghost { 0%, 12% { transform: none; opacity: 1; } 16% { transform: translateX(-8%) scale(1.08, .92); opacity: 1; } 20% { opacity: .5; } 32% { transform: translateX(100%); opacity: .5; } 34% { transform: translateX(100%) scale(1.2); opacity: 1; } 50% { transform: translateX(100%) scale(1.08); opacity: 1; } 54% { opacity: .5; } 68% { transform: none; opacity: .5; } 72%, 100% { transform: none; opacity: 1; } }
+@keyframes pw-wave { 0%, 33% { transform: scale(.4); opacity: 0; } 34% { opacity: 1; } 50%, 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes pw-roll { 0%, 12% { transform: scale(.4); opacity: 0; } 16% { transform: none; opacity: 1; } 40% { transform: translateX(260%) rotate(720deg); opacity: 1; } 44%, 100% { transform: translateX(300%) rotate(830deg); opacity: 0; } }
+@keyframes pw-to0 { 0%, 17% { transform: scale(.5); opacity: 0; } 19% { opacity: 1; } 30% { transform: translate(150%, -190%) rotate(300deg); opacity: 1; } 36%, 100% { transform: translate(80%, -260%) rotate(200deg); opacity: 0; } }
+@keyframes pw-to1 { 0%, 17% { transform: scale(.5); opacity: 0; } 19% { opacity: 1; } 30% { transform: translate(290%, 20%) rotate(300deg); opacity: 1; } 36%, 100% { transform: translate(210%, -60%) rotate(200deg); opacity: 0; } }
+@keyframes pw-to2 { 0%, 17% { transform: scale(.5); opacity: 0; } 19% { opacity: 1; } 30% { transform: translate(150%, 190%) rotate(300deg); opacity: 1; } 36%, 100% { transform: translate(80%, 110%) rotate(200deg); opacity: 0; } }
+@keyframes pw-fist0 { 0%, 14% { transform: scale(.4); opacity: 0; } 16% { opacity: 1; } 25%, 28% { transform: translate(75%, -110%); opacity: 1; } 38%, 100% { transform: scale(.4); opacity: 0; } }
+@keyframes pw-fist1 { 0%, 14% { transform: scale(.4); opacity: 0; } 16% { opacity: 1; } 25%, 28% { transform: translate(165%, -5%); opacity: 1; } 38%, 100% { transform: scale(.4); opacity: 0; } }
+@keyframes pw-fist2 { 0%, 14% { transform: scale(.4); opacity: 0; } 16% { opacity: 1; } 25%, 28% { transform: translate(80%, 95%); opacity: 1; } 38%, 100% { transform: scale(.4); opacity: 0; } }
+@keyframes pw-gobble { 0%, 14% { transform: scale(.4); opacity: 0; } 16% { opacity: 1; } 28%, 31% { transform: translateX(120%) scale(1.1); opacity: 1; } 42% { transform: none; opacity: 1; } 45%, 100% { transform: scale(.4); opacity: 0; } }
+@keyframes pw-neck { 0%, 14% { transform: scaleX(0); } 28%, 31% { transform: scaleX(1); } 42%, 100% { transform: scaleX(0); } }
+@keyframes pw-eaten { 0%, 27% { transform: none; opacity: 1; } 30%, 42% { transform: scale(.5); opacity: 0; } 43% { transform: translate(-215%, -40%) scale(.6); opacity: 1; } 48% { transform: translate(-215%, -90%); } 54% { transform: translate(-215%, -86%) rotate(-12deg); } 60% { transform: translate(-215%, -86%) rotate(12deg); } 66% { transform: translate(-215%, -86%) rotate(-12deg); } 72%, 90% { transform: translate(-215%, -86%) rotate(8deg); opacity: 1; } 95% { transform: translate(-215%, -86%); opacity: 0; } 96% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }

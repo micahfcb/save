@@ -1,5 +1,5 @@
 import { hyp } from "./math.ts";
-import { MAX_HEROES, STEP, type CreateGame, type GameState, type Input, type LevelSetup, type V3 } from "../contract.ts";
+import { HEARTS, MAX_HEROES, STEP, type CreateGame, type GameState, type Input, type LevelSetup, type V3 } from "../contract.ts";
 import { WORLDS } from "../worlds/index.ts";
 import { createAim } from "./aim.ts";
 import { stepQueue } from "./attack.ts";
@@ -7,7 +7,7 @@ import { stepBall } from "./ball.ts";
 import { stepBombs } from "./bombs.ts";
 import { BOSSES } from "./bosses/index.ts";
 import { doorWanted, stepFlights } from "./carry.ts";
-import { allTurned, choosePartner, stepHealth } from "./caught.ts";
+import { allTurned, choosePartner, mendAll, stepHealth } from "./caught.ts";
 import { giveRoles, seats, stepCheerers } from "./crowd.ts";
 import { createCheek, readFinger, stepCheek } from "./cheek.ts";
 import { stepClear } from "./clear.ts";
@@ -50,7 +50,7 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
   const state: GameState = {
     setup, phase: "intro", time: 0, phaseT: 0, wave: Math.min(wave, waves), waves, units: [], active: 1, partner: null,
     ball: { pos: [start[0], 0.45, start[2] - 0.75], vel: [0, 0, 0], state: "ready", back: 1 },
-    bombs: [], patches: [], bombBack: 1, aim: null, button: "kick", target: null, warnings: [],
+    bombs: [], patches: [], bombBack: 1, aim: null, button: "kick", target: null, grabs: "none", grabTarget: null, grabProp: null, warnings: [],
     props: spec.props.map((p) => ({ id: p.id, on: p.start ? 1 : 0, left: p.solid ? 1 : 0 })), prop: null,
     boss: null, jail: { inside: 0, door: 0 }, left: 0, score: { stars: 0, tricks: 0, turned: 0, caught: 0, streak: 0 }, hint: null, hintAt: null, sorry: null, turnedBy: null, events: [],
   };
@@ -58,10 +58,10 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
   const w: World = {
     state, spec, level, ground, field: createField(ground), tune: { ...tune(setup), ...trial }, rnd: createRnd(setup.seed), nextId: 1, looks: 0, byId: new Map(),
     boss: BOSSES[spec.boss] ?? null,
-    held: { action: false, swap: false }, press: { left: 0, as: "none" }, pulls: 0, lies: 0, camera: 0,
+    held: { action: false, grab: false, swap: false, took: false }, press: { left: 0 }, take: { left: 0 }, dart: { id: null, prop: -1, left: 0 }, stick: null, pulls: 0, lies: 0, camera: 0,
     kick: { id: 0, range: 0, gone: 0, row: 0, hit: false, t: 0, dur: 0, by: 0, at: 0 },
-    aim: createAim(), shot: { heading: 0, at: null }, spin: { turned: 0, grace: 0 }, wait: { chosen: false, x: 0, z: 0 },
-    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), grown: spec.props.map(() => 1), swung: 0, hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
+    aim: createAim(), shot: { heading: 0, at: null, key: "", since: -9 }, spin: { turned: 0, soft: false }, wait: { chosen: false, x: 0, z: 0 },
+    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), grown: spec.props.map(() => 1), swung: 0, stage: 0, hitAt: -9, hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
   };
   if (spec.props.some((p) => p.kind === "pepper")) state.peppers = [];
   if (atBoss && setup.losses > 0 && !BOSSES[spec.boss]?.whole) state.brief = true;
@@ -78,7 +78,10 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
     addUnit(w, "hero", "pal", start[0] + side * (3.2 + col * 1.3), 0.9, start[2] + 0.4 + Math.floor(i / 10) * 1.2);
   }
   state.team = units(w).slice(0, 5).map((u) => u.id);
-  for (const u of units(w).slice(0, 5)) u.mind.team = true;
+  for (const u of units(w).slice(0, 5)) {
+    u.mind.team = true;
+    u.hearts = HEARTS;
+  }
   giveRoles(w, true);
   choosePartner(w);
   readButton(w);
@@ -102,8 +105,7 @@ export function step(w: World, input: Input): void {
   stepQueue(w);
   for (const u of list) {
     if (u.side !== "hero") continue;
-    if (w.cheeky === 0) stepHealth(u);
-    else u.mind.safe = Math.max(0, u.mind.safe - STEP);
+    stepHealth(u);
     if (u.act === "turned") stepTurned(w, u);
   }
   const partner = partnerOf(w);
@@ -125,6 +127,10 @@ export function step(w: World, input: Input): void {
   if (s.boss && w.boss) {
     w.boss.step(w);
     if (!over && s.boss) stepClear(w);
+  }
+  if (s.boss && s.boss.stage !== w.stage) {
+    w.stage = s.boss.stage;
+    mendAll(w);
   }
   stepLamps(w);
   stepPeppers(w);

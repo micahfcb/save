@@ -21,6 +21,12 @@ All sound is original and made by code (`render/`, `sounds/`), in a worker, whil
 3. `act` gets each new `boss.act`, and each `what` of an event `boss`. `from` is the place of the event, `voice` is for hurt, thrown and jailed, `air` for endless sounds (`bed(..., "danger")` for one that warns, as the belly of the robot. `aside` lowers the others meanwhile), `turns` names things that begin inside an act without an event, as "free" when the glue lets go, `over` is true at the last throw.
 4. Register pack and boss as above.
 
+## Add a boss as a hero
+
+1. `sounds/heroes.ts`: `lines(...)` with his throat, `power.<kind>.start`, then `.land` (a shot arrives, also when nobody is there) or `.hit` (for whom he reaches), and `fanfare` with brass and bells of his world.
+2. A pack `hero.<kind>` in `sounds/packs.ts`, and a line in `heroes.ts`. Without that line he is silent, and nothing breaks.
+3. Packs are made only for the heroes in `setup.team`, for the boss of the level when it is won, and when the page of the team asks (`ui("pick:ghost")`).
+
 ## Check it
 
 - `node src/audio/lab/measure.ts --write` after any change to a recipe: it prints all numbers and renews `render/levels.ts`.

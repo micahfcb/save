@@ -60,18 +60,32 @@ test("a finger that starts on the stick never presses a button, wherever it goes
   send("pointerdown", 1, 300, 500); send("pointermove", 1, 1200, 700);
   assert.equal(c.read(0).action, false);
 });
-test("a thumb beside the large button still hits it, and the top edge is no stick", () => {
+test("a thumb beside the two large buttons hits the nearer one, and the top edge is no stick", () => {
+  const near = (x: number, y: number) => { const { c, send } = page(); send("pointerdown", 1, x, y); const i = c.read(0); return i.action ? "attack" : i.grab ? "grab" : "none"; };
+  assert.equal(near(1270, 790), "attack"); assert.equal(near(1240, 540), "attack"); assert.equal(near(1010, 790), "grab"); assert.equal(near(850, 620), "grab"); assert.equal(near(1100, 300), "none");
   const { c, send } = page();
-  send("pointerdown", 1, 1010, 560); assert.equal(c.read(0).action, true);
   send("pointerdown", 2, 200, 40); assert.equal(c.stick.on, false);
 });
 test("a pause or a canceled touch in the middle of a spin does not let go", () => {
   const { c, send } = page();
-  send("pointerdown", 1, 1150, 700, "action"); c.read(0); c.carrying = true;
-  c.release(); assert.equal(c.read(0).action, true);
-  send("pointerdown", 2, 1150, 700, "action"); assert.equal(c.read(0).action, true);
-  send("pointercancel", 2, 1150, 700); assert.equal(c.read(0).action, true);
-  send("pointerdown", 3, 1150, 700, "action"); send("pointerup", 3, 1150, 700); assert.equal(c.read(0).action, false);
+  send("pointerdown", 1, 930, 680, "grab"); c.read(0); c.carrying = true;
+  c.release(); assert.equal(c.read(0).grab, true);
+  send("pointerdown", 2, 930, 680, "grab"); assert.equal(c.read(0).grab, true);
+  send("pointercancel", 2, 930, 680); assert.equal(c.read(0).grab, true);
+  send("pointerdown", 3, 930, 680, "grab"); send("pointerup", 3, 930, 680); assert.equal(c.read(0).grab, false);
+});
+test("a thumb that slides off the grab button keeps the spin, also when it ends on the attack button", () => {
+  const { c, send } = page();
+  send("pointerdown", 1, 930, 680, "grab"); for (const x of [980, 1040, 1150]) { send("pointermove", 1, x, 660, "action"); const i = c.read(0); assert.deepEqual([i.grab, i.action], [true, false]); }
+  send("pointerup", 1, 1150, 660, "action"); assert.equal(c.read(0).grab, false);
+});
+test("each button remembers its own press: attack, grab, switch and the stick at the same time", () => {
+  const { c, send, key } = page();
+  send("pointerdown", 1, 200, 500); send("pointermove", 1, 200, 300); send("pointerdown", 2, 930, 680, "grab"); send("pointerdown", 3, 1150, 700, "action"); send("pointerdown", 4, 1030, 520, "swap");
+  let i = c.read(0); assert.ok(i.move[1] > 0.99 && i.grab && i.action && i.swap);
+  send("pointerup", 3, 1150, 700); i = c.read(0); assert.deepEqual([i.grab, i.action], [true, false]);
+  send("pointerup", 2, 930, 680); send("pointerup", 4, 1030, 520); c.read(0);
+  for (const [code, job] of [["Space", "action"], ["KeyJ", "action"], ["KeyE", "grab"], ["KeyK", "grab"], ["KeyL", "swap"], ["ShiftLeft", "swap"]] as const) { key("keydown", code); i = c.read(0); assert.deepEqual([i.action, i.grab, i.swap].map(Boolean), ["action", "grab", "swap"].map((x) => x === job), code); key("keyup", code); c.read(0); }
 });
 test("without a spin a pause lets go of everything", () => {
   const { c, send } = page();

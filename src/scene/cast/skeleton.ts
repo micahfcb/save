@@ -26,7 +26,7 @@ const RAD = Math.PI / 180;
 
 export class Skeleton {
   readonly n: number; readonly size: number; private rest: Float32Array; private parent: Int8Array; private kind: Uint8Array; private side: Int8Array; private index = new Map<string, number>(); private world: Float32Array;
-  constructor(model: Model, wings = false) {
+  constructor(model: Pick<Model, "bones">, wings = false) {
     const b = model.bones; this.n = b.length; this.size = b.length * PER + 6; this.rest = new Float32Array(b.length * 3); this.parent = new Int8Array(b.length); this.kind = new Uint8Array(b.length); this.side = new Int8Array(b.length); this.world = new Float32Array(b.length * 12);
     b.forEach((x, i) => {
       this.rest.set(x.pos, i * 3); this.parent[i] = x.parent; this.index.set(x.name, i); this.side[i] = x.name.endsWith("L") ? 1 : -1;
@@ -35,6 +35,8 @@ export class Skeleton {
   }
   /** Where a number of a bone lies in a pose. field: 0 to 2 turns, 3 to 5 place, 6 to 8 size. -1 when this figure has no such bone. */
   slot(bone: string, field = 0): number { const i = this.index.get(bone); return i === undefined ? -1 : i * PER + field; }
+  /** How many numbers one bone has in a pose. */
+  get per(): number { return PER; }
   /** Where the size of the whole figure starts, followed by its lift. */
   get whole(): number { return this.n * PER; }
   neutral(): Float32Array { const p = new Float32Array(this.size); for (let i = 0; i < this.n; i++) p.fill(1, i * PER + 6, i * PER + 9); p.fill(1, this.whole, this.whole + 3); return p; }

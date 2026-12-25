@@ -5,8 +5,8 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, type ShaderMaterial, type Texture } from "three";
 import { clayFigures } from "../../cast/rig.ts";
 
-/** Short hairs that lie in all directions. Red and green tilt the surface, blue makes some hairs lighter. */
-function fibers(): DataTexture {
+/** Short hairs that lie in all directions. Red and green tilt the surface, blue makes some hairs lighter. Also for the sock as a hero. */
+export function fibers(): DataTexture {
   const n = 128, high = new Float32Array(n * n); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 1500; i++) { let x = rnd() * n, y = rnd() * n, a = rnd() * 6.283; const bend = (rnd() - 0.5) * 0.16, long = 12 + rnd() * 20; for (let j = 0; j < long; j++) { const k = (Math.floor(y + n) % n) * n + (Math.floor(x + n) % n); high[k] = Math.min(1.6, high[k] + 0.5 * Math.sin((j / long) * Math.PI)); x += Math.cos(a); y += Math.sin(a); a += bend; } }
   const data = new Uint8Array(n * n * 4), at = (x: number, y: number) => high[((y + n) % n) * n + ((x + n) % n)];

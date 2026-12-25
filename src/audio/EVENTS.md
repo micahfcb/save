@@ -19,11 +19,13 @@ Loudness is the loudest 0.4 s in LUFS, alone, through the real mixer (`lab.event
 | dizzy | state | seven wooden stars that go round, a woozy voice | -24.1 | -12.1 | 1.4 |
 | wokeUp | state | fast pats, a rising note, his giggle | -24 | -10.3 | 0.8 |
 | grab | action | press, suction, pop, pizzicato | -21.1 | -5.2 | 0.5 |
+| dart (no event: his act becomes "grab" with empty hands) | action | three quick steps and a slide: he runs to the dizzy one by himself. The grip comes with "grab" | -23.7 | -9.8 | 0.2 |
 | spinTurn | action | one breath of air per turn | -26.1 | -10.3 | 0.2 |
 | spin, whole | action | air bed whose pitch and brightness follow the power, and a string that climbs six steps | -21.5 | -5.7 | 1.8 |
 | lock jail | sign | the landing note of the hero tune: tray, celesta, ocarina | -23 | -7 | 0.4 |
 | lock bounce | sign | the same with a fifth above | -20.4 | -7 | 0.6 |
 | lock partner | sign | the same with a second voice | -20.6 | -7 | 0.5 |
+| lock, again in the same spin | sign | only the bells, smaller: the throw has found another way by itself | | | 0.4 |
 | (lock lost) | silence | on purpose: the light on the line says it | - | - | - |
 | toss jail | action | big air, sprung body, "HA!", and the crook's wail | -18.4 | -7.6 | 0.9 |
 | toss miss | action | the same, softer | -20 | -8.5 | 0.9 |
@@ -46,9 +48,14 @@ Loudness is the loudest 0.4 s in LUFS, alone, through the real mixer (`lab.event
 | refused bomb | soft no | shake, shake: hardly a sprinkle in the bag | -29.8 | -12.6 | 0.2 |
 | refused partner | soft no | mm-mm on a clay flute | -28.2 | -15.7 | 0.3 |
 | refused hands | soft no | a full armful of clay, a small strained hup | -26.8 | -10 | 0.3 |
+| refused power | soft no | three teeth of a spring, and it slips back: not wound up yet | -29.2 | -12.8 | 0.3 |
+| refused nobody | soft no | two hands close around nothing, and dust themselves off | -29 | -8.5 | 0.3 |
 | lunge | counter | air and a bark | -20.6 | -8.4 | 0.4 |
 | lungeMissed | success | face first, a slide, two reed notes down | -20.7 | -9.3 | 0.8 |
 | squashed | setback | fat splat, "oof", back into shape at 0.8 s, a crack | -18.3 | -6.6 | 1.1 |
+| first hit (`unit.hearts` falls to 1), with "squashed" | setback | the ring pops, half of it falls down in pieces, and "uh-oh" when he stands again | -17.8 | -6.1 | 1.4 |
+| out of danger (`heart`, freed, new wave, new stage) | reward | the ring runs round and closes, three notes up. After the slam or the cheer | -19.1 | -6.7 | 1.4 |
+| the played hero is in danger | sign | a soft bu-bumm every 1.3 s. Silent during every warning | | | |
 | turned | setback | splat, three reed steps down, the mask sits, a dark giggle | -16 | -7.3 | 1.7 |
 | rescued | success | squelch and pop, the mask falls, bells, horns, cheer | -17.4 | -7 | 1.2 |
 | sorry | voice | all say it in one moment: three mouths are the crowd, and they are done before anybody joins | -21.2 | -10.6 | 0.8 |
@@ -246,6 +253,24 @@ A warning that is stopped, by a kick for example, falls silent at once.
 | octopus slip | counter | arm by arm between the bars, plop, "a-ha!" | -20.9 | -9.3 | 1.5 |
 
 The air is a slow tide, strings of bubbles and a few turning pieces of glass, almost nothing between 1 and 3 kHz. No filter lies over voices or kicks.
+
+## Bosses as heroes
+
+Each one keeps the throat that he had as a boss, but smaller and brighter. `hup`, `ha`, `cheer`, `oof`, `uhoh` are used as for the two children. Numbers are in the mix, LUFS and dB.
+
+| Hero | Power begins | It lands (state `powers`) or reaches somebody | loud | Comes in | Fanfare |
+|---|---|---|---|---|---|
+| ghost | glass runs up, and he is gone | a friendly BOOO | -16.5 | wu, wui | horn, celesta |
+| word | a heavy letter over its corners | ninepins for each one. At the end it goes flat | -17.5 | he spells his name | trumpets, vibraphone |
+| pitch | foomp-foomp-foomp | a rubber bonk for each ball | -17.4 | oa, oaa | cornet, bells |
+| robot | foop, up and down again | splosh, porridge for everybody | -16.5 | ratchet and two beeps | tin horn, music box |
+| sock | he gets long | hap, and back with him | -17.1 | wah, wuoah | kazoo, thimbles |
+| octopus | four arms like a fan | bonk-onk-onk-onk | -17.1 | snooty, but pleased | conch, prism |
+
+- Each one whom the power reaches is a step up on the kalimba, as with balls in a row.
+- `powerBack` full again: wood, air and two notes, -23. Not during a warning, and not because of a switch.
+- After the win he becomes a hero in the picture, at the times of `JOIN` in `src/scene/joining.ts` (a copy in `heroes.ts`, a test compares them): 1.15 s foff and glitter, 1.4 s once round with a cape that flaps, 2.05 s two feet of clay and two notes of the win chord. Each begins in its own frame. The first tap or page ends them, so his fanfare is alone. Nobody joins: nothing is heard. They stand 3 to 5 dB over the win music in their best band (`lab.winning()`).
+- `ui("join:ghost")`: his fanfare in the key of the moment, "here I am", a cheer. 2.3 s, -16, the music steps back. `pick:` a tap and "here I am", `drop:` the sound of "back".
 
 ## Lines and views
 

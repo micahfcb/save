@@ -1,52 +1,64 @@
-import { STEP, type Button, type Input } from "../contract.ts";
-import { aimKick, canKick, kick } from "./ball.ts";
-import { aimBomb, throwBomb } from "./bombs.ts";
-import { grab, graspable, hold, startSpin, stepSpin, toss } from "./carry.ts";
+import { STEP, type Input } from "../contract.ts";
+import { endSpin, hold, startSpin, stepSpin, toss } from "./carry.ts";
 import { play } from "./caught.ts";
 import { makeWay } from "./crowd.ts";
-import { headingOf, turnTo, hyp } from "./math.ts";
-import { pullTab, tabAt, tabPays } from "./props.ts";
+import { headingOf, turnTo, hyp, wrap } from "./math.ts";
+import { aim, moveOf } from "./moves.ts";
+import { tabAt } from "./props.ts";
+import { miss, stepDart, take, takes } from "./reach.ts";
 import { HERO } from "./tuning.ts";
 import { walk } from "./units.ts";
 import { skipRelease } from "./waves.ts";
 import { active, partnerOf, say, setAct, type Body, type World } from "./world.ts";
 
-/** The played hero: the stick, and what the one large button does now. */
+/** The played hero: the stick, the attack button (moves.ts, target.ts) and the grab button (reach.ts, carry.ts). A button never changes its job. */
 
 export function stepHero(w: World, input: Input): void {
-  const down = input.action && !w.held.action;
+  const attack = input.action && !w.held.action;
+  const grabs = !!input.grab && !w.held.grab;
   const swap = input.swap && !w.held.swap;
   w.held.action = input.action;
+  w.held.grab = !!input.grab;
+  if (grabs || !input.grab) w.held.took = false;
   w.held.swap = input.swap;
   w.camera = input.camera;
+  w.stick = hyp(input.move[0], input.move[1]) < HERO.pointing ? null : wrap(input.camera + Math.atan2(input.move[0], input.move[1]));
   // The moment at the jail: he looks on, and a press ends it.
   if (w.state.phase === "release") {
-    if ((down || swap) && w.state.phaseT > 0.4) skipRelease(w);
+    if ((attack || grabs || swap) && w.state.phaseT > 0.4) skipRelease(w);
     else look(w);
     return;
   }
   if (swap) trySwap(w);
   const u = active(w);
-  // A press keeps the meaning that the button showed when the finger came down.
-  if (down) {
-    w.press.left = HERO.buffer;
-    w.press.as = w.state.button;
-  }
+  // Each button remembers its own early press.
+  if (attack) w.press.left = HERO.buffer;
+  if (grabs) w.take.left = HERO.buffer;
   // Swapped to the partner while somebody flies to him: he slams first, then he listens.
   if (u.act === "catchAndSlam") {
-    w.press.left = 0;
+    w.press.left = w.take.left = 0;
     return;
   }
-  move(w, u, input);
+  if (w.dart.left > 0) stepDart(w, u);
+  else move(w, u, input);
+  if (w.held.took && u.act === "carry" && u.t >= HERO.holdOn) {
+    startSpin(w, u);
+    w.spin.soft = true;
+  }
   if (u.act === "spin") {
-    if (input.action) stepSpin(w, u);
-    else toss(w, u);
+    if (input.grab) stepSpin(w, u);
+    else if (!endSpin(w, u)) toss(w, u);
   }
   hold(w, u);
   if (w.press.left > 0) {
     w.press.left -= STEP;
-    if (tryPress(w, u, input.action)) w.press.left = 0;
+    if (tryAttack(w, u)) w.press.left = 0;
     else if (w.press.left <= 0) refuse(w, u);
+  }
+  if (w.take.left > 0) {
+    w.take.left -= STEP;
+    if (tryGrab(w, u, !!input.grab)) w.take.left = 0;
+    else if (w.take.left <= 0 && u.carries === undefined && u.act !== "squashed" && w.dart.left <= 0) miss(w, u);
   }
   if (u.dur > 0 && u.t >= u.dur) setAct(u, u.carries !== undefined ? "carry" : "idle");
 }
@@ -84,46 +96,36 @@ function move(w: World, u: Body, input: Input): void {
   if (u.act === "idle" || u.act === "cheer") u.act = "move";
 }
 
-/** Does what the press meant, if it can be done now. */
-function tryPress(w: World, u: Body, still: boolean): boolean {
-  if (u.act === "squashed" || w.press.as !== w.state.button) return false;
-  switch (w.press.as) {
-    case "kick":
-      if (w.state.ball.state !== "ready") return false;
-      w.state.target = aimKick(w, u);
-      kick(w, u);
-      return true;
-    case "bomb":
-      if (w.state.bombBack < 1) return false;
-      throwBomb(w, u);
-      return true;
-    case "grab": {
-      const id = graspable(w, u);
-      if (id === null && w.state.prop) {
-        setAct(u, "grab", HERO.grabTime);
-        pullTab(w, w.spec.props.findIndex((p) => p.id === w.state.prop));
-        return true;
-      }
-      if (id === null) return false;
-      grab(w, u, id);
-      return true;
+/** The attack button. While he carries somebody his hands and feet are busy. */
+function tryAttack(w: World, u: Body): boolean {
+  const move = moveOf(w, u);
+  if (u.act === "squashed" || u.carries !== undefined || w.dart.left > 0 || !move.ready(w, u)) return false;
+  aim(w, u);
+  move.use(w, u);
+  return true;
+}
+/** The grab button: lift, pull, or begin to spin. `still`: the finger is down. Whoever keeps it down after the lift spins too, without a second press. */
+function tryGrab(w: World, u: Body, still: boolean): boolean {
+  if (u.act === "squashed" || u.act === "spin" || w.dart.left > 0) return false;
+  if (u.carries !== undefined) {
+    // A second quick tap while he lifts is not meant as a throw. Holding on starts the spin as soon as he stands.
+    if (u.act === "grab") {
+      w.take.left = still ? HERO.buffer : 0;
+      return !still;
     }
-    case "toss":
-      // A second quick tap while he lifts is not meant as a throw. Holding on starts the spin as soon as he stands.
-      if (u.act === "grab") {
-        w.press.left = still ? HERO.buffer : 0;
-        return !still;
-      }
-      startSpin(w, u);
-      return true;
-    default:
-      return false;
+    startSpin(w, u);
+    return true;
   }
+  const { id, prop } = takes(w, u);
+  if (id === null && prop < 0) return false;
+  take(w, u, id, prop);
+  w.held.took = still;
+  return true;
 }
 function refuse(w: World, u: Body): void {
   if (u.act === "squashed") return;
-  if (w.press.as === "kick" && w.state.ball.state !== "ready") say(w, { type: "refused", why: "ball" });
-  if (w.press.as === "bomb" && w.state.bombBack < 1) say(w, { type: "refused", why: "bomb" });
+  if (u.carries !== undefined) say(w, { type: "refused", why: "hands" });
+  else if (!moveOf(w, u).ready(w, u)) say(w, { type: "refused", why: moveOf(w, u).why });
 }
 function trySwap(w: World): void {
   const p = partnerOf(w);
@@ -132,37 +134,29 @@ function trySwap(w: World): void {
   else play(w, p);
 }
 
-/** What the button means after this step, and whom it would reach. */
+/** What both buttons would do after this step, and whom they would reach. */
 export function readButton(w: World): void {
   const s = w.state;
   const u = active(w);
   s.target = null;
   s.prop = null;
+  s.grabTarget = null;
+  s.grabProp = null;
+  s.button = "none";
+  s.grabs = "none";
   w.shot.at = null;
-  let b: Button = "none";
-  if (s.phase === "won" || s.phase === "lost" || u.act === "squashed" || u.act === "turned" || u.act === "catchAndSlam") b = "none";
-  else if (u.carries !== undefined) b = "toss";
-  else {
-    const near = graspable(w, u);
-    if (near !== null) {
-      b = "grab";
-      s.target = near;
-    } else if (canKick(u)) {
-      b = "kick";
-      s.target = aimKick(w, u);
-    } else {
-      b = "bomb";
-      s.target = aimBomb(w, u);
-    }
-    // Beside a tab, and nobody to shoot at: Grab pulls it.
-    const tab = near === null ? tabAt(w, u.pos[0], u.pos[2]) : -1;
-    if (tab < 0) w.pulls = 0;
-    // Two pulls in vain are enough: then the button is free again until he goes away, or until somebody is there.
-    if (tab >= 0 && ((s.target === null && w.pulls < 2 && hyp(u.vel[0], u.vel[2]) < 3) || tabPays(w, tab))) {
-      s.target = null;
-      b = "grab";
-      s.prop = w.spec.props[tab].id;
-    }
+  // Two pulls in vain are forgotten when he has left the tab.
+  if (tabAt(w, u.pos[0], u.pos[2]) < 0) w.pulls = 0;
+  if (s.phase === "won" || s.phase === "lost" || u.act === "squashed" || u.act === "turned" || u.act === "catchAndSlam") return;
+  if (u.carries !== undefined) {
+    s.grabs = "toss";
+    return;
   }
-  s.button = b;
+  s.button = moveOf(w, u).button;
+  aim(w, u);
+  const { id, prop } = takes(w, u);
+  if (id === null && prop < 0) return;
+  s.grabs = "grab";
+  s.grabTarget = id;
+  s.grabProp = prop < 0 ? null : w.spec.props[prop].id;
 }
