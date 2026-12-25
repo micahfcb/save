@@ -135,6 +135,8 @@ export type World = {
   door: { shut: number };
   /** Seconds in this wave since somebody was jailed. */
   lonely: number;
+  /** A wave took very long: from now on they are smaller (see `startWave` in waves.ts). */
+  long: boolean;
   /** What the finger does, and `cheeky`, 0 to 1: how much more the crooks dare. See cheek.ts. */
   cheek: Cheek;
   /** How often the played hero was turned in round 1, up to 3, and the values of an experiment. See helpOut in cheek.ts. */

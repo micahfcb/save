@@ -51,3 +51,30 @@ test("with one hero left in round 3 they come one after the other, and with all 
   assert.equal(most(1), 1);
   assert.ok(most(5) >= 2, `${most(5)}`);
 });
+
+test("smaller waves for whoever has a hard time, and only then", () => {
+  const crooks = (world: string, more: object, wave = 1) => {
+    const w = createWorld(setup({ world, pals: 42, from: { wave }, ...more } as never));
+    while (w.state.phase !== "wave") step(w, input());
+    return w.state.left;
+  };
+  for (const [world, full, few] of [["chalk", [4, 5, 6], [3, 4, 4]], ["origami", [4, 5, 6], [3, 4, 4]], ["crayon", [8, 8, 8, 8], [5, 5, 5, 5]]] as const) full.forEach((n, i) => {
+    assert.equal(crooks(world, {}, i + 1), n);
+    assert.equal(crooks(world, { help: 1 }, i + 1), n);
+    assert.equal(crooks(world, { help: -1 }, i + 1), few[i]);
+    assert.equal(crooks(world, { losses: 2 }, i + 1), few[i]);
+  });
+  // A wave that took very long, in the middle of a level.
+  for (const [seconds, next] of [[20, 5], [80, 4]]) {
+    const w = createWorld(setup({ world: "chalk", pals: 42 }));
+    while (w.state.phase !== "wave") step(w, input());
+    w.state.phaseT = seconds;
+    for (const u of units(w).filter((c) => c.side === "crook")) {
+      w.state.units.splice(w.state.units.indexOf(u), 1);
+      w.byId.delete(u.id);
+    }
+    w.state.left = 0;
+    while (w.state.wave < 2 || w.state.phase !== "wave") step(w, input());
+    assert.equal(w.state.left, next, `${seconds} s`);
+  }
+});

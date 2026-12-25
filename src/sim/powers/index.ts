@@ -9,6 +9,7 @@ import { type Power, type Shot, type Use } from "./shared.ts";
 import { heldBy, sock, spill } from "./sock.ts";
 import { vacuum } from "./vacuum.ts";
 import { word } from "./word.ts";
+import { scribble } from "./scribble.ts";
 
 /**
  * The powers of the boss heroes, against crooks only. Against bosses and things they kick like Super Lamine (hero.ts asks for that first), so no boss needs to know who is in the team.
@@ -24,7 +25,7 @@ import { word } from "./word.ts";
  *   vacuum   suck, heap         all in a cone, into one heap before him
  *   dragon   poke, back         a long poke through all, and the wind blows the others away
  */
-export const POWERS: Partial<Record<BossId, Power>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon };
+export const POWERS: Partial<Record<BossId, Power>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon, scribble };
 export const powerOf = (u: Body): Power | undefined => (u.side === "hero" ? POWERS[u.kind as BossId] : undefined);
 /** Every kind that can be in a team now. */
 export const STARS: StarKind[] = ["lamine", "sprinkle", ...(Object.keys(POWERS) as BossId[])];
@@ -54,7 +55,7 @@ export function stepPowers(w: World): void {
     shot.t += STEP;
     // Some hold it themselves: when he is hit, it is over.
     const held = heldBy(w, shot);
-    if ((shot.kind === "ghost" || shot.kind === "sock" || shot.kind === "vacuum" || shot.kind === "dragon") && (u.act === "squashed" || u.act === "turned")) {
+    if ((shot.kind === "ghost" || shot.kind === "scribble" || shot.kind === "sock" || shot.kind === "vacuum" || shot.kind === "dragon") && (u.act === "squashed" || u.act === "turned")) {
       for (const c of held) spill(w, c);
       shot.act = "";
     } else POWERS[shot.kind]!.step(w, shot);

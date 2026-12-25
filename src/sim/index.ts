@@ -29,6 +29,7 @@ import { stepPeppers } from "./peppers.ts";
 import { stepPartner } from "./partner.ts";
 import { stepTurned } from "./turned.ts";
 import { stepProps } from "./props.ts";
+import { stepTrail } from "./trail.ts";
 import { createRnd } from "./rng.ts";
 import { tune, type Tune } from "./tuning.ts";
 import { settle, spread, stepCrowd } from "./units.ts";
@@ -66,7 +67,7 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
     held: { action: false, grab: false, swap: false, took: false }, press: { left: 0 }, take: { left: 0 }, dart: { id: null, prop: -1, left: 0 }, stick: null, pulls: 0, lies: 0, stale: 0, camera: 0,
     kick: { id: 0, range: 0, gone: 0, row: 0, hit: false, t: 0, dur: 0, by: 0, at: 0 },
     aim: createAim(), power: createPower(), shot: { heading: 0, at: null, key: "", since: -9 }, juggle: 0, spin: { turned: 0, soft: false }, wait: { chosen: false, x: 0, z: 0 },
-    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), grown: spec.props.map(() => 1), swung: 0, stage: 0, hitAt: -9, hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
+    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, long: false, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), grown: spec.props.map(() => 1), swung: 0, stage: 0, hitAt: -9, hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
   };
   if (spec.props.some((p) => p.kind === "pepper")) state.peppers = [];
   if (atBoss && setup.losses > 0 && !BOSSES[spec.boss]?.whole) state.brief = true;
@@ -108,6 +109,7 @@ export function step(w: World, input: Input): void {
     stepHero(w, input);
   }
   w.field.fill(active(w).pos[0], active(w).pos[2]);
+  stepTrail(w);
   stepQueue(w);
   for (const u of list) {
     if (u.side !== "hero") continue;

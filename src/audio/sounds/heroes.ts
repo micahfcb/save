@@ -5,17 +5,23 @@
 import { add, between, buf, drive, hiss, level, ring, tone, walls, type Buf, type Rng } from "../render/dsp.ts";
 import type { Recipe } from "../render/recipe.ts";
 import { boing, pat, plop, squelch, tin, whoosh, wood } from "./clay.ts";
+import { chime, dust, melodica, tock } from "./chalk.ts";
 import { trumpets, vibes } from "./comic.ts";
+import { call as papery, paper } from "./dragon.ts";
 import { kazoo, thimble } from "./felt.ts";
 import { conch, prism } from "./mosaic.ts";
 import { call as snob, nose, smack } from "./octopus.ts";
 import { celesta, horn } from "./orchestra.ts";
+import { blower, dewbell, flapping, fold, reedpipe } from "./origami.ts";
+import { harmonica, tumbler } from "./crayon.ts";
 import { talk as field } from "./pitch.ts";
 import { cornet, flutter, glock } from "./popup.ts";
 import { glorp, talk as robot } from "./robot.ts";
+import { gab, mouth, wax } from "./scribble.ts";
 import { call as wooly, slide, wool } from "./sock.ts";
 import { air, call as thin, laugh } from "./throats.ts";
 import { musicbox, ratchet, tinhorn } from "./tin.ts";
+import { call as rubbery, hose, motor } from "./vacuum.ts";
 import { letterB, letterO, letterS } from "./word.ts";
 
 /** Seconds and loudness of the lines, as for the two children. */
@@ -88,4 +94,37 @@ export const octopusHero: Recipe[] = [
   { name: "power.octopus.start", seconds: 0.4, lufs: -21, make(o, r) { [0, 0.04, 0.08, 0.12].forEach((t, i) => { tone(o, { at: t, f: [[0, 480 * 1.16 ** i], [0.05, 980 * 1.16 ** i]], rise: 0.002, fall: 0.08, gain: 0.7 }); whoosh(o, r, t, 0.2, 700, 2000, 0.5, 0.6); }); drive(o, 1.4); } }, // four arms, one after the other, like a fan
   { name: "power.octopus.hit", seconds: 0.4, lufs: -17.5, make(o, r) { [0, 0.035, 0.07, 0.11].forEach((t, i) => { smack(o, r, t, 0.9 - 0.08 * i, 1 - 0.1 * i); ring(o, 520 * 1.2 ** i, [[1, 0.6, 0.08], [2.4, 0.3, 0.04]], 0.8, t); }); drive(o, 1.7); walls(o, 0.18); } }, // bonk-onk-onk-onk
   fanfare("octopus", conch, prism),
+];
+export const vacuumHero: Recipe[] = [
+  ...lines("vacuum", {
+    hup: (o, r) => { rubbery(o, r, { f: [[0, 340], [0.18, 460]], say: "oa", size: 1.05 }); hose(o); }, ha: (o, r) => { rubbery(o, r, { f: [[0, 330], [0.15, 500], [0.38, 400]], say: "uaa", size: 1.05 }); hose(o); }, oof: (o, r) => { rubbery(o, r, { f: [[0, 460], [0.33, 240]], say: "ou", size: 1.05 }); hose(o); },
+    uhoh: (o, r) => { rubbery(o, r, { f: [[0, 460], [0.13, 450]], say: "aa", size: 1.05 }); rubbery(o, r, { at: 0.21, f: [[0, 365], [0.28, 300]], say: "ou", size: 1.05 }); hose(o); },
+    cheer: (o, r, n) => { rubbery(o, r, { f: [[0, 340], [0.18, 480 + 30 * n]], say: "ua", size: 1.05 }); rubbery(o, r, { at: 0.24, f: [[0, 440], [0.2, 640 + 30 * n], [0.55, 470]], say: "aaaa", size: 1.05, vib: [9, 0.05] }); hose(o); }, // brrra-HAAA, through the hose
+    hi: (o, r) => { motor(o, r, 0, [[0, 150], [0.14, 330], [0.24, 260]], [[0, 0], [0.03, 0.7], [0.18, 0.6], [0.25, 0]], 0.7, 0.4); rubbery(o, r, { at: 0.26, f: [[0, 380], [0.14, 520], [0.4, 410]], say: "oaa", size: 1.05 }); hose(o); }, // the starter, and there he is
+  }),
+  { name: "power.vacuum.start", seconds: 0.95, lufs: -20.5, make(o, r) { motor(o, r, 0, [[0, 190], [0.12, 420], [0.7, 620], [0.85, 380]], [[0, 0], [0.012, 0.9], [0.6, 0.8], [0.88, 0]], 0.7, 1); for (let i = 0; i < 7; i++) tock(o, r, 0.16 + 0.085 * i, between(r, 750, 1400), 0.4); drive(o, 1.6); walls(o, 0.12); } }, // all of them, through the hose. No starter before it, that is the sign of the boss
+  { name: "power.vacuum.hit", seconds: 0.6, lufs: -18, make(o, r) { plop(o, r, 0, 440, 1.4); hiss(o, r, { f: [[0, 2000], [0.16, 700]], q: 0.8, rise: 0.001, fall: 0.2, gain: 1 }); pat(o, r, 0, 1, 1); [0.12, 0.2, 0.27, 0.33].forEach((t, i) => pat(o, r, t, 0.9 - 0.08 * i, 0.8 - 0.12 * i)); dust(o, r, 0.1, 0.35, 0.6); drive(o, 1.7); walls(o, 0.18); } }, // p-too! And they lie in a heap
+  fanfare("vacuum", melodica, chime),
+];
+export const dragonHero: Recipe[] = [
+  ...lines("dragon", {
+    hup: (o, r) => { papery(o, r, { f: [[0, 460], [0.17, 610]], say: "ea", size: 1.2 }); paper(o); }, ha: (o, r) => { papery(o, r, { f: [[0, 460], [0.14, 680], [0.37, 540]], say: "eaa", size: 1.2 }); paper(o); }, oof: (o, r) => { papery(o, r, { f: [[0, 620], [0.32, 340]], say: "ou", size: 1.2 }); paper(o); },
+    uhoh: (o, r) => { papery(o, r, { f: [[0, 620], [0.13, 605]], say: "aa", size: 1.2 }); papery(o, r, { at: 0.21, f: [[0, 490], [0.28, 410]], say: "ou", size: 1.2 }); paper(o); },
+    cheer: (o, r, n) => { blower(o, r, 0, 0.12, 600, 640, 0.7); papery(o, r, { at: 0.17, f: [[0, 520], [0.2, 760 + 40 * n], [0.6, 580]], say: "eaaa", size: 1.2, vib: [9, 0.06] }); paper(o); }, // toot-YAAAY
+    hi: (o, r) => { flapping(o, r, 0, 0.9, 0.7); papery(o, r, { at: 0.12, f: [[0, 460], [0.12, 520]], say: "aa", size: 1.2 }); papery(o, r, { at: 0.3, f: [[0, 560], [0.13, 700], [0.4, 540]], say: "aea", size: 1.2 }); paper(o); }, // frrp, ta-daa
+  }),
+  { name: "power.dragon.start", seconds: 0.8, lufs: -20, make(o, r) { pat(o, r, 0, 0.7, 0.6); flutter(o, r, 0, 0.13, 10, 1100, 2700, 0.9); blower(o, r, 0.02, 0.42, 620, 700, 1, 0.015); flutter(o, r, 0.47, 0.2, 11, 2700, 1000, 0.7); wood(o, r, 0.68, 560, 0.5); drive(o, 1.6); walls(o, 0.13); } }, // fweee, and it rolls up again. One clear tone: the sign of the boss is a trill
+  { name: "power.dragon.hit", seconds: 0.45, lufs: -18, takes: 2, make(o, r, n) { pat(o, r, 0, 0.9, 1.1); wood(o, r, 0, 680 + 70 * n, 0.7); fold(o, r, 0.05, 1.1, 0.9); flapping(o, r, 0.03, 0.8, 0.8); drive(o, 1.6); walls(o, 0.18); } }, // a poke in the belly, and the wind behind it
+  fanfare("dragon", reedpipe, dewbell),
+];
+export const scribbleHero: Recipe[] = [
+  ...lines("scribble", {
+    hup: (o, r) => { gab(o, r, { f: [[0, 560], [0.18, 740]], say: "ea", size: 1.26 }); mouth(o); }, ha: (o, r) => { gab(o, r, { f: [[0, 560], [0.14, 820], [0.38, 660]], say: "iaa", size: 1.26 }); mouth(o); }, oof: (o, r) => { gab(o, r, { f: [[0, 740], [0.32, 420]], say: "ou", size: 1.26 }); mouth(o); },
+    uhoh: (o, r) => { gab(o, r, { f: [[0, 740], [0.13, 720]], say: "a", size: 1.26 }); gab(o, r, { at: 0.21, f: [[0, 600], [0.28, 500]], say: "ou", size: 1.26 }); mouth(o); },
+    cheer: (o, r, n) => { [0, 0.1, 0.2].forEach((t, i) => gab(o, r, { at: t, f: [[0, 600 + 70 * i], [0.08, 660 + 70 * i]], say: "e", size: 1.26 })); gab(o, r, { at: 0.32, f: [[0, 760], [0.15, 960 + 50 * n], [0.52, 760]], say: "iaaa", size: 1.26, vib: [10, 0.06] }); mouth(o); }, // look-look-look, YAAAY
+    hi: (o, r) => { wax(o, r, 0, 0.12, 1300, 2100, 0.8); gab(o, r, { at: 0.14, f: [[0, 600], [0.1, 640]], say: "a", size: 1.26 }); gab(o, r, { at: 0.29, f: [[0, 700], [0.13, 900], [0.42, 720]], say: "aea", size: 1.26 }); mouth(o); }, // one stroke, ta-daa
+  }),
+  { name: "power.scribble.start", seconds: 0.75, lufs: -20.5, make(o, r) { for (let i = 0; i < 4; i++) wax(o, r, i * 0.088, 0.09, i % 2 ? 2300 + 120 * i : 1200 + 120 * i, i % 2 ? 1200 + 120 * i : 2300 + 120 * i, 1); tone(o, { f: [[0, 520], [0.09, 760], [0.18, 540], [0.27, 800], [0.35, 600]], wave: "hollow", amp: [[0, 0], [0.02, 0.4], [0.33, 0.4], [0.37, 0]] }); tone(o, { at: 0.36, f: [[0, 640], [0.23, 1500]], wave: "hollow", amp: [[0, 0], [0.02, 0.5], [0.2, 0.6], [0.24, 0]] }); whoosh(o, r, 0.36, 0.24, 700, 2300, 0.7, 0.8); drive(o, 1.5); walls(o, 0.13); } }, // twice around them, and zip, he pulls. The line of the boss goes on and on, this one is a quick flourish
+  { name: "power.scribble.hit", seconds: 0.45, lufs: -17.5, takes: 2, make(o, r, n) { pat(o, r, 0, 1.1, 1.1); boing(o, 0.004, 470 + 40 * n, 0.32, 1); [0.05, 0.1, 0.16].forEach((t, i) => pat(o, r, t, 0.8 - 0.1 * i, 0.7 - 0.15 * i)); wax(o, r, 0.02, 0.12, 2100, 1300, 0.6); drive(o, 1.7); walls(o, 0.18); } }, // doing: a parcel of crooks
+  fanfare("scribble", harmonica, tumbler),
 ];

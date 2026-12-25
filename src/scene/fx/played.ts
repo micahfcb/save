@@ -18,7 +18,7 @@ const soft = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 export function createPlayed(bits: Bits): (s: GameState, w: WorldSpec | undefined, m: Marks, dt: number, back: number) => void {
   const from: V3 = [0, 0, 0], at: V3 = [0, 0, 0], still = calm(); let who = -1, since = 9, show = 0;
   return (s, w, m, dt, back) => {
-    const hero = s.units.find((u) => u.id === s.active), goal = !!hero && !!goalieOf(s, hero), on = goal || (!!hero && hero.act !== "carry" && !!teacherOf(s, w)); since += dt; show += ((on ? 1 : 0) - show) * soft(on ? 8 : 16, dt); if (!hero) return;
+    const hero = s.units.find((u) => u.id === s.active), goal = !!hero && (s.boss?.id === "vacuum" || !!goalieOf(s, hero)), on = goal || (!!hero && hero.act !== "carry" && !!teacherOf(s, w)); since += dt; show += ((on ? 1 : 0) - show) * soft(on ? 8 : 16, dt); if (!hero) return;
     if (hero.id !== who) { for (let i = 0; i < 3; i++) from[i] = at[i]; since = on && who >= 0 && !still ? 0 : 9; who = hero.id; }
     for (let i = 0; i < 3; i++) at[i] = hero.pos[i] - hero.vel[i] * back; if (show < 0.02) return;
     const jump = Math.exp(-since * 2.2), big = 1 + jump * Math.min(1, since * 8), hop = Math.abs(Math.sin(since * 9)) * 0.5 * jump;

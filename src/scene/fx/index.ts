@@ -2,6 +2,7 @@
 import { Group, Matrix4, Vector3 } from "three";
 import { STEP, type GameEvent, type GameState, type ScenePart, type Unit, type V3, type WorldSpec } from "../../contract.ts";
 import { BODY, bodyOf } from "../cast/looks.ts";
+import { bossSize } from "../size.ts";
 import { Bits, SPRINKLES } from "./bits.ts";
 import { Bursts } from "./bursts.ts";
 import { Danger } from "./danger.ts";
@@ -95,7 +96,7 @@ export function createFx(): ScenePart {
   /** Four little footballs run around the head of somebody dizzy. One drops when his time gets short, so everybody can count. */
   function dizzy(s: GameState, time: number): void {
     const ring = (x: number, y: number, z: number, wide: number, left: number, size = 0.42) => { const n = Math.max(1, Math.min(4, Math.ceil(left))); for (let i = 0; i < n; i++) { const a = time * 4.4 + (i / 4) * TURNS; bits.put("ball", "own", x + Math.sin(a) * wide, y + Math.sin(a * 2) * 0.06, z + Math.cos(a) * wide, a, time * 6, 0, size); } };
-    for (const u of s.units) if (u.act === "dizzy") ring(u.pos[0], u.pos[1] + BODY[bodyOf(u)].tall + 0.2, u.pos[2], 0.42, u.dur - u.t); if (s.boss?.act === "dizzy") ring(s.boss.pos[0], s.boss.id === "pitch" ? 1.9 : 2.62 * s.boss.size, s.boss.pos[2], 0.72, s.boss.dur - s.boss.t, 0.7);
+    for (const u of s.units) if (u.act === "dizzy") ring(u.pos[0], u.pos[1] + BODY[bodyOf(u)].tall + 0.2, u.pos[2], 0.42, u.dur - u.t); if (s.boss?.act === "dizzy") ring(s.boss.pos[0], bossSize[s.boss.id]?.high ?? (s.boss.id === "pitch" ? 1.9 : 2.62 * s.boss.size), s.boss.pos[2], bossSize[s.boss.id]?.wide ?? 0.72, s.boss.dur - s.boss.t, 0.7);
     // Loose letters of the Word count down in the same way. Two letters in one knot share one ring.
     for (const p of s.boss?.parts ?? []) { const knot = p.act === "tangled"; if ((p.act === "dizzy" || p.act === "wedged" || knot) && !(knot && p.id === "s2")) ring(p.pos[0] + (knot ? 0.35 : 0), 3.35, p.pos[2], 0.62, p.dur - p.t, 0.6); }
   }

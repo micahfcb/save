@@ -59,6 +59,8 @@ export type WorldSpec = {
   bossStart: V3;
   /** World 6: the partner waits on the other side, behind a crook with a lid and before the goal of the octopus. */
   across?: boolean;
+  /** World 7: the played hero draws a line of chalk. In the first wave the sneaks follow it, see GameState.trail. */
+  trail?: boolean;
 };
 
 export type LevelSetup = {
@@ -176,6 +178,9 @@ export type Boss = {
   parts?: { id: string; pos: V3; heading: number; act: string; t: number; dur: number }[];
 };
 
+/** World 7: one dot of the yellow line of chalk on the floor. `t` its age, `dur` its whole life. */
+export type TrailDot = NonNullable<Boss["parts"]>[number];
+
 export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. Pepper: 1 ripe, 0 picked. */ on: number; /** Seconds left, 0 to 1. Pepper: how far the new one has grown. */ left: number; /** A wall of card in world 4: 1 a lump of cooled lava sticks in it, 2 it is burned and stops nothing. */ lava?: number; /** 0 to 1: the lump has just landed and glows, or it is dark and can be kicked. */ cool?: number };
 
 export type Phase = "intro" | "wave" | "release" | "bossIntro" | "boss" | "won" | "lost";
@@ -226,6 +231,8 @@ export type GameState = {
   brief?: boolean;
   /** World 5: peppers in the air, at most 3, in the waves too. `id` is the plant that it came from, `pos` its middle. */
   peppers?: { id: string; pos: V3; heading: number }[];
+  /** World 7, first wave of round 1: the line of chalk, oldest dot first, and the last one is the played hero. At the boss it is in `boss.parts` (id "line"). At most 24. */
+  trail?: TrailDot[];
   jail: { inside: number; /** 0 shut, 1 open. */ door: number };
   /**
    * The end of a wave (phase "release", about 2 s): the last one is shut in, then all run out of the door together (act "move"), stand in rows and say sorry (act "sorry"), and join.
@@ -235,7 +242,7 @@ export type GameState = {
   sorry?: { at: V3; heading: number; w: number; t: number; dur: number; units: number[] } | null;
   /**
    * What turned the last hero, for the tip after a loss: "sack" (a grabber), "mask" (a turned hero), and from the bosses
-   * "swoop", "boo" (ghost), "stamp", "ink", "charge", "whip" (word), "poke", "ball" (pitch), "lava", "rock" (robot), "bite", "spit", "pop" (sock). null while nobody was turned.
+   * "swoop", "boo" (ghost), "stamp", "ink", "charge", "whip" (word), "poke", "ball" (pitch), "lava", "rock" (robot), "bite", "spit", "pop" (sock), "suck" (vacuum). null while nobody was turned.
    */
   turnedBy?: string | null;
   /** Crooks still free in this wave. */
@@ -282,7 +289,7 @@ export type Game = { state: GameState; step(input: Input): void };
 /** src/sim/index.ts */
 export type CreateGame = (setup: LevelSetup) => Game;
 
-export type MuseumView = { /** Position in LEVELS (src/worlds/index.ts). */ selected: number; unlocked: number; /** For each level: can it be played. Without it, the first `unlocked` ones can. */ open?: boolean[]; stars: number[]; pals: number };
+export type MuseumView = { /** Position in LEVELS (src/worlds/index.ts). */ selected: number; unlocked: number; /** For each level: can it be played. Without it, the first `unlocked` ones can. */ open?: boolean[]; stars: number[]; pals: number; /** The group photo of the ending. With it the hall has one place more: `selected` may be LEVELS.length. */ photo?: string };
 
 /** src/scene/index.ts. Everything is loaded and compiled in prepare, nothing while playing. */
 export type Scene = {
@@ -297,6 +304,12 @@ export type Scene = {
   /** The jump through the canvas, about 1.6 s. Resolves at its end. A tap skips it. */
   enter(): Promise<void>;
   skip(): void;
+  /** Loads the heroes of the ending, after the last boss has joined. It closes the level. */
+  prepareEnding?(progress?: (p: number) => void): Promise<void>;
+  /** The ending in the museum, about 13 s. `photo` gets the group photo in the moment of the flash: keep it, and give it to showMuseum. Resolves at the end. After the first second `skip` goes to the flash. */
+  playEnding?(photo: (file: string) => void): Promise<void>;
+  /** Second of the ending, below 0 when it does not run. The times are in src/scene/museum/ending-times.ts. */
+  ending?(): number;
   /** One frame. In a level `state` is given. `events` has everything since the last frame. alpha blends the last two steps. */
   frame(dt: number, state: GameState | null, events: GameEvent[], alpha: number): void;
   /** Heading of the camera, for Input. */
@@ -332,5 +345,7 @@ export type Audio = {
   /** `join` when a boss becomes a hero (2.3 s), `pick` when he is tapped for the team. `drop` is not used now: a tap never throws anybody out. */
   ui(s: UiSound | `${"join" | "pick" | "drop"}:${StarKind}`): void;
   pause(on: boolean): void;
+  /** In every frame of the museum: `Scene.ending()`. Below 0 it is silent, and at 0 it makes the voices of all heroes ready. */
+  ending?(t: number): void;
 };
 export type CreateAudio = () => Audio;

@@ -8,6 +8,7 @@ import { arrive, createStill, LONG } from "./enter.ts";
 import { createAside } from "./aside.ts";
 import { createShots } from "./shots.ts";
 import { calm, look } from "./kit.ts";
+import { ENDING } from "./museum/ending-times.ts";
 import { createMuseum, THROUGH, type Museum } from "./museum/index.ts";
 import { makeBoss, makeCast, makeFx } from "./parts.ts";
 import { createPicture } from "./picture.ts";
@@ -30,6 +31,8 @@ export const createScene: CreateScene = (canvas, firstTier) => {
   let tier: Tier = firstTier, level: Level | null = null, museum: Museum | null = null, wish: [MuseumView, "title" | "gallery"] | null = null, time = 0;
   /** The jump through the canvas while it runs. */
   let jump: { t: number; end(): void; still: ReturnType<typeof createStill> | null } | null = null;
+  /** The ending while it runs. */
+  let ending: { t: number; end(): void; photo: ((file: string) => void) | null } | null = null;
   /** What was drawn last. Each place writes its own light into `look`. */
   let shown: "museum" | "level" | null = null;
   const follow = createFollow(() => level?.spec ?? null, 32), contact = createContact(), shots = createShots(), aside = createAside();
@@ -67,6 +70,13 @@ export const createScene: CreateScene = (canvas, firstTier) => {
     if (!museum) return; if (shown !== "museum") { shown = "museum"; museum.light(); picture.glow = GLOW; }
     museum.frame(dt, time); picture.draw(museum.space, museum.camera);
   }
+  /** One frame of the ending. In the moment of the flash the heroes hold still, and what is drawn becomes the photo. */
+  function drawEnding(dt: number): void {
+    const e = ending!, m = museum; if (!m || e.t >= ENDING.end) { stopEnding(); drawMuseum(dt); return; }
+    m.ending(e.t); if (e.photo && e.t >= ENDING.flash) { const keep = e.photo; e.photo = null; m.frame(0, time); keep(m.shoot(time, (lens) => picture.draw(m.space, lens), canvas)); }
+    drawMuseum(dt); e.t += Math.min(dt, 0.1); // Real time also at 10 frames a second: every picture of the show follows from its second.
+  }
+  function stopEnding(): void { const e = ending; if (!e) return; ending = null; museum?.endEnding(); e.end(); }
   function endJump(): void { const j = jump; if (!j) return; jump = null; j.still?.dispose(); museum?.close(); level?.world.arrive?.(1); j.end(); }
 
   /** One thing is built at a time. A newer wish for a level stops the older one at its next pause. */
@@ -74,7 +84,7 @@ export const createScene: CreateScene = (canvas, firstTier) => {
   function next<T>(work: () => Promise<T>): Promise<T> { const now = line.then(work); line = now.catch(() => {}); return now; }
 
   async function buildMuseum(progress?: (p: number) => void): Promise<void> {
-    await breathe(); museum?.dispose(); museum = null;
+    await breathe(); /* The heroes of the ending go with the old room: the graphics card was lost. The app starts it again. */ stopEnding(); museum?.dispose(); museum = null;
     const made = await createMuseum(tier, (t) => renderer.initTexture(t), (k) => { progress?.(k); return breathe(); }); made.resize(width, height); made.frame(0, 0); made.light(); shown = "museum";
     await warm(made.space, made.camera); museum = made; if (wish) made.show(...wish); progress?.(1);
   }
@@ -97,6 +107,13 @@ export const createScene: CreateScene = (canvas, firstTier) => {
     setTier(t) { tier = t; picture.setTier(t, !level && !museum); level?.world.setTier(t); },
     showMuseum(view, mode) { wish = [view, mode]; if (level?.played) dropLevel(); museum?.show(view, mode); },
     prepareMuseum: (progress) => next(() => buildMuseum(progress)),
+    prepareEnding: (progress) => next(async () => {
+      if (!museum) await buildMuseum(progress); const m = museum!; dropLevel(); await m.prepareEnding(); progress?.(0.6);
+      // Compiling draws the room once. Only one pixel of that reaches the page.
+      renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); try { await warm(m.space, m.camera); } finally { renderer.setScissorTest(false); } shown = null; progress?.(1);
+    }),
+    playEnding(photo) { stopEnding(); return new Promise<void>((end) => { ending = { t: 0, end, photo }; }); },
+    ending: () => ending?.t ?? -1,
     async later(others = true) {
       const l = level, m = museum;
       for (const p of l?.parts ?? []) if (p.late) { await p.late(); if (l !== level) return; for (const x of picturesOf(p.root as Object3D)) { await pause(); if (l !== level) return; if (x.image) renderer.initTexture(x); } }
@@ -104,7 +121,7 @@ export const createScene: CreateScene = (canvas, firstTier) => {
     },
     prepareLevel(setup, progress) { const mine = ++newest; return next(() => buildLevel(mine, setup, progress)); },
     enter() { endJump(); return new Promise<void>((end) => { jump = { t: 0, end, still: null }; }); },
-    skip() { if (jump) jump.t = LONG; },
+    skip() { if (jump) jump.t = LONG; if (ending && ending.t > ENDING.skip && ending.t < ENDING.flash) ending.t = ENDING.flash; },
     frame(dt, state, events, alpha) {
       time += dt; look.uTime.value = time;
       if (state && level) {
@@ -116,11 +133,11 @@ export const createScene: CreateScene = (canvas, firstTier) => {
         if (jump.t >= LONG || !museum) { endJump(); drawLevel(dt, state, events, alpha); }
         else if (jump.t < THROUGH) { museum.jump(jump.t); drawMuseum(dt); }
         else { const k = (jump.t - THROUGH) / (LONG - THROUGH); level.world.arrive?.(k); drawLevel(dt, state, events, alpha, arrive(state, follow.camera, k)); }
-      } else drawMuseum(dt);
+      } else if (ending) drawEnding(dt); else drawMuseum(dt);
     },
     camera: () => follow.heading,
     eye: () => follow.camera.position.toArray(),
     project(p) { v.fromArray(p).project(follow.camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height, seen: v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 }; },
-    dispose() { newest++; endJump(); dropLevel(); museum?.dispose(); contact.dispose(); picture.dispose(); },
+    dispose() { newest++; endJump(); stopEnding(); dropLevel(); museum?.dispose(); contact.dispose(); picture.dispose(); },
   };
 };

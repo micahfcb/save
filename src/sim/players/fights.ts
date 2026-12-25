@@ -259,4 +259,84 @@ function octopus(k: Kit): void {
   else if (dist(b.pos) < 4) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
 }
 
-export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot, sock, octopus };
+/** He goes where the arrow points, round the peg. Until he has understood he tries the ball. Now and then he stops and looks back. */
+function vacuum(k: Kit): void {
+  const { s, style, dist, goTo, noticed, shootAt, now } = k;
+  const b = s.boss!;
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  const arrow = s.hint === "round" && s.hintAt ? s.hintAt : null;
+  if (!noticed("arrow", arrow !== null, k.knows ? style.react * 0.5 : style.react * 2)) {
+    if (!k.knows) shootAt(b.pos, dist(b.pos) < 10, "vain");
+    return;
+  }
+  if (now % 7 < style.dawdle * 0.6) return;
+  goTo(arrow!, 0.3);
+}
+
+/** He sees which flap is open and kicks it, or throws his sprinkles at it. Until he has understood he tries the ball anywhere. */
+function dragon(k: Kit): void {
+  const { s, a, style, dist, goTo, go, noticed, shootAt } = k;
+  const b = s.boss!;
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  const i = b.parts!.findIndex((p) => p.act === "open");
+  if (noticed("openFlap", i >= 0, style.react * (k.knows ? 0.5 : 1))) {
+    shootAt(b.parts![i].pos, s.target === -2 - i, "flap");
+    return;
+  }
+  if (!k.knows && a.kind !== "sprinkle") {
+    shootAt(b.pos, dist(b.pos) < 11, "vain");
+    return;
+  }
+  if (dist(b.pos) > 10) goTo(b.pos, 8.5);
+  else if (dist(b.pos) < 5.5) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
+}
+
+/** He runs over what is drawn, first where the sign is. Until he has understood he tries the ball. Of two pictures he takes the one with eyes, or he learns it from the laugh. */
+function scribble(k: Kit): void {
+  const { s, a, style, dist, goTo, noticed, shootAt, now, memo } = k;
+  const b = s.boss!;
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  const open = b.act === "tangled" || b.act === "tangle";
+  if (noticed("tangled", open, style.react * (k.knows ? 0.5 : 1))) {
+    if (a.kind === "sprinkle" && s.bombBack < 1) k.swap("ball", 0.3);
+    else shootAt(b.pos, s.target === -1, "crayon");
+    return;
+  }
+  const lines = b.act === "draw" || b.act === "admire";
+  if (!lines) {
+    memo.fooled = false;
+    if (dist(b.pos) > 9) goTo(b.pos, 8);
+    return;
+  }
+  // He needs the sign, or the partner who shows it, until he has understood.
+  memo.rubs = memo.rubs || noticed("rub", s.hint === "rub", style.react * 2);
+  if (!memo.rubs && !k.knows) {
+    if (a.kind !== "sprinkle") shootAt(b.pos, dist(b.pos) < 10, "vain");
+    return;
+  }
+  if (!noticed("lines", true, style.react)) return;
+  if (style.dawdle && now % 6 < style.dawdle * 0.5) return;
+  if (s.events.some((e) => e.type === "boss" && e.what === "fooled")) memo.fooled = true;
+  const real = b.x.real;
+  const eyes = style.plan || style.react < 0.6 || memo.fooled || b.x.vain > 0;
+  const dots = b.parts!.filter((p) => {
+    const q = p as typeof p & { slot: number; from: number };
+    return p.act === "dot" && p.t === 0 && b.x[`drawn${q.slot}`] >= q.from && (!eyes || q.slot === real);
+  });
+  const dot = dots.sort((p, q) => dist(p.pos) - dist(q.pos))[0];
+  if (dot) goTo(dot.pos, 0.2);
+}
+
+export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon, scribble };

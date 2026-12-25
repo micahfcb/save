@@ -94,6 +94,8 @@ const CROOK_FACE: Partial<Record<Act, Face>> = {
   idle: face("oh", 0.3, 0.2, 0.42, 0, 0, "wobble"), move: face("sad", 0.3, 0.3, 0.46), flee: face("shout", 0, 0.24, 0.3, 0, 0, "oh"), hide: face("wobble", 0.06, 0.34, 0.34), hunt: face("grin", 0.32, -0.3, 0.44), windup: face("grit", 0.24, -0.4, 0.34), lunge: face("shout", 0.1, -0.36, 0.3), flat: face("wobble", 0.42, 0.26, 0.4),
   dizzy: face("wobble", 0, 0, 0.5, 0, 0, "oh"), stuck: face("grit", 0.06, 0.32, 0.32, 0, 0, "oh"), carried: face("shout", 0, 0.3, 0.26, 0, 0, "wobble"), flying: face("shout", -0.02, 0.26, 0.2), plop: face("wobble", 0.7, 0.2, 0.4), jailed: face("sad", 0.36, 0.34, 0.5), sorry: face("sad", 0.2, 0.4, 0.62), rest: face("shout", 0.46, 0.36, 0.42, 0, 0, "oh"), cheer: face("shout", 0.3, 0, 0.56, 0, 0, "grin"),
 };
+/** The children in the group photo (photo.ts). */
+export const SMILE: Partial<Record<BodyName, Face>> = { lamine: face("grin", 0.08, 0, 0.58, 1.2, 4), sprinkle: face("grin", 0.08, 0, 0.6, 1.2, 4) };
 export function faceOf(body: BodyName, side: Side, act: Act, t: number, dur: number): Face {
   const own = enlisted.get(body)?.faces[side === "turned" ? "turned" : act]; if (own) return own;
   if (side === "turned" || act === "turned") return HERO_FACE.turned!;

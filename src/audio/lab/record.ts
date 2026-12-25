@@ -18,7 +18,7 @@ export type Tape = {
 export const RATE = 48000;
 
 /** Which boss lives where, also before the rules of a world are finished. */
-export const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot", felt: "sock", mosaic: "octopus" } as const;
+export const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot", felt: "sock", mosaic: "octopus", chalk: "vacuum", origami: "dragon", crayon: "scribble" } as const;
 export type Place = keyof typeof BOSS_OF;
 
 /** Runs a scene through the same code as the game, faster than time. `drive` runs in every frame. */

@@ -52,16 +52,16 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
     await scene.prepareLevel(setup); await scene.later?.();
     while (w.state.phase !== "wave") step(w, quiet);
     for (const u of [...w.state.units]) if (u.side === "crook") { w.state.units.splice(w.state.units.indexOf(u), 1); w.byId.delete(u.id); }
-    const [hx, hz] = o.at ?? [0, 12], u = w.byId.get(w.state.active)!, log: string[] = []; w.nextId = (serial += 100) + (4 - (serial % 4)) + (o.no ?? 0); u.pos[0] = hx; u.pos[2] = hz; u.heading = o.look ?? 0;
+    const [hx, hz] = o.at ?? [0, 12], u = w.byId.get(w.state.active)!, log: string[] = []; w.nextId = (serial += 100) + (4 - (serial % 4)) + (o.no ?? 0); for (const x of w.state.units) x.pos[1] = 0; u.pos[0] = hx; u.pos[2] = hz; u.heading = o.look ?? 0;
     w.state.units.filter((x) => x !== u && x.side === "hero").forEach((x, i) => { x.pos[0] = hx + (i % 2 ? 1.6 : -1.6) * (1 + (i >> 1)); x.pos[2] = hz + 1.2; });
-    (o.crooks ?? [[-2.4, -6.6], [0, -7.4], [2.4, -8.2]]).forEach(([x, z, lid]) => { const c = addUnit(w, "crook", lid ? "shield" : "sneak", hx + x, 0, hz + z); setAct(c, lid ? "idle" : "rest", 99); if (!lid) { c.kind = "shield"; } c.heading = Math.PI; }); w.nextId = serial + (4 - (serial % 4)) + 20 + (o.no ?? 0); w.state.left = 9;
+    (o.crooks ?? [[-2.4, -6.6], [0, -7.4], [2.4, -8.2]]).forEach(([x, z, lid]) => { const c = addUnit(w, "crook", lid ? "shield" : "sneak", hx + x, 0, hz + z); setAct(c, lid ? "idle" : "hunt", 99); c.heading = Math.PI; }); w.nextId = serial + (4 - (serial % 4)) + 20 + (o.no ?? 0); w.state.left = 9;
     const [cw, ch] = o.cut ?? [W, H], out = sheet(times.length, o.cols ?? 3, cw, ch); let next = 0, stat = 0; bench.follow!.cut(w.state);
     const still = w.state.units.filter((x) => x.side === "crook").map((x) => ({ x, p: [...x.pos] }));
-    for (let n = -30; next < times.length && n < 400; n++) {
+    for (let n = -90; next < times.length && n < 400; n++) {
       if (o.hurt !== undefined && n === Math.round(o.hurt * 60)) turnHero(w, u); step(w, { ...quiet, move: o.move ?? [0, 0], action: n >= 0 && n < 4 }); if (n < 0) for (const { x, p } of still) { x.pos[0] = p[0]; x.pos[2] = p[2]; x.heading = Math.PI; } const ev = w.state.events; for (const e of ev) if (n >= -1 && ["power", "ballBlocked", "refused", "kick", "heroTurned"].includes(e.type)) log.push(`${(n / 60).toFixed(2)} ${e.type} ${(e as { what?: string }).what ?? (e as { why?: string }).why ?? ""} ${(e as { hits?: number }).hits ?? ""}`);
       scene.frame(1 / 60, w.state, ev, 1); stat = Math.max(stat, castStats.triangles); if (n >= 0 && n / 60 >= times[next] - 1e-4) { const p = w.state.powers?.[0]; out.take([hx, 1, hz - 3], `${(n / 60).toFixed(2)} ${p ? `${p.act} ${p.t.toFixed(2)}` : ""}`); next++; }
     }
-    return [await send(out.c, name), log, stat];
+    return [await send(out.c, name), log, stat, u.pos.map((x) => +x.toFixed(2)), w.state.units.filter((x) => x.side === "hero").map((x) => +x.pos[1].toFixed(2))];
   },
   /** What he costs alone, by the counter of the renderer: the scene with and without him, then with his power. Textures and shapes on the graphics card before and after a use must be the same. */
   async cost(id: BossId) {

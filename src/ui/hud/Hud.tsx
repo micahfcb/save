@@ -7,6 +7,8 @@ import { HudView, type HudHandle, type HudParts } from "./view.ts";
 const HOODS = 10;
 /** The energy around a portrait: whole, or half broken off with a danger sign. The next hit turns him then. */
 const Ring = () => <span className="energy"><Pic name="energy" className="whole" /><Pic name="energy-low" className="low" /><Pic name="alert" className="alert" /></span>;
+/** The way of everybody in the films of the chalk world: along the front, and then round the stick. art/ui/round.py moves them on the same way. */
+const LINE = <svg className="line" viewBox="0 0 52 26"><path d="M-10 22.2H27A12.5 5 0 0 0 27 12.2A12.5 5 0 0 0 27 22.2A12.5 5 0 0 0 27 12.2A12.5 5 0 0 0 27 22.2A12.5 5 0 0 0 27 12.2A12.5 5 0 0 0 27 22.2" /></svg>;
 const Beads = () => <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /><Pic name="beads-lock" className="part lock" /></span>;
 
 export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<HudParts, "root">; /** A menu stands in front. */ away: boolean }) {
@@ -20,7 +22,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
       <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid", "hit"]} /></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid", "hit", "round", "rub", "stick"]} /></div>
       {/* A turned friend, while the large sign shows a pepper that he can kick now. */}
       <div className="marker mate"><Pic name="marker" /></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
@@ -48,6 +50,11 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
         <span className="for-lid"><Dizzy name="crook-shield" /><Pic name="halo" className="halo" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="ball" className="ball" /><Pic name="bomb" className="bomb" /><span className="button"><Pic name="bed-gold" /><Pic name="sprinkle" className="f-she" /><Pic name="lamine" className="f-me" /></span><Pic name="hand-point" className="tap" /></span>
         {/* A hit breaks his ring. Whoever throws somebody in jail has it whole again. Two hits, and he wears the mask, until a friend touches him. */}
         <span className="for-danger"><Pic name="jail" className="cell" /><span className="him"><Pic name="bed" /><Pic name="lamine" className="me" /><Pic name="lamine-turned" className="mask" /><Pic name="energy" className="whole" /><Pic name="energy-low" className="low" /><Pic name="alert" className="alert" /></span><Pic name="crook-dasher" className="bad" /><Pic name="crook-dasher" className="thrown" /><Pic name="sprinkle" className="she" /></span>
+        {/* Who follows the yellow line is led round the violet stick: the sneaks get dizzy, and the cord of the vacuum gets too short, so his plug pops out. */}
+        <span className="for-round for-duck">{LINE}<Pic name="chalk-stick" className="chalk" />{[1, 2, 3].map((i) => <span key={i} className={`run d${i}`}><Dizzy name="crook-sneak" /></span>)}<Pic name="lamine" className="run me" /></span>
+        <span className="for-round for-vacuum">{LINE}<i className="socket" /><i className="cord one" /><i className="cord two" /><Pic name="chalk-stick" className="chalk" />
+          <svg className="coil" viewBox="0 0 52 26"><path d="M24.9 15.4A2.1 1.1 0 0 0 29.1 15.4" /><path className="again" d="M24.9 14A2.1 1.1 0 0 0 29.1 14" /></svg>
+          <span className="run him"><span><Pic name="vacuum-right" className="to-right" /><Pic name="vacuum-left" className="to-left" /><Pic name="vacuum-dizzy" className="down" /></span></span><Pic name="lamine" className="run me" /><Pic name="chalk-plug" className="plug" /><Pic name="hand" className="hand" /></span>
         {/* The second and third round of a boss: only what is new. */}
         <Story className="for-news" signs={ALL_NEWS} />
         {/* B, O, S, S go to jail in this order. */}
@@ -61,7 +68,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="crooks">{Array.from({ length: HOODS }, (_, i) => <span key={i} className="hood"><Pic name="hood-free" className="free" /><Pic name="hood-in" className="in" /></span>)}<b /></div>
       <div className="boss">
         {["1", "2", "3", "dizzy"].map((m) => <Pic key={m} name={`ghost-${m}`} className={`mood m-${m}`} />)}
-        <span className="stages">{[1, 2, 3].map((i) => <i key={i} />)}</span>
+        <span className="stages">{[1, 2, 3, 4].map((i) => <i key={i} />)}</span>
         <span className="letters">{["b", "o", "s", "s"].map((c, i) => <span key={i}><Pic name={`letter-${c}`} /></span>)}</span>
       </div>
       <button type="button" className="play-button pause-button" data-play="none" aria-label="Pause"><Pic name="b-pause" /></button>

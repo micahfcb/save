@@ -4,7 +4,7 @@ import { LEVELS, WORLDS } from "../worlds/index.ts";
 import type { Progress } from "./progress.ts";
 
 /** Bosses who join when they are beaten. Each one needs his power in the rules and his model first. Nobody in the list: the game is as it was with two heroes. */
-export const JOINING: { ready: BossId[] } = { ready: ["ghost", "word", "pitch", "robot", "sock", "octopus"] };
+export const JOINING: { ready: BossId[] } = { ready: ["ghost", "word", "pitch", "robot", "sock", "octopus", "vacuum", "dragon", "scribble"] };
 export const FIVE = 5, CHILDREN: StarKind[] = ["lamine", "sprinkle"];
 const ALL: StarKind[] = [...CHILDREN, ...Object.values(WORLDS).map((w) => w.boss)];
 

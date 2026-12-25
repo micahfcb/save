@@ -1,0 +1,1 @@
+var e={shine:.6,each:.45,leap:.2,air:.75,children:4.6,gather:5.3,next:.11,way:.8,pals:7.1,pal:.16,squeeze:7.8,close:.45,cheer:8.3,flash:9,confetti:9.6,clean:10.6,aside:10.2,still:11.7,end:13.4,skip:1},t=t=>e.shine+t*e.each,n=n=>t(n)+e.leap,r=t=>e.gather+t*e.next+e.way;export{t as i,r as n,n as r,e as t};

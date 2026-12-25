@@ -21,7 +21,7 @@ test("levels.ts belongs to these recipes (else run lab/measure.ts --write)", () 
   assert.equal(Object.keys(LEVELS).length, rows.length);
 });
 test("contacts answer at once, and a small speaker can play them", () => {
-  for (const n of ["kick", "ballHit", "grab", "plop", "slam", "slamBoss", "catch", "awning", "lid", "ui.tap", "squash", "word.crash", "word.stamp", "panel.bounce", "stand.bounce", "pitch.shoot", "pitch.gulp", "card.slap", "drum.bounce", "robot.shoot", "robot.stick", "robot.bell", "robot.clang", "ding.84", "cushion.bounce", "sock.pat", "sock.spit", "sock.gulp", "sock.up", "sponge", "octo.grab", "octo.slap", "octo.pop", "octo.ink", "gong.60", "gong.72", "gong.ball", "gong.sugar"]) assert.ok(by(n).takes.every((t) => t.late < 4 && t.attack < 16), n);
+  for (const n of ["kick", "ballHit", "grab", "plop", "slam", "slamBoss", "catch", "awning", "lid", "ui.tap", "squash", "word.crash", "word.stamp", "panel.bounce", "stand.bounce", "pitch.shoot", "pitch.gulp", "card.slap", "drum.bounce", "robot.shoot", "robot.stick", "robot.bell", "robot.clang", "ding.84", "cushion.bounce", "sock.pat", "sock.spit", "sock.gulp", "sock.up", "sponge", "octo.grab", "octo.slap", "octo.pop", "octo.ink", "gong.60", "gong.72", "gong.ball", "gong.sugar", "duster.bounce", "vac.pop", "vac.spit", "spring.bounce", "dragon.tuck", "dragon.rustle", "dragon.open", "eraser.bounce", "wax.smear", "crayon.snap", "figure.flop", "scrib.pat"]) assert.ok(by(n).takes.every((t) => t.late < 4 && t.attack < 16), n);
   for (const { r, takes } of rows) if (!/^(pot|kalimba|night)/.test(r.name)) assert.ok(takes[0].loss < 6, `${r.name} loses ${takes[0].loss.toFixed(1)} dB without bass`);
 });
 test("attempts are quiet, success is rich, and the slam is on top", () => {

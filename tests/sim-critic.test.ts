@@ -10,10 +10,10 @@ import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run as play } from "../src/sim/players/run.ts";
 import { WORLDS } from "../src/worlds/index.ts";
 import type { World } from "../src/sim/world.ts";
-import { active, input, put, run, setup, units } from "./help/sim.ts";
+import { active, input, put, roundsOf, run, setup, units } from "./help/sim.ts";
 
-const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt", "mosaic"];
-const PALS: Partial<Record<WorldId, number>> = { painting: 3, comic: 18, popup: 33, tin: 42, felt: 42, mosaic: 42 };
+const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt", "mosaic", "chalk", "origami", "crayon"];
+const PALS: Partial<Record<WorldId, number>> = { painting: 3, comic: 18, popup: 33, tin: 42, felt: 42, mosaic: 42, chalk: 42, origami: 42, crayon: 42 };
 
 for (const world of READY) test(`${world}: whoever only stands there, or only hammers the button, loses in the end`, () => {
   for (const who of ["none", "masher"]) {
@@ -140,7 +140,7 @@ test("the friends leave the line to the open nose of the word", () => {
 });
 
 for (const world of READY) test(`${world}: no danger stays on the ground after its attack is over`, () => {
-  for (const round of [1, 2, 3] as const) {
+  for (const round of roundsOf(world)) {
     for (let seed = 1; seed <= 8; seed++) {
       const w = createWorld(setup({ world, round, seed, pals: 42, from: { wave: 3, bossStage: 1 } }));
       // Not a moment is lost: he is hit in his intro already, when a kick reaches him there.
@@ -249,7 +249,7 @@ test("the ghost keeps his whole entrance after a loss: a slow player gets the fi
 });
 
 for (const world of READY.filter((x) => x !== "painting")) test(`${world}: after a loss to the boss his entrance is short, and still safe`, () => {
-  for (const round of [1, 2, 3] as const) for (const bossStage of [1, 2, 3]) {
+  for (const round of roundsOf(world)) for (const bossStage of [1, 2, 3]) {
     const start = (losses: number) => {
       const w = createWorld(setup({ world, round, pals: 42, losses, from: { wave: 3, bossStage } }));
       const what: string[] = [];

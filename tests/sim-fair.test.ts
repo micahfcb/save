@@ -7,9 +7,9 @@ import { createGame, createWorld, step } from "../src/sim/index.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run } from "../src/sim/players/run.ts";
 import type { World } from "../src/sim/world.ts";
-import { active, input, setup, units } from "./help/sim.ts";
+import { active, input, roundOf, setup, units } from "./help/sim.ts";
 
-const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt", "mosaic"];
+const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt", "mosaic", "chalk", "origami", "crayon"];
 
 /** Somebody who does nothing but step out of dangers, and only `react` seconds after one has reached him. */
 function dodger(w: World, react: number) {
@@ -33,7 +33,7 @@ for (const world of READY) test(`${world}: every danger leaves a way out for som
   const seen = { dangers: 0, hits: 0 };
   const from: LevelSetup["from"][] = [{ wave: 2 }, { wave: 3 }, { wave: 3, bossStage: 1 }, { wave: 3, bossStage: 2 }, { wave: 3, bossStage: 3 }];
   for (const f of from) {
-    for (let seed = 1; seed <= 18; seed++) {
+    for (let seed = 1; seed <= (world === "origami" ? 28 : 18); seed++) {
       const w = createWorld(setup({ world, seed, from: f }));
       const hand = dodger(w, 0.7);
       const met = new Set<number>();
@@ -54,7 +54,7 @@ for (const world of READY) test(`${world}: every danger leaves a way out for som
 
 for (const world of READY) test(`${world}: nobody is hit without a warning that covers him, and every warning is announced`, () => {
   for (let seed = 1; seed <= 12; seed++) {
-    const w = createWorld(setup({ world, seed, round: ((seed % 3) + 1) as 1 | 2 | 3, from: seed % 4 ? undefined : { wave: 3, bossStage: 2 } }));
+    const w = createWorld(setup({ world, seed, round: roundOf(world, (seed % 3) + 1), from: seed % 4 ? undefined : { wave: 3, bossStage: 2 } }));
     const play = PLAYERS.beginner(seed);
     const camera = createCamera();
     const said = new Set<number>();
@@ -75,7 +75,7 @@ for (const world of READY) test(`${world}: nobody is hit without a warning that 
 
 for (const world of READY) test(`${world}: the same setup and the same inputs give the same game`, () => {
   const play = () => {
-    const g = createGame(setup({ world, seed: 5, round: 2, from: { wave: 3, bossStage: 1 } }));
+    const g = createGame(setup({ world, seed: 5, round: roundOf(world, 2), from: { wave: 3, bossStage: 1 } }));
     const hand = PLAYERS.average(5);
     const camera = createCamera();
     const inputs: Input[] = [];
@@ -93,14 +93,14 @@ for (const world of READY) test(`${world}: the same setup and the same inputs gi
   assert.equal(a.end, b.end);
   assert.equal(a.log, b.log);
   // Also from the bare list of inputs, without the player.
-  const g = createGame(setup({ world, seed: 5, round: 2, from: { wave: 3, bossStage: 1 } }));
+  const g = createGame(setup({ world, seed: 5, round: roundOf(world, 2), from: { wave: 3, bossStage: 1 } }));
   for (const k of a.inputs) g.step(k);
   assert.equal(JSON.stringify(g.state), a.end);
 });
 
 for (const world of READY) test(`${world}: wild inputs never break a rule of the state`, () => {
   for (let seed = 1; seed <= 18; seed++) {
-    const round = ((seed % 3) + 1) as 1 | 2 | 3;
+    const round = roundOf(world, (seed % 3) + 1);
     const w = createWorld(setup({ world, seed, round, pals: 3 + seed * 2, from: seed % 2 ? undefined : { wave: 3, bossStage: ((seed % 3) + 1) as 1 | 2 | 3 } }));
     const s = w.state;
     // Good players come far, and the noise on top brings the odd moments.
@@ -144,7 +144,7 @@ for (const world of READY) test(`${world}: whoever does not think does not win, 
 });
 
 for (const world of READY) test(`${world}: a step with the largest crowd is far below its budget`, () => {
-  const w = createWorld(setup({ world, round: 3, pals: 42 }));
+  const w = createWorld(setup({ world, round: roundOf(world, 3), pals: 42 }));
   const play = PLAYERS.average(1);
   const camera = createCamera();
   const times: number[] = [];

@@ -13,6 +13,9 @@ export const HEROES: Partial<Record<BossId, { pack: PackId; land?: string; hit?:
   robot: { pack: "hero.robot", land: "splash" },
   sock: { pack: "hero.sock", hit: true },
   octopus: { pack: "hero.octopus", hit: true },
+  vacuum: { pack: "hero.vacuum", hit: true },
+  dragon: { pack: "hero.dragon", hit: true },
+  scribble: { pack: "hero.scribble", hit: true },
 };
 /** The packs of these heroes. The children are always there. */
 export const packsOf = (team: readonly StarKind[] = []): PackId[] => team.flatMap((k) => HEROES[k as BossId]?.pack ?? []);

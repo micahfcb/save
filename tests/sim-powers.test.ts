@@ -59,7 +59,7 @@ test("a group: each power reaches as many as it promises", () => {
   const row: [number, number][] = [[0, 2], [0.3, -0.5], [-0.3, -3], [0, -5]];
   const heap: [number, number][] = [[-1, 1.5], [1, 1.5], [0, 1.2], [0, 2.5]];
   const round: [number, number][] = [[4, 6], [-4, 6], [0, 2], [0, 10]];
-  for (const [kind, places, most] of [["word", row, 4], ["ghost", heap, 4], ["robot", heap, 4], ["octopus", round, 4], ["pitch", round, 3], ["vacuum", heap, 4], ["dragon", row, 3], ["sock", heap, 1]] as const) {
+  for (const [kind, places, most] of [["word", row, 4], ["ghost", heap, 4], ["robot", heap, 4], ["octopus", round, 4], ["pitch", round, 3], ["vacuum", heap, 4], ["dragon", row, 3], ["scribble", heap, 3], ["sock", heap, 1]] as const) {
     const { w, c } = scene(kind, [...places]);
     const l = run(w, 1.3, press);
     const end = l.all.flatMap(({ e }) => (e.type === "power" && e.what === "end" ? [e.hits] : []));
@@ -74,7 +74,7 @@ test("a lid stops word, pitch, sock, octopus and dragon with a clang, and not gh
     setAct(c[0], "hunt");
     c[0].heading = Math.PI;
     const l = run(w, 1.2, press);
-    const over = kind === "ghost" || kind === "robot" || kind === "vacuum";
+    const over = kind === "scribble" || kind === "ghost" || kind === "robot" || kind === "vacuum";
     assert.equal(down(c) === 1, over, kind);
     assert.equal(l.all.some(({ e }) => e.type === "ballBlocked"), !over, kind);
   }

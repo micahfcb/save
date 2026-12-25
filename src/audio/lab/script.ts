@@ -145,7 +145,45 @@ const octopusStage = (t: number, n: number, last: boolean): Item[] => {
     ...(last ? [] : [act(t + 19.4, "slip"), act(t + 20.7, "guard", { stage: n + 1 })]),
   ];
 };
-/** The parts of the octopus and of the robot by the rules. */
+const vacuumStage = (t: number, n: number, last: boolean): Item[] => {
+  const turn = (at: number, tight: number): Item => ({ t: at, do: (g) => { g.boss!.x.tight = tight; } });
+  return [
+    { t: t + 0.05, do: (g) => { Object.assign(g.boss!, { act: "follow", x: { ...g.boss!.x, show: 0, tight: 0 } }); } }, warn(t + 0.8, 900 + n, "swell", false, 1.5, "m0"), tells(t + 2.3, "suck", (b) => { b.act = "suck"; }), act(t + 3.5, "still"), act(t + 4, "follow"),
+    { t: t + 4.4, do: () => [{ type: "kick", unit: 0 }] }, tells(t + 4.8, "gulp", (b) => { b.act = "gulp"; }), tells(t + 5.6, "spit", (b) => { b.act = "spit"; }), act(t + 6.2, "follow"),
+    ...(n > 2 ? [tells(t + 6.6, "wipe", (b) => { b.act = "wipe"; }), tells(t + 8.6, "gone", (b) => { b.act = "follow"; })] : []),
+    ...[0.1, 0.25, 0.4, 0.55].map((x, i) => turn(t + 8.7 + i * 0.6, x)), tells(t + 11, "nearly", (b) => { b.x.tight = 0.7; }), tells(t + 11.7, "tight", (b) => { b.act = "tight"; }), tells(t + 12.9, "plug", (b) => { b.act = "pop"; b.x.tight = 0; }),
+    { t: t + 14, do: (g) => { const b = g.boss!; b.act = "dizzy"; return [{ type: "dizzy", unit: -1, pos: b.pos }, { type: "boss", what: "full", pos: b.pos, stage: n }]; } }, ...catchOne(t + 14, -1, "jail", false, -1).filter((i) => i.t > t + 15.7),
+    ...(last ? [] : [act(t + 19.4, "slip"), { t: t + 20.9, do: (g: GameState) => { Object.assign(g.boss!, { act: "enter", t: 0, dur: 3, stage: n + 1 }); } }]),
+  ];
+};
+const dragonStage = (t: number, n: number, last: boolean): Item[] => {
+  const FLAPS = ["", "inL", "inR", "inF", "inT"], HITS = ["", "gust", "gust", "blow", "sweep"];
+  const flap = (at: number, lift: number, wrong: boolean): Item[] => [
+    { t: at - 0.02, do: (g) => { g.boss!.x.lift = lift; } }, warn(at, 900 + 10 * n + lift, "lift", lift === 4, 1.5, "m0"), act(at + 1.5, HITS[lift]), act(at + 3, "hang"),
+    ...(wrong ? [act(at + 3.3, "rustle"), act(at + 3.9, "hang")] : []), { t: at + 4.1, do: () => [{ type: "kick", unit: 0 }] }, { t: at + 4.5, do: (g) => { const b = g.boss!; b.act = "fold"; b.x[FLAPS[lift]] = 1; return [{ type: "ballHit", unit: -1, pos: b.pos, row: 0 }]; } },
+  ];
+  return [
+    act(t + 0.05, "still", {}), ...flap(t + 0.4, [1, 3, 4][n - 1], n === 1), act(t + 5.6, "still"), ...flap(t + 6.2, [2, 4, 3][n - 1], false), act(t + 11.4, "pack"),
+    { t: t + 14, do: (g) => { const b = g.boss!; b.act = "dizzy"; return [{ type: "dizzy", unit: -1, pos: b.pos }, { type: "boss", what: "parcel", pos: b.pos, stage: n }]; } }, ...catchOne(t + 14, -1, "jail", false, -1).filter((i) => i.t > t + 15.7),
+    ...(last ? [] : [{ t: t + 18.4, do: (g: GameState) => { Object.assign(g.boss!, { act: "slip", t: 0, dur: 3 }); } }, { t: t + 21.4, do: (g: GameState) => { const b = g.boss!; Object.assign(b, { act: "still", stage: n + 1 }); Object.assign(b.x, { inL: 0, inR: 0, inF: 0, inT: 0 }); } }]),
+  ];
+};
+const scribbleStage = (t: number, n: number, last: boolean): Item[] => {
+  const paper = (at: number, act: string): Item => ({ t: at, do: (g) => { g.boss!.parts!.at(-1)!.act = act; } });
+  /** One picture, with so many crayons left after it. `flops`: nobody rubs it out in time. */
+  const picture = (at: number, left: number, flops: boolean): Item[] => [
+    act(at, "ready"), { t: at + 0.7, do: (g) => { Object.assign(g.boss!, { act: "draw", t: 0 }); Object.assign(g.boss!.x, { drawn0: 0, rub: 0, fig: 0 }); } }, ...Array.from({ length: 12 }, (_, i): Item => ({ t: at + 0.7 + i * 0.35, do: (g) => { g.boss!.x.drawn0 = (i + 1) / 12; } })),
+    ...(flops ? [tells(at + 5, "done", (b) => { b.act = "admire"; }), tells(at + 5.7, "stand", (b) => { b.x.fig = n; b.parts!.at(-1)!.act = "rise"; }), paper(at + 6.9, "walk"), warn(at + 7.6, 900 + n, "still", false, 1.42, "m0"), tells(at + 9.05, "flop", (b) => { b.parts!.at(-1)!.act = "flop"; b.x.m0 = 0; })] : [
+      ...[1, 2, 3, 4, 5, 6].map((i) => tells(at + 1.6 + i * 0.4, "rub", (b) => { b.x.rub = i / 6; })), tells(at + 4.1, "spoiled", (b) => { b.act = "stare"; }), act(at + 5.2, "stamp"), act(at + 6.4, "tangle"), act(at + 7.2, "tangled"), { t: at + 7.6, do: (): GameEvent[] => [{ type: "kick", unit: 0 }] },
+      { t: at + 8, do: (g: GameState): GameEvent[] => { const b = g.boss!; b.act = "snap"; b.x.left = left; return [{ type: "ballHit", unit: -1, pos: b.pos, row: 0 }]; } }]),
+  ];
+  return [
+    { t: t + 0.05, do: (g) => { Object.assign(g.boss!, { act: "still" }); g.boss!.x.left = 5 - n; } }, ...(last ? [...picture(t + 0.3, 1, false), ...picture(t + 9.4, 0, false), act(t + 18.4, "pack"), { t: t + 19.2, do: (g: GameState): GameEvent[] => { const b = g.boss!; b.act = "dizzy"; return [{ type: "dizzy", unit: -1, pos: b.pos }, { type: "boss", what: "full", pos: b.pos, stage: n }]; } }, ...catchOne(t + 19.2, -1, "jail", false, -1).filter((i) => i.t > t + 20.9)]
+      : [...(n === 1 ? picture(t + 0.3, 3, true) : []), ...picture(t + (n === 1 ? 10.4 : 0.3), 4 - n, false), { t: t + 19.6, do: (g: GameState) => { Object.assign(g.boss!, { act: "still", stage: n + 1 }); } }]),
+  ];
+};
+/** The parts of the octopus, the robot and the Scribble by the rules. */
+export const SCRIBBLE = [...Array.from({ length: 24 }, () => "dot"), "figure"];
 export const OCTOPUS = ["glove1", "glove2", "glove3", "glove4", "glove5", "glove6", "glove7", "glove8", "gong", "float"];
 export const ROBOT = ["shot", "high1", "high2", "high3", "lump1", "lump2", "lump3", "lump4", "lump5"];
 /** A boss as the sound sees him. */
@@ -155,6 +193,9 @@ const SHOWS = {
   painting: { boss: "ghost", stage: ghostStage, parts: [], intro: ["rise", "show", "startled"] }, comic: { boss: "word", stage: wordStage, parts: ["b", "o", "s1", "s2"], intro: ["rise", "sneeze", "march"] },
   popup: { boss: "pitch", stage: pitchStage, parts: ["flag1", "flag2", "flag3", "flag4", "ball"], intro: ["rise", "show", "drift"] }, tin: { boss: "robot", stage: robotStage, parts: ROBOT, intro: ["rise", "show", "stroll"] }, felt: { boss: "sock", stage: sockStage, parts: ["spit", "thread"], intro: ["rise", "show", "hungry"] },
   mosaic: { boss: "octopus", stage: octopusStage, parts: OCTOPUS, intro: ["rise", "show", "guard"] },
+  chalk: { boss: "vacuum", stage: vacuumStage, parts: Array.from({ length: 12 }, () => "line"), intro: ["enter", "still", "follow"] },
+  crayon: { boss: "scribble", stage: scribbleStage, parts: SCRIBBLE, intro: ["enter", "still", "still"] },
+  origami: { boss: "dragon", stage: dragonStage, parts: [], intro: ["enter", "still", "still"] },
 } as const;
 
 export function wholeLevel(world: keyof typeof SHOWS = "painting"): Scene {

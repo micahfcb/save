@@ -14,6 +14,9 @@ const PROPS: Partial<Record<StarKind, React.ReactNode>> = {
   robot: <><Pic now name="splat" className="shot" /><Pic now name="splat" className="burst" /></>,
   sock: <><i className="neck" /><Pic now name="gobble" className="shot" /></>,
   octopus: three("fist"),
+  vacuum: <><Pic now name="nozzle" className="shot" />{[0, 1, 2].map((i) => <i key={i} className={`air a${i}`} />)}</>,
+  scribble: <Pic now name="crayon-loop" className="shot" />,
+  dragon: <><i className="roll" /><i className="curl" /></>,
 };
 /** Only the ball of Super Lamine is for one of them. */
 export const Power = ({ who }: { who: StarKind }) => (

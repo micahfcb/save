@@ -1,7 +1,7 @@
 /** What to do, played by small things of clay on a golden dish. The element around it, or itself, names the one that shows: `data-sign`. */
 import { Pic } from "./pic.tsx";
 
-export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | "trick" | "goal" | "lid" | "hit" | Exclude<News, "sock-2" | "sock-3">;
+export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | "trick" | "goal" | "lid" | "hit" | "round" | "rub" | "stick" | Exclude<News, "sock-2" | "sock-3">;
 /** What a boss does more in his second and third round: boss and round. */
 export type News = "ghost-2" | "ghost-3" | "word-2" | "word-3" | "pitch-2" | "pitch-3" | "robot-2" | "robot-3" | "sock-2" | "sock-3";
 /** Those in the small square film. The sock has films of his own. */
@@ -33,6 +33,9 @@ const STORIES: Record<Sign, React.ReactNode> = {
   goal: <><Pic name="bed-gold" className="dish" /><Pic name="gong" className="gong" /><Pic name="ball" className="ball" /><Pic name="bomb" className="ball bomb" /></>,
   lid: <><Pic name="bed" className="dish" /><Dizzy name="crook-shield" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="bomb" className="bomb" /></>,
   hit: <><Pic name="bed-gold" className="dish" /><Dizzy name="crook-shield" /><Pic name="ball" className="ball" /><Pic name="bomb" className="ball bomb" /></>,
+  round: <><span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /></span><Pic name="bed" className="dish" /><Pic name="bed-gold" className="dish gold" /><svg className="arc" viewBox="0 0 100 100"><path pathLength={100} d="M50 80A40 15 0 0 0 50 50A40 15 0 0 0 50 80" /></svg><Pic name="chalk-stick" className="chalk" /><Pic name="lamine" className="me" /></>,
+  rub: <><span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /></span><Pic name="bed" className="dish" /><Pic name="doodle" className="old" /><Pic name="doodle" className="line" /><Pic name="lamine" className="me" /></>,
+  stick: <><Pic name="bed-gold" className="dish" /><Pic name="paper-wing" className="wing" /><Pic name="candy" className="candy" /><Pic name="bomb" className="bomb" /></>,
   pull: <><Pic name="bed" /><Pic name="flag" className="foot" /><Pic name="flag" className="flag" /><Pic name="hand" className="hand" /></>,
   mouth: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,
   back: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,

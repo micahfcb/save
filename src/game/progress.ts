@@ -32,6 +32,8 @@ export type Progress = {
   pick?: true;
   /** Has used the power of a boss who became a hero. */
   power?: true;
+  /** Has seen the ending. It comes only once, also when its photo could not be kept. */
+  ended?: true;
   /** The heroes who were chosen for the team, the played one first. Not there: nobody has chosen yet. */
   team?: StarKind[];
   /** Bosses who have joined, and whose welcome was shown. */
@@ -58,7 +60,7 @@ export function repaired(raw: unknown): Progress {
     levels, losses, pals: count(s.pals, FIRST_PALS, MOST_PALS, FIRST_PALS), streak: count(s.streak, -99, 99, 0),
     volumes: { music: on("music"), effects: on("effects"), voice: on("voice") },
     ...begunOf(things(s.begun)),
-    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }), ...(s.power === true && { power: true as const }),
+    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }), ...(s.power === true && { power: true as const }), ...(s.ended === true && { ended: true as const }),
     ...heroesOf(s),
   };
 }
@@ -95,6 +97,8 @@ export const levelAfter = (p: Progress, index: number, levels: Level[] = LEVELS)
   return !done && next !== index ? next : index + 1 < levels.length ? index + 1 : null;
 };
 export const starsOf = (p: Progress, l: Level): number => (p.levels[keyOf(l)] ?? []).filter(Boolean).length;
+/** Every artwork is won, and none is still under a cloth: now the ending comes, once. */
+export const isFinale = (p: Progress, levels: Level[] = LEVELS, covered: number = COMING.length): boolean => !p.ended && !covered && levels.every((l) => keyOf(l) in p.levels);
 /** Artworks on the walls: the levels, and the ones under a cloth. */
 export const places = (): number => LEVELS.length + COMING.length;
 

@@ -1,5 +1,5 @@
 /** Which hint is written and spoken, and when. The rules change their hint with every situation, some for a blink. Nobody can read that, so the words are calmer than the hand and the signs. */
-import type { Phase } from "../../contract.ts";
+import type { GameState, Phase } from "../../contract.ts";
 export type Lines = {
   /** `line`: what the rules ask for now. `urgent`: worth to say at once, and sooner again. Returns the line to show, and whether it has just begun. */
   /** `now`: what stood there before is wrong from this frame on, so it goes at once, and this line takes its place unless it rests. */
@@ -15,6 +15,8 @@ export type Lines = {
 };
 /** The end of a wave or of the level belongs to the "sorry" and to the music. No hint is shown or spoken over it. */
 export const quiet = (phase: Phase): boolean => phase === "release" || phase === "won" || phase === "lost";
+/** The boss is in jail, or the fight is won or lost. From this frame on no hint, sign, arrow, film or word of the fight may stand there: beside the win it would read like a loss. */
+export const fought = (s: Pick<GameState, "phase" | "boss">): boolean => s.phase === "won" || s.phase === "lost" || (s.phase === "boss" && s.boss?.act === "jailed");
 /** Seconds: a line stands at least so long, was asked for so long before, and rests so long until it comes again. */
 export const LEAST = 0.9, /** Whoever has not done it by then knows the words. The hand and the signs stay. */ LONGEST = 4.5, SETTLED = 0.35, REST = 8;
 const TAIL = 0.35, SOON = 0.1, REST_URGENT = 4;

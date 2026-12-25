@@ -220,7 +220,7 @@ function lookAt(w: World, p: V3, x: number, z: number): typeof seen {
   seen.side = (x - p[0]) * cos + (z - p[2]) * sin;
   return seen;
 }
-const shows = (w: World) => (w.state.phase === "boss" ? w.boss?.show?.(w) : undefined) ?? [];
+const shows = (w: World) => (w.state.phase === "boss" || w.state.phase === "bossIntro" ? w.boss?.show?.(w) : undefined) ?? [];
 /** To which side somebody has to leave who covers such a place, or 0. */
 function covering(w: World, u: Body): number {
   for (const p of shows(w)) {

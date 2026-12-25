@@ -31,11 +31,11 @@ export function Title({ ready, busy, onPlay, onSettings }: { /** 0 to 1. */ read
   );
 }
 
-export type Place = { name: string; stars: boolean[]; state: "open" | "locked" | "covered" };
+export type Place = { name: string; stars: boolean[]; state: "open" | "locked" | "covered" | "photo" };
 /** What each picture on the walls is by now, for the row of beads. */
-export type Bead = "done" | "next" | "open" | "locked";
-export function Gallery({ place, at, count, pals, path, busy, onMove, onNext, onPlay, onBack, onSettings }: {
-  place: Place; at: number; count: number; pals: number; path: Bead[]; busy: number | null; onMove(way: 1 | -1): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; onSettings(): void;
+export type Bead = "done" | "next" | "open" | "locked" | "photo";
+export function Gallery({ place, at, count, pals, path, busy, photo, onMove, onNext, onPlay, onLook, onBack, onSettings }: {
+  place: Place; at: number; count: number; pals: number; path: Bead[]; busy: number | null; /** The group photo, which hangs in the last place. */ photo: string | null; /** Shows it large. */ onLook(): void; onMove(way: 1 | -1): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; onSettings(): void;
 }) {
   const play = useContext(Sounds), move = (way: 1 | -1) => { if (at + way >= 0 && at + way < count) { play("swipe"); onMove(way); } }, go = useRef(move);
   go.current = move;
@@ -59,8 +59,25 @@ export function Gallery({ place, at, count, pals, path, busy, onMove, onNext, on
         <Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>
       </div>
       {busy !== null ? <div className="play-spot"><Coil p={busy} /></div>
+        : place.state === "photo" ? <Print file={photo!} onTap={onLook} />
         : place.state === "open" ? <Press pic="go-play" label={`Play ${place.name}`} size={30} main className="play-spot breathes" sound="enter" onTap={onPlay} />
         : <Press pic="b-lock" label="Locked. To the open picture" size={22} sound="locked" className="play-spot" onTap={onNext} />}
+    </Screen>
+  );
+}
+
+/** A small print of the group photo. A tap shows it large. */
+function Print({ file, onTap }: { file: string; onTap(): void }) {
+  const play = useContext(Sounds), el = useRef<HTMLButtonElement>(null);
+  useEffect(() => { el.current?.focus({ preventScroll: true }); }, []);
+  return <button ref={el} type="button" aria-label="Look at the photo" className="print play-spot" onClick={() => { play("open"); onTap(); }}><img src={file} alt="" draggable={false} /></button>;
+}
+/** The photo as large as the screen. A tap anywhere goes back to the hall. */
+export function Photo({ file, onBack }: { file: string; onBack(): void }) {
+  const play = useContext(Sounds);
+  return (
+    <Screen name="photo" shade={false}>
+      <button type="button" className="whole" aria-label="All heroes together. Back" autoFocus onClick={() => { play("back"); onBack(); }}><img src={file} alt="" draggable={false} /></button>
     </Screen>
   );
 }
@@ -100,7 +117,7 @@ const For = ({ got, first }: { got: Goals; first: StarKind }) => (
     ))}
   </div>
 );
-export function Won({ goals, first, joined, last, onNext, onAgain, onGallery }: { goals: Goals; /** A hero of the team that played. */ first: StarKind; /** Portraits of the crooks who joined. */ joined: string[]; /** No other artwork is open: the large button plays this one again, and harder. */ last: boolean; onNext(): void; onAgain(): void; onGallery(): void }) {
+export function Won({ goals, first, joined, last, finale, onNext, onAgain, onGallery }: { goals: Goals; /** A hero of the team that played. */ first: StarKind; /** Portraits of the crooks who joined. */ joined: string[]; /** No other artwork is open: the large button plays this one again, and harder. */ last: boolean; /** Every artwork is won: the large button goes to the ending. */ finale: boolean; onNext(): void; onAgain(): void; onGallery(): void }) {
   const play = useContext(Sounds), few = joined.slice(0, 8);
   useEffect(() => { const ts = goals.map((on, i) => (on ? setTimeout(() => play("star"), 700 + i * 420) : 0)); return () => ts.forEach(clearTimeout); }, [goals, play]);
   return (
@@ -111,9 +128,10 @@ export function Won({ goals, first, joined, last, onNext, onAgain, onGallery }: 
       </div>
       <Shelf>
         <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
-        {!last && <Press pic="b-again" label="Again" size={18} onTap={onAgain} />}
+        {(finale || !last) && <Press pic="b-again" label="Again" size={18} onTap={onAgain} />}
         <div className="goals"><Stars got={goals} size={20} late={0.7} /><For got={goals} first={first} /></div>
-        <Press pic={last ? "go-again" : "go-next"} label={last ? "Play again" : "Next picture"} size={34} main className="breathes" sound="enter" onTap={last ? onAgain : onNext} />
+        {finale ? <Press pic="go-next" label="To the museum" size={34} main className="breathes" sound="open" onTap={onNext} />
+          : <Press pic={last ? "go-again" : "go-next"} label={last ? "Play again" : "Next picture"} size={34} main className="breathes" sound="enter" onTap={last ? onAgain : onNext} />}
       </Shelf>
     </Screen>
   );

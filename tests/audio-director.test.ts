@@ -3,9 +3,10 @@ import { test } from "node:test";
 import type { BossId, GameEvent, GameState } from "../src/contract.ts";
 import { STEP } from "../src/contract.ts";
 import { Director } from "../src/audio/director.ts";
-import { bossAt, JAIL, OCTOPUS, ROBOT, still, wholeLevel } from "../src/audio/lab/script.ts";
+import { bossAt, JAIL, OCTOPUS, ROBOT, SCRIBBLE, still, wholeLevel } from "../src/audio/lab/script.ts";
 import { HEROES, JOIN_AT, packsOf } from "../src/audio/heroes.ts";
 import { JOINING } from "../src/game/heroes.ts";
+import { ENDING } from "../src/scene/museum/ending-times.ts";
 import { JOIN } from "../src/scene/joining.ts";
 import { Mixer } from "../src/audio/mixer.ts";
 import { BOSSES, WORLDS } from "../src/audio/places.ts";
@@ -26,7 +27,7 @@ const sounds = new Map(recipes.map((r) => [r.name, { takes: Array.from({ length:
 const store = { get: (n: string) => sounds.get(n), zones: (i: string) => recipes.filter((r) => r.name.startsWith(`${i}.`)).map((r) => r.note).filter((n) => n !== undefined) } as unknown as Store;
 return { sounds, store }; };
 
-const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot", felt: "sock", mosaic: "octopus" } as const;
+const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot", felt: "sock", mosaic: "octopus", chalk: "vacuum", origami: "dragon", crayon: "scribble" } as const;
 type Place = keyof typeof BOSS_OF;
 function desk(where: Place = "painting") {
   clock.t = 0;
@@ -93,7 +94,7 @@ test("two hits: the first breaks the ring, his heart beats while he is in danger
   assert.deepEqual([...k.missing], []);
 });
 test("bosses as heroes: every line and every part of the power is heard once, and one who has no sounds yet breaks nothing", () => {
-  for (const kind of [...Object.keys(HEROES), "vacuum", "dragon"] as BossId[]) {
+  for (const kind of [...Object.keys(HEROES), "glitch"] as BossId[]) {
     const k = desk(), s = still("wave"), me = s.units.find((u) => u.id === s.active)!, h = HEROES[kind]; me.kind = kind; Object.assign(me, { hearts: 2 }); s.powerBack = 1; k.frame(s); k.hits.length = 0;
     const go = (n: number, e: GameEvent[] = []) => { for (let i = 0; i < n; i++) k.frame(s, i ? [] : e); }, shot = (act: string) => { s.powers = [{ id: 7, by: me.id, kind, act, pos: p, vel: [0, 0, 0], heading: 0, r: 1, t: 0, dur: 1 }]; };
     s.powerBack = 0; shot("fly"); go(10, [{ type: "power", unit: me.id, kind, what: "start", pos: p }]);
@@ -118,11 +119,20 @@ test("a boss who joins puffs, whirls and lands with the picture. The page ends i
   assert.deepEqual(run(["ghost"], [], 1.5).at.map((x) => x[0]), ["join.puff", "join.whirl"], "a press: nothing over his fanfare");
   assert.equal(run([], []).at.length, 0); assert.equal(run(["word"], []).at.length, 0); assert.equal(run(["ghost"], ["ghost"]).at.length, 0, "he is in the team already");
 });
+test("the ending follows the second of the picture: nine pictures, nine shouts, one photo. A press jumps to the click, and nothing that was left out is heard", () => {
+  const heroes = Object.keys(HEROES) as BossId[];
+  const run = (press = Infinity) => { const k = desk(); k.d.place("gallery"); k.d.tick(0.1); let x = -1; for (let i = 0; i < 15 / STEP && x < ENDING.end; i++) { x = x < 0 ? 0 : x > press && x < ENDING.flash ? ENDING.flash : x + STEP; k.d.ending(x, heroes); k.d.tick(0.1); clock.t += STEP; } k.d.ending(-1, heroes); return k; };
+  const all = run(); assert.equal(all.named("photo.shine").length, heroes.length); assert.equal(all.named("photo.click").length, 1); for (const h of heroes) assert.equal(all.named(`${h}.ha`).length, 1, h);
+  assert.deepEqual([...all.missing], []); assert.equal(all.d.player.wanted, "museum");
+  const cut = run(2); assert.equal(cut.named("photo.click").length, 1); assert.equal(cut.named("lamine.cheer").length, 1); assert.equal(cut.named("photo.shine").length, 4); assert.equal(cut.named("join.land").length + cut.named("photo.squeeze").length + cut.named("plop").length, 0);
+  const none = desk(); none.d.place("gallery"); for (let i = 0; i < 60; i++) { none.d.ending(-1, heroes); clock.t += STEP; } assert.equal(none.hits.length, 0, "no show, no sound");
+  for (let i = 0; i < 60; i++) { none.d.ending(0, heroes); none.d.tick(0.1); clock.t += STEP; } assert.equal(none.d.player.wanted, "museum", "while it loads the hall keeps its music");
+});
 const dangers = (k: ReturnType<typeof desk>) => k.hits.filter((h) => h.p.group === "danger").map((h) => h.name).join();
 test("the boss says whose warning it is: by act and id, not by place", () => {
   /** A warning at `at`, made by the boss (kept under `mark`) or by somebody else, while he does `act`. */
   const cue = (where: Place, act: string, mark: string | null, ring: boolean, who?: [number, string], at: [number, number, number] = [9, 0, 9]) => {
-    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"], tin: ROBOT, felt: ["spit", "thread"], mosaic: OCTOPUS }[where];
+    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"], tin: ROBOT, felt: ["spit", "thread"], mosaic: OCTOPUS, chalk: [], origami: [], crayon: SCRIBBLE }[where];
     s.boss = bossAt(BOSS_OF[where], act, parts); k.frame(s); k.hits.length = 0;
     if (mark) s.boss.x[mark] = 7; if (who) { s.boss.parts![who[0]].act = who[1]; at = [...s.boss.parts![who[0]].pos]; }
     s.warnings = [{ id: 7, pos: at, t: 0, dur: 1.5, shape: ring ? { kind: "ring", r: 0.5 } : { kind: "line", to: p, w: 1 } }]; k.frame(s, [{ type: "warn", id: 7 }]); return dangers(k);
@@ -135,6 +145,9 @@ test("the boss says whose warning it is: by act and id, not by place", () => {
   assert.deepEqual([cue("tin", "aim", "m0", false), cue("tin", "erupt", "m1", true), cue("tin", "erupt", "m3", true), cue("tin", "load", null, false)], ["warn.lava", "warn.lid", "warn.lid", "warn.sack"]);
   assert.deepEqual([cue("felt", "shake", "m1", true), cue("felt", "aim", "m0", false), cue("felt", "load", "m0", false), cue("felt", "look", null, false)], ["warn.shake", "warn.bite", "warn.spit", "warn.sack"]);
   assert.deepEqual([cue("mosaic", "aim", "m0", false), cue("mosaic", "puff", "m0", true), cue("mosaic", "guard", null, false)], ["warn.slap", "warn.ink", "warn.sack"]);
+  assert.deepEqual([cue("chalk", "swell", "m0", false), cue("chalk", "follow", null, false)], ["warn.suck", "warn.sack"]);
+  assert.deepEqual([cue("origami", "lift", "m0", false), cue("origami", "lift", null, false)], ["warn.gust", "warn.sack"]);
+  assert.deepEqual([cue("crayon", "still", "m0", false), cue("crayon", "draw", null, false)], ["warn.flop", "warn.sack"]);
   // Three ink drops at once are one danger.
   const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "shiver", ["b", "o", "s1", "s2"]); s.boss.x = { ...s.boss.x, m0: 1, m1: 2, m2: 3 }; s.warnings = [1, 2, 3].map((id) => ({ id, pos: [id, 0, 0], t: 0, dur: 1.6, shape: { kind: "ring", r: 2 } }));
   k.frame(s, [1, 2, 3].map((id) => ({ type: "warn", id }))); assert.equal(dangers(k), "warn.drops");
@@ -173,7 +186,7 @@ test("the spin climbs, note by note", () => {
   const notes = k.named("pizz").map((h) => h.p.note!);
   assert.ok(notes.length >= 5 && notes.every((n, i) => !i || n > notes[i - 1]), notes.join());
 });
-for (const where of ["painting", "comic", "popup", "tin", "felt", "mosaic"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
+for (const where of ["painting", "comic", "popup", "tin", "felt", "mosaic", "chalk", "origami", "crayon"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
   const k = desk(where), l = wholeLevel(where), seen = new Set<string | null>(); let most = 0, quiet = 0;
   for (let t = 0; t < l.seconds; t += STEP) { k.frame(l.state, l.step(t)); seen.add(k.d.player.playing); if (!k.d.player.playing) quiet += STEP; most = Math.max(most, k.d.voices.list.filter((v) => v.start <= clock.t && v.end > clock.t).length); }
   for (const id of [where, "release", BOSS_OF[where], "win"]) assert.ok(seen.has(id), id);
@@ -372,7 +385,7 @@ test("the first crook of the Glass Sea, hit from behind, rings a small gong, and
 });
 test("after a loss the entrance is short: it is heard whole, and nothing of it is left at the first warning", async () => {
   const { realLevel } = await import("../src/audio/lab/play.ts");
-  for (const [where, own] of [["comic", "word.land"], ["popup", "pitch.up"], ["tin", "robot.land"], ["felt", "sock.rise"], ["mosaic", "octo.rise"]] as const) {
+  for (const [where, own] of [["comic", "word.land"], ["popup", "pitch.up"], ["tin", "robot.land"], ["felt", "sock.rise"], ["mosaic", "octo.rise"], ["chalk", "vac.draw"]] as const) {
     const k = desk(where), l = realLevel("beginner", 2, 1, where, { losses: 1, from: { wave: 3, bossStage: 1 } }), play = k.d.voices.play.bind(k.d.voices), made: { name: string; start: number; length: number; v: { end: number } }[] = [];
     k.d.voices.play = (name, q) => { const v = play(name, q); if (v && name.startsWith(own.split(".")[0])) made.push({ name, start: v.start, length: v.end - v.start, v }); return v; };
     let begun = 0, warned = 0; for (let t = 0; t < 20 && !warned; t += STEP) { const e = l.step(t); k.frame(l.state, e); if (l.state.phase === "boss" && !begun) begun = t; if (e.some((x) => x.type === "warn")) warned = t; }
@@ -397,4 +410,63 @@ test("a tab that lets a stand fall on bad guys: one slap, one dizzy head, more b
   const [none, one, three, field] = [pull(0), pull(1), pull(3), pull(0, true)], bells = (k: typeof none) => k.named("glock").length;
   assert.deepEqual([none, one, three, field].map((k) => k.named("stand.slap").length), [0, 1, 1, 1]); assert.equal(three.named("dizzy").length, 1); assert.equal(three.named("stand.down").length, 1);
   assert.ok(bells(one) > bells(none) && bells(three) === bells(one)); assert.equal(bells(field), 3); for (const k of [one, three, field]) assert.equal(k.missing.size, 0);
+});
+test("the vacuum by the real rules: each thing that he does has its own cue, once, and the cord is heard only while it winds up", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts"), own: Record<string, string> = { suck: "vac.suck", gulp: "vac.gulp", spit: "vac.spit", wipe: "vac.wipe", gone: "vac.gone", back: "vac.back", tight: "vac.tight", plug: "vac.pop", full: "vac.woozy", slip: "vac.slip" }, met = new Set<string>();
+  for (const [who, stage] of [["planner", 1], ["masher", 1], ["average", 2], ["average", 3]] as const) {
+    const k = desk("chalk"), l = realLevel(who, 2, 1, "chalk", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(), bed = k.d.voices.bed.bind(k.d.voices); let cord = 0, rate = 0; k.d.voices.bed = (n, g, gain, r, ...more) => { if (n === "vac.cord") { cord = gain; rate = r ?? 1; } return bed(n, g, gain, r, ...more); };
+    let low = 9, high = 0; for (let t = 0; t < l.seconds; t += STEP) { const e = l.step(t), b = l.state.boss; k.frame(l.state, e); for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); } if (!b) continue; if (cord) { low = Math.min(low, rate); high = Math.max(high, rate); } assert.equal(cord > 0, b.x.tight > 0.02 && ["still", "follow", "swell", "gulp", "spit", "wipe"].includes(b.act) || (b.act === "enter" && b.x.tight > 0.02)); }
+    // In the show he pulls the plug once more than it is told.
+    for (const [what, n] of told) assert.ok(Math.abs(k.named(own[what]).length - n) <= (what === "plug" ? 1 : 0), `${who} ${what}: ${k.named(own[what]).length} for ${n}`);
+    assert.ok(high > low + 0.3, "the tighter, the higher"); assert.deepEqual([...k.missing], []);
+  }
+  for (const what of ["suck", "gulp", "tight", "plug", "full", "slip"]) assert.ok(met.has(what), what);
+});
+test("the first wave of the Chalk Board: led round a peg is a success of its own, a ball is not", () => {
+  const hit = (trail: boolean, ball: boolean) => { const k = desk("chalk"), s = still("wave", "chalk"); s.wave = 1; s.units.push({ ...s.units[0], id: 10, side: "crook", kind: "sneak", act: "dizzy" }); if (trail) s.trail = []; k.frame(s); k.hits.length = 0; const e: GameEvent[] = [...(ball ? [{ type: "ballHit" as const, unit: 10, pos: p, row: 0 }] : []), { type: "dizzy", unit: 10, pos: p }]; s.events = e; k.frame(s, e); return k.named("duck.swirl").length; };
+  assert.deepEqual([hit(true, false), hit(true, true), hit(false, false)], [1, 0, 0]);
+});
+test("the dragon: each flap has its own sign, each fold is higher, and an open flap flutters", () => {
+  const start = () => { const k = desk("origami"), s = still("boss", "origami"), b = s.boss = bossAt("dragon", "still"); k.frame(s); k.hits.length = 0; return { k, s, b }; };
+  assert.deepEqual([1, 2, 3, 4].map((lift) => { const { k, s, b } = start(); Object.assign(b, { act: "lift" }); Object.assign(b.x, { lift, m0: 7 }); s.warnings = [{ id: 7, pos: p, t: 0, dur: 1.5, shape: { kind: "ring", r: 5 } }]; k.frame(s, [{ type: "warn", id: 7 }]); return dangers(k); }), ["warn.gust", "warn.gust", "warn.toot", "warn.tail"]);
+  const { k, s, b } = start(), tops = ["inL", "inR", "inF", "inT"].map((flap) => { b.act = "hang"; k.frame(s); assert.ok(k.d.voices.list.some((v) => v.name === "dragon.flutter" && v.end === Infinity)); k.hits.length = 0; b.act = "fold"; b.x[flap] = 1; k.frame(s); return Math.max(...k.named("dewbell").map((h) => h.p.note ?? 0)); });
+  assert.ok(tops.every((n, i) => !i || n > tops[i - 1]), tops.join()); assert.equal(k.missing.size, 0);
+});
+test("the dragon by the real rules: each thing that he does has its own cue, and every sign belongs to the flap that opens", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts"), met = new Set<string>();
+  const own: Record<string, string> = { gust: "dragon.gust", blow: "dragon.blow", sweep: "dragon.sweep", hang: "dragon.phew", fold: "dragon.tuck", rustle: "dragon.rustle", unfold: "dragon.open", glue: "dragon.glue", pack: "dragon.pack", parcel: "dragon.parcel", feint: "dragon.feint", slip: "dragon.slip", wake: "dragon.huh" };
+  for (const [who, seed, stage] of [["beginner", 1, 1], ["planner", 2, 2], ["beginner", 3, 3], ["slow", 1, 3]] as const) {
+    const k = desk("origami"), l = realLevel(who, seed, 1, "origami", { from: { wave: 3, bossStage: stage } }); let before = "";
+    for (let t = 0; t < l.seconds; t += STEP) {
+      const e = l.step(t), from = k.hits.length; k.frame(l.state, e); const b = l.state.boss, now = k.hits.slice(from).map((h) => h.name);
+      if (e.filter((x) => x.type === "boss").length < 3) for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); if (x.what !== before) assert.ok(now.includes(own[x.what]), `${x.what}: ${now.join()}`); }
+      for (const w of l.state.warnings) if (b && w.id === b.x.m0 && e.some((x) => x.type === "warn" && x.id === w.id)) assert.ok(now.includes(["", "warn.gust", "warn.gust", "warn.toot", "warn.tail"][b.x.lift]), `${b.x.lift}: ${now.join()}`);
+      before = b?.act ?? "";
+    }
+    assert.deepEqual([...k.missing], []);
+  }
+  for (const what of ["gust", "blow", "sweep", "hang", "fold", "pack", "parcel", "feint", "slip"]) assert.ok(met.has(what), what);
+});
+test("the Scribble: each line that is rubbed out is a step up, each crayon lifts the bells, and the crayon on the paper climbs with the picture", () => {
+  const start = () => { const k = desk("crayon"), s = still("won", "crayon"), b = s.boss = bossAt("scribble", "still", SCRIBBLE); Object.assign(b.x, { left: 4, drawn0: 0, rub: 0 }); k.frame(s); k.hits.length = 0; return { k, s, b }; };
+  const tell = (what: string): GameEvent => ({ type: "boss", what, pos: p, stage: 1 }), rising = (list: number[]) => assert.ok(list.length > 3 && list.every((n, i) => !i || n > list[i - 1]), list.join());
+  const { k, s, b } = start(); for (const n of [1, 2, 3, 4]) { b.x.rub = n / 4; k.frame(s, [tell("rub"), tell("rub")]); for (let i = 0; i < 6; i++) k.frame(s); }
+  assert.equal(k.named("wax.smear").length, 4, "two places in one step are one sound"); rising(k.named("tinypiano").map((h) => h.p.note!));
+  rising([3, 2, 1, 0].map((left) => { const g = start(); g.b.act = "snap"; g.b.x.left = left; g.k.frame(g.s, [tell("snap")]); assert.equal(g.k.named("crayon.snap").length, 1); return Math.max(...g.k.named("tumbler").map((h) => h.p.note!)); }));
+  const g = start(), bed = g.k.d.voices.bed.bind(g.k.d.voices), rates: number[] = []; g.k.d.voices.bed = (n, group, gain, rate, ...more) => { if (n === "wax.draw" && gain) rates.push(rate ?? 1); return bed(n, group, gain, rate, ...more); };
+  g.b.act = "draw"; for (const x of [0, 0.3, 0.6, 0.9]) { g.b.x.drawn0 = x; g.k.frame(g.s); } rising(rates); assert.equal(rates.length, 4); assert.equal(g.k.missing.size, 0);
+});
+test("the Scribble by the real rules: each thing that he does has its own cue, once, and only the figure warns", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts"), met = new Set<string>();
+  const own: Record<string, string> = { rise: "scrib.slide", fooled: "scrib.hihi", done: "scrib.tada", stand: "figure.rise", flop: "figure.flop", spoiled: "wax.gone", stamp: "scrib.stamp", tangle: "scrib.tangle", snap: "crayon.snap", untangle: "scrib.loose", pack: "scrib.pack", full: "scrib.woozy", wake: "scrib.aha", pat: "scrib.pat" };
+  for (const [who, seed, stage] of [["planner", 1, 1], ["average", 2, 1], ["slow", 2, 3], ["masher", 2, 1], ["beginner", 3, 3]] as const) {
+    const k = desk("crayon"), l = realLevel(who, seed, 1, "crayon", { losses: stage > 1 ? 1 : 0, from: { wave: 5, bossStage: stage } });
+    for (let t = 0; t < Math.min(l.seconds, 130); t += STEP) {
+      const e = l.step(t), from = k.hits.length; k.frame(l.state, e); const b = l.state.boss, now = k.hits.slice(from).map((h) => h.name);
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); assert.equal(now.filter((n) => n === own[x.what]).length, 1, `${x.what}: ${now.join()}`); }
+      for (const w of l.state.warnings) if (b && e.some((x) => x.type === "warn" && x.id === w.id)) assert.equal(now.includes("warn.flop"), w.id === b.x.m0, now.join());
+    }
+    assert.deepEqual([...k.missing], []);
+  }
+  for (const what of ["rise", "done", "stand", "flop", "spoiled", "stamp", "tangle", "snap", "pack", "full"]) assert.ok(met.has(what), what);
 });

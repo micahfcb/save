@@ -1,0 +1,58 @@
+/** The paper dragon: a birthday guest who thinks that he is terrible. Wings, a fan, a tail in pleats, and a party blower instead of fire. */
+import { between, drive, filter, hiss, loop, ring, tone, voice, walls, type Buf, type Rng, type Vowel } from "../render/dsp.ts";
+import type { Recipe } from "../render/recipe.ts";
+import { boing, pat, plop, sprinkles, squelch, whoosh, wood } from "./clay.ts";
+import { blower, flapping, fold } from "./origami.ts";
+import { note } from "./orchestra.ts";
+import { flutter } from "./popup.ts";
+
+/** A fan or a tail opens pleat by pleat. */
+function pleats(o: Buf, r: Rng, at: number, len: number, count: number, from: number, to: number, gain = 1) {
+  for (let i = 0; i < count; i++) { const k = i / count, f = from * (to / from) ** k; ring(o, f * between(r, 0.97, 1.03), [[1, 0.8, 0.028], [2.1, 0.5, 0.016]], gain, at + len * k); hiss(o, r, { at: at + len * k, f: f * 2.2, q: 1.1, rise: 0.0006, fall: 0.022, gain: 0.9 * gain }); }
+}
+type Call = { at?: number; f: readonly (readonly [number, number])[]; say: string; size?: number; vib?: readonly [number, number]; gain?: number };
+/** A big mouth and a small voice, and under it a sheet that trembles, as when one hums on a comb. */
+export function call(o: Buf, r: Rng, { at = 0, f, say, size = 1.08, vib = [8, 0.03], gain = 1 }: Call) {
+  const len = f[f.length - 1][0], mouth = [...say] as Vowel[];
+  voice(o, r, { at, f, amp: [[0, 0], [0.02, 0.95 * gain], [len * 0.7, gain], [len, 0]], say: mouth.map((v, i) => [(len * i) / Math.max(1, mouth.length - 1), v] as const), size, rough: 0.05, vib, breath: 0.14 });
+  tone(o, { at, f: f.map(([t, v]) => [t, v * 2] as const), wave: "saw", vib, amp: [[0, 0], [0.03, 0.12 * gain], [len * 0.7, 0.1 * gain], [len, 0]] });
+}
+export const paper = (o: Buf) => { filter(o, "band", 1500, 0.9, 0.8, 0.5); drive(o, 1.5); walls(o, 0.14); };
+
+export const dragonSounds: Recipe[] = [
+  // ------------------------------------------------ his band: a party with paper hats
+  ...[62, 74].map((m) => note("papertoot", m, 0.62, -21.5, (o, r) => { const f = 440 * 2 ** ((m - 69) / 12), amp = [[0, 0], [0.015, 1], [0.3, 0.8], [0.48, 0]] as const; tone(o, { f: [[0, f * 0.9], [0.03, f]], wave: "saw", amp, gain: 0.6 }); tone(o, { f: f * 2, wave: "hollow", amp, gain: 0.35 }); hiss(o, r, { f: 2400, q: 1.2, amp, gain: 0.1 }); filter(o, "band", 1500, 1, 0.5, 0.9); drive(o, 1.6); walls(o, 0.14); })),
+  { name: "hatbox", seconds: 0.3, lufs: -23, takes: 2, make(o, r, n) { pat(o, r, 0, n ? 1.2 : 0.8, 1); ring(o, n ? 270 : 390, [[1, 0.8, 0.12], [1.6, 0.5, 0.07], [2.4, 0.3, 0.04]]); drive(o, 1.8); walls(o, 0.14); } },
+  // ------------------------------------------------ dangers: one for each flap
+  { name: "warn.gust", seconds: 1.6, lufs: -13.5, make(o, r) { // the wing goes up, and it is a big one: hwoop, hwoop, HWOOOP
+    [[0, 0.42, 0.7], [0.5, 0.42, 0.85], [1, 0.5, 1.1]].forEach(([t, l, g], i) => { const k = 1.19 ** i; hiss(o, r, { at: t, f: [[0, 420 * k], [l * 0.75, 1250 * k], [l, 900 * k]], q: 1.8, amp: [[0, 0], [l * 0.7, g], [l, 0]] }); tone(o, { at: t, f: [[0, 260 * k], [l * 0.8, 620 * k]], wave: "hollow", vib: [30, 0.05], amp: [[0, 0], [l * 0.7, 0.75 * g], [l, 0]] }); flutter(o, r, t + l * 0.3, l * 0.55, 8 + 2 * i, 1300 * k, 2300 * k, 0.8 * g); }); drive(o, 1.9); walls(o, 0.1); } },
+  { name: "warn.toot", seconds: 1.55, lufs: -13.5, make(o, r) { // his cheeks tremble on the reed, a trill that climbs. It stops. Mep-mep!
+    for (let i = 0; i < 13; i++) { const k = i / 13; blower(o, r, i * 0.078, 0.085, (i % 2 ? 660 : 520) * (1 + 0.45 * k), (i % 2 ? 660 : 520) * (1 + 0.45 * k), 0.75 + 0.35 * k, 0.004); } for (const t of [1.2, 1.35]) blower(o, r, t, 0.11, 1050, 1130, 1.1, 0.004); drive(o, 1.6); walls(o, 0.1); } },
+  { name: "warn.tail", seconds: 1.55, lufs: -13.5, make(o, r) { // zzzrip! The tail opens, pleat by pleat. Then it is swung, round and round, faster and faster
+    pleats(o, r, 0, 0.42, 19, 480, 1500, 1.2); let t = 0.62; for (let i = 0; t < 1.48; i++) { const k = (t - 0.62) / 0.86, w = 0.2 - 0.11 * k; hiss(o, r, { at: t, f: [[0, 800 + 500 * k], [w * 0.6, 1500 + 900 * k]], q: 1.6, amp: [[0, 0], [w * 0.5, 0.55 + 0.6 * k], [w * 0.95, 0]] }); tone(o, { at: t, f: [[0, 340 + 260 * k], [w, 520 + 420 * k]], wave: "hollow", amp: [[0, 0], [w * 0.5, 0.45 + 0.5 * k], [w * 0.95, 0]] }); t += w; } drive(o, 1.8); walls(o, 0.1); } },
+  // ------------------------------------------------ paper
+  { name: "dragon.fold", seconds: 1.65, lufs: -18, make(o, r) { flutter(o, r, 0, 0.42, 15, 1100, 2400, 0.8); whoosh(o, r, 0, 0.46, 420, 1200, 0.7, 0.4); pat(o, r, 0.45, 1.1, 0.7); for (let i = 0; i < 8; i++) fold(o, r, 0.52 + 0.112 * i, 1.25 - 0.06 * i, 0.9 + 0.03 * i); drive(o, 1.6); walls(o, 0.16); } }, // a sheet comes down, lies flat, and folds itself: tk, tk, tk
+  { name: "dragon.open", seconds: 0.85, lufs: -17.5, takes: 2, make(o, r, n) { plop(o, r, 0, 420 + 30 * n, 1.2); pleats(o, r, 0.01, 0.2, 13, 620, 1900, 0.9); flapping(o, r, 0.12, 1.2, 1); boing(o, 0.03, 340 + 20 * n, 0.45, 0.7); drive(o, 1.7); walls(o, 0.16); } }, // frrrap! There he is
+  { name: "dragon.toot", seconds: 0.85, lufs: -18, make(o, r) { blower(o, r, 0, 0.13, 560, 600); blower(o, r, 0.2, 0.5, 620, 760, 1.05, 0.02); flutter(o, r, 0.2, 0.22, 11, 1400, 2600, 0.5); drive(o, 1.5); walls(o, 0.16); } }, // ta-taaa
+  { name: "dragon.gust", seconds: 1.45, lufs: -16, make(o, r) { for (const [t, g] of [[0.16, 0.9], [0.86, 1.05]] as const) { flapping(o, r, t, 1.5, 1.1 * g); hiss(o, r, { at: t + 0.06, f: [[0, 650], [0.12, 1700], [0.5, 520]], q: 0.8, amp: [[0, 0], [0.08, 1.1 * g], [0.5, 0]] }); flutter(o, r, t + 0.12, 0.35, 10, 2500, 1200, 0.5); } drive(o, 1.8); walls(o, 0.12); } }, // one, two: hats fly
+  { name: "dragon.blow", seconds: 1.55, lufs: -16, make(o, r) { flutter(o, r, 0.12, 0.2, 13, 1000, 2700, 0.9); blower(o, r, 0.17, 0.95, 540, 610, 1.1, 0.02); pat(o, r, 0.21, 0.9, 0.8); flutter(o, r, 1.16, 0.26, 14, 2700, 900, 0.9); wood(o, r, 1.43, 520, 0.7); drive(o, 1.7); walls(o, 0.13); } }, // fweeeee! And frrrp, tock, it rolls up again
+  { name: "dragon.sweep", seconds: 1.5, lufs: -16.5, make(o, r) { hiss(o, r, { at: 0.12, f: [[0, 600], [0.3, 1400], [0.6, 900], [0.9, 1600], [1.2, 600]], q: 1.1, amp: [[0, 0], [0.2, 1], [0.5, 0.7], [0.85, 1.1], [1.25, 0]] }); for (let i = 0; i < 26; i++) ring(o, (i % 2 ? 760 : 640) * (1 + 0.012 * i), [[1, 0.7, 0.025], [2.3, 0.4, 0.014]], 0.75, 0.16 + 1.12 * (i / 26)); flutter(o, r, 0.16, 1.1, 24, 1500, 2300, 0.7); drive(o, 1.7); walls(o, 0.12); } }, // all his pleats rattle over the floor
+  { name: "dragon.flutter", seconds: 0.82, lufs: -26, loop: true, make(o, r) { for (let i = 0; i < 15; i++) hiss(o, r, { at: i * 0.05, f: i % 2 ? 1500 : 2200, q: 1.2, rise: 0.004, fall: 0.04, gain: 0.6 + 0.4 * Math.sin((i / 15) * 4 * Math.PI) }); return loop(o, 0.75); } }, // a flap that hangs open, and its edge in the wind: here!
+  { name: "dragon.tuck", seconds: 0.6, lufs: -16.5, takes: 2, make(o, r, n) { pat(o, r, 0, 0.8, 1); hiss(o, r, { f: 1500, q: 0.8, rise: 0.0005, fall: 0.05, gain: 1 }); flapping(o, r, 0, 0.9, 0.7); fold(o, r, 0.07, 1.3 + 0.1 * n, 1.4); fold(o, r, 0.17, 1, 1); pat(o, r, 0.13, 0.9, 0.9); drive(o, 1.8); walls(o, 0.18); } }, // flap, and it is a fold
+  { name: "dragon.rustle", seconds: 0.55, lufs: -20, takes: 2, make(o, r, n) { flutter(o, r, 0, 0.34, 15, 1600 + 200 * n, 2300, 1); pat(o, r, 0, 0.6, 0.5); drive(o, 1.4); walls(o, 0.16); } },
+  { name: "dragon.feint", seconds: 0.5, lufs: -23, takes: 2, make(o, r, n) { flutter(o, r, 0, 0.12, 6, 1500 + 200 * n, 2300, 0.8); call(o, r, { at: 0.12, f: [[0, 520], [0.08, 610 + 40 * n], [0.2, 560]], say: "ie", gain: 0.7 }); flutter(o, r, 0.3, 0.1, 5, 2300, 1500, 0.6); fold(o, r, 0.4, 1, 0.6); paper(o); drive(o, 1.6); } }, // frp, hi? frp. Small and dry: no danger, only a tease
+  { name: "dragon.glue", seconds: 0.7, lufs: -19, make(o, r) { squelch(o, r, 0, 0.24, 420, 1500, 1); sprinkles(o, r, 0.03, 0.4, 12, 0.9); pat(o, r, 0.24, 1, 0.9); plop(o, r, 0.27, 300, 0.7); drive(o, 1.6); walls(o, 0.16); } }, // sugar, and a thumb on it: that one stays shut
+  { name: "dragon.parcel", seconds: 0.8, lufs: -19, make(o, r) { pat(o, r, 0, 1.4, 1.1); wood(o, r, 0, 290, 0.6); hiss(o, r, { at: 0.14, f: [[0, 900], [0.16, 2400]], q: 1.6, amp: [[0, 0], [0.1, 0.8], [0.18, 0]] }); hiss(o, r, { at: 0.36, f: [[0, 1100], [0.14, 2800]], q: 1.6, amp: [[0, 0], [0.09, 0.9], [0.16, 0]] }); fold(o, r, 0.53, 0.8, 1); drive(o, 1.6); walls(o, 0.16); } }, // he sits down, and the bow is pulled tight: zip, zip, tk
+  { name: "dragon.pack", seconds: 1.45, lufs: -16.5, make(o, r) { [0, 0.2, 0.37, 0.51, 0.63, 0.73, 0.82, 0.9].forEach((t, i) => { fold(o, r, t, 1.3 - 0.07 * i, 1); flapping(o, r, t, 0.6, 0.35); }); hiss(o, r, { f: [[0, 500], [0.95, 2100]], q: 1.5, amp: [[0, 0], [0.8, 0.6], [0.98, 0]] }); pat(o, r, 1.02, 1.5, 1.3); wood(o, r, 1.02, 300, 0.7); fold(o, r, 1.12, 0.8, 0.8); drive(o, 1.7); walls(o, 0.16); } }, // round and round, smaller and smaller. A parcel
+  { name: "dragon.slip", seconds: 2.35, lufs: -18.5, make(o, r) { hiss(o, r, { f: [[0, 1300], [0.4, 2700], [0.8, 1500]], q: 1.3, amp: [[0, 0], [0.15, 0.7], [0.65, 0.9], [0.84, 0]] }); flutter(o, r, 0.05, 0.75, 16, 1500, 2500, 0.5); plop(o, r, 0.9, 430, 1.1); pleats(o, r, 0.9, 0.15, 10, 650, 1900, 0.8); [1.72, 1.84, 1.95, 2.05, 2.14].forEach((t, i) => fold(o, r, t, 1.2 - 0.1 * i, 0.9)); drive(o, 1.5); walls(o, 0.16); } }, // flat as a letter through the bars, frap, and folded up again
+  // ------------------------------------------------ and what he says
+  { name: "dragon.haha", seconds: 0.95, lufs: -19.5, takes: 2, make(o, r, n) { [0, 0.16, 0.32].forEach((t, i) => call(o, r, { at: t, f: [[0, 400 + 30 * i], [0.11, 330 + 25 * i]], say: "aa" })); call(o, r, { at: 0.49, f: [[0, 380], [0.12, 520 + 30 * n], [0.32, 420]], say: "aaa" }); paper(o); } }, // ha-ha-haaa
+  { name: "dragon.hihi", seconds: 0.65, lufs: -20.5, takes: 2, make(o, r, n) { [0, 0.11, 0.22, 0.33].forEach((t, i) => call(o, r, { at: t, f: [[0, 520 + 30 * (n ? i : 3 - i)], [0.08, 460]], say: "ie" })); paper(o); } }, // that tickles! Not there
+  { name: "dragon.eep", seconds: 0.45, lufs: -19.5, takes: 2, make(o, r, n) { call(o, r, { f: [[0, 430], [0.07, 720 + 40 * n], [0.26, 540]], say: "eie" }); paper(o); } }, // eek, my wing!
+  { name: "dragon.phew", seconds: 1, lufs: -21, takes: 2, make(o, r, n) { for (const t of [0, 0.4]) { hiss(o, r, { at: t, f: [[0, 900], [0.13, 1700]], q: 1.3, amp: [[0, 0], [0.09, 0.7], [0.14, 0]] }); call(o, r, { at: t + 0.16, f: [[0, 360 + 20 * n], [0.17, 250]], say: "ao", gain: 0.9 }); } paper(o); } }, // out of breath
+  { name: "dragon.huh", seconds: 0.5, lufs: -20, make(o, r) { call(o, r, { f: [[0, 340], [0.1, 330], [0.33, 560]], say: "aaa" }); paper(o); } },
+  { name: "dragon.ohno", seconds: 0.9, lufs: -19, make(o, r) { call(o, r, { f: [[0, 560], [0.12, 540]], say: "oo" }); call(o, r, { at: 0.18, f: [[0, 600], [0.2, 500], [0.55, 290]], say: "aaoo", vib: [9, 0.07] }); paper(o); } }, // all of me is a parcel!
+  { name: "dragon.woozy", seconds: 1.35, lufs: -20, make(o, r) { call(o, r, { f: [[0, 480], [0.25, 320], [0.5, 440], [0.75, 290], [1.15, 220]], say: "aeaoao", vib: [4, 0.06] }); flutter(o, r, 0.1, 1, 9, 1700, 1300, 0.25); paper(o); } },
+  { name: "dragon.fly", seconds: 0.95, lufs: -20, make(o, r) { call(o, r, { f: [[0, 520], [0.2, 800], [0.5, 640], [0.8, 760]], say: "eaaea", size: 1.3, vib: [11, 0.07] }); flutter(o, r, 0, 0.7, 14, 1600, 2400, 0.4); paper(o); } },
+  { name: "dragon.small", seconds: 0.7, lufs: -20, make(o, r) { call(o, r, { f: [[0, 660], [0.12, 620]], say: "aa", size: 1.5 }); blower(o, r, 0.24, 0.24, 900, 820, 0.7); paper(o); } }, // his blower is small now too
+];

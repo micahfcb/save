@@ -593,7 +593,87 @@ def fist():
     joined([coil(cuff, .10, closed=True)], dark)
 
 
+def nozzle():
+    """The power of the vacuum: his striped hose, and all that he sucks in from the front."""
+    cream, dark, blue = clay(hexa("#f4ecdd"), .7, 1, .35), clay(hexa("#2b3a3a"), .7, .8, .3), clay(hexa("#5fb9e6"), .6, 1, .35)
+    way = [(-.92 + .9 * t, -.78 + .80 * math.sin(t * 1.5), .3) for t in [k / 30 for k in range(31)]]
+    handmade(joined(rolled(way, .20), cream), .014, 8, .01)
+    for k in (3, 9, 15, 21, 27):
+        (x, y, z), (a, b, _) = way[k], way[k + 1]
+        d = math.hypot(a - x, b - y)
+        nx, ny = -(b - y) / d, (a - x) / d
+        joined([coil([(x + nx * .215 * math.cos(s), y + ny * .215 * math.cos(s), z + .215 * math.sin(s)) for s in [math.tau * i / 20 for i in range(20)]], .055, closed=True)], dark)
+    x, y = way[-1][:2]
+    handmade(joined([slab(round_poly([(x - .16, y - .20), (x + .12, y - .22), (x + .44, y - .56), (x + .62, y - .50), (x + .62, y + .56), (x + .44, y + .60), (x + .12, y + .24), (x - .16, y + .22)], .06), .34, .14)], blue), .016, 8, .012)
+    joined([slab(round_poly([(x + .47, y - .44), (x + .56, y - .44), (x + .56, y + .50), (x + .47, y + .50)], .04), .05, .48)], dark)
+    for h, s in ((.62, .20), (.24, .04), (-.16, -.04), (-.54, -.20)):
+        joined(rolled([(x + 1.10, y + h * 1.45, .2), (x + .92, y + h * 1.2 + s * .4, .2), (x + .74, y + h * .8, .2)], .06), clay(HOOD, .5, .8, .4))
+
+
+def blower():
+    """The power of the paper dragon: a party blower that shoots out straight."""
+    green, cream, gold = clay(hexa("#3fae3a"), .6, 1, .35), clay(hexa("#fbf3dc"), .6, 1, .35), clay(GOLD, .5, .8, .4)
+    c, s = math.cos(.62), math.sin(.62)
+    at = lambda u, v, z: (-.96 + u * c - v * s, -.72 + u * s + v * c, z)
+    handmade(joined(rolled([at(0, 0, .3), at(.34, 0, .3)], .15), gold), .014, 4, .01)
+    for k in range(6):
+        u = .36 + k * .19
+        joined([slab([at(u, -.21, 0)[:2], at(u + .19, -.21, 0)[:2], at(u + .19, .21, 0)[:2], at(u, .21, 0)[:2]], .26, .16)], green if k % 2 == 0 else cream)
+    turn = [at(1.5 + (.32 - .026 * a) * math.sin(a), .05 + .27 - (.32 - .026 * a) * math.cos(a), .3) for a in [k * .3 for k in range(29)]]
+    handmade(joined(rolled(turn, .10), green), .014, 6, .008)
+    for a in (-.30, .30):
+        joined(rolled([at(2.0, .30 + a, .2), at(2.24, .30 + a * 1.7, .2)], .055), clay(HOOD, .5, .8, .4))
+    joined(rolled([at(2.06, .30, .2), at(2.32, .30, .2)], .055), clay(HOOD, .5, .8, .4))
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
+def chalk_stick():
+    """The violet stick of chalk that the cord of the vacuum winds around, with its white band."""
+    violet, white = clay(hexa("#7411e0"), .85, 1.4, .30), clay(hexa("#f4efe4"), .8, 1, .3)
+    handmade(joined([move(lathe("stick", [(0, -.98), (.27, -.98), (.31, -.93), (.31, .86), (.27, .95), (.18, .98), (0, .98)], None), rot=(-math.pi / 2 + .26, 0, 0))], violet), .012, 5, .016)
+    handmade(joined([move(lathe("band", [(.30, -.10), (.345, -.08), (.345, .08), (.30, .10)], None), rot=(-math.pi / 2 + .26, 0, 0))], white), .012, 2, .008)
+
+
+def chalk_plug():
+    """The plug of the vacuum, drawn in white chalk, with two pins and a blue ring."""
+    white, blue, dark = clay(hexa("#f4efe4"), .8, 1.3, .3), clay(hexa("#3fa9e6"), .7, 1, .3), clay(hexa("#26332f"), .7, 1, .3)
+    handmade(joined([slab([q for q in box(.02, 0, .86, .94, .24)], .52)], white), .014, 5, .014)
+    joined([coil([(.06, y, z) for y, z in ((-.46, .06), (-.46, .5), (0, .62), (.46, .5), (.46, .06))], .06)], blue)
+    for y in (-.22, .22):
+        handmade(joined(rolled([(.40, y, .26), (.92, y, .26)], .085), dark), .012, 2, .006)
+    handmade(joined(rolled([(-.40, 0, .24), (-.70, .02, .24), (-1.0, -.06, .24)], .12), white), .012, 3, .01)
+
+
+def doodle():
+    """A line of violet wax crayon, as the Scribble draws it on the floor: it goes up and down three times."""
+    way = [(-.98, -.30), (-.70, .34), (-.36, -.34), (-.02, .36), (.32, -.34), (.66, .34), (.98, -.26)]
+    points = []
+    for (ax, ay), (bx, by) in zip(way, way[1:]):
+        for k in range(14):
+            t = k / 14
+            points.append((ax + (bx - ax) * t, ay + (by - ay) * (.5 - .5 * math.cos(math.pi * t)), .12))
+    points.append((*way[-1], .12))
+    handmade(joined([move(o, scale=(1, 1, .55)) for o in rolled(points, .135)], clay(hexa("#6a12c4"), .6, 1.5, .3, .04)), .012, 3, .022, .16, .016)
+
+
+def crayon_loop():
+    """The turquoise line that the Scribble throws round a group: nearly two turns, drawn by hand."""
+    points = [((.92 - .20 * k / 90) * math.cos(.5 + k * .115), (.80 - .20 * k / 90) * math.sin(.5 + k * .115) + .03 * math.sin(k * .37), .10 + .0016 * k) for k in range(96)]
+    handmade(joined([move(o, scale=(1, 1, .8)) for o in rolled(points, .095)], clay(hexa("#0fb8b0"), .6, 1.5, .3, .04)), .012, 3, .02, .16, .012)
+
+
+def paper_wing():
+    """The open wing of the paper dragon: five folds of light green paper on a dark arm. It shines, because now it can be folded in."""
+    root, tips = (-.82, -.62), [(-.62, .84), (-.10, .92), (.42, .74), (.80, .36), (.92, -.14), (.62, -.56)]
+    light, deep = clay(hexa("#a9ee4e"), .6, .5, .5), clay(hexa("#6fcb3a"), .6, .5, .5)
+    joined([slab([root, *[(x * 1.09 + .02, y * 1.09) for x, y in tips]][::-1], .05, 0)], clay(hexa("#fbffe6"), .5, .4, .5))
+    for i, (a, b) in enumerate(zip(tips, tips[1:])):
+        m = ((a[0] + b[0]) / 2 * .93, (a[1] + b[1]) / 2 * .93)
+        joined([slab([root, a, m][::-1], .10, .05)], light)
+        joined([slab([root, m, b][::-1], .05, .05)], deep)
+    handmade(joined(rolled([(*root, .12), (-.76, .10, .14), (*tips[0], .12)], .085), clay(hexa("#1d7a35"), .5, .8, .4)), .014, 3, .006)
+
+
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
     "energy": (lambda: energy(True), 2.4, 170, None, 0), "energy-low": (lambda: energy(False), 2.4, 170, None, 0), "alert": (alert, 2.3, 120, None, 6),
@@ -613,8 +693,11 @@ THINGS = {
     "stand": (paper_stand, 2.3, 180, None, 0), "tab": (pull_tab, 2.0, 120, None, 0), "field": (field_open, 2.05, 180, None, 0),
     "card": (card_wall, 2.2, 180, None, 0), "can-ring": (can_ring, 2.1, 120, None, 0), "lava": (lambda: lava_ball(True), 2.1, 120, None, 0), "lump": (lambda: lava_ball(False), 2.1, 120, None, 0),
     "gong": (gong, 2.1, 160, None, 0), "gloves": (gloves, 2.15, 200, None, 0), "goal": (glass_goal, 4.0, 330, 190, 0), "halo": (halo, 2.1, 160, 80, 0),
+    "chalk-stick": (chalk_stick, 2.15, 200, None, 0), "chalk-plug": (chalk_plug, 2.2, 160, None, 8),
+    "doodle": (doodle, 2.35, 180, None, 0), "paper-wing": (paper_wing, 2.2, 160, None, 0), "crayon-loop": (crayon_loop, 2.2, 200, None, 0),
     "yarn": (yarn, 2.3, 150, None, 8), "thread": (thread, 2.3, 150, None, 8), "tie": (tie, 2.3, 150, None, 0), "candy": (candy, 2.3, 150, None, 0),
     "boo": (boo, 2.4, 160, None, 0), "balls": (balls, 2.15, 160, None, 0), "splat": (splat, 2.1, 160, None, 0), "gobble": (gobble, 2.3, 160, None, 0), "fist": (fist, 2.2, 160, None, 0), "roll-b": (lambda: word_letter("b", hexa("#25b4d6")), 2.36, 160, None, 0),
+    "nozzle": (nozzle, 2.75, 160, None, 0), "blower": (blower, 2.75, 160, None, 0),
     "pepper": (pepper, 2.1, 120, None, 0),
     "hole": (knit_hole, 2.15, 150, None, 0),
     "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),

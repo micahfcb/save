@@ -22,10 +22,15 @@ export function setPhase(w: World, phase: Phase): void {
   w.state.phaseT = 0;
 }
 
+/** From this much quiet help on (see `ease` in tuning.ts) the waves are smaller. */
+const GENTLE = 0.5;
+/** So many seconds are very long for one wave. A beginner needs 45. */
+const LONG = 75;
 export function startWave(w: World, wave: number): void {
   const s = w.state;
   s.wave = wave;
-  const crew = w.level.waves[wave - 1];
+  // A smaller crew after two lost tries, after heroes were turned twice, with `help` -1, or when a wave took very long.
+  const crew = ((w.long || w.tune.ease >= GENTLE) && w.level.gentle ? w.level.gentle : w.level.waves)[wave - 1];
   const a = active(w);
   // Near and inside the view first, so there is something to go to. Never in the hero's face.
   const places = w.spec.crookStarts.map((p) => {
@@ -106,6 +111,7 @@ function freeAll(w: World): void {
 export function endWave(w: World): void {
   const s = w.state;
   say(w, { type: "waveDone", wave: s.wave });
+  if (s.phaseT > LONG) w.long = true;
   freeAll(w);
   calmDown(w);
   s.warnings.length = 0;
@@ -252,5 +258,5 @@ export function stepPhase(w: World): void {
     }
   }
   // One step before `rise` would go on to the show.
-  else if (s.phase === "bossIntro" && (s.brief ? s.boss!.act === "rise" && s.boss!.t > s.boss!.dur - 1.5 * STEP : s.phaseT >= w.boss!.intro)) startBoss(w);
+  else if (s.phase === "bossIntro" && (s.brief ? (s.boss!.act === "rise" || s.boss!.act === "enter") && s.boss!.t > s.boss!.dur - 1.5 * STEP : s.phaseT >= w.boss!.intro)) startBoss(w);
 }

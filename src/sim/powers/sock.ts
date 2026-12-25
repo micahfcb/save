@@ -100,4 +100,4 @@ export function spill(w: World, c: Body): void {
   say(w, { type: "plop", unit: c.id, pos: at(c.pos) });
 }
 /** Whom the sock or the vacuum has caught, and who has no other hold. */
-export const heldBy = (w: World, s: Shot): Body[] => ((s.kind === "sock" || s.kind === "vacuum") && s.units ? s.units.map((id) => w.byId.get(id)!) : []);
+export const heldBy = (w: World, s: Shot): Body[] => (((s.kind === "scribble" || s.kind === "sock") || s.kind === "vacuum") && s.units ? s.units.map((id) => w.byId.get(id)!) : []);

@@ -13,10 +13,13 @@ import { makeCast } from "../parts.ts";
 import { artworkOf, emptyFrame, hasFrame, lacquer, loadFrame } from "./artworks.ts";
 import { createPhotos } from "./photos.ts";
 import { createCanvas, DEEP, HIGH, MIDDLE, WIDE, type Canvas } from "./canvas.ts";
+import { ENDING } from "./ending-times.ts";
+import { createEnding, type Ending } from "./ending.ts";
+import { createGroupPhoto } from "./group-photo.ts";
 
 /** Metres between two artworks, and the width of one piece of wall. */
 const SPACE = 6.6, BAY = 4.4, PIECES = 9;
-/** Below this shape of the screen the camera stands so far back that it sees the ceiling, and three more pieces of floor. */
+/** Below this shape of the screen the camera stands so far back that it sees the ceiling, and three more pieces of floor. The ending stands even farther back there. */
 const UPRIGHT = 1.3, NEAR = 3;
 const FOV = 38, FLAT = 2 * Math.tan(FOV * Math.PI / 360);
 /** The frames hang a little in front of the rolled moulding. */
@@ -28,7 +31,7 @@ const step = (a: number, b: number, x: number) => { const t = Math.max(0, Math.m
 /** Per pixel, because a piece of wall has no points in its middle. */
 const LAMPS = "col += base * (spotLight(vWorld, nn) - vWarm) * mix(1., shade, .6);";
 /** Shade that the frames throw on the wall, and shade in the corner between wall and floor. */
-const wallShade = (count: number) => `float at = vWorld.x - clamp(floor(vWorld.x / ${SPACE.toFixed(1)} + .5), 0., ${(count - 1).toFixed(1)}) * ${SPACE.toFixed(1)}; vec2 q = abs(vec2(at, vWorld.y - ${(MIDDLE - 0.16).toFixed(2)})) - vec2(1.95, 1.35);
+const WALL_SHADE = `float at = vWorld.x - clamp(floor(vWorld.x / ${SPACE.toFixed(1)} + .5), 0., uPlaces - 1.) * ${SPACE.toFixed(1)}; vec2 q = abs(vec2(at, vWorld.y - ${(MIDDLE - 0.16).toFixed(2)})) - vec2(1.95, 1.35);
   col *= 1. - .62 * (1. - smoothstep(0., .34, length(max(q, 0.)))) * smoothstep(-.1, .05, .12 - vWorld.z); col *= .45 + .55 * smoothstep(0., .5, vWorld.y); col *= 1. - .8 * smoothstep(3.9, 5.2, vWorld.y);`;
 /** The ceiling shares the lacquer of the frames, but it does not shine: glints there would lie under the title and the buttons. */
 const DULL = "col = mix(col, base * vec3(.62, .52, .50), smoothstep(5., 5.12, vWorld.y));";
@@ -72,6 +75,14 @@ export type Museum = {
   jump(t: number): void;
   /** Closes the canvas again. */
   close(): void;
+  /** Loads the heroes for the ending. Compile and upload the room afterwards. */
+  prepareEnding(): Promise<void>;
+  /** Second t of the ending. Each frame until its end calls this first. */
+  ending(t: number): void;
+  /** Takes the group photo from the canvas of the page and hangs it up. `draw` draws the room there. It gives the photo as a small file in a text. */
+  shoot(time: number, draw: (lens: PerspectiveCamera) => void, page: HTMLCanvasElement): string;
+  /** The heroes of the ending go. The photo stays. */
+  endEnding(): void;
   dispose(): void;
 };
 
@@ -80,6 +91,8 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
   const worlds: WorldId[] = [...LEVELS.map((l) => l.world), ...COMING], count = worlds.length, open = LEVELS.length;
   const setup: LevelSetup = { world: LEVELS[0].world, round: 1, seed: 1, pals: 3, losses: 0, help: 0, /** No hero joins here, so none is loaded. */ joined: [WORLDS[LEVELS[0].world]!.boss] }, spec = WORLDS[setup.world]!;
   const seen = [...new Set(LEVELS.map((l) => l.world))];
+  /** Places in the hall. The last one is for the group photo, and it comes only with it. */
+  const places = { value: count }, group = createGroupPhoto(tier, upload), tenth = createCanvas(group.texture);
   const blank = new DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
   const canvases: Canvas[] = LEVELS.map((l) => createCanvas(blank, artworkOf(l.world).book)), hang = (name: string, t: Texture) => LEVELS.forEach((l, i) => { if (l.world === name) canvases[i].photo(t); }), photos = createPhotos(tier, seen.length, hang, upload);
   canvases.forEach((c, i) => { c.mesh.visible = false; c.mesh.position.set(i * SPACE, MIDDLE, DEEP); });
@@ -88,27 +101,30 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
   const space = new Scene(), camera = new PerspectiveCamera(FOV, 1.6, 0.08, 60), contact = createContact(), materials: Material[] = [], meshes: InstancedMesh[] = [];
   const own = <T extends Material>(m: T) => { materials.push(m); return m; };
   const smooth = { fragmentColor: "", grain: "box", grainScale: 0.8, grainDepth: 0.55, gloss: 0.26 } as const;
-  const body = own(matte(relief, { ...smooth, fragmentEnd: LAMPS })), wall = own(matte(relief, { ...smooth, fragmentSurface: "shade = mix(1., shade, .5); tilt *= .55;", fragmentEnd: LAMPS + wallShade(count) })), planks = own(matte(relief, { ...smooth, gloss: 0.5, fragmentEnd: LAMPS + FLOOR })), gold = own(gilded(relief, "leaf *= .55 + spotLight(vWorld, nn) * .26;"));
+  const body = own(matte(relief, { ...smooth, fragmentEnd: LAMPS })), wall = own(matte(relief, { ...smooth, fragmentSurface: "shade = mix(1., shade, .5); tilt *= .55;", fragmentEnd: LAMPS + WALL_SHADE, fragmentHead: "uniform float uPlaces;", uniforms: { uPlaces: places } })), planks = own(matte(relief, { ...smooth, gloss: 0.5, fragmentEnd: LAMPS + FLOOR })), gold = own(gilded(relief, "leaf *= .55 + spotLight(vWorld, nn) * .26;"));
   // The cloth breathes, and sometimes something pushes it from behind.
   const linen = own(matte(relief, { ...smooth, grainDepth: 0.12, gloss: 0.05, side: 2, fragmentEnd: `${LAMPS} col *= .42 + .75 * smoothstep(-.55, .45, nn.x) * (.6 + .4 * smoothstep(.6, 3.4, vWorld.y));`, vertexMain: `{ float free = 1. - smoothstep(1., 3.6, p.y), mine = floor(p.x / ${SPACE.toFixed(1)} + .5), beat = fract(uTime * .13 + mine * .37), push = smoothstep(.0, .04, beat) * (1. - smoothstep(.10, .20, beat)); vec2 to = vec2(p.x - mine * ${SPACE.toFixed(1)} - .5 * sin(floor(uTime * .13 + mine * .37) * 2.4), p.y - 2.1); p.z += .025 * free * sin(uTime * 1.1 + p.x * 2.2 + p.y) + .30 * push * exp(-dot(to, to) * 2.6); }` }));
   const add = (name: string, material: Material, n: number, g: BufferGeometry = pack.geometry(name)): InstancedMesh => { const m = new InstancedMesh(g, material, Math.max(1, n)); m.count = n; m.name = name; m.frustumCulled = false; space.add(m); meshes.push(m); return m; };
-  const walls = add("bay", wall, PIECES), floors = add("floor", planks, PIECES * 2 + NEAR), goldFrames = add("frame", gold, count), lamps = add("lamp", body, count), cloths = add("cloth", linen, COMING.length), posts = add("post", body, COMING.length * 2), ropes = add("rope", body, COMING.length), benches = add("bench", body, count);
+  const walls = add("bay", wall, PIECES), floors = add("floor", planks, PIECES * 2 + NEAR * 2), goldFrames = add("frame", gold, count + 1), lamps = add("lamp", body, count + 1), cloths = add("cloth", linen, COMING.length), posts = add("post", body, COMING.length * 2), ropes = add("rope", body, COMING.length), benches = add("bench", body, count);
   /** The frame of each artwork: its mesh and its place in it. Open worlds with a frame of their own have one mesh each. Below a cloth hangs the gilded one, which is flat enough for it. */
-  const black = own(lacquer(`${LAMPS} ${DULL}`)), special = new Map(seen.filter(hasFrame).map((w) => [w, add(`frame-${w}`, black, worlds.filter((x) => x === w).length, emptyFrame())])), used = new Map<InstancedMesh, number>(), frames = worlds.map((w) => { const mesh = special.get(w) ?? goldFrames, i = used.get(mesh) ?? 0; used.set(mesh, i + 1); return { mesh, i }; }); goldFrames.count = used.get(goldFrames) ?? 0;
+  const black = own(lacquer(`${LAMPS} ${DULL}`)), special = new Map(seen.filter(hasFrame).map((w) => [w, add(`frame-${w}`, black, worlds.filter((x) => x === w).length, emptyFrame())])), used = new Map<InstancedMesh, number>(), frames = [...worlds, null].map((w) => { const mesh = (w && special.get(w)) ?? goldFrames, i = used.get(mesh) ?? 0; used.set(mesh, i + 1); return { mesh, i }; }); goldFrames.count = used.get(goldFrames)!;
   const roof = add("ceiling", black, 1, ceiling());
   const m = new Matrix4(), v = new Vector3(), put = (mesh: InstancedMesh, i: number, x: number, y: number, z: number, turn = 0) => { mesh.setMatrixAt(i, m.makeRotationY(turn).setPosition(x, y, z)); mesh.instanceMatrix.needsUpdate = true; };
-  worlds.forEach((_, i) => { put(lamps, i, i * SPACE, 0, 0); put(benches, i, (i + 0.5) * SPACE, 0, 1.0); });
+  for (let i = 0; i <= count; i++) put(lamps, i, i * SPACE, 0, 0); worlds.forEach((_, i) => { put(benches, i, (i + 0.5) * SPACE, 0, 1.0); });
   COMING.forEach((_, i) => { const x = (open + i) * SPACE; put(cloths, i, x, 0, 0); put(ropes, i, x, 0, 1.75); put(posts, i * 2, x - 1.1, 0, 1.75); put(posts, i * 2 + 1, x + 1.1, 0, 1.75); });
-  space.add(...canvases.map((c) => c.mesh), cast.root as Object3D, contact.root); await rest(0.8);
+  space.add(...canvases.map((c) => c.mesh), tenth.mesh, cast.root as Object3D, contact.root); await rest(0.8);
 
   // The heroes and a few pals. The cast draws them from a small state of the game.
   const unit = (id: number, kind: Unit["kind"], look_: number): Unit => ({ id, side: "hero", kind, pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, act: "idle", t: 0, dur: 0, look: look_ });
   const crew = [unit(1, "lamine", 0), unit(2, "sprinkle", 0), unit(3, "pal", 1), unit(4, "pal", 2), unit(5, "pal", 3)];
   const state: GameState = { setup, phase: "intro", time: 0, phaseT: 0, wave: 1, waves: 1, units: crew.slice(0, 2), active: 1, partner: 2, ball: { pos: [0, 0, 0], vel: [0, 0, 0], state: "ready", back: 1 }, bombs: [], patches: [], bombBack: 1, aim: null, button: "none", target: null, warnings: [], props: [], boss: null, jail: { inside: 0, door: 0 }, left: 0, score: { stars: 0, tricks: 0, turned: 0, caught: 0 }, hint: null, events: [] };
-  let gone = false, rest_: Promise<void> | undefined;
+  let gone = false, rest_: Promise<void> | undefined, /** Who is in the room now. In the ending they make way for its own heroes. */ here = state.units;
   let mode: "title" | "gallery" = "title", at = 0, fresh = true, /** The first view stands at its artwork at once. */ met = false, beat = 0, shake = 0, jumping = -1, fitW = WIDE, fitH = HIGH;
+  let show_: Ending | null = null, /** Second of the ending, below 0 without it. */ second = -1, hung = "";
+  /** The place for the photo: its lamp, frame and canvas are drawn only then. */
+  const openPlace = (there: boolean) => { places.value = count + (there ? 1 : 0); lamps.count = places.value; goldFrames.count = used.get(goldFrames)! - (there ? 0 : 1); tenth.mesh.visible = there; }; openPlace(false);
   const eye = new Vector3(), aim = new Vector3(), eye2 = new Vector3(), aim2 = new Vector3(), from = new Vector3(), fromAim = new Vector3(), starts: V3[] = [[0, 0, 0], [0, 0, 0]];
-  const frameMove = (i: number, x: number, y: number, turn: number) => { const own_ = frames[i]; own_.mesh.setMatrixAt(own_.i, m.makeRotationZ(turn).setPosition(i * SPACE + x + turn * MIDDLE, y, HANG)); own_.mesh.instanceMatrix.needsUpdate = true; const c = canvases[i]?.mesh; if (c) { c.position.set(i * SPACE + x, MIDDLE + y, DEEP); c.rotation.z = turn; } };
+  const frameMove = (i: number, x: number, y: number, turn: number) => { const own_ = frames[i]; own_.mesh.setMatrixAt(own_.i, m.makeRotationZ(turn).setPosition(i * SPACE + x + turn * MIDDLE, y, HANG)); own_.mesh.instanceMatrix.needsUpdate = true; const c = (i === count ? tenth : canvases[i])?.mesh; if (c) { c.position.set(i * SPACE + x, MIDDLE + y, DEEP); c.rotation.z = turn; } };
 
   /** Where the camera wants to be. The title lettering of the interface stands on the upper edge of the frame, 31% below the top: keep the numbers of the title, or tell the interface. */
   function goals(): void {
@@ -124,30 +140,40 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
       if (u.act !== act) { u.act = act; u.t = 0; } u.t += dt; let turn = (goal - u.heading) % (Math.PI * 2); if (turn > Math.PI) turn -= Math.PI * 2; if (turn < -Math.PI) turn += Math.PI * 2; u.heading += turn * (fresh ? 1 : 1 - Math.exp(-7 * dt));
     });
   }
+  /** An upright screen and the ending see more of the room. */
+  function deep(): void { const far = camera.aspect < UPRIGHT || second >= 0; roof.count = far ? 1 : 0; floors.count = PIECES * 2 + (!far ? 0 : second < 0 ? NEAR : NEAR * 2); }
   const self: Museum = {
     space, camera, bytes: bytes + photos.bytes,
     light() {
       look.uKey.value.set(-0.45, 0.62, 0.64).normalize(); look.uKeyColor.value.setRGB(0.40, 0.34, 0.32); look.uFillUp.value.setRGB(0.17, 0.15, 0.22); look.uFillDown.value.setRGB(0.18, 0.10, 0.07); look.uFront.value.setRGB(0.2, 0.17, 0.18); look.uRimColor.value.setRGB(0.55, 0.7, 1.1);
       look.uHazeColor.value.setRGB(0.03, 0.028, 0.05); look.uHazeKey.value.setRGB(0.03, 0.028, 0.05); look.uHaze.value.set(0.05, 9, 0.8); look.uSkyLow.value.setRGB(0.5, 0.34, 0.2); look.uSkyHigh.value.setRGB(0.16, 0.12, 0.16); look.uGrade.value.set(1.04, 1.06, 0.42, 1); look.uShadeInk.value.set(0.012, 0.018, 0.075, 0); look.uSee.value.w = 0;
     },
-    resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); const upright = camera.aspect < UPRIGHT; roof.count = upright ? 1 : 0; floors.count = PIECES * 2 + (upright ? NEAR : 0); },
+    resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); deep(); },
     show(view, next) {
-      if (!met) met = fresh = true; mode = next; at = Math.max(0, Math.min(count - 1, view.selected)); state.units = next === "title" ? crew.slice(0, 2) : crew.slice(0, 2 + Math.min(3, view.pals));
+      if (!met) met = fresh = true; mode = next; if (view.photo && view.photo !== hung) { hung = view.photo; openPlace(true); void group.load(view.photo); } if (!view.photo && hung && second < 0) { hung = ""; openPlace(false); } at = Math.max(0, Math.min(places.value - 1, view.selected)); here = next === "title" ? crew.slice(0, 2) : crew.slice(0, 2 + Math.min(3, view.pals)); state.units = here;
       canvases.forEach((c, i) => c.lit(view.open?.[i] ?? i < view.unlocked ? 1 : 0));
     },
     frame(dt, time) {
-      goals(); if (jumping < 0) moveCrew(dt, time); state.time += dt;
+      const playing = second >= 0 && show_ ? show_ : null; goals(); if (jumping < 0) moveCrew(dt, time); state.time += dt; if (playing) state.units = [];
       // In the jump only the photo that the heroes fly into matters.
-      photos.near((jumping < 0 ? [at, at + 1, at - 1] : [at]).filter((i) => i >= 0 && i < open).map((i) => LEVELS[i].world));
-      const k = fresh ? 1 : 1 - Math.exp(-3.6 * dt); if (jumping < 0) { eye.lerp(eye2, k); aim.lerp(aim2, k); camera.position.copy(eye); camera.position.x += 0.10 * Math.sin(time * 0.31); camera.position.y += 0.05 * Math.sin(time * 0.43); camera.lookAt(aim); } camera.updateMatrixWorld(); fresh = false;
+      const looks = playing ? Math.round(aim.x / SPACE) : at; photos.near((playing ? [looks + 1, looks, looks + 2] : jumping < 0 ? [at, at + 1, at - 1] : [at]).filter((i) => i >= 0 && i < open).map((i) => LEVELS[i].world));
+      const k = fresh ? 1 : 1 - Math.exp(-3.6 * dt); if (playing) { playing.view(second, camera.aspect, FLAT, eye, aim); camera.position.copy(eye); camera.lookAt(aim); } else if (jumping < 0) { eye.lerp(eye2, k); aim.lerp(aim2, k); camera.position.copy(eye); camera.position.x += 0.10 * Math.sin(time * 0.31); camera.position.y += 0.05 * Math.sin(time * 0.43); camera.lookAt(aim); } camera.updateMatrixWorld(); fresh = false;
       // Every few seconds something inside the picture wants out: it rattles on its nail.
-      beat += dt; const p = beat % 4.6, wild = at < open ? step(0.6, 0.9, p) * (1 - step(1.5, 2.3, p)) * (calm() ? 0.15 : mode === "title" ? 1 : 0.35) : 0; shake = jumping < 0 ? wild : 0;
-      for (let i = 0; i < count; i++) { const s = i === at ? shake : 0; canvases[i]?.stir(i === at ? 0.10 + shake : 0); frameMove(i, Math.sin(time * 47) * 0.012 * s, Math.abs(Math.sin(time * 39)) * 0.018 * s, Math.sin(time * 31) * 0.016 * s); }
+      beat += dt; const p = beat % 4.6, wild = !playing && at < open ? step(0.6, 0.9, p) * (1 - step(1.5, 2.3, p)) * (calm() ? 0.15 : mode === "title" ? 1 : 0.35) : 0; shake = jumping < 0 ? wild : 0;
+      for (let i = 0; i < places.value; i++) { const s = i === at ? shake : 0; canvases[i]?.stir(playing ? playing.gleam(i, second) * 0.25 : i === at ? 0.10 + shake : 0); if (playing) { canvases[i]?.lit(playing.lit(i, second)); canvases[i]?.gleam(playing.gleam(i, second)); } frameMove(i, Math.sin(time * 47) * 0.012 * s, Math.abs(Math.sin(time * 39)) * 0.018 * s, Math.sin(time * 31) * 0.016 * s); }
+      // Artworks that nobody can see cost nothing.
+      const reach = 4.5 + camera.position.z * FLAT * camera.aspect; canvases.forEach((c, i) => { const near = Math.abs(i * SPACE - camera.position.x) < reach; c.near(near); const frame = special.get(worlds[i]); if (frame) frame.visible = near; });
       // Walls and floors go along with the camera, always on their own grid. So do the six lights.
-      const middle = Math.round(camera.position.x / BAY); for (let i = 0; i < PIECES; i++) { const x = (middle + i - (PIECES >> 1)) * BAY; put(walls, i, x, 0, 0); put(floors, i, x, 0, 0); put(floors, i + PIECES, x, 0, 6.58); } for (let i = 0; i < NEAR; i++) put(floors, PIECES * 2 + i, (middle + i - 1) * BAY, 0, 13.16); put(roof, 0, middle * BAY, 0, 0);
-      const first = Math.max(0, Math.min(count - 6, Math.round(camera.position.x / SPACE) - 2)); for (let i = 0; i < 6; i++) { const n = first + i, on = n < count ? (n < open ? 1 : 0.5) : 0; look.uSpot.value[i].set(n * SPACE, 3.6, 1.35, on * (n === at ? 0.85 - 0.10 * shake * Math.sin(time * 40) : 0.6)); look.uSpotLook.value[i].set(2.9, 1.95, 1.05, 2.7); }
+      const middle = Math.round(camera.position.x / BAY); for (let i = 0; i < PIECES; i++) { const x = (middle + i - (PIECES >> 1)) * BAY; put(walls, i, x, 0, 0); put(floors, i, x, 0, 0); put(floors, i + PIECES, x, 0, 6.58); } for (let i = 0; i < NEAR * 2; i++) put(floors, PIECES * 2 + i, (middle + i % NEAR - 1) * BAY, 0, i < NEAR ? 13.16 : 19.74); put(roof, 0, middle * BAY, 0, 0);
+      const first = Math.max(0, Math.min(places.value - 6, Math.round(camera.position.x / SPACE) - 2)); for (let i = 0; i < 6; i++) { const n = first + i, on = n < places.value ? (n < open || n === count ? 1 : 0.5) * (playing && n < open ? 0.35 + 0.9 * playing.gleam(n, second) : 1) : 0; look.uSpot.value[i].set(n * SPACE, 3.6, 1.35, on * (n === at ? 0.85 - 0.10 * shake * Math.sin(time * 40) : 0.6)); look.uSpotLook.value[i].set(2.9, 1.95, 1.05, 2.7); }
       for (let i = 0; i < COMING.length; i++) for (const s of [-1, 1]) shadeUnder([(open + i) * SPACE + s * 1.1, 0, 1.75], 0.24, 0.8); for (let i = 0; i < count; i++) shadeUnder([(i + 0.5) * SPACE, 0, 1], 0.75, 0.7);
-      cast.frame(dt, state, [], 1, time); contact.frame(state, 1);
+      if (playing) {
+        // Rings in the paint where a hero has leaped out, and warm light from the front on the group.
+        canvases.forEach((c, i) => { const age = playing.leaped(i, second); c.hit(0, 0, -0.5, age > 1.6 ? -1 : age, 1); });
+        const group_ = step(ENDING.gather - 0.6, ENDING.gather + 0.6, second); for (const [i, s] of [-1, 1].entries()) { if (!group_) break; look.uSpot.value[i].set(count * SPACE + s * 2.2, 3.5, 5.2, 0.62 * group_); look.uSpotLook.value[i].set(2.5, 1.9, 1.3, 3.6); }
+        playing.frame(dt, second, time);
+      }
+      cast.frame(dt, state, [], 1, time); contact.frame(playing ? playing.state : state, 1);
     },
     open(still) {
       at = Math.min(at, open - 1); jumping = 0; fitH = Math.min(HIGH, WIDE / camera.aspect) * 0.96; fitW = fitH * camera.aspect; canvases[at].still(still, fitW, fitH);
@@ -164,11 +190,15 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
       });
     },
     close() { jumping = -1; fresh = true; for (const c of canvases) { c.wake(0); c.still(null, WIDE, HIGH); c.hit(0, 0, 0, -1, 0); c.hit(1, 0, 0, -1, 0); } },
+    async prepareEnding() { await self.later(); if (show_ || gone) return; await photos.all(); if (gone) return; const made = await createEnding(tier, SPACE); if (gone) { made.dispose(); return; } show_ = made; space.add(...made.root); openPlace(true); },
+    ending(t) { second = t; at = count; deep(); },
+    shoot(time, draw, page) { openPlace(false); show_!.pose(time, draw); hung = group.take(page); openPlace(true); return hung; },
+    endEnding() { if (!show_) return; second = -1; deep(); fresh = true; state.units = here; space.remove(...show_.root); show_.dispose(); show_ = null; photos.few(); canvases.forEach((c) => { c.gleam(0); c.lit(1); c.hit(0, 0, 0, -1, 0); }); openPlace(!!hung); },
     later: () => rest_ ??= Promise.all([
       ...seen.slice(1).map((name) => photos.load(name)),
       ...[...special].map(async ([w, mesh]) => { const g = await loadFrame(w); if (gone) { g.dispose(); return; } mesh.geometry.dispose(); mesh.geometry = g; }),
     ]).then(() => {}).catch((e) => { rest_ = undefined; throw e; }),
-    dispose() { gone = true; cast.clear(); contact.dispose(); for (const mesh of [...special.values(), roof]) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, photos, blank]) x.dispose(); relief.dispose(); pack.dispose(); },
+    dispose() { gone = true; show_?.dispose(); cast.clear(); contact.dispose(); for (const mesh of [...special.values(), roof]) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, tenth, group, photos, blank]) x.dispose(); relief.dispose(); pack.dispose(); },
   };
   goals(); return self;
 }

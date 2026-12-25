@@ -15,7 +15,7 @@ ${SHADE}
 #ifndef TONE_MAPPING
 ${TONE}
 #endif
-uniform sampler2D uPhoto, uStill; uniform vec2 uFit; uniform vec4 uHit[2]; uniform float uWake, uLit, uStir, uLife, uBook; varying vec2 vP; varying vec3 vW;
+uniform sampler2D uPhoto, uStill; uniform vec2 uFit; uniform vec4 uHit[2]; uniform float uWake, uLit, uStir, uLife, uBook, uGleam; varying vec2 vP; varying vec3 vW;
 vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 vec3 curveBack(vec3 y) { y = clamp(y, 0., .995); vec3 a = 2.43 * y - 2.51, b = .59 * y - .03; return (-b - sqrt(max(b * b - .56 * a * y, 0.))) / (2. * a); }
 /** The light that the tone curve turns into this colour. The curve gives a part of the brightness to all channels alike. The brightest
@@ -43,6 +43,8 @@ void main() {
   float fold = .42 + .58 * smoothstep(.0, .20, abs(vP.x)) - .10 * smoothstep(1.1, 1.6, vP.x), glass = 1. - smoothstep(.14, .16, abs(vP.x * .8 + vP.y - 1.05)) + .6 * (1. - smoothstep(.04, .05, abs(vP.x * .8 + vP.y - .78)));
   room = mix(room, mix(vec3(grey) * .3, a, uLit) * (.62 + .30 * smoothstep(-1., 1., vP.y)) * fold + vec3(.05, .055, .06) * glass, uBook);
   vec2 pin = abs(vec2(vP.x, abs(vP.y) - .55)); room = mix(room, vec3(.55, .58, .65), uBook * step(pin.x, .011) * step(pin.y, .10));
+  // It shines by itself, and a band of light runs over it once.
+  room *= 1. + .9 * uGleam; room += a * uGleam * (1. - uGleam) * 3. * (1. - smoothstep(.0, .55, abs(vP.x + vP.y * .4 - mix(-2.2, 2.2, uGleam))));
   vec3 col = mix(shadeGrade(room), b, alive * uLife) + vec3(1.6, 1.15, .55) * ring * .5 + mix(vec3(1., .8, .45) * 2., vec3(.5), uBook) * uLife * shine;
   gl_FragColor = vec4(col, 1.);
   #include <tonemapping_fragment>
@@ -55,6 +57,10 @@ export type Canvas = {
   /** The photo of a world that comes after the first one. */
   photo(t: Texture): void;
   stir(k: number): void; lit(k: number): void;
+  /** Whether the camera can see it. Without a picture it is not drawn. */
+  near(k: boolean): void;
+  /** 0 to 1: the picture shines by itself (the ending). */
+  gleam(k: number): void;
   /** The first view of the level. `wide`, `high`: the part of the canvas that the whole view covers. */
   still(view: Texture | null, wide: number, high: number): void;
   /** How much of the still has appeared, 0 to 1. */
@@ -67,11 +73,11 @@ const shape = new PlaneGeometry(WIDE + 0.06, HIGH + 0.06);
 
 /** `book`: 1 when the picture is printed in an open book. */
 export function createCanvas(photo: Texture, book = 0): Canvas {
-  const u = { ...look, uPhoto: { value: photo }, uStill: { value: photo as Texture }, uFit: { value: new Vector2(WIDE, HIGH) }, uHit: { value: [new Vector4(0, 0, -1, 0), new Vector4(0, 0, -1, 0)] }, uWake: { value: 0 }, uLit: { value: 1 }, uStir: { value: 0 }, uLife: { value: 1 }, uBook: { value: book } };
-  const m = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u }), mesh = new Mesh(shape, m); mesh.name = "canvas";
+  const u = { ...look, uPhoto: { value: photo }, uStill: { value: photo as Texture }, uFit: { value: new Vector2(WIDE, HIGH) }, uHit: { value: [new Vector4(0, 0, -1, 0), new Vector4(0, 0, -1, 0)] }, uWake: { value: 0 }, uLit: { value: 1 }, uStir: { value: 0 }, uLife: { value: 1 }, uBook: { value: book }, uGleam: { value: 0 } };
+  const m = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u }), mesh = new Mesh(shape, m); mesh.name = "canvas"; let hung = false;
   return {
-    mesh, photo(t) { if (u.uStill.value === photo) u.uStill.value = t; u.uPhoto.value = photo = t; mesh.visible = true; }, stir(k) { u.uStir.value = k; }, lit(k) { u.uLit.value = k; }, wake(k) { u.uWake.value = k; },
-    still(view, wide, high) { if (view) mesh.visible = true; /* also when its photo is still on the way */ u.uStill.value = view ?? photo; u.uFit.value.set(wide, high); },
+    mesh, photo(t) { if (u.uStill.value === photo) u.uStill.value = t; u.uPhoto.value = photo = t; hung = true; }, near(k) { mesh.visible = k && hung; }, stir(k) { u.uStir.value = k; }, lit(k) { u.uLit.value = k; }, gleam(k) { u.uGleam.value = k; }, wake(k) { u.uWake.value = k; },
+    still(view, wide, high) { if (view) hung = true; /* also when its photo is still on the way */ u.uStill.value = view ?? photo; u.uFit.value.set(wide, high); },
     hit(i, x, y, age, power) { u.uHit.value[i].set(x, y, age, power); }, dispose() { m.dispose(); },
   };
 }

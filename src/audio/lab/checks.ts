@@ -9,7 +9,7 @@ import type { Buf } from "../render/dsp.ts";
 import { integrated, momentary, truePeak } from "../render/loudness.ts";
 import { realLevel } from "./play.ts";
 import { BOSS_OF, ready, record, RATE, type Place, type Tape } from "./record.ts";
-import { bossAt, JAIL, OCTOPUS, ROBOT, scene, still, wholeLevel, type Scene } from "./script.ts";
+import { bossAt, JAIL, OCTOPUS, ROBOT, SCRIBBLE, scene, still, wholeLevel, type Scene } from "./script.ts";
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const part = (x: Float32Array, a: number, b: number) => x.slice(Math.round(a * RATE), Math.round(b * RATE));
@@ -50,7 +50,8 @@ const attack = (act: string, kind: "line" | "ring", dur = 1.6, mark = "mark", wh
   const b = s.boss!; b.act = act; b.x[mark] = 5; if (part) b.parts![part[0]].act = part[1];
   s.warnings.push({ id: 5, pos: part ? [...b.parts![part[0]].pos] : [0, 0, 0], t: 0, dur, shape: kind === "ring" ? { kind, r: 4 } : { kind, to: [0, 0, 8], w: 1 } }); return [{ type: "warn", id: 5 }];
 }, on[where], where);
-const on: Record<Place, (s: GameState) => void> = { painting: ghostOn("drift"), comic: (s) => { s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); }, popup: (s) => { s.boss = bossAt("pitch", "drift", ["flag1", "flag2", "flag3", "flag4", "ball"]); }, tin: (s) => { s.boss = bossAt("robot", "stroll", ROBOT); }, felt: (s) => { s.boss = bossAt("sock", "look", ["spit", "thread"]); }, mosaic: (s) => { s.boss = bossAt("octopus", "guard", OCTOPUS); Object.assign(s.boss.x, { hits: 1, need: 1 }); } };
+const on: Record<Place, (s: GameState) => void> = { painting: ghostOn("drift"), comic: (s) => { s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); }, popup: (s) => { s.boss = bossAt("pitch", "drift", ["flag1", "flag2", "flag3", "flag4", "ball"]); }, tin: (s) => { s.boss = bossAt("robot", "stroll", ROBOT); }, felt: (s) => { s.boss = bossAt("sock", "look", ["spit", "thread"]); }, mosaic: (s) => { s.boss = bossAt("octopus", "guard", OCTOPUS); Object.assign(s.boss.x, { hits: 1, need: 1 }); }, chalk: (s) => { s.boss = bossAt("vacuum", "still", Array.from({ length: 12 }, () => "line")); Object.assign(s.boss.x, { tight: 0, show: 0 }); }, crayon: (s) => { s.boss = bossAt("scribble", "still", SCRIBBLE); Object.assign(s.boss.x, { left: 3, drawing: 0, drawn0: 0.5, drawn1: 0, rub: 0.5, fig: 1 }); }, origami: (s) => { s.boss = bossAt("dragon", "still"); } };
+const flap = (lift: number) => () => { const s = attack("lift", lift === 4 ? "ring" : "line", 1.5, "m0", "origami")(); s.state.boss!.x.lift = lift; return s; };
 const tells = (where: Place, what: string, change?: (s: GameState) => void) => one((s) => { change?.(s); return [{ type: "boss", what, pos: s.boss!.pos, stage: 1 }]; }, on[where], where);
 /** The third trick in a row and so on. */
 const trick = (row: number, route: "bounce" | "partner") => one((s) => { s.score.streak = row; return [{ type: "jailed", pos: JAIL, route, boss: false, left: 2, stars: Math.min(4, row + 1) }]; });
@@ -90,6 +91,17 @@ export const MOMENTS: Record<string, () => Scene> = {
   ...Object.fromEntries(["rise", "show", "demo", "slap", "throw", "ink", "peel", "catch", "baffled", "found", "glue", "yawn", "free", "full", "wake", "slip"].map((what) => [`octopus ${what}`, tells("mosaic", what)])),
   ...Object.fromEntries([1, 2, 3].flatMap((hits) => [true, false].map((ball) => [`octopus ${ball ? "ball" : "bomb"} in the gong, ${hits} of 3`, one((s) => { const b = s.boss!; b.act = "bong"; Object.assign(b.x, { hits, need: 3 }); const bong: GameEvent = { type: "boss", what: "bong", pos: b.pos, stage: 3 }; return ball ? [{ type: "ballHit", unit: -1, pos: b.pos, row: 1 }, bong] : [bong, { type: "bombBurst", pos: b.pos, caught: 1 }]; }, on.mosaic, "mosaic")]))),
   "octopus, now!": one((s) => { s.boss!.x.sure = 1; return []; }, on.mosaic, "mosaic"), "octopus stays baffled": () => scene(still("won", "mosaic"), 4, [{ t: 0, do: (s) => { s.units = s.units.filter((u) => u.side === "hero"); on.mosaic(s); } }, { t: 0.5, do: (s) => { Object.assign(s.boss!, { act: "baffled", t: 0, dur: 5 }); } }]),
+  "warn suck": attack("swell", "line", 1.5, "m0", "chalk"), "chalk sponge": one([{ type: "bounce", pos: near }], undefined, "chalk"),
+  "chalk, led round a peg": one((s) => { s.trail = []; return [{ type: "dizzy", unit: 10, pos: near }]; }, undefined, "chalk"),
+  ...Object.fromEntries(["suck", "gulp", "spit", "wipe", "gone", "back", "nearly", "tight", "pop", "plug", "demo", "full", "slip"].map((what) => [`vacuum ${what}`, tells("chalk", what)])),
+  ...Object.fromEntries([["draws himself", 0, 3], ["plugs in again", 1.65, 3], ["short entrance", 0, 1.8]].map(([name, t, dur]) => [`vacuum ${name}`, one((s) => { Object.assign(s.boss!, { act: "enter", t, dur }); return []; }, on.chalk, "chalk")])),
+  ...Object.fromEntries([0.1, 0.5, 1].map((tight) => [`vacuum rolls, cord ${tight}`, () => scene(still("won", "chalk"), 4, [{ t: 0, do: (s) => { s.units = s.units.filter((u) => u.side === "hero"); on.chalk(s); } }, { t: 0.5, do: (s) => { Object.assign(s.boss!, { act: "follow", t: 0 }); s.boss!.x.tight = tight; } }])])),
+  "warn flop": attack("still", "line", 1.42, "m0", "crayon"), "crayon eraser": one([{ type: "bounce", pos: near }], undefined, "crayon"),
+  ...Object.fromEntries(["rise", "ready", "rub", "fooled", "done", "flop", "spoiled", "stamp", "tangle", "untangle", "pack", "full", "wake", "pat"].map((what) => [`scribble ${what}`, tells("crayon", what)])), ...Object.fromEntries([3, 0].map((left) => [`scribble snap, ${left} left`, tells("crayon", "snap", (s) => { s.boss!.x.left = left; })])),
+  ...Object.fromEntries([[1, "lion"], [2, "rocket"], [3, "butterfly"], [5, "himself"]].map(([fig, name]) => [`scribble stands up, ${name}`, tells("crayon", "stand", (s) => { s.boss!.x.fig = fig as number; })])),
+  ...Object.fromEntries(["draw", "tangled", "walk"].map((act) => [`scribble stays ${act}`, () => scene(still("won", "crayon"), 4, [{ t: 0, do: (s) => { s.units = s.units.filter((u) => u.side === "hero"); on.crayon(s); } }, { t: 0.5, do: (s) => { const b = s.boss!; if (act === "walk") b.parts!.at(-1)!.act = act; else Object.assign(b, { act, t: 0 }); } }])])),
+  "warn gust": flap(1), "warn toot": flap(3), "warn tail": flap(4), "origami spring": one([{ type: "bounce", pos: near }], undefined, "origami"),
+  ...Object.fromEntries(["enter", "gust", "blow", "sweep", "hang", "rustle", "unfold", "pack", "parcel", "feint", "glue", "wake", "slip"].map((what) => [`dragon ${what}`, tells("origami", what)])), ...Object.fromEntries([1, 2, 3, 4].map((n) => [`dragon fold, ${n} in`, tells("origami", "fold", (s) => { ["inL", "inR", "inF", "inT"].slice(0, n).forEach((k) => { s.boss!.x[k] = 1; }); })])),
   "robot sees it come": tells("tin", "back", (s) => { s.boss!.act = "show"; }), "robot, his own foot": tells("tin", "hurt", (s) => { s.boss!.act = "show"; }),
 };
 /** Each event alone, through the real mixer: loudness, peak, how long it is heard, and how many voices it takes. */
@@ -110,6 +122,12 @@ export async function team(sounds: TeamSound[]) {
   const rows = [];
   for (const name of sounds) { const t = await record(null, 6, (d, at) => { if (at === 0) d.place("gallery"); if (Math.abs(at - 2) < 0.001) d.ui(name); }), x = part(t.rest, 2, 6); let last = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > 0.01) last = i; rows.push({ name, lufs: r1(momentary(x, RATE)), over: r1(momentary(x, RATE) - momentary(part(t.music, 2.2, 4), RATE)), peak: r1(truePeak(t.mix)), seconds: r1(last / RATE), voices: t.voices }); }
   return rows;
+}
+/** The ending: loudness of each half second, and the same after a press at `press`. */
+export async function ending(press = Infinity) {
+  const six = Object.keys(HEROES) as BossId[], nine = [...six, ...six.slice(0, 3)]; // as many as in the finished game
+  const at = (t: number) => (t < 1 ? -1 : t - 1 > press ? t - 1 - press + 9 : t - 1), t = await record(null, 16, (d, s) => { if (s === 0) d.place("gallery"); const x = at(s); d.ending(x > 13.4 ? -1 : x, nine); });
+  return { lufs: r1(integrated(t.mix, RATE)), loudest: r1(momentary(t.mix, RATE)), peak: r1(truePeak(t.mix)), voices: t.voices, rows: Array.from({ length: 29 }, (_, i) => ({ second: i / 2, mix: r1(power(part(t.mix, 1 + i / 2, 1.5 + i / 2))), music: r1(power(part(t.music, 1 + i / 2, 1.5 + i / 2))) })) };
 }
 /** The seconds after a win, in half seconds: nobody joins, the boss joins, and his page comes at `page`. */
 export async function winning(page = 3.2) {

@@ -31,6 +31,10 @@ export type Photos = {
   load(name: string, full?: boolean): Promise<void>;
   /** Call it in each frame with the photos that should be in full size, the most important first. It changes at most one of them. */
   near(names: string[]): void;
+  /** For the ending: all photos in full size, so that none is unpacked or sent to the graphics card while it runs. */
+  all(): Promise<void>;
+  /** Afterwards: only as many as before. */
+  few(): void;
   bytes: number;
   dispose(): void;
 };
@@ -64,6 +68,13 @@ export function createPhotos(tier: Tier, count: number, show: (name: string, t: 
       busy = true; const photo = photos.get(name)!;
       unpack(photo.file!, full).then((image) => { busy = false; if (gone) { if (image instanceof ImageBitmap) image.close(); } else ready = { name, image }; }, (e) => { busy = false; /* Not tried again in every frame. */ photo.file = null; console.warn("A photo stays small", name, e); });
     },
+    async all() {
+      for (const [name, photo] of photos) {
+        if (!photo.file || places.some((p) => p.name === name)) continue; const image = await unpack(photo.file, full).catch(() => null); if (gone) { if (image instanceof ImageBitmap) image.close(); return; }
+        if (!image) continue; if (!places.some((p) => !p.name)) places.push({ name: null, texture: texture(true) }); put(name, image, []);
+      }
+    },
+    few() { for (const p of places.splice(NEAR)) { if (p.name) show(p.name, photos.get(p.name)!.small); free(p.texture); p.texture.dispose(); } },
     dispose() { gone = true; for (const t of [...[...photos.values()].map((p) => p.small), ...places.map((p) => p.texture)]) { free(t); t.dispose(); } if (ready?.image instanceof ImageBitmap) ready.image.close(); },
   };
 }

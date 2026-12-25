@@ -10,6 +10,7 @@ import { PLAYERS } from "../../sim/players/index.ts";
 import { COMING, LEVELS, WORLDS } from "../../worlds/index.ts";
 import { bench, createScene } from "../index.ts";
 import { look } from "../kit.ts";
+import { along, dotsOf } from "../../sim/bosses/scribble-lines.ts";
 
 const q = new URLSearchParams(location.search), canvas = document.querySelector("canvas")!, W = Number(q.get("w") ?? 1280), H = Number(q.get("h") ?? 800), tier = (q.get("tier") ?? "high") as Tier;
 canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
@@ -45,6 +46,25 @@ const SCENES: Record<string, () => GameState> = {
   crooks() { const s = base([-5.6, 0.9, 10], 0.02), kinds = ["sneak", "dasher", "grabber"] as const, crook = (i: number, x: number, z: number) => unit(20 + i, "crook", kinds[i % 3], [x, 0, z], 3.1, i % 3 === 2 ? "hunt" : "flee", { look: i % 3 === 0 ? i / 3 : i }), pal = (i: number, x: number, z: number) => unit(40 + i, "hero", "pal", [x, 0.5, z], 3.1, "idle", { look: i }); s.units = [s.units[0], crook(3, -6.6, 2.5), crook(4, -5.5, 2.7), crook(5, -4.4, 2.5), crook(6, -9.2, 3.2), crook(7, -10.4, 4), crook(8, -8.3, 4.4), crook(9, -2.4, 4.6), crook(10, -1, 3.4), crook(11, 0.4, 4.4), pal(0, -12, 0.6), pal(1, -11.6, 6), pal(2, -9.6, 1), pal(3, -2.6, 0.6)]; return s; },
   /** The same on one checked patch, from near. */
   checked() { const s = SCENES.crooks(), at: [number, number][] = [[-9.7, -0.6], [-8.5, -0.3], [-7.3, -0.6], [-9.4, -2.6], [-8.2, -2.4], [-7, -2.8]]; s.units = [{ ...s.units[0], pos: [-7.6, 0.9, 3.6], heading: -0.08 }, ...s.units.slice(1, 7).map((u, i) => ({ ...u, pos: [at[i][0], 0, at[i][1]] as V3 })), ...s.units.slice(-4).map((u, i) => ({ ...u, pos: [-10.4 + i * 1.3, 0.5, -4.3] as V3 }))]; return s; },
+  /** World 8: the dragon warns, crooks run over the great sheet. */
+  origami() { const s = base([-2.6, 0, 9.4], 0.08), v = s.units; s.phase = "boss"; s.boss = { id: "dragon", pos: [2.2, 0, -4.6], vel: [0, 0, 0], heading: Math.PI + 0.35, stage: 1, act: "still", t: 0.4, dur: 2, size: 1, solid: 1, x: {} }; v[1].pos = [4.6, 0, 6.6]; v[1].heading = -0.3; v[2].pos = [-7.2, 0, 3.4]; v[3].pos = [10.4, 0, 4.4]; v[4].pos = [-5.4, 0, -0.6]; v[5].pos = [-2.6, 0, -3.4]; v[6].pos = [8, 0, -1.4]; s.warnings = [{ id: 1, shape: { kind: "line", to: [-7.6, 0, 3.6], w: 1.3 }, pos: [0.6, 0, -1.6], t: 0.6, dur: 0.9 }, { id: 2, shape: { kind: "ring", r: 1.5 }, pos: [3, 0, 2.6], t: 0.5, dur: 0.9 }]; return s; },
+  /** World 7: the vacuum eats the line of the hero, which leads around a peg. Crooks run between the drawings. */
+  chalk() {
+    const s = base([-2.7, 0, 9.7], 0.13), v = s.units, way: [number, number][] = [[4.4, 1.8], [4.3, 3.2], [3.9, 4.8], [3.2, 6.4], [2.1, 7.6], [0.8, 8.5], [-0.7, 9.0], [-1.8, 9.4], [-2.7, 9.7]]; s.phase = "boss";
+    s.boss = { id: "vacuum", pos: [4.6, 0, -0.6], vel: [0, 0, 1.6], heading: Math.PI + Number(q.get("turn") ?? 0.1), stage: 1, act: q.get("act") ?? "follow", t: 1, dur: 9, size: 1, solid: 1, x: { sx: 6.5, sz: -12, n: 0, long: 17, tight: 0.25, tx: 3.4, tz: 3.5, far: 8, wide: 3 }, parts: way.map((p, i) => ({ id: "line", act: "none", heading: 0, t: 1.6 - i * 0.2, dur: 6, pos: [p[0], 0, p[1]] as V3 })) };
+    v[0].act = "move"; v[0].vel = [-2, 0, 0.6]; v[1].pos = [6.4, 0, 8]; v[1].heading = -0.5; v[2].pos = [-11, 0, 4]; v[3].pos = [12, 0, 4]; v[4].pos = [-3.6, 0, 1.2]; v[5].pos = [-1.6, 0, -4]; v[6].pos = [9.6, 0, -5.4];
+    s.warnings = [{ id: 1, shape: { kind: "line", to: [-10.5, 0, 6], w: 1.2 }, pos: [-4.4, 0, 1.8], t: 0.6, dur: 0.9 }]; return s;
+  },
+  /** World 9: a picture of the boss lies on the floor. &pic=1 to 5, &drawn, &turn, &far: how far the hero stands from its middle. &rub=1: he has run through it and stands at the other side of the smear. &pair=1: two at once. */
+  crayon() {
+    const get = (name: string, other: number) => Number(q.get(name) ?? other), turn = get("turn", 0), far = get("far", 12.5), pair = get("pair", 0), size = pair ? 0.72 : get("size", 1), out = (x: number, z: number): V3 => [x * Math.cos(turn) - z * Math.sin(turn), 0, x * Math.sin(turn) + z * Math.cos(turn)], s = base(out(get("side", 0), far), turn + get("look", 0)), v = s.units, pic = get("pic", 1), drawn = get("drawn", 1), rub = get("rub", 0); s.phase = "boss";
+    const tip = along(pic - 1, drawn), dot = (at: V3, t: number) => ({ id: "dot", act: "none", heading: turn - 0.2, t, dur: 1, pos: at });
+    s.boss = { id: "scribble", pos: out(tip[0] * size + 1, tip[1] * size - 1), vel: [0, 0, 0], heading: Math.PI + turn, stage: 1, act: "draw", t: 1, dur: 7, size: 1, solid: 1, x: { pic0: pic, px0: out(pair ? -5.4 : 0, 0)[0], pz0: out(pair ? -5.4 : 0, 0)[2], turn0: turn, size0: size, drawn0: drawn, ...(pair && { pic1: 4, px1: out(5.4, 0)[0], pz1: out(5.4, 0)[2], turn1: turn, size1: size, drawn1: drawn }) },
+      // The way of the feet: a slanted line through the picture, wide as a hero.
+      parts: dotsOf(pic - 1).map(([x, z]) => dot(out(x * size + (pair ? -5.4 : 0), z * size), rub && z < 6 && z > rub && Math.abs(x + 1.4 + (z - 6) * 0.14) < 1.1 ? 1 : 0)) };
+    if (rub) { v[0].pos = out(-0.4 - (rub - 6) * 0.14 - 0.9, rub - 0.6); }
+    v[1].pos = out(7.6, 9); v[2].pos = out(-9.4, 4); v[3].pos = out(9.6, -2); v[4].pos = out(-7.4, -4.4); v[5].pos = out(6.6, -7.6); v[6].pos = out(-3, -10); return s;
+  },
   start: () => base([0, 0.9, 14], 0), jail: () => base([0, 0.9, -8], 0), west: () => base([-8, 0.9, 0], -1.4), east: () => base([8, 0.9, 0], 1.4), south: () => base([1, 0.9, 4], Math.PI), dark() { const s = base([0, 0.9, 10], 0); s.props.forEach((p) => { p.on = 0; }); s.jail.door = 0; return s; }, lane: () => base([-13, 0.9, 13], 0.7), doors() { const s = base([-4.5, 0.9, 8.5], -0.35); s.props.forEach((p, i) => { p.on = i % 2; }); s.prop = s.props[2]?.id; return s; }, corner: () => base([15, 0.9, 13], -0.8),
 };
 /** Every kind of warning at one place, to see whether it stands out from the ground there. */
@@ -61,11 +81,12 @@ let whole = false;
 async function shot(which: string, name: string, heading?: number, seconds = 1.2): Promise<string> {
   if (!bench.space!()) await scene.prepareLevel(setup); if (!whole) { whole = true; await scene.later!(); }
   const s = which.startsWith("warn") ? danger(...(which.slice(5).split(",").map(Number) as [number, number])) : SCENES[which](); s.units[0].heading = heading ?? s.units[0].heading; const v = s.units[0].heading; s.units[0].vel = [0, 0, 0]; last = s;
-  bench.follow!.cut(s); bench.follow!.heading = v; bench.follow!.still = which !== "hero"; for (let t = 0; t < seconds; t += 1 / 30) scene.frame(1 / 30, s, [], 1);
+  // The first picture of a level puts the camera at its start, so the heading comes after it.
+  scene.frame(0, s, [], 1); bench.follow!.cut(s); bench.follow!.heading = v; bench.follow!.still = which !== "hero"; for (let t = 0; t < seconds; t += 1 / 30) scene.frame(1 / 30, s, [], 1);
   return send(name);
 }
 /** Where the photo of a world is taken, when it is not the view behind the hero: eye and aim. */
-const PHOTO: Partial<Record<WorldId, [V3, V3]>> = { tin: [[1.6, 6.2, 16.5], [1.5, 2.7, -8]], comic: [[3, 17, 22], [0.3, 0, -4]], popup: [[0, 6.2, 17.5], [0, 2.1, -4]], felt: [[-2.6, 6.8, 18.5], [0.9, 2.0, -6]], mosaic: [[-5, 6.4, 15.5], [0.4, 2.9, -8]] };
+const PHOTO: Partial<Record<WorldId, [V3, V3]>> = { tin: [[1.6, 6.2, 16.5], [1.5, 2.7, -8]], comic: [[3, 17, 22], [0.3, 0, -4]], popup: [[0, 6.2, 17.5], [0, 2.1, -4]], felt: [[-2.6, 6.8, 18.5], [0.9, 2.0, -6]], mosaic: [[-5, 6.4, 15.5], [0.4, 2.9, -8]], chalk: [[-3.6, 6.6, 17.5], [0.6, 2.5, -9]], origami: [[2.4, 4.8, 12.5], [-1.3, 4.1, -9]], crayon: [[7.5, 10.5, 22.5], [-3.2, 0.4, -5]] };
 /** The photo of this world for its frame in the museum. It is written as view-<world>.png. Then: `cwebp -m 6 -sharp_yuv -q 76 view-<world>.png -o public/models/world/view-<world>.webp`. */
 async function photo(): Promise<string> {
   await scene.prepareLevel(setup); const s = SCENES.photo(); last = s; bench.follow!.cut(s); bench.follow!.still = true; s.units = []; for (let i = 0; i < 30; i++) scene.frame(1 / 30, s, [], 1);
@@ -81,6 +102,15 @@ async function squint(name: string): Promise<string> {
 const view = (selected = mine): MuseumView => ({ selected, unlocked: LEVELS.length, stars: [2], pals: 3 });
 /** The museum: which mode, which artwork, and how many seconds after it begins. */
 async function room(mode: "title" | "gallery", name: string, selected = mine, seconds = 1.2): Promise<string> { scene.showMuseum(view(selected), mode); for (let t = 0; t < seconds; t += 1 / 30) scene.frame(1 / 30, null, [], 1); return send(name); }
+/** The ending, as pictures at these seconds. The photo is written as <name>-photo.jpg. `skip`: somebody presses at this second. */
+async function finale(name: string, at: number[], skip = -1, stop = -1): Promise<string> {
+  scene.showMuseum(view(LEVELS.length - 1), "gallery"); const begun = performance.now(); await scene.prepareEnding!(); const ready = Math.round(performance.now() - begun), info = bench.picture!.renderer.info, before = `${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}`; let photo = "", ended = false, during = "", held = "", before8 = "", calls = 0, triangles = 0, peak = 0, flash = 0;
+  void scene.playEnding!((file) => { photo = file; flash = scene.ending!(); during = `${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}`; held = memory(); }).then(() => { ended = true; }); let k = 0;
+  for (let i = 0; i < 1200 && !ended; i++) { const t = scene.ending!(); if (skip >= 0 && t >= skip) { scene.skip(); skip = -1; } scene.frame(1 / 60, null, [], 1); if (info.render.calls > calls) { calls = info.render.calls; peak = +t.toFixed(1); } triangles = Math.max(triangles, info.render.triangles); if (stop >= 0 && t >= stop) return `stopped at ${t}`; if (t < 8.9 && t > 8.8) before8 = `${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}`; while (k < at.length && t >= at[k]) await send(`${name}-${k++}`); if (i % 20 === 0) await Promise.resolve(); if (i % 60 === 0) await new Promise((r) => setTimeout(r)); }
+   await fetch(`/__save/${name}-photo.jpg`, { method: "POST", body: await (await fetch(photo)).blob() });
+  scene.showMuseum({ ...view(LEVELS.length), photo }, "gallery"); for (let i = 0; i < 60; i++) scene.frame(1 / 60, null, [], 1); await send(`${name}-after`);
+  return `ended ${ended}, ready ${ready} ms, flash at ${flash}, photo ${Math.round(photo.length / 1024)} kB, most calls ${calls} at ${peak} s, triangles ${triangles}, textures/geometries/programs before ${before} at 8.8 s ${before8} at the flash ${during} after ${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}, ${held}, later ${memory()}, gl ${bench.picture!.renderer.getContext().getError()}`;
+}
 /** The jump, as a row of pictures. */
 async function leap(name: string, at = [0.3, 0.5, 0.7, 0.9, 0.97, 1, 1.2, 1.4]): Promise<string> {
   await scene.prepareLevel(setup); const s = SCENES.start(); s.jail.door = 0; last = s; bench.follow!.still = false; scene.showMuseum(view(), "title"); for (let i = 0; i < 40; i++) scene.frame(1 / 30, null, [], 1); let ended = false; void scene.enter().then(() => { ended = true; }); scene.frame(0, s, [], 1); let t = 0;
@@ -257,4 +287,4 @@ const begun = performance.now(), only = q.get("only");
 if (only !== "level") await scene.prepareMuseum();
 const museumReady = Math.round(performance.now() - begun);
 if (only !== "museum") await scene.prepareLevel(setup, () => {});
-Object.assign(window, { scene, bench, shot, photo, squint, room, leap, play, moment, row, sight, leaks, lose, memory, places, motion, look, SCENES, pick, swing, sparkle, ready: `${museumReady} museum, ${Math.round(performance.now() - begun)} all`, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) scene.frame(dt, last!, [], 1); } });
+Object.assign(window, { finale, scene, bench, shot, photo, squint, room, leap, play, moment, row, sight, leaks, lose, memory, places, motion, look, SCENES, pick, swing, sparkle, ready: `${museumReady} museum, ${Math.round(performance.now() - begun)} all`, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) scene.frame(dt, last!, [], 1); } });

@@ -1,10 +1,14 @@
-import type { CrookKind, Input, LevelSetup } from "../../src/contract.ts";
+import type { CrookKind, Input, LevelSetup, WorldId } from "../../src/contract.ts";
 import { createWorld, step } from "../../src/sim/index.ts";
+import { LEVEL_TABLES } from "../../src/sim/levels/index.ts";
 import { headingOf } from "../../src/sim/math.ts";
 import type { Tune } from "../../src/sim/tuning.ts";
 import { active, addUnit, setAct, units, type Body, type World } from "../../src/sim/world.ts";
 
 export const setup = (more: Partial<LevelSetup> = {}): LevelSetup => ({ world: "painting", round: 1, seed: 7, pals: 3, losses: 0, help: 0, ...more });
+/** The rounds that this world has. `roundOf`: this round, or the last one before it that exists. */
+export const roundsOf = (world: WorldId) => LEVEL_TABLES[world]!.map((_, i) => (i + 1) as LevelSetup["round"]);
+export const roundOf = (world: WorldId, round: number) => Math.min(round, roundsOf(world).length) as LevelSetup["round"];
 export const input = (more: Partial<Input> = {}): Input => ({ move: [0, 0], action: false, swap: false, camera: 0, ...more });
 
 /** An empty square in the first wave: the hero stands where the test wants, and only the crooks of the test are there. */

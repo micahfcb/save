@@ -6,6 +6,7 @@ import { DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Bu
 import type { BossId, GameState } from "../contract.ts";
 import { BODY } from "./cast/looks.ts";
 import { SHADE, look, shades, shadeUnder } from "./kit.ts";
+import { bossSize } from "./size.ts";
 
 const VERTEX = /* glsl */ `${SHADE}
 attribute vec4 aAt; attribute float aPower; varying vec2 vAt; varying float vR, vPower, vHigh; varying vec3 vW;
@@ -54,7 +55,7 @@ export function createContact(): Contact {
       if (state) {
         for (const u of state.units) if (u.act !== "jailed" && u.carriedBy === undefined) shadeUnder(u.pos, (WIDTH[u.kind] ?? BODY[u.kind as BossId].wide ?? 0.6) * (u.act === "squashed" || u.act === "flat" ? 1.35 : 1));
         if (state.ball.state !== "ready") shadeUnder(state.ball.pos, 0.3); for (const b of state.bombs) shadeUnder(b.pos, 0.28);
-        if (state.boss && state.boss.act !== "jailed") shadeUnder(state.boss.pos, 1.7 * state.boss.size, 0.9);
+        if (state.boss && state.boss.act !== "jailed") shadeUnder(state.boss.pos, (bossSize[state.boss.id]?.shade ?? 1.7) * state.boss.size, 0.9);
       }
       for (let i = 0; i < shades.n; i++) { const s = shades.list[i]; at.setXYZW(i, s.x, s.z, s.r, s.high); power.setX(i, s.power); }
       g.instanceCount = shades.n; at.needsUpdate = power.needsUpdate = true; shades.n = 0;

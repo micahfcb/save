@@ -3,7 +3,7 @@
  * All sounds are made by code, in a worker, from the moment that createAudio runs. Nothing sounds before unlock().
  */
 import type { Audio, BossId, LevelSetup, UiSound, Volumes, WorldId } from "../contract.ts";
-import { WORLDS as PLACES } from "../worlds/index.ts";
+import { LEVELS, WORLDS as PLACES } from "../worlds/index.ts";
 import { Director } from "./director.ts";
 import { HEROES, isTeam, packsOf, type TeamSound } from "./heroes.ts";
 import { BOSSES, WORLDS } from "./places.ts";
@@ -12,7 +12,7 @@ import type { PackId } from "./sounds/packs.ts";
 import { listener } from "./speech.ts";
 import { Store } from "./store.ts";
 
-export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the page of the team, "join:ghost" and so on. */ ui(s: UiSound | TeamSound): void; readonly director: Director | null; /** Milliseconds of work for each pack, for the tests. */ readonly work: Partial<Record<PackId, number>> } {
+export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the page of the team, "join:ghost" and so on. */ ui(s: UiSound | TeamSound): void; ending(t: number): void; readonly director: Director | null; /** Milliseconds of work for each pack, for the tests. */ readonly work: Partial<Record<PackId, number>> } {
   const store = new Store(), names = new Map<PackId, string[]>(), work: Partial<Record<PackId, number>> = {}, asked = new Set<PackId>(["museum", "game"]);
   let ctx: AudioContext | null = null, director: Director | null = null, volumes: Volumes = { music: true, effects: true, voice: true };
   let where: Parameters<Audio["place"]>[0] = "title", held = false, lastFrame = 0, turn = 0, setup: LevelSetup | null = null; const listen = listener();
@@ -33,6 +33,8 @@ export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the 
     for (const p of [...asked]) if (p !== "museum" && p !== "game" && !want.includes(p)) { asked.delete(p); delete work[p]; ready.delete(p); for (const n of names.get(p) ?? []) store.drop(n); names.delete(p); }
     for (const p of want) if (!asked.has(p)) order(p);
   };
+  /** All bosses in the order of the hall, for the ending. */
+  const everybody = [...new Set(LEVELS.map((l) => PLACES[l.world]!.boss))];
   const isWorld = (w: typeof where): w is WorldId => w !== null && w !== "title" && w !== "gallery";
 
   /** After a call or another app the output may sleep. It wakes with the page, or with the next touch. */
@@ -86,6 +88,11 @@ export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the 
       }
       if (ctx.state === "running") director?.ui(s);
       else void ctx.resume().then(() => director?.ui(s)).catch(() => {}); // the very first tap is heard too
+    },
+    /** The ending in the museum, every frame: `scene.ending()`, or below 0. Call it with 0 while the picture still loads, then the voices of all heroes are ready in time. */
+    ending(t) {
+      if (t >= 0) for (const p of packsOf(everybody)) if (!asked.has(p)) order(p);
+      if (ctx?.state === "running" && !held) director?.ending(t, everybody);
     },
     pause(on) { held = on; director?.mixer.hold(on); if (on) { director?.voices.cut(false); director?.voices.hush(); } },
   };

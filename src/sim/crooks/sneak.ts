@@ -3,6 +3,7 @@ import { stares } from "../ball.ts";
 import { cast } from "../ground.ts";
 import { headingOf, turnTo, hyp } from "../math.ts";
 import { goTo, steer } from "../steer.ts";
+import { toddles } from "../trail.ts";
 import { SNEAK } from "../tuning.ts";
 import { active, flatDist, setAct, type Body, type World } from "../world.ts";
 
@@ -18,6 +19,7 @@ const TO_COVER = 3;
 const RUNNING = 4;
 
 export function sneak(w: World, u: Body, slow: number): void {
+  if (toddles(w, u, slow)) return;
   const m = u.mind;
   const a = active(w);
   const d = flatDist(a.pos, u.pos);

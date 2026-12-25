@@ -5,7 +5,8 @@
 import { STEP, type Act, type GameState, type Unit } from "../../contract.ts";
 import type { HeroLook, Moment } from "../heroes/types.ts";
 import { held, turn, type Holder } from "./hold.ts";
-import { BODY, clayOf, faceOf, isCrookBody, mouthBit, partsOf, CLAY, type BodyInfo, type BodyName, type Side } from "./looks.ts";
+import { BODY, clayOf, faceOf, isCrookBody, SMILE, mouthBit, partsOf, CLAY, type BodyInfo, type BodyName, type Side } from "./looks.ts";
+import { photo } from "./photo.ts";
 import type { PosePicture } from "./rig.ts";
 import { centre, mix, place, sample, type Clip, type ReadyClip, type Skeleton } from "./skeleton.ts";
 
@@ -131,7 +132,7 @@ export class Figure {
       if (at.hood1 >= 0) { p[at.hood1] += 7 * Math.cos(u.t * 9); p[at.hood1 + 2] += 7 * Math.sin(u.t * 9); p[at.hood2] += 62 * Math.cos(u.t * 9); p[at.hood2 + 2] += 62 * Math.sin(u.t * 9); }
       if (u.t < 0.17) { const tall = u.t < 0.08; p[w] *= tall ? 0.76 : 1.26; p[w + 1] *= tall ? 1.36 : 0.76; p[w + 2] *= tall ? 0.76 : 1.26; }
     }
-    const f = faceOf(kit.name, this.side, u.act, u.t, u.dur), second = f.mouth2 && Math.floor(time * 3 + this.random * 5) % 3 === 0, lid = u.act === "dizzy" ? 0 : this.shut > 0 ? 1 : f.lid;
+    const f = photo.on && SMILE[kit.name] || faceOf(kit.name, this.side, u.act, u.t, u.dur), second = f.mouth2 && Math.floor(time * 3 + this.random * 5) % 3 === 0, lid = u.act === "dizzy" ? 0 : photo.on ? Math.min(0.1, f.lid) : this.shut > 0 ? 1 : f.lid;
     if (at.browL >= 0) { const lift = f.brow - (this.shut > 0 ? 0.5 : 0); p[at.browL] += lift; p[at.browR] += lift; p[at.browL + 1] += f.worry; p[at.browR + 1] += f.worry; }
     const m = this.moment; if (m) { m.unit = u; m.act = u.act; m.t = u.t; m.k = u.dur ? Math.min(1, u.t / u.dur) : 0; m.tick = this.tick; m.carries = u.carries !== undefined; m.carried = u.carriedBy !== undefined; m.masked = this.side === "turned"; m.cracked = cracked; m.speed = speed; m.ahead = ahead; m.aside = aside; m.time = time; kit.look!.pose?.(p, skeleton, m); }
     skeleton.solve(p, picture.data, picture.bones(this.row));

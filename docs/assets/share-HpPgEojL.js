@@ -1,0 +1,1 @@
+var e=new Map;function t(t,n){let r=e.get(t);r||e.set(t,r={value:n(),users:0}),r.users++;let i=r,a=!1;return{value:i.value,dispose(){a||(a=!0,--i.users||(i.value.dispose(),e.get(t)===i&&e.delete(t)))}}}export{t};

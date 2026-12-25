@@ -19,7 +19,7 @@ function section(name: string, list: [string, () => void][]) {
   for (const [text, act] of list) { const b = document.createElement("button"); b.textContent = text; b.onclick = () => { audio.unlock(); act(); }; row.append(b); }
 }
 const play = (make: () => Scene) => () => { audio.frame(0, null, []); const s = make(); audio.place(s.state.setup.world); run = { s, t: 0, last: performance.now() }; };
-section("Places", [["Title", () => { run = null; audio.place("title"); }], ["Gallery", () => { run = null; audio.place("gallery"); }], ...(["painting", "comic", "popup", "tin", "felt", "mosaic"] as const).map((w): [string, () => void] => [`Whole level, ${w}`, play(() => wholeLevel(w))]), ["Stop", () => { run = null; audio.frame(0, null, []); audio.place(null); }]]);
+section("Places", [["Title", () => { run = null; audio.place("title"); }], ["Gallery", () => { run = null; audio.place("gallery"); }], ...(["painting", "comic", "popup", "tin", "felt", "mosaic", "chalk", "origami", "crayon"] as const).map((w): [string, () => void] => [`Whole level, ${w}`, play(() => wholeLevel(w))]), ["Stop", () => { run = null; audio.frame(0, null, []); audio.place(null); }]]);
 section("Menus", (["tap", "back", "open", "locked", "star", "enter", "swipe"] as const).map((s) => [s, () => audio.ui(s)]));
 section("Team", (Object.keys(HEROES) as BossId[]).flatMap((k) => (["join", "pick", "drop"] as const).map((w): [string, () => void] => [`${w} ${k}`, () => audio.ui(`${w}:${k}`)])));
 section("Events", Object.entries(checks.MOMENTS).map(([name, make]) => [name, play(make)]));

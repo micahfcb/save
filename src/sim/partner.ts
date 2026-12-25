@@ -62,7 +62,7 @@ const BACK = { near: 9, behind: 5, /** In the lesson with the first lid he is th
 const facing = { x: 0, z: 0 };
 function opposite(w: World, u: Body, a: Body): boolean {
   const s = w.state;
-  if (s.phase === "boss" && w.boss?.across && s.boss) {
+  if ((s.phase === "boss" || s.phase === "bossIntro") && w.boss?.across && s.boss) {
     const p = w.boss.across(w, u);
     if (!p) return false;
     u.mind.gx = p[0];

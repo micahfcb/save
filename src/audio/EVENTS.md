@@ -266,12 +266,90 @@ Each one keeps the throat that he had as a boss, but smaller and brighter. `hup`
 | robot | foop, up and down again | splosh, porridge for everybody | -16.5 | ratchet and two beeps | tin horn, music box |
 | sock | he gets long | hap, and back with him | -17.1 | wah, wuoah | kazoo, thimbles |
 | octopus | four arms like a fan | bonk-onk-onk-onk | -17.1 | snooty, but pleased | conch, prism |
+| vacuum | all of them through the hose | p-too, and they lie in a heap | -17.1 | the starter, "oaa" | melodica, chime |
+| dragon | one clear fweee, and it rolls up | a poke in the belly, and wind | -17.1 | frrp, ta-daa | reed pipe, dew bell |
+| scribble | twice around them, and zip | doing, a parcel of crooks | -16.7 | one stroke, ta-daa | harmonica, tumbler |
 
 - Each one whom the power reaches is a step up on the kalimba, as with balls in a row.
 - `powerBack` full again: wood, air and two notes, -23. Not during a warning, and not because of a switch.
 - After the win he becomes a hero in the picture, at the times of `JOIN` in `src/scene/joining.ts` (a copy in `heroes.ts`, a test compares them): 1.15 s foff and glitter, 1.4 s once round with a cape that flaps, 2.05 s two feet of clay and two notes of the win chord. Each begins in its own frame. The first tap or page ends them, so his fanfare is alone. Nobody joins: nothing is heard. They stand 3 to 5 dB over the win music in their best band (`lab.winning()`).
 - `ui("join:ghost")`: his fanfare in the key of the moment, "here I am", a cheer. 2.3 s, -16, the music steps back. `pick:` a tap and "here I am", `drop:` the sound of "back" (not used now: a tap never throws anybody out).
 
+## The ending in the museum
+
+`audio.ending(t)` in every frame, with the second of the picture (`src/scene/museum/ending-times.ts`), below 0 when no show runs. It has no clock of its own: after a jump nothing is played that was left out. Measured with nine heroes: -21 LUFS, loudest -15.9 at the photo, peak -4.2, 19 voices.
+
+- A picture shines: a glass swell and one step up the scale. Its hero leaps: the cape, and "ha" in his own voice. Pots and strings keep the beat until all are out.
+- They gather: a run and a rush, then nine landings that climb. Three pals: plop and "hup". Everybody squeezes: clay on clay.
+- Three ticks, ka-tchik, foomp. A big chord, and all cheer. Then the music of the hall comes back, and three notes when the camera is at the photo.
+
 ## Lines and views
 
 One mouth says one line at a time: the earlier line ends where the later one begins. The view at the end of a wave (2.1 s) can be ended by a press, and then its lines, its door and its bells end too. At a win everybody shouts first (done after 1 s), the band follows, and its big chord comes at 2.8 s, before the page at 3.2 s. The first sound of a page, a pause and the way to the museum end every line.
+
+## World 7, the Chalk Board, and the vacuum
+
+| Sound | Kind | What one hears | LUFS | Peak | Seconds |
+|---|---|---|---|---|---|
+| chalk sponge | success | foff, a cloud of dust, a spring, three bars of metal | -18.8 | -5.9 | 0.8 |
+| chalk, led round a peg | success | wave 1, `dizzy` without a ball or a bomb while `state.trail` exists: chalk round and round, bump, four bars of metal | -16.8 | -7.5 | 1.2 |
+| the line of the hero | quiet | no event: chalk whispers while the active hero moves and draws. A sneak who follows the line has quick little feet | -31 | | |
+| warn suck | danger | `swell`: the starter coughs twice, a hole, then the motor climbs and shakes | -13.4 | -7.1 | 1.5 |
+| vacuum enter | sign | he draws himself in seven strokes, the plug flies, clack, sparks, and he is on. After `dizzy` only the plug, and "hm?" | -20.3 | -9.7 | 3 |
+| vacuum rolls | state | a motor and squeaky wheels, faster with a longer line | -26 | -11.6 | |
+| vacuum, cord | state | `x.tight`: a rope that creaks higher and higher, about ten semitones from loose to tight. That is how near the plug is to popping | -24.7 to -23.3 | -7.8 | |
+| vacuum nearly | sign | krrk, doing, two bars of metal, "uh-oh" | -20.1 | -8.5 | 0.9 |
+| vacuum tight | sign | the rope to its end, the motor against it, "hnnnng" | -16.7 | -8.4 | 1.2 |
+| vacuum pop | success | POP, the plug hops over the floor, the motor sinks, the bag goes prrrt | -19.1 | -6.6 | 1.6 |
+| vacuum plug | success | with it: five bars, four melodicas, a cymbal. In the show (`demo`) only three bars | -16.4 | -7 | 1.5 |
+| vacuum suck | counter | everything flies in and rattles in the hose | -20.6 | -13.8 | 1.3 |
+| vacuum gulp, spit | counter | foomp, through the hose, gulp, "hic!" Then p-too! | -21.2, -25.7 | -8.4 | 0.9, 0.3 |
+| vacuum wipe, gone, back | counter | eight rubs. Foff. Two strokes, a lid, tock | -24.7 to -28.2 | -8.1 | 2, 0.4, 0.7 |
+| vacuum full, slip | sign | "wo-o-oah". He rubs himself out, pip, "mmm!" | -24.2, -20.5 | -10.8 | 1.3, 1.8 |
+
+## World 8, Paper Land, and the dragon
+
+There are no rules yet. The names are the proposals of the picture, and a name that never comes is harmless.
+
+| Sound | Kind | What one hears | LUFS | Peak | Seconds |
+|---|---|---|---|---|---|
+| origami spring | success | pleats are squeezed, boing, they open, three small bells | -18 | -6.4 | 1.1 |
+| warn gust | danger | `lift` with `x.lift` 1 or 2, a wing: hwoop, hwoop, HWOOOP | -13.3 | -5.7 | 1.5 |
+| warn toot | danger | `x.lift` 3, the fan: a trill of the party blower that climbs, a hole, mep-mep | -13.4 | -6.4 | 1.5 |
+| warn tail | danger | `x.lift` 4: zzzrip, pleat by pleat, a hole, then it is swung faster and faster | -13.3 | -3.3 | 1.5 |
+| dragon enter | sign | a sheet comes down, eight folds, frrrap, three horns, ta-taaa. Follows `boss.dur` | -19.3 | -8.6 | 3.4 |
+| dragon gust, blow, sweep | counter | two big sheets of wind. Fweeee, and it rolls up again. Pleats rattle once around | -19.3, -18.8, -19.5 | -10.2 | 1.4 |
+| dragon hang | sign | out of breath, two bells, and the edge of the open flap flutters as long as he hangs: kick here | -20.7 | -10.5 | 0.8 |
+| dragon fold | success | flap, two folds, three bells, two horns, "eep!" Each flap that is in (`inL`, `inR`, `inF`, `inT`) lifts the bells | -17.1 to -16.5 | -5.9 | 1.3 |
+| dragon rustle, unfold | counter | "hihihi", not there. Frrrap, "ha-ha-haaa" | -22, -22.3 | -9.5 | 0.6, 1.1 |
+| dragon pack | success | eight folds, faster and faster, bump, five bells, four horns, a cymbal, "oh no" | -16.2 | -6 | 2.3 |
+| dragon feint | tease | `feint`: a flap twitches, "hi?", and shut again. Small and dry, no danger | -25.9 | -16.3 | 0.5 |
+| dragon glue | success | `glue`, on top of the fold: sugar, a thumb on it, one high bell. That flap stays shut | -22.1 | -8.7 | 0.9 |
+| dragon parcel | success | he sits down, the bow is pulled tight, and "wo-o-oah" | -23.1 | -8.2 | 1.7 |
+| dragon wake, slip | sign | "Hm?" A letter through the bars, frrrap, "ha-ha-haaa", and folded up again | -21.6 to -22.7 | -10.3 | 1.2, 0.3, 2.9 |
+
+## World 9, the Fridge Door, and the Scribble
+
+The band is a kitchen in the evening: a small steel piano, somebody who hums, a mouth organ, glasses, a bottle, and pencils in place of brushes. He talks without words, and each syllable is also a stroke of wax.
+
+| Sound | Kind | What one hears | LUFS | Peak | Seconds |
+|---|---|---|---|---|---|
+| crayon eraser | success | a big lump of rubber, three glasses | -19 | -6.2 | 0.7 |
+| warn flop | danger | `x.m0`, the figure: tee, ter, tot-ter-tot, always sooner, then a long fall and a hole. The only sign that ends downward | -13.5 | -7.6 | 1.5 |
+| scribble rise | sign | round and round, eeek, a mouth organ, "ta-daa". After a loss he talks sooner | -19.4 | -8.5 | 1.7 |
+| scribble ready | sign | he lifts the crayon, "hm-HMM" | -24.7 | -14 | 0.5 |
+| scribble draws | state | scribble-scrabble. It climbs with `drawn0` or `drawn1`, so one hears how much time is left. Between two pictures it is small | -25.4 | -11.8 | |
+| scribble nearly | sign | "look-look-look-iaa", when 78 percent are drawn | | | 0.7 |
+| scribble rub | success | a sole wipes over wax, and a note of the piano that climbs with `x.rub`. Places in the same moment are one sound | -22.7 | -8.3 | 0.3 |
+| scribble fooled | tease | "hihihihi", it was the doodle | -22.5 | -13.3 | 0.5 |
+| scribble done, stand | sign | "ta-daa". Then paper peels off the floor, shakes itself, and roars, hisses, flutters or chatters: lion, rocket, butterfly, he himself | -19.1, -20.7 | -8.9 | 0.8, 1.5 |
+| the figure walks | state | two feet of paper, flap, flop | -29.7 | -12.7 | |
+| scribble flop | counter | WHAP, and the air comes out on all sides | -20.8 | -7.9 | 0.5 |
+| scribble spoiled | success | three wipes and pip, four glasses, piano, "hhh! whaaat?" | -16.1 | -6.2 | 1.7 |
+| scribble stamp | sign | four stamps, "mm-mm-MMRAAH" | -20.7 | -8.8 | 0.9 |
+| scribble tangle | success | nine rounds, always higher, doing, "uh-oh" | -20 | -8.1 | 1 |
+| scribble is tangled | state | he struggles, "hmpf, hmpf": kick here | -24.9 | -10.9 | |
+| scribble snap | success | KNACK, one half hops away, four glasses that are higher with each crayon, mouth organ, "oh nooo". The last one has a cymbal | -16.2 | -5 | 1.2 |
+| scribble untangle | counter | the line whips loose, "ha-ha-haa" | -21.9 | -12.1 | 0.9 |
+| scribble pack, full | success | wound up like wool, bump, three glasses. Then "wo-o-oah" | -18.9, -22.6 | -8.5 | 1.6, 1.2 |
+| scribble wake, pat | sign | "aha!", one more crayon. A ball against wool | -22.2, -24.7 | -9.6 | 0.5, 0.2 |
