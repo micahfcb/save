@@ -23,7 +23,8 @@ function button(low: boolean): BufferGeometry {
 export class Toys {
   readonly yarn: Mesh; readonly button: Mesh; private mats: ShaderMaterial[]; private rolled = 0; private was = [0, 0];
   constructor(low: boolean) {
-    this.mats = [clay({ color: "#2f9c9a", grain: "box", grainScale: 0.5, gloss: 0.05, rim: 0.7 }), clay({ color: "#e8503f", grain: "box", grainScale: 0.4, gloss: 0.75, rim: 0.5 })];
+    // Yellow, because the ball must be seen on blue denim at midnight and on the pink rim at sunset. The loss picture shows the same color.
+    this.mats = [clay({ color: "#ffd020", grain: "box", grainScale: 0.5, gloss: 0.05, rim: 0.7 }), clay({ color: "#e8503f", grain: "box", grainScale: 0.4, gloss: 0.75, rim: 0.5 })];
     this.yarn = new Mesh(yarn(low), this.mats[0]); this.button = new Mesh(button(low), this.mats[1]); this.yarn.name = "yarn"; this.button.name = "button"; for (const m of [this.yarn, this.button]) { m.frustumCulled = false; m.rotation.order = "YXZ"; } this.hide();
   }
   hide(): void { for (const m of [this.yarn, this.button]) { m.scale.setScalar(0.001); m.position.y = -9; } this.rolled = 0; }

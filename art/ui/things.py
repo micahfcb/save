@@ -408,7 +408,7 @@ def knit_hole():
 
 def yarn():
     """A ball of yarn, wound in all directions. It lies on the rim where the sock comes up."""
-    c = clay(hexa("#2f9c9a"), .75, 1, .3)
+    c = clay(hexa("#ffd020"), .75, 1, .3)
     joined([ball(.72, (0, 0, .72))], c)
     turns = []
     # Bundles of five threads side by side, each bundle in a way of its own.

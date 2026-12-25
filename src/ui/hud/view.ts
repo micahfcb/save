@@ -291,7 +291,7 @@ export class HudView implements HudHandle {
     const shownLesson = this.el.lesson.dataset.kind, sign = this.peg > 0 ? "peg" : lamp ? "lamp" : small ? "grab" : end ? "thread" : s.hint && (SIGNS.has(s.hint) || (s.hint === "swap" && !!sock && !!s.hintAt)) ? this.signOf(s) : feed ? "pepper" : this.fling > 0 ? "fling" : "";
     const at = this.lesson > 0 && shownLesson !== "stand" && shownLesson !== "card" ? null : sign === "peg" ? [s.boss!.pos[0], 3.6, s.boss!.pos[2]] as V3 : lamp ? LAMP(lamp) : small ? [small.pos[0], small.pos[1] + 3.2 * small.size + 0.8, small.pos[2]] as V3 : sign === "fling" ? [this.plant![0], SIGN_AT.fling, this.plant![2]] as V3 : end ? [end[0], SIGN_AT.thread, end[2]] as V3 : sign === "pepper" && feed ? [feed[0], SIGN_AT.pepper, feed[2]] as V3 : sign && s.hintAt ? [s.hintAt[0], SIGN_AT[sign] ?? 3.6, s.hintAt[2]] as V3 : hero ? this.signAt(s, hero) : null, seen = at && this.p.project(at);
     this.told = this.lesson > 0 || !sign || sign === "peg" ? null : small ? small.pos : lamp ? null : end ?? feed ?? s.hintAt ?? null;
-    const mouth = sign === "mouth" && s.boss && hero ? this.mouthSign(s.boss, hero) : sign === "candy" && s.boss && hero ? this.headSign(s.boss, hero) ?? undefined : undefined; if (sign !== "candy") this.side = null;
+    const mouth = sign === "mouth" && s.boss && hero ? this.mouthSign(s.boss, hero) : sign === "candy" && s.boss && hero ? this.headSign(s.boss, hero) ?? undefined : sign === "thread" && at && s.boss ? this.threadSign(at as V3, s.boss) : undefined; if (sign !== "candy" && sign !== "thread") this.side = null;
     // Against the robot the sign takes a place where it hides nothing that counts. When there is none, the words and the hand are enough.
     const calm = s.phase === "boss" && s.boss?.id === "robot" && !!sign && !!seen?.seen, stage = stageSize(), body = calm && hero ? this.p.project(hero.pos) : null;
     const lump = calm && sign === "lump" ? boxAt(s.hintAt!, 0.62, this.p.project) : null;
@@ -361,6 +361,14 @@ export class HudView implements HudHandle {
     if (!low?.seen || !top || !body) { this.side = null; return null; }
     const half = Math.abs(low.y - top.y) * 0.75, at = besideMouth({ left: low.x - half, right: low.x + half, top: top.y, bottom: low.y }, body.x, w, h, u, this.side);
     this.side = at?.right ?? null; return at && { ...at, y: Math.max(at.y, (29 + stageRow()) * u) };
+  }
+  /** And beside the end of the thread, away from the sock, because above it is his open mouth. Without room there it stands above the thread as long as the mouth stays free. Null: neither. */
+  private threadSign(end: V3, b: Boss): { x: number; y: number; right: boolean } | null | undefined {
+    const { w, h } = stageSize(), u = stageUnit(), loop = boxAt(end, 0.5, this.p.project), him = this.p.project([b.pos[0], 2.7, b.pos[2]]); if (!loop || !him) return undefined;
+    const at = besideMouth(loop, him.x, w, h, u, this.side); this.side = at?.right ?? null;
+    if (at) return { ...at, y: Math.max(at.y, (29 + stageRow()) * u) };
+    const mouth = boxAt([b.pos[0], 2.7, b.pos[2]], 1.3, this.p.project), x = (loop.left + loop.right) / 2, y = (loop.top + loop.bottom) / 2;
+    return mouth && touches(mouth, { left: x - 9 * u, right: x + 9 * u, top: y - 28 * u, bottom: y }) ? null : undefined;
   }
   /** The hero is never under the caption. When he flies toward the camera it moves to his side, and stays there until it is done. */
   private stepAside(on: boolean): void {

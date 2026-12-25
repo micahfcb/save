@@ -1,4 +1,4 @@
-import{M as e,R as t,X as n,at as r,c,f,h,it as s,j as i,p}from"./scene-DhnfL7qq.js";var u=5,d=`${f}
+import{M as e,R as t,X as n,at as r,c,f,h,it as s,j as i,p}from"./scene-DfAq0AxQ.js";var u=5,d=`${f}
 attribute vec4 aBit; uniform vec3 uEye, uInks[3]; uniform vec4 uFree[${u}]; uniform float uSpeed, uBig, uWide; varying vec3 vW, vInk; varying vec2 vAt; varying float vSide;
 void main() {
   // Each floats to and fro like a leaf, and turns around its own axis.

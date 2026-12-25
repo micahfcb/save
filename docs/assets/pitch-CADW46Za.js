@@ -1,4 +1,4 @@
-import{L as E,M,O as se,R as ce,S as i,a,b as o,d as s,it as c,j as l,l as u,p as d}from"./scene-DhnfL7qq.js";import{f}from"./index-CCmsbNGj.js";import{i as p,n as m,t as h}from"./hold-DQn7WmQL.js";import{i as g,n as _,o as v}from"./pack-B_wVz8xd.js";import{t as y}from"./bits-irc9jovJ.js";var b=[`left`,`right`,`low`,`high`,`lean`,`curl`,`twist`,`earL`,`earR`,`dent`],x=1.8,S=2.6,C=5.3,w=5.9,T=.2,e=`
+import{L as E,M,O as se,R as ce,S as i,a,b as o,d as s,it as c,j as l,l as u,p as d}from"./scene-DfAq0AxQ.js";import{f}from"./index-aL-K1Za_.js";import{i as p,n as m,t as h}from"./hold-BDv18zxN.js";import{i as g,n as _,o as v}from"./pack-B8IWdvX2.js";import{t as y}from"./bits-CiaHmqJo.js";var b=[`left`,`right`,`low`,`high`,`lean`,`curl`,`twist`,`earL`,`earR`,`dent`],x=1.8,S=2.6,C=5.3,w=5.9,T=.2,e=`
 uniform vec4 uFold, uBend, uEar, uLump;
 /** Turns everything beyond s = 0 back around the fold. s runs away from the fold, z out of the paper. more: room for what is folded in there already. */
 vec2 crease(float s, float z, float a, float more) {

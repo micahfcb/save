@@ -56,6 +56,10 @@ void main() {
     float w = mix(.34, .03, fill), x = abs(far - r * (.15 + .85 * fill) + rough * 3.), tear = smoothstep(fill * .8 - .1, fill * .8 + .1, soft(vec2(atan(q.x, q.y) * 5., vState.z))); put(c, dark, .5 * tear * (1. - smoothstep(w + .03, w + .08, x))); put(c, paint, tear * (1. - smoothstep(w - aa, w + aa, x)));
   }
   c.a *= show; if (c.a < .01) discard;
+  #ifndef TONE_MAPPING
+  // As in contact.ts: the wide-range picture is blended before the tone curve.
+  c.a = 1. - pow(1. - c.a, 2.2);
+  #endif
   gl_FragColor = shadeBlend(vec4(c.rgb * c.a, c.a), vW);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

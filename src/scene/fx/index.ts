@@ -1,6 +1,6 @@
 /** All effects. They read the state and the events, and are made of clay and paint. How to add one: README.md in ../cast. */
 import { Group } from "three";
-import { STEP, type GameEvent, type GameState, type ScenePart, type V3, type WorldSpec } from "../../contract.ts";
+import { STEP, type GameEvent, type GameState, type ScenePart, type Unit, type V3, type WorldSpec } from "../../contract.ts";
 import { BODY, bodyOf } from "../cast/looks.ts";
 import { Bits, SPRINKLES } from "./bits.ts";
 import { Bursts } from "./bursts.ts";
@@ -11,7 +11,7 @@ const TURNS = Math.PI * 2;
 const dice = (id: number, i: number) => { const x = Math.sin(id * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 export function createFx(): ScenePart {
-  const root = new Group(), bits = new Bits(), bursts = new Bursts(bits); let marks: Marks | undefined, spec: WorldSpec | undefined, slow = 0, shown = 0, lit = 0, roll = 0; const trail = Array.from({ length: 10 }, (): V3 => [0, -9, 0]); let trailT = 0, beside = 1;
+  const root = new Group(), bits = new Bits(), bursts = new Bursts(bits); let marks: Marks | undefined, spec: WorldSpec | undefined, slow = 0, shown = 0, high = 0, lit = 0, roll = 0; const trail = Array.from({ length: 10 }, (): V3 => [0, -9, 0]); let trailT = 0, beside = 1;
 
   /** Dangers on the ground. */
   function warnings(s: GameState, m: Marks): void {
@@ -23,12 +23,21 @@ export function createFx(): ScenePart {
       else m.add(MARK.ring, TINT.danger, w.pos[0], w.pos[2], w.pos[0], w.pos[2], w.shape.r, k, show);
     }
   }
-  /** Whom the button would reach: hooks on the ground, and an arrow of clay that hops over the head. */
+  /** The display has its own arrow over somebody whom a hint is about. */
+  const told = (s: GameState, u: Unit): boolean => s.hint === "kick" || s.hint === "grab" || (s.hint === "rescue" && u.side === "hero") || (!!s.hint && !!s.hintAt && Math.hypot(s.hintAt[0] - u.pos[0], s.hintAt[2] - u.pos[2]) < 1);
+  /**
+   * Whom the button would reach: hooks on the ground, and an arrow of clay that hops over the head.
+   * The arrow is only for somebody whom the ball or the bomb would reach. Beside the hero it would cover his face, and at bosses and things the display has its signs.
+   */
   function target(s: GameState, m: Marks, dt: number, time: number): void {
-    let x = 0, y = 0, z = 0, r = 0; const u = s.target !== null ? s.units.find((v) => v.id === s.target) : undefined, prop = s.prop && spec?.props.find((p) => p.id === s.prop), boss = s.target !== null && s.target < 0 ? s.boss : null, letter = boss?.parts?.[-2 - s.target!];
-    if (u) { x = u.pos[0]; z = u.pos[2]; y = BODY[bodyOf(u)].tall + 0.3; r = 0.78; } else if (letter) { x = letter.pos[0]; z = letter.pos[2]; y = 3.6; r = 1.3; } else if (boss) { x = boss.pos[0]; z = boss.pos[2]; y = 2.9 * boss.size + 0.4; r = 1.45 * boss.size + 0.3; } else if (prop) { x = prop.pos[0]; z = prop.pos[2]; y = 2.6; r = 1; } else { shown = 0; return; }
-    shown = Math.min(1, shown + dt * 8); const grab = s.button === "grab", over = 1 + (1 - shown) * 0.9, hop = Math.abs(Math.sin(time * 5.2)) * 0.16; m.add(MARK.target, grab ? TINT.blue : TINT.gold, x, z, x, z, r * over, 0, shown);
-    bits.put("arrow", grab ? "mint" : "gold", x, y + 0.34 + hop, z, bits.eye, -Math.PI / 2, 0, 0.62 * shown, 1.8 * shown, 0.62 * shown);
+    let x = 0, z = 0, r = 0; const u = s.target !== null ? s.units.find((v) => v.id === s.target) : undefined, prop = s.prop && spec?.props.find((p) => p.id === s.prop), boss = s.target !== null && s.target < 0 ? s.boss : null, letter = boss?.parts?.[-2 - s.target!];
+    if (u) { x = u.pos[0]; z = u.pos[2]; r = 0.78; } else if (letter) { x = letter.pos[0]; z = letter.pos[2]; r = 1.3; } else if (boss) { x = boss.pos[0]; z = boss.pos[2]; r = 1.45 * boss.size + 0.3; } else if (prop) { x = prop.pos[0]; z = prop.pos[2]; r = 1; } else { shown = high = 0; return; }
+    shown = Math.min(1, shown + dt * 8); const grab = s.button === "grab", over = 1 + (1 - shown) * 0.9; m.add(MARK.target, grab ? TINT.blue : TINT.gold, x, z, x, z, r * over, 0, shown);
+    const hero = s.units.find((v) => v.id === s.active); if (!u || !hero || grab || told(s, u)) { high = 0; return; }
+    const far = Math.hypot(x - hero.pos[0], z - hero.pos[2]); if (far < 2.4) { high = 0; return; }
+    // Its front, not the side that it lies on: that one is left out of the model. Far away it is larger, so that it can still be seen.
+    high = Math.min(1, high + dt * 8); const size = 0.62 * high * (1 + 0.7 * Math.min(1, Math.max(0, far - 5) / 10));
+    bits.put("arrow", "gold", x, BODY[bodyOf(u)].tall + 0.3 + size * 0.55 + Math.abs(Math.sin(time * 5.2)) * 0.16, z, bits.eye + Math.PI, -Math.PI / 2, 0, size, size * 2.9, size);
   }
   /** The way that a throw would take. Each goal has its own sign at the end: door, wall, partner. */
   function aim(s: GameState, m: Marks, dt: number, time: number): void {

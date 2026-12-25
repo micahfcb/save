@@ -1,4 +1,4 @@
-import{A as g,L as I,N as oe,O,S as i,a,b as o,d as s,h as c,j as l,o as u,y}from"./scene-DhnfL7qq.js";import{f}from"./index-CCmsbNGj.js";import{i as p,n as m,t as h}from"./hold-DQn7WmQL.js";import{C as e,S,a as _,b,i as ee,n as d,o as x,r as te,s as ne,v,y as re}from"./pack-B_wVz8xd.js";import{t as C}from"./bits-irc9jovJ.js";var w=`
+import{A as g,L as I,N as oe,O,S as i,a,b as o,d as s,h as c,j as l,o as u,y}from"./scene-DfAq0AxQ.js";import{f}from"./index-aL-K1Za_.js";import{i as p,n as m,t as h}from"./hold-BDv18zxN.js";import{C as e,S,a as _,b,i as ee,n as d,o as x,r as te,s as ne,v,y as re}from"./pack-B8IWdvX2.js";import{t as C}from"./bits-CiaHmqJo.js";var w=`
 vec4 lavaAt(vec3 p) {
   float t = floor(uTime * 12.) / 12.; p *= 4.2; p.y += t * .5;
   p += 1.1 * sin(p.yzx * 1.3 + vec3(t * .9, 0., 1.7)); p += .5 * sin(p.zxy * 2.7 + vec3(0., 2.1, t * 1.1));

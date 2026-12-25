@@ -28,6 +28,10 @@ void main() {
     vec2 q = mat2(.7986, .6018, -.6018, .7986) * vW.xz / .15; float size = max(length(dFdx(q)), length(dFdy(q))), wide = clamp(size, .02, .5), dense = max(.72 * (1. - smoothstep(.55, 1.25, d)), .30 * (1. - smoothstep(.2, .8, t)));
     a = mix(smoothstep(-wide, wide, dense - (.5 - .25 * (cos(6.2832 * q.x) + cos(6.2832 * q.y)))), dense, smoothstep(.28, .6, size)) * smoothstep(0., .06, dense) * .94 * vPower;
   }
+  #ifndef TONE_MAPPING
+  // The wide-range picture is blended before the tone curve. There a bright floor would shine through, so it needs more to look the same.
+  a = 1. - pow(1. - a, 2.2);
+  #endif
   gl_FragColor = shadeBlend(vec4(uShadeInk.rgb * a, a), vW);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
