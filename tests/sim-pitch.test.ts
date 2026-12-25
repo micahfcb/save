@@ -167,3 +167,73 @@ test("after the jail he unfolds before the hero, not between him and the camera"
   assert.equal(b.stage, 2);
   assert.ok(hyp(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]) > 5);
 });
+
+/** A wave in the paper stadium: the hero stands at the tab of the near stand in the west, and one crook where the test wants him. */
+function atTab(up: boolean, x: number, z: number): { w: World; crook: number } {
+  const w = createWorld(setup({ world: "popup" }));
+  while (w.state.phase !== "wave") step(w, input());
+  if (w.turnedOn[2] !== up) flip(w, 2);
+  const crooks = units(w).filter((u) => u.side === "crook");
+  for (const u of units(w)) if (u.id !== w.state.active) put(u, 17, 12);
+  put(crooks[0], x, z);
+  put(active(w), -6.5, 6.6);
+  active(w).heading = Math.PI;
+  step(w, input());
+  return { w, crook: crooks[0].id };
+}
+
+test("a pull at a tab makes whoever is behind the stand dizzy, whether it falls or pops up, and nobody else", () => {
+  for (const up of [true, false]) {
+    const { w, crook } = atTab(up, -6.5, 1.5);
+    assert.equal(w.state.button, "grab");
+    assert.equal(w.state.prop, "stand-3");
+    run(w, 0.1, tap);
+    assert.equal(w.byId.get(crook)!.act, "dizzy", up ? "it falls on him" : "it pops up under him");
+    const far = atTab(up, -13, 1.5);
+    run(far.w, 0.1, tap);
+    assert.notEqual(far.w.byId.get(far.crook)!.act, "dizzy");
+  }
+});
+
+test("after two pulls in vain the button is free for a kick, until the hero goes away and comes back", () => {
+  const { w } = atTab(false, 17, -12);
+  for (let i = 0; i < 2; i++) {
+    assert.equal(w.state.button, "grab");
+    run(w, 0.5, tap);
+  }
+  assert.equal(w.state.button, "kick");
+  put(active(w), -6.5, 11);
+  run(w, 0.05);
+  put(active(w), -6.5, 6.6);
+  run(w, 0.05);
+  assert.equal(w.state.button, "grab");
+});
+
+test("the tab of a stand that caught a flag brings him down, in every round", () => {
+  for (const round of [1, 3] as const) {
+    const w = fight(3, { round });
+    flip(w, 2);
+    put(active(w), -6.5, 6.6);
+    boss(w).pos[0] = -6.5;
+    boss(w).pos[2] = -3;
+    run(w, 6, {}, () => boss(w).act === "tug");
+    assert.equal(w.state.hint, "tab");
+    const l = run(w, 1.4, tap);
+    assert.ok(did(l, "pull") && did(l, "open"), `round ${round}`);
+    assert.equal(boss(w).act, "lying");
+    assert.equal(w.turnedOn[2], false);
+  }
+});
+
+test("he comes to a stand while a hero waits at its tab, and falls for it once in a stage", () => {
+  const w = fight();
+  boss(w).dur = 60;
+  put(active(w), -6.5, 6.6);
+  run(w, 5);
+  assert.ok(w.state.prop, "the tab is there to pull");
+  assert.ok(did(run(w, 1, tap), "pull"));
+  assert.equal(boss(w).act, "lying");
+  assert.equal(w.boss!.tab!(w, 2, false), false);
+  boss(w).act = "drift";
+  assert.equal(w.boss!.tab!(w, 2, false), false, "he is wise to it now");
+});

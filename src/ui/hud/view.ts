@@ -3,12 +3,13 @@ import { HERO_H, type GameEvent, type GameState, type HeroKind, type Hint, type 
 import type { Controls } from "../../game/input.ts";
 import { stageSize, stageUnit } from "../size.ts";
 import { onLost, src } from "../pic.tsx";
-import { speak } from "../voice.ts";
+import { hush, speak } from "../voice.ts";
 import { hintLine, hintNow } from "../words.ts";
 import { lampToLight } from "./lamp.ts";
-import { createLines } from "./lines.ts";
+import { createLines, quiet } from "./lines.ts";
 import { beside, centerIn, css, data, edgePoint, place, text, toggle, type Box } from "./draw.ts";
 import { hidden } from "./sight.ts";
+import { LETTERS, createHold, goalsOf, type Goal } from "./goal.ts";
 
 export type HudParts = {
   root: HTMLElement;
@@ -24,8 +25,8 @@ export type HudHandle = { frame(state: GameState, events: GameEvent[]): void; di
 
 const MOODS = ["1", "2", "3", "dizzy"];
 const HOODS = 8, BEADS = 16;
-/** Seconds of the picture at the start of the fight with the ghost. The style sheet has the same number. */
-const LESSON = 2;
+/** Seconds of the small pictures that show a trick without a word: at the start of the fight, and when the word falls apart for the first time. The style sheet has the same numbers. */
+const LESSON = { ghost: 2, word: 3.4, order: 3 } as const;
 /** Metres to a turned friend who is worth a few steps before anything else. */
 const REACH = 5;
 /** Seconds without a crook in the picture until the arrow comes, and crooks who are nobody to chase. */
@@ -42,6 +43,8 @@ const faceOf = (kind: HeroKind, look: number) => (kind === "pal" ? palFace(look)
 const beads = (k: number) => String(Math.floor(Math.max(0, Math.min(1, k)) * BEADS + 1e-6) / BEADS);
 /** The place above a lantern where its sign stands. */
 const LAMP = (p: PropSpec): V3 => [p.pos[0], 3.4, p.pos[2]];
+/** Hints with a large sign that plays a small story. `peg`: he holds his nose, and the kick was in vain. */
+const SIGNS = new Set(["door", "nose", "wall"]);
 const flat = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 function find(root: HTMLElement) {
@@ -49,16 +52,18 @@ function find(root: HTMLElement) {
   return {
     action: q(".action"), swap: q(".swap"), stick: q(".stick"), base: q(".stick .base"), knob: q(".knob"), partsOn: q(".part.on"), partsLock: q(".part.lock"), pauseButton: q(".pause-button"),
     hoodRow: q(".crooks"), hoods: all(".hood"), hoodCount: q(".crooks b"), team: all(".hero"),
-    boss: q(".boss"), moods: all(".mood") as HTMLImageElement[], carried: q<HTMLImageElement>(".toss-boss"), marks: all(".stages i"), jailWay: q(".jail-way"), lampWay: q(".lamp-way"), crookWay: q(".crook-way"), lesson: q(".lesson"), friendWay: q(".friend-way"), friendFace: q<HTMLImageElement>(".friend-way .what"),
+    boss: q(".boss"), moods: all(".mood") as HTMLImageElement[], carried: q<HTMLImageElement>(".toss-boss"), marks: all(".stages i"), jailWay: q(".jail-way"), lampWay: q(".lamp-way"), crookWay: q(".crook-way"), goalWay: q(".goal-way"), goalFace: q<HTMLImageElement>(".goal-way .what"), letters: all(".letters span"), lesson: q(".lesson"), friendWay: q(".friend-way"), friendFace: q<HTMLImageElement>(".friend-way .what"),
     marker: q(".marker"), hint: q(".hint"), caption: q(".caption"), words: q(".caption span"), flying: q(".flying"),
   };
 }
 
 export class HudView implements HudHandle {
   private p: HudParts; private el: ReturnType<typeof find>;
-  private game: GameState | null = null; private wave = 0; /** Shut in during this wave. */ private inside = 0; /** Seconds without a free crook in the picture. */ private alone = 0; private glimpse = 0; /** Where the hero is on the screen. */ private body: Box | null = null; /** Where the caption is, and how far it stepped aside. */ private said: Box | null = null; private aside = 0; private long = 0; private frames = 0; private lines = createLines(); private bossFace = ""; private last = 0; private friend = "";
+  private game: GameState | null = null; private wave = 0; /** Shut in during this wave. */ private inside = 0; /** Seconds without a free crook in the picture. */ private alone = 0; private glimpse = 0; /** Where the hero is on the screen. */ private body: Box | null = null; /** Where the caption is, and how far it stepped aside. */ private said: Box | null = null; private aside = 0; private long = 0; private frames = 0; private lines = createLines(); private quiet = false; private bossFace = ""; private last = 0; private friend = "";
   /** The dark lantern to point at. `wasFight`, `lesson`: the picture at the start of the fight. `vain`: seconds in which a kick that went through him counts as fresh. */
-  private lamp: PropSpec | null = null; private wasFight = false; private lesson = 0; private vain = 0; private beside = false; private rescue = false;
+  private lamp: PropSpec | null = null; private wasFight = false; private lesson = 0; private apart = false; private peg = 0; private vain = 0; private beside = false; private rescue = false;
+  /** The arrows keep to one crook, or one part of the boss. `unseen`: seconds out of sight for each part. */
+  private prey = createHold(); private goal = createHold(); private unseen = new Map<string, number>(); private goalPic = "";
   private end = new AbortController();
 
   constructor(p: HudParts) {
@@ -72,7 +77,7 @@ export class HudView implements HudHandle {
 
   frame(s: GameState, events: GameEvent[]): void {
     // A new try has a new state, and may begin with the same wave.
-    if (s !== this.game) { this.game = s; this.wave = s.wave; this.inside = 0; this.alone = 0; this.lesson = 0; this.lamp = null; this.wasFight = false; this.last = s.time; }
+    if (s !== this.game) { this.game = s; this.wave = s.wave; this.inside = 0; this.alone = 0; this.lesson = 0; this.lamp = null; this.wasFight = this.apart = false; this.peg = 0; this.unseen.clear(); this.last = s.time; }
     const dt = Math.min(0.1, Math.max(0, s.time - this.last)); this.last = s.time;
     if (s.wave !== this.wave) { this.wave = s.wave; this.inside = 0; }
     const hero = s.units.find((u) => u.id === s.active);
@@ -82,19 +87,24 @@ export class HudView implements HudHandle {
     toggle(this.p.root, "resting", s.phase === "won" || s.phase === "lost");
   }
 
-  /** The ghost is solid only in the light. This shows it once, and finds the lantern to light. */
+  /** The trick of each boss, shown once, and the lantern to light. */
   private trick(s: GameState, hero: Unit | undefined, dt: number): void {
-    const fight = s.phase === "boss" && s.boss?.id === "ghost";
-    if (fight && !this.wasFight) {
-      // The picture goes to the side where he is not.
-      this.lesson = LESSON; const at = this.p.project(s.boss!.pos); toggle(this.el.lesson, "right", !!at?.seen && at.x < stageSize().w * 0.45);
-    }
-    this.wasFight = fight; this.lesson = fight ? Math.max(0, this.lesson - dt) : 0; this.vain = Math.max(0, this.vain - dt);
+    const b = s.phase === "boss" ? s.boss : null, fight = b?.id === "ghost" || b?.id === "word", apart = b?.id === "word" && b.act === "apart";
+    this.lesson = fight ? Math.max(0, this.lesson - dt) : 0; this.vain = Math.max(0, this.vain - dt); this.peg = Math.max(0, this.peg - dt);
+    if (fight && !this.wasFight) this.teach(b!.id as "ghost" | "word", b!.pos);
+    if (apart && !this.apart) { this.apart = true; if ((b!.x.lit ?? 0) === 0 && b!.stage === 1) this.teach("order", b!.pos); }
+    this.wasFight = fight;
     toggle(this.el.lesson, "on", this.lesson > 0);
     const friend = hero ? this.nearest(s.units.filter((u) => u.side === "hero" && u.act === "turned"), hero.pos) : null;
     // One thing at a time: a friend right beside goes first.
     this.rescue = !!friend && s.hint === "rescue" && flat(friend.pos, hero!.pos) < REACH * (this.rescue ? 1.6 : 1);
     this.lamp = this.rescue ? null : lampToLight(s, this.p.world().props, hero?.pos, this.lamp?.id ?? null);
+  }
+
+  /** The picture goes to the side where he is not. */
+  private teach(kind: keyof typeof LESSON, pos: V3): void {
+    this.lesson = LESSON[kind]; const at = this.p.project(pos);
+    data(this.el.lesson, "kind", kind); toggle(this.el.lesson, "right", !!at?.seen && at.x < stageSize().w * 0.45);
   }
 
   private buttons(s: GameState, hero?: Unit): void {
@@ -130,6 +140,9 @@ export class HudView implements HudHandle {
       const b = s.boss!;
       if (b.id !== this.bossFace) { this.bossFace = b.id; for (const [i, m] of MOODS.entries()) { this.el.moods[i].src = src(`${b.id}-${m}`); this.el.moods[i].onerror = () => onLost(`${b.id}-${m}`, this.el.moods[i]); } this.el.carried.src = src(`${b.id}-dizzy`); }
       data(this.el.boss, "mood", b.act === "dizzy" || b.act === "carried" || b.act === "flying" ? "dizzy" : String(Math.min(3, Math.max(1, b.stage))));
+      data(this.el.boss, "id", b.id);
+      // The word has a letter for each mark: who sits in the jail, and who comes next for the bonus. It is the order of the sign above the jail.
+      if (b.id === "word") { const lit = b.x.lit ?? 0, next = (b.x.order ?? 1) ? LETTERS[lit] : ""; this.el.letters.forEach((el, i) => { const act = b.parts?.[i]?.act, home = act === "jailed"; toggle(el, "in", home); toggle(el, "next", !home && LETTERS[i] === next); toggle(el, "hot", act === "carried"); }); }
       this.el.marks.forEach((m, i) => { toggle(m, "done", b.stage > i + 1); toggle(m, "now", b.stage === i + 1); });
       return;
     }
@@ -166,20 +179,28 @@ export class HudView implements HudHandle {
     point(this.el.friendWay, friend ? [friend.pos[0], 1.2, friend.pos[2]] : null);
     // "Where did they go?" Nobody to catch in the picture for a while: the nearest one shows his face.
     const free = s.phase === "wave" && hero ? s.units.filter((x) => x.side === "crook" && !GONE.has(x.act)) : [];
-    const inView = free.some((x) => this.sees(x, hero!));
+    const inView = free.some((x) => this.sees(x.pos, hero!));
     this.glimpse = inView ? this.glimpse + dt : 0;
     this.alone = !free.length || this.glimpse > GLIMPSE || (inView && this.alone < ALONE) ? 0 : this.alone + dt;
-    const first = s.button === "toss" || (friend && flat(friend.pos, hero!.pos) < REACH), crook = this.alone >= ALONE && !first ? this.nearest(free, hero!.pos) : null;
+    const first = s.button === "toss" || (friend && flat(friend.pos, hero!.pos) < REACH), lost = this.alone >= ALONE && !first ? free.map((x) => ({ key: `${x.id}`, far: flat(x.pos, hero!.pos), unit: x })).sort((x, y) => x.far - y.far) : [];
+    const crook = this.prey(lost, dt)?.unit;
     if (crook) data(this.el.crookWay, "face", crook.kind);
-    point(this.el.crookWay, crook && [crook.pos[0], 0.9, crook.pos[2]], true);
+    point(this.el.crookWay, crook ? [crook.pos[0], 0.9, crook.pos[2]] : null, true);
+    // A part of the boss that attacks, or that waits to be grabbed, outside of the picture. While one that he can act on is in the picture, the others wait.
+    const goals = hero ? goalsOf(s, hero.pos) : [], away: Goal[] = [];
+    let near = false;
+    for (const g of goals) { const seen = this.sees(g.at, hero!, 1.2, 2.2), t = seen ? 0 : (this.unseen.get(g.key) ?? 0) + dt; this.unseen.set(g.key, t); if (seen && !g.hot) near = true; else if (t >= g.after && (g.after < ALONE || !near)) away.push(g); }
+    const goal = this.goal(away.filter((g) => g.hot || !near), dt);
+    if (goal && goal.face !== this.goalPic) { this.goalPic = goal.face; this.el.goalFace.src = src(goal.face); }
+    toggle(this.el.goalWay, "hot", !!goal?.hot); point(this.el.goalWay, goal && [goal.at[0], 1.2, goal.at[2]], true);
     const face = friend ? `${friend.kind}-turned` : "";
     if (face && face !== this.friend) { this.friend = face; this.el.friendFace.src = src(face); }
   }
   /** Is he in the picture, not under the large buttons, and not behind something? */
-  private sees(x: Unit, hero: Unit): boolean {
-    const { w, h } = stageSize(), u = stageUnit(), at = this.p.project([x.pos[0], x.pos[1] + 0.7, x.pos[2]]);
+  private sees(pos: V3, hero: Unit, up = 0.7, size = 1): boolean {
+    const { w, h } = stageSize(), u = stageUnit(), at = this.p.project([pos[0], pos[1] + up, pos[2]]);
     if (!at?.seen || Math.hypot(at.x - (w - 20.5 * u), at.y - (h - 20.5 * u)) < 12 * u || Math.hypot(at.x - (w - 45 * u), at.y - (h - 12.5 * u)) < 7 * u) return false;
-    const eye = this.p.eye(); return !eye || !hidden(eye, x.pos, hero.pos, this.p.world());
+    const eye = this.p.eye(); return !eye || !hidden(eye, pos, hero.pos, this.p.world(), size);
   }
   /** The place of somebody on the screen, with a little room around it. */
   private boxOf(x: Unit): Box | null {
@@ -201,16 +222,19 @@ export class HudView implements HudHandle {
     toggle(this.el.hint, "on", !!hand && !(hand.on === "stick" && this.p.controls()?.stick.on));
     shown.hint = hint ?? "";
 
-    const at = this.lesson > 0 ? null : lamp ? LAMP(lamp) : hero ? this.signAt(s, hero) : null, seen = at && this.p.project(at);
-    toggle(this.el.marker, "on", !!seen?.seen); toggle(this.el.marker, "lamp", !!lamp);
+    const sign = this.peg > 0 ? "peg" : lamp ? "lamp" : hint && SIGNS.has(hint) ? hint : "";
+    const at = this.lesson > 0 ? null : sign === "peg" ? [s.boss!.pos[0], 3.6, s.boss!.pos[2]] as V3 : lamp ? LAMP(lamp) : sign && s.hintAt ? [s.hintAt[0], 3.6, s.hintAt[2]] as V3 : hero ? this.signAt(s, hero) : null, seen = at && this.p.project(at);
+    toggle(this.el.marker, "on", !!seen?.seen); toggle(this.el.marker, "lamp", !!sign); if (sign) data(this.el.marker, "sign", sign);
     if (seen?.seen) {
       const u = stageUnit();
       // The sign of a lantern is large. Near the top it stands beside the arrow, so the row of the boss stays free.
-      if (lamp) { this.beside = seen.y < (this.beside ? 50 : 46) * u; toggle(this.el.marker, "right", this.beside && seen.x < stageSize().w * 0.7); toggle(this.el.marker, "left", this.beside && seen.x >= stageSize().w * 0.7); }
-      place(this.el.marker, seen.x, Math.max(seen.y, (lamp ? 33 : 26) * u)); // below the row of heroes
+      if (sign) { this.beside = seen.y < (this.beside ? 50 : 46) * u; toggle(this.el.marker, "right", this.beside && seen.x < stageSize().w * 0.7); toggle(this.el.marker, "left", this.beside && seen.x >= stageSize().w * 0.7); }
+      place(this.el.marker, seen.x, Math.max(seen.y, (sign ? 33 : 26) * u)); // below the row of heroes
     }
 
-    const line = this.lines.next(dt, hint ? hintLine(hint, s.button) : null, hint === "letGo" || hint === "dodge" || (this.vain > 0 && hint === "lantern"));
+    if (quiet(s.phase) && !this.quiet) { this.lines.stop(); hush(); }
+    this.quiet = quiet(s.phase);
+    const line = this.lines.next(dt, hint && !this.quiet ? hintLine(hint, s.button) : null, hint === "letGo" || hint === "dodge" || (this.vain > 0 && hint === "lantern"));
     if (line.text && line.begins) { text(this.el.words, line.text); this.long = 0; }
     toggle(this.el.caption, "on", line.text !== null); this.stepAside(line.text !== null);
     if (line.begins) speak(line.text!);
@@ -246,7 +270,9 @@ export class HudView implements HudHandle {
       // The kick went through him: right now the player wonders why.
       this.vain = 1.5; this.lines.again(hintLine("lantern", s.button)!);
       for (const el of [this.el.marker, this.el.lampWay]) el.animate([{ scale: "1" }, { scale: "2", offset: 0.25 }, { scale: ".9", offset: 0.6 }, { scale: "1.25", offset: 0.8 }, { scale: "1" }], { duration: 900, easing: "ease-out" });
-    } else if (e.type === "ballBack") this.pop(this.el.action);
+    } else if (e.type === "boss" && e.what === "nose") { if ((s.boss?.x.nose ?? 0) < 0.5) this.peg = 1.7; }
+    else if (e.type === "boss" && (e.what === "apart" || e.what === "together")) this.peg = 0;
+    else if (e.type === "ballBack") this.pop(this.el.action);
     else if (e.type === "swap") { this.pop(this.el.swap); this.pop(this.el.action); }
     else if (e.type === "squashed" || e.type === "turned" || e.type === "rescued") { const i = s.team?.indexOf(e.unit) ?? -1; if (i >= 0) this.pop(this.el.team[i]); }
     else if (e.type === "refused") this.shake(e.why === "ball" || e.why === "bomb" ? this.el.action : this.el.swap);

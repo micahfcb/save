@@ -3,6 +3,7 @@
    --s is the same for the full-size views, and smaller where they would not fit (src/ui/size.ts sets both). */
 @import "./ui/menus.css";
 @import "./ui/hud/hud.css";
+@import "./ui/story.css";
 
 @font-face { font-family: "Lexend"; src: url("./ui/font/lexend.woff2") format("woff2"); font-weight: 500 800; font-display: block; }
 :root {

@@ -56,7 +56,7 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
   const w: World = {
     state, spec, level, ground, field: createField(ground), tune: { ...tune(setup), ...trial }, rnd: createRnd(setup.seed), nextId: 1, looks: 0, byId: new Map(),
     boss: BOSSES[spec.boss] ?? null,
-    held: { action: false, swap: false }, press: { left: 0, as: "none" }, camera: 0,
+    held: { action: false, swap: false }, press: { left: 0, as: "none" }, pulls: 0, camera: 0,
     kick: { id: 0, range: 0, gone: 0, row: 0, hit: false, t: 0, dur: 0, by: 0, at: 0 },
     aim: createAim(), shot: { heading: 0, at: null }, spin: { turned: 0, grace: 0 }, wait: { chosen: false, x: 0, z: 0 },
     flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false }, door: { shut: 0 }, lonely: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), hints: createHints(!!setup.first), walked: 0,

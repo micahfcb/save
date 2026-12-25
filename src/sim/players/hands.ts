@@ -208,7 +208,7 @@ export function hands(style: Style, seed: number): Player {
 
     if (s.phase === "boss" || s.phase === "bossIntro") {
       bossTime += DT;
-      FIGHTS[spec.boss]?.({ style, s, a, input, props: spec.props, now, knows: bossTime > style.learn, dist, go, goTo, press, noticed, shootAt, swap });
+      FIGHTS[spec.boss]?.({ style, s, a, input, props: spec.props, now, knows: bossTime > style.learn, dist, go, goTo, press, noticed, shootAt, swap, tab: () => tab(s) });
     }
     else if (s.phase === "wave") wave(s, a);
     input.action = down;
@@ -230,7 +230,28 @@ export function hands(style: Style, seed: number): Player {
       if (noticed(key, (ok || (off < style.wild && dist(p) < reach)) && ready, style.react * 0.7)) press();
     }
 
+    /** The planner sees by himself when a tab pays. The others go where the hint points. The button does the rest. */
+    function tab(s: GameState): boolean {
+      const hinted = s.hint === "tab" && s.hintAt ? s.hintAt : null;
+      const p = noticed("tab", hinted !== null, style.react * 2) ? hinted : style.plan ? pays(s) : null;
+      if (p) goTo(p, 0.8);
+      return p !== null;
+    }
+    function pays(s: GameState): V3 | null {
+      for (const p of spec.props) {
+        const on = p.kind === "tab" ? p.solid!.on : null;
+        if (!on || dist(p.pos) > 7) continue;
+        const x = on.pos[0] - p.pos[0];
+        const z = on.pos[2] - p.pos[2];
+        const d = Math.hypot(x, z);
+        const mid = [on.pos[0] + (x / d) * 2, on.pos[2] + (z / d) * 2];
+        if (s.units.some((u) => u.side === "crook" && ["idle", "hide", "hunt", "cheer"].includes(u.act) && Math.hypot(u.pos[0] - mid[0], u.pos[2] - mid[1]) < 1.8)) return p.pos;
+      }
+      return null;
+    }
+
     function wave(s: GameState, a: Unit): void {
+      if (tab(s)) return;
       const awake = s.units.filter((u) => u.side === "crook" && ["idle", "flee", "hide", "hunt", "windup", "cheer"].includes(u.act));
       if (!awake.length) return;
       const value = (u: Unit) => dist(u.pos) + (u.kind === "shield" ? (style.plan ? 3 : 5) : 0) - (style.plan && u.kind === "grabber" ? 3 : 0);

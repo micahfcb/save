@@ -17,6 +17,8 @@ export const paintingSounds: Recipe[] = [
   { name: "lanternOn", seconds: 1.1, lufs: -17, takes: 2, make(o, r, n) { // struck, caught, and warm
     ring(o, 1480 + 60 * n, [[1, 0.7, 0.12], [1.51, 0.6, 0.1], [2.7, 0.4, 0.07]]); pat(o, r, 0, 0.6, 0.6);
     hiss(o, r, { at: 0.07, f: [[0, 380], [0.12, 1100], [0.5, 500]], q: 0.8, amp: [[0, 0], [0.07, 1.4], [0.2, 0.6], [0.6, 0]] }); tone(o, { at: 0.08, f: [[0, 280], [0.14, 460], [0.4, 390]], amp: [[0, 0], [0.06, 0.6], [0.45, 0]], drive: 1.6 }); room(o, 0.15, 0.7, 4200); } },
+  { name: "lanternCall", seconds: 0.6, lufs: -21, takes: 2, make(o, r, n) { // two strokes of a flint and a drop of glass: light me!
+    for (const t of [0, 0.13]) hiss(o, r, { at: t, f: [[0, 2600], [0.05, 4200]], q: 1.4, rise: 0.006, fall: 0.05, gain: 0.9 }); tone(o, { at: 0.24, f: 1480 + 60 * n, rise: 0.003, fall: 0.28, gain: 0.6 }); tone(o, { at: 0.24, f: 2220 + 90 * n, rise: 0.003, fall: 0.2, gain: 0.3 }); walls(o, 0.18); } },
   { name: "lanternOff", seconds: 0.7, lufs: -23, takes: 2, make(o, r) { hiss(o, r, { f: [[0, 1700], [0.25, 420]], q: 1.2, rise: 0.02, fall: 0.3, gain: 1 }); tone(o, { at: 0.02, f: [[0, 560], [0.28, 260]], rise: 0.01, fall: 0.28, gain: 0.4 }); walls(o, 0.18); } },
   { name: "lanternLow", seconds: 0.3, lufs: -28, takes: 3, make(o, r) { for (let i = 0; i < 3; i++) hiss(o, r, { at: i * 0.06, f: [[0, 900], [0.05, 500]], q: 1, rise: 0.008, fall: 0.05, gain: 0.8 - 0.2 * i }); } }, // it flickers: almost empty
 ];

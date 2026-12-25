@@ -1,5 +1,6 @@
 /** Pictures of the interface. All are photographs of clay: src `art/ui`, and portraits of the real models in `pictures/cast`. */
 import { useSyncExternalStore, type CSSProperties } from "react";
+import type { WorldId } from "../contract.ts";
 import { asset } from "../asset.ts";
 
 /** Pieces that exist only in one of the two folders. A name of the cast falls back to the piece of the workshop. */
@@ -22,7 +23,7 @@ export function onLost(name: string, img: HTMLImageElement): void {
   missing.add(name); img.src = src(name);
 }
 export function Pic({ name, className, style }: { name: string; className?: string; style?: CSSProperties }) {
-  const here = useSyncExternalStore(listen, () => open || !LATE.has(name));
+  const here = useSyncExternalStore(listen, () => (LATE.has(name) ? open : !(name in ONLY) || worlds.has(ONLY[name])));
   return <img src={here ? src(name) : undefined} className={className} style={style} alt="" draggable={false} decoding="sync" onError={(e) => onLost(name, e.currentTarget)} />;
 }
 
@@ -44,6 +45,13 @@ export const PLAY = ["ball", "bomb", "hand", "lamine", "sprinkle", "crook-sneak"
 /** A first play begins without these. They come during wave 1, or at once when a page needs them. Everybody else has them from the start. */
 const LATE = new Set(["jail", "crook-shield", "beads-lock", "hood-in", "pal-turned", "lamine-turned", "sprinkle-turned", "crook-dasher", "crook-grabber", ...facesOf("ghost"), "lantern", "lantern-lit",
   "go-again", "go-next", "b-back", "b-left", "b-right", "b-again", "b-gallery", "b-lock", "b-erase", "shelf", "star-on", "star-off", "cape"]);
+/** Pictures of one world. Nobody loads them before that world is played. */
+const OF_WORLD: Partial<Record<WorldId, string[]>> = { comic: ["letter-b", "letter-o", "letter-s", "nose", "peg", "door", "door-post"], popup: ["flag"] };
+const ONLY: Record<string, string> = Object.fromEntries(Object.entries(OF_WORLD).flatMap(([w, all]) => all.map((n) => [n, w])));
+export const picturesOf = (world: WorldId): string[] => OF_WORLD[world] ?? [];
+const worlds = new Set<string>();
+/** After their preload the pictures of a world may show. */
+export function showWorld(world: WorldId): void { if (!worlds.has(world)) { worlds.add(world); for (const f of waiting) f(); } }
 let open = false;
 const waiting = new Set<() => void>(), listen = (f: () => void) => { waiting.add(f); return () => { waiting.delete(f); }; };
 /** From now on every picture shows. `calmly`: first when all of them are here, so that nothing pops in. */

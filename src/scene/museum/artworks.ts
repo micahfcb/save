@@ -18,7 +18,7 @@ const OWN: Partial<Record<WorldId, Artwork>> = { comic: { book: 1 }, popup: { bo
 export const artworkOf = (world: WorldId): Artwork => OWN[world] ?? { book: 0 };
 export const hasFrame = (world: WorldId): boolean => !!OWN[world];
 /** Rounds with a photo of their own, so that no picture hangs there twice. */
-const AGAIN = new Set(["painting-2"]);
+const AGAIN = new Set(["painting-2", "painting-3"]);
 /** The photo of a level: `public/models/world/view-<name>.webp`. */
 export const viewOf = (l: Level): string => (AGAIN.has(`${l.world}-${l.round}`) ? `${l.world}-${l.round}` : l.world);
 /** The own frame of a world. The caller disposes it. */

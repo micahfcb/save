@@ -11,7 +11,6 @@ const talk = (o: Buf, r: Rng, len: number, f: readonly number[], say: string) =>
 };
 export const pitchSounds: Recipe[] = [
   { name: "pitch.laugh", seconds: 0.95, lufs: -20, takes: 2, make(o, r, n) { for (let i = 0; i < 4; i++) voice(o, r, { at: i * 0.19, f: [[0, (185 + 12 * n) * 0.96 ** i], [0.13, (160 + 12 * n) * 0.96 ** i]], amp: [[0, 0], [0.02, 1], [0.08, 0.8], [0.15, 0]], say: [[0, "o"], [0.15, n ? "o" : "a"]], size: 0.7, rough: 0.4, breath: 0.25 }); flutter(o, r, 0, 0.75, 20, 1400, 1900, 0.35); walls(o, 0.2); } },
-  { name: "pitch.ouch", seconds: 0.75, lufs: -18, takes: 2, make(o, r, n) { talk(o, r, 0.58, n ? [260, 380, 210] : [330, 300, 180], n ? "aou" : "oau"); } },
   { name: "pitch.fly", seconds: 0.95, lufs: -20, make(o, r) { talk(o, r, 0.85, [240, 360, 300, 340], "uaoa"); } },
   { name: "pitch.small", seconds: 0.7, lufs: -20, make(o, r) { voice(o, r, { f: [[0, 520], [0.2, 700], [0.55, 480]], amp: [[0, 0], [0.03, 0.9], [0.3, 0.7], [0.58, 0]], say: [[0, "o"], [0.25, "e"], [0.58, "u"]], size: 1.3, breath: 0.25, vib: [9, 0.05] }); flutter(o, r, 0.1, 0.4, 9, 2400, 1700, 0.5); walls(o, 0.2); } }, // folded up small, and his voice with him
   // ------------------------------------------------ dangers

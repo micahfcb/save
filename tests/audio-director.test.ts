@@ -145,3 +145,52 @@ test("the real Word: each thing that he does has its own cue, once, and the call
   }
   assert.ok(calls > 3, `${calls} calls`); for (const what of ["stamp", "shake", "charge", "whip", "tangle", "call", "together", "letter"]) assert.ok(met.has(what), what);
 });
+
+const crowd = (s: GameState) => { s.units.push(...[10, 11, 12, 13, 14].map((id) => ({ ...s.units[0], id, side: "crook" as const, kind: (["sneak", "dasher", "grabber"] as const)[id % 3], act: "jailed" as const }))); return [10, 11, 12, 13, 14]; };
+/** All lines, with the time in which they are really heard. */
+const lines = (k: ReturnType<typeof desk>) => { const list: { name: string; start: number; end: () => number }[] = [], play = k.d.voices.play.bind(k.d.voices); k.d.voices.play = (n, p) => { const v = play(n, p); if (v && p.group === "voice") list.push({ name: n, start: v.start, end: () => v.end }); return v; }; return list; };
+test("the end of a wave fits its 2.1 s: the door, one crowd that says sorry, and everybody has finished when they join", () => {
+  const k = desk(), s = still("wave"), ids = crowd(s), said = lines(k); for (let i = 0; i < 30; i++) k.frame(s);
+  const t0 = clock.t; s.phase = "release"; k.frame(s, [{ type: "waveDone", wave: 1 }]); while (clock.t < t0 + 1) k.frame(s);
+  k.frame(s, ids.map((unit) => ({ type: "sorry", unit, pos: p }))); const sorry = said.filter((v) => v.name.startsWith("sorry")); assert.equal(sorry.length, 3);
+  while (clock.t < t0 + 2.1) k.frame(s);
+  assert.ok(sorry.every((v) => v.end() <= t0 + 2.12), sorry.map((v) => (v.end() - t0).toFixed(2)).join()); assert.equal(k.d.player.playing, null, "its music is over");
+  const door = k.named("doorOpen")[0]; assert.ok(Math.abs(door.p.at! - t0 - 0.3) < 0.03);
+});
+test("a press ends the sorry view, and nothing of it is heard any more", () => {
+  for (const early of [0.1, 0.8, 1.1]) {
+    const k = desk(), s = still("wave"), ids = crowd(s), said = lines(k); for (let i = 0; i < 30; i++) k.frame(s);
+    const t0 = clock.t; s.phase = "release"; k.frame(s, [{ type: "waveDone", wave: 1 }]); let done = false;
+    while (clock.t < t0 + early) { if (!done && clock.t > t0 + 1) { done = true; k.frame(s, ids.map((unit) => ({ type: "sorry", unit, pos: p }))); } else k.frame(s); }
+    const old = said.slice(), skipped = clock.t; s.phase = "wave"; k.frame(s, [{ type: "joined", unit: 10, total: 6 }, { type: "wave", wave: 2 }]);
+    assert.ok(old.every((v) => v.end() < skipped + 0.1), `${early}: ${old.map((v) => v.name)}`); assert.ok(!k.d.voices.list.some((v) => v.name === "doorOpen" && v.start > skipped)); assert.ok(k.named("horn").some((h) => h.t >= skipped), "the call of the next wave");
+  }
+});
+test("one mouth says one line at a time", () => {
+  const k = desk(), s = still("won"), said = lines(k); k.frame(s); said.length = 0;
+  k.frame(s, [{ type: "rescued", unit: 0, pos: p }]); for (let i = 0; i < 30; i++) k.frame(s); k.frame(s, [{ type: "toss", unit: 0, victim: 99, route: "jail" }]);
+  const mine = said.filter((v) => v.name.startsWith("lamine")); assert.equal(mine.length, 2); assert.ok(mine[0].end() <= mine[1].start + 0.07, `${mine[0].end()} ${mine[1].start}`);
+});
+test("whoever comes out and makes faces is heard, once", () => {
+  const k = desk(), s = still("wave"); crowd(s); k.frame(s); s.units.at(-1)!.act = "cheer"; for (let i = 0; i < 80; i++) k.frame(s);
+  assert.equal(k.hits.filter((h) => h.name.endsWith(".tease")).length, 1); assert.ok(!k.missing.size);
+});
+test("the cheering of a win is over before its page, and the page ends every line", () => {
+  const k = desk(), s = still("boss"), said = lines(k); k.frame(s); s.phase = "won"; said.length = 0; const t0 = clock.t; k.frame(s, [{ type: "won" }]);
+  assert.ok(said.length >= 3 && said.every((v) => v.end() < t0 + 1.6)); while (clock.t < t0 + 0.6) k.frame(s); k.d.ui("star"); assert.ok(said.every((v) => v.end() < t0 + 0.75));
+});
+test("the real Pitch: each thing that he does has its own cue, once, and he never says ouch at a ball that he swallows", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts");
+  const own: Record<string, string> = { rise: "pitch.up", poke: "pitch.poke", stick: "pitch.stuck", pull: "pitch.pull", fall: "pitch.fall", open: "pitch.open", shoot: "pitch.shoot", back: "glock", gulp: "pitch.gulp", clang: "pitch.clang", burp: "pitch.burp", getup: "pitch.up", full: "pitch.fold", wake: "wokeUp", slip: "pitch.up" }, met = new Set<string>();
+  for (const stage of [1, 2, 3]) for (const seed of [1, 2]) {
+    const k = desk("popup"), l = realLevel("beginner", seed, 1, "popup", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>();
+    for (let t = 0; t < l.seconds; t += STEP) {
+      const e = l.step(t), b = l.state.boss, from = k.hits.length; k.frame(l.state, e); const now = k.hits.slice(from).map((h) => h.name);
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
+      for (const w of l.state.warnings) if (b && e.some((x) => x.type === "warn" && x.id === w.id) && [b.x.m1, b.x.m2, b.x.m3, b.x.m4, b.x.mb].includes(w.id)) assert.ok(!now.includes("warn.sack") || e.filter((x) => x.type === "warn").length > 1, now.join());
+    }
+    for (const what of ["poke", "stick", "pull", "fall", "gulp", "full", "clang"]) assert.equal(k.named(own[what]).length, told.get(what) ?? 0, what);
+    assert.deepEqual([...k.missing], []);
+  }
+  for (const what of ["poke", "stick", "pull", "fall", "open", "gulp", "full", "slip"]) assert.ok(met.has(what), what);
+});

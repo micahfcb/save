@@ -44,6 +44,8 @@ export type BossRules = {
   turn(w: World, id: number, heading: number): void;
   /** For things that Grab pulls and nobody carries away. True when this was one. */
   pull?(w: World, id: number): boolean;
+  /** Would a pull at the tab of this stand bring him down now? With `now` it does. */
+  tab?(w: World, prop: number, now: boolean): boolean;
   carried(w: World, id: number): void;
   thrown(w: World, id: number): void;
   /** Thrown or dropped, and not into the jail. */

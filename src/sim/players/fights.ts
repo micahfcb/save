@@ -18,6 +18,8 @@ export type Kit = {
   press: () => void;
   noticed: (key: string, there: boolean, after?: number) => boolean;
   shootAt: (p: V3, ok: boolean, key: string) => void;
+  /** Goes to a tab that would hit somebody. True while he does. */
+  tab: () => boolean;
   swap: (to: "bomb" | "ball", wait?: number) => boolean;
 };
 
@@ -119,6 +121,12 @@ function pitch(k: Kit): void {
   }
   if (!k.knows) {
     shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");
+    return;
+  }
+  if (k.tab()) return;
+  const tabs = k.props.filter((p) => p.kind === "tab").sort((p, q) => dist(p.pos) - dist(q.pos));
+  if (style.plan && !b.x.wise && b.act === "drift" && tabs.length && dist(tabs[0].pos) < 10) {
+    goTo(tabs[0].pos, 0.8);
     return;
   }
   // Sprinkles keep his mouth open.

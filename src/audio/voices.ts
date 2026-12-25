@@ -122,6 +122,12 @@ export class Voices {
     this.list.push(voice);
     return voice;
   }
+  /** One mouth, one line: the earlier one of two ends where the later one begins. Returns the later one. */
+  oneByOne(a: Voice, b: Voice): Voice { const [x, y] = a.start <= b.start ? [a, b] : [b, a]; if (x.end > y.start) this.drop(x, y.start); return y; }
+  /** Ends it at `t`. What has not begun by then never does. */
+  private drop(v: Voice, t: number) { if (v.start < t - 0.03) { this.cutOff(v, t, 0.06); return; } v.source.stop(v.start); v.end = v.start; this.forget(v); }
+  /** A view was skipped, or the game stands still: every line ends, and with `all` everything that was still to come, except a danger. */
+  cut(all: boolean) { const t = this.ctx.currentTime; for (const v of [...this.list]) if (v.end < Infinity && (v.group === "voice" || (all && v.start > t + 0.02 && v.group !== "danger"))) this.drop(v, t); }
   /** Ends one sound early, softly. */
   stop(v: Voice | null, seconds = 0.08) { if (v && v.end > this.ctx.currentTime) this.cutOff(v, this.ctx.currentTime, seconds); }
 

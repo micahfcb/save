@@ -6,15 +6,12 @@ import { BufferAttribute, BufferGeometry, Mesh, MirroredRepeatWrapping, ShaderMa
 import type { Solid, V3, WorldSpec } from "../../../contract.ts";
 import { SHADE, look } from "../../shade.ts";
 import { along, clamp, dice, dim, field, follow, ink, mix, noise, step, Strokes, vary, type Ink } from "./plan.ts";
+import type { GroundPaint } from "./mood.ts";
 import type { Canvas } from "./painter.ts";
 
 /** Half the side of the painted square, in metres. Beyond it the picture is mirrored, up to the frame. */
 export const HALF = 26;
-export const groundCanvas = (side: number): Canvas => ({ width: side, height: side, box: { x: -HALF, y: -HALF, w: HALF * 2, h: HALF * 2 }, ground: ink("#2c4a6c"), relief: 0.11, reliefSize: side > 1600 ? 0.75 : 0.5 });
-
-/** Cool slate, without violet: the crooks are violet, plum and ochre. */
-const STONE = ["#526a78", "#58707d", "#5f7783", "#677f8a", "#607883", "#6c8088"].map(ink), JOINT = ink("#42596a"), WARM = ink("#80807e"), PALE = ink("#9ab2bd");
-const GRASS = ["#1d4c58", "#22585a", "#2a665a", "#37755c", "#4c8562"].map(ink), TIP = ink("#7aa870"), EARTH = ["#566878", "#5e6f7d", "#677782", "#707e86"].map(ink), NIGHT = ink("#1c2a68");
+export const groundCanvas = (side: number, ground: Ink): Canvas => ({ width: side, height: side, box: { x: -HALF, y: -HALF, w: HALF * 2, h: HALF * 2 }, ground, relief: 0.11, reliefSize: side > 1600 ? 0.75 : 0.5 });
 
 /** Is this place behind a solid, seen from the moon? 0 to 1. */
 export function shaded(x: number, z: number, solids: readonly Solid[], key: V3): number {
@@ -37,7 +34,7 @@ function wall(x: number, z: number, solids: readonly Solid[]): number {
   return least;
 }
 
-export function planGround(world: WorldSpec, key: V3): Strokes {
+export function planGround(world: WorldSpec, key: V3, { stone: STONE, joint: JOINT, warm: WARM, pale: PALE, earth: EARTH, grass: GRASS, tip: TIP, night: NIGHT }: GroundPaint): Strokes {
   const s = new Strokes(40000), d = dice(23), jail: Solid = { id: "jail", look: "", pos: world.jail.pos, turn: world.jail.turn, shape: { kind: "box", w: world.jail.w, d: world.jail.d }, h: world.jail.h }, solids = [...world.solids, jail];
   const middle = world.solids.find((o) => o.look === "fountain")?.pos ?? [0, 0, 0], PLAZA = 9.6;
   // 1 on stone, 0 on grass. A round square, a lane to the jail and to the start, and one across.
@@ -80,7 +77,7 @@ void main() { vW = (modelMatrix * vec4(position, 1.)).xyz; vAt = vW.xz / ${(HALF
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
-uniform sampler2D uColor, uRelief; varying vec3 vW; varying vec2 vAt;
+uniform sampler2D uColor, uRelief; uniform float uWet; varying vec3 vW; varying vec2 vAt;
 void main() {
   vec4 c = texture2D(uColor, vAt), r = texture2D(uRelief, vAt); vec2 flip = 1. - 2. * mod(floor(vAt), 2.), tilt = (r.rg * 2. - 1.) * flip * 1.5;
   vec3 n = normalize(vec3(tilt.x, 1., tilt.y)), view = normalize(cameraPosition - vW), albedo = c.rgb;
@@ -90,6 +87,8 @@ void main() {
   // Wet paint: only the ridges shine.
   float wet = pow(max(dot(n, normalize(uKey + view)), 0.), 26.) * c.a;
   col += uKeyColor * wet * .30;
+  // After rain the stones carry the sky, most of all far away.
+  col += skyMirror(reflect(-view, normalize(mix(vec3(0., 1., 0.), n, .5))), .55) * uWet * c.a * (.05 + .5 * pow(1. - max(dot(n, view), 0.), 4.));
   // Lantern light lies on the ground in strokes. Its edge moves by a hand's width at most, because the edge is a rule of the game.
   for (int i = 0; i < ${6}; i++) {
     float on = uSpot[i].w; if (on <= .002) continue;
@@ -104,9 +103,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function createGround(painted: { color: Texture; relief: Texture }, reach: number): { mesh: Mesh; dispose(): void } {
+export function createGround(painted: { color: Texture; relief: Texture }, reach: number, wet: number): { mesh: Mesh; dispose(): void } {
   for (const t of [painted.color, painted.relief]) t.wrapS = t.wrapT = MirroredRepeatWrapping;
   const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array([-reach, 0, -reach, -reach, 0, reach, reach, 0, reach, reach, 0, -reach]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-  const m = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...look, uColor: { value: painted.color }, uRelief: { value: painted.relief } } });
+  const m = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...look, uColor: { value: painted.color }, uRelief: { value: painted.relief }, uWet: { value: wet } } });
   const mesh = new Mesh(g, m); mesh.name = "ground"; mesh.frustumCulled = false; return { mesh, dispose() { g.dispose(); m.dispose(); } };
 }

@@ -240,6 +240,65 @@ def ring_bed():
     handmade(joined([slab(o, .14, holes=(i,))], clay(hexa("#7a6b80"), .6, 1, .34)), .016, 6, .012)
 
 
+INK, HOT, SUN, SKY = hexa("#1d1830"), hexa("#f2551e"), hexa("#ffd21a"), hexa("#3fb4ea")
+
+
+def word_letter(ch):
+    """One letter of the boss of the comic world: orange clay, black ink on its front, and two eyes on top."""
+    if ch == "o":
+        lines = [([p[:2] for p in arc(.50, 0, 360, steps=60)][:-1], True)]
+    elif ch == "s":
+        lines = [([(x * .92, y) for x, y in [(.44, .44), (.30, .60), (.0, .66), (-.30, .56), (-.40, .34), (-.26, .12), (.06, -.02), (.34, -.18), (.42, -.40), (.28, -.62), (.0, -.70), (-.30, -.64), (-.46, -.46)]], False)]
+    else:
+        lines = [([(-.38, -.68), (-.38, .64)], False), ([(-.38, .64), (.06, .64), (.30, .52), (.34, .32), (.22, .10), (-.05, .02), (-.38, .0)], False), ([(-.38, .0), (.08, -.02), (.36, -.14), (.44, -.36), (.32, -.58), (.06, -.68), (-.38, -.68)], False)]
+    tall = 1.28 if ch == "o" else 1
+    for r, z, color in ((.25, .22, HOT), (.185, .38, INK)):
+        parts = []
+        for pts, closed in lines:
+            q = [(x, y * tall - .16, z) for x, y in pts]
+            parts += [coil(q, r, closed=True)] if closed else rolled(q, r)
+        handmade(joined(parts, clay(color, .5, .9, .36)), .018, 5, .012)
+    for x in (-.24, .24):
+        ball(.225, (x, .74, .42), (1, 1.08, .7), glaze(hexa("#fbf6ea")))
+        ball(.10, (x * .8, .71, .57), (1, 1.1, .5), glaze(hexa("#1b1420")))
+
+
+def nose():
+    """The nose of the word. Free: a kick counts."""
+    handmade(joined([ball(.62, (0, .06, .42), (1, 1, .8)), ball(.30, (-.60, -.26, .34), (1, .9, .8)), ball(.30, (.60, -.26, .34), (1, .9, .8)), ball(.36, (0, -.34, .52), (1.1, .8, .8))], clay(SUN, .5, 1, .4)), .02, 6, .016)
+    for x in (-.17, .17):
+        ball(.095, (x, -.50, .78), (1, .8, .5), glaze(hexa("#241a1c")))
+
+
+def peg():
+    """The blue clothes peg that he puts on his nose. Then no kick counts."""
+    for sx in (-1, 1):
+        handmade(joined(rolled([(sx * .30, -.92, .3), (sx * .17, -.05, .34), (sx * .30, .92, .3)], .15), clay(SKY, .5, .8, .4)), .016, 3, .008)
+    handmade(joined(rolled([(-.42, .05, .44), (.42, .05, .44)], .13), clay(INK, .5, .8, .4)), .014, 3, .008)
+
+
+def comic_door():
+    """A door of the comic world without its post: it swings around its left edge."""
+    handmade(joined([slab(box(0, 0, 1.84, 1.16, .05), .22)], clay(INK, .5, .8, .4)), .016, 4, .010)
+    handmade(joined([slab(box(0, 0, 1.60, .92, .04), .10, .20)], clay(hexa("#ffc20e"), .5, .8, .4)), .014, 3, .006)
+    burst = [((.36 if i % 2 == 0 else .19) * math.cos(math.pi * i / 9), (.36 if i % 2 == 0 else .19) * math.sin(math.pi * i / 9)) for i in range(18)]
+    joined([slab(burst, .06, .30)], clay(HOT, .5, .6, .4))
+    for sx in (-1, 1):
+        joined([slab([(sx * x, y) for x, y in ([(.50, .24), (.62, .24), (.74, 0), (.62, -.24), (.50, -.24), (.61, 0)] if sx < 0 else [(.50, -.24), (.62, -.24), (.74, 0), (.62, .24), (.50, .24), (.61, 0)])], .06, .30)], clay(INK, .5, .6, .4))
+
+
+def comic_post():
+    handmade(joined(rolled([(0, -.78, .25), (0, .62, .25)], .13), clay(INK, .5, .8, .4)), .014, 3, .008)
+    handmade(joined([ball(.24, (0, .74, .28), (1.1, .9, .9))], clay(RED, .5, .8, .4)), .014, 3, .010)
+
+
+def corner_flag():
+    """A flag of the paper soccer field that sticks in the ground."""
+    handmade(joined(rolled([(-.42, -.90, .2), (-.30, .88, .2)], .075), clay(WHITE, .5, .8, .4)), .014, 3, .006)
+    handmade(joined(flat([(-.30, .84), (.78, .46), (-.36, .06)], .14, .12, .06), clay(RED, .5, .9, .4)), .014, 6, .014)
+    handmade(joined([ball(.32, (-.42, -.92, .16), (1.5, .45, .8))], clay(hexa("#5c9a4a"), .55, 1, .4)), .016, 5, .014)
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
@@ -254,6 +313,8 @@ THINGS = {
     "ball": (thing_ball, 2.0, 160, None, 0), "bomb": (thing_bomb, 2.2, 160, None, 0), "jail": (thing_jail, 2.0, 160, None, 10),
     "lantern": (lambda: lantern(False), 2.3, 160, None, 0), "lantern-lit": (lambda: lantern(True), 2.3, 160, None, 0),
     "tablet": (tablet, 2.0, 220, None, 8), "bend": (bend, 2.1, 200, None, 0), "plug": (plug, 2.6, 220, None, 10),
+    **{f"letter-{c}": ((lambda c=c: word_letter(c)), 2.36, 120, None, 0) for c in "bos"},
+    "nose": (nose, 2.0, 120, None, 0), "peg": (peg, 2.2, 80, None, 0), "door": (comic_door, 2.0, 140, None, 0), "door-post": (comic_post, 2.0, 100, None, 0), "flag": (corner_flag, 2.2, 110, None, 0),
     "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),
     "ring": (ring, 2.2, 240, None, 0), "ring-bed": (ring_bed, 2.2, 240, None, 0),
 }

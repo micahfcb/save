@@ -24,14 +24,17 @@ export const museum: Score = {
   ],
 };
 
-/** The bolt is open. They come out one by one, look at their feet, and then they march with us. It lasts as long as the rules need: 4 to 5 s. */
+/**
+ * The bolt is open. They run out on tiptoe, stop, say sorry (a hole, so that one hears it), and are with us.
+ * One bar of 1.8 s that begins 0.3 s after the last slam: beat 1.5 is their "sorry", and the last run leads into what comes next at 2.1 s.
+ */
 export const release: Score = {
-  id: "release", bpm: 126, key: 3, minor: false, once: true,
-  phrases: [{ bars: 2, chords: ["F C", "F C"], tunes: { shy: tune("A4 .5 C5 .5 F5 1 E5 .5 D5 .5 C5 1"), lead: tune("- 4 C5 .5 A4 .25 C5 .25 D5 .25 E5 .25 F5 .25 A5 .25 G5 1! C6 1") } }],
+  id: "release", bpm: 133.3, key: 3, minor: false, once: true,
+  phrases: [{ bars: 1, chords: ["F C"], tunes: { shy: tune("A4 .25 C5 .25 A4 .25 C5 .25 D5 .25 F5 .25"), lead: tune("- 3 C5 .25 D5 .25 E5 .25 G5 .25") } }],
   layers: [
-    { inst: "lead", gain: 0.9, lead: true, play: sing("shy") }, { inst: "ocarina", gain: 1.1, lead: true, play: sing("lead") }, { inst: "bell", gain: 0.6, play: sing("lead", 12) },
-    { inst: "pizz", gain: 0.9, play: figure("X.1.0.1.", 60, 0.5) }, { inst: "bass", gain: 0.6, play: ground("0...5...", 0.7) },
-    { inst: "pot", gain: 0.7, drum: true, play: drum("7..37.3.") }, { inst: "tray", gain: 0.6, drum: true, play: drum("..4...4.", "..4..34.") },
+    { inst: "pizz", gain: 1, lead: true, play: sing("shy") }, { inst: "bass", gain: 0.6, play: ground("0.0.....", 0.4) },
+    { inst: "pot", gain: 0.6, drum: true, play: drum("53535.........46") }, { inst: "tray", gain: 0.6, drum: true, play: drum("............3456") },
+    { inst: "ocarina", gain: 1, lead: true, play: sing("lead") }, { inst: "bell", gain: 0.6, play: sing("lead", 12) },
   ],
 };
 

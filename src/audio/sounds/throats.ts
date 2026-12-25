@@ -47,6 +47,8 @@ export const throats: Recipe[] = [
   say("shield.giggle", 0.65, -25, 2, (o, r, n) => laugh(o, r, 0, by(n, 3, 2, 3), by(n, 215, 240, 200), by(n, 0.93, 1.05, 1.02), 0.19, by(n, "ou", "o", "uo"), shield)),
   say("dasher.giggle", 0.52, -25, 2, (o, r, n) => laugh(o, r, 0, by(n, 6, 5, 7, 6), by(n, 720, 800, 690, 860), by(n, 1.04, 0.95, 1.03, 0.97), 0.068, "ie", dasher)),
   say("grabber.giggle", 0.8, -24, 2, (o, r, n) => laugh(o, r, 0, by(n, 3, 4, 3), by(n, 175, 190, 165), by(n, 0.95, 0.96, 1.04), 0.2, by(n, "a", "ua", "oa"), grabber)),
+  // He makes faces: na, na-na, naa-na. Sung by a nose.
+  ...([["sneak", 430, sneak], ["shield", 215, shield], ["dasher", 640, dasher], ["grabber", 170, grabber]] as const).map(([who, f, st]) => say(`${who}.tease`, 1.3, -22, 1, (o, r) => { for (const [t, len, up] of [[0, 0.24, 7], [0.27, 0.24, 4], [0.54, 0.12, 9], [0.67, 0.15, 7], [0.85, 0.34, 4]] as const) { const p = f * 2 ** (up / 12); call(o, r, t, len, [p * 0.96, p, p], "eaa", { ...st, size: st.size * 1.05 }); } })),
   say("sneak.ouch", 0.36, -23, 2, (o, r, n) => call(o, r, 0, 0.27, by(n, [520, 760, 430], [700, 640, 380], [560, 820, 600]), by(n, "auu", "iau", "ouo"), sneak)),
   say("shield.ouch", 0.45, -23, 2, (o, r, n) => call(o, r, 0, 0.32, by(n, [260, 330, 180], [300, 260, 170]), by(n, "oau", "uou"), shield)),
   say("dasher.ouch", 0.34, -23, 2, (o, r, n) => call(o, r, 0, 0.24, by(n, [820, 1050, 640], [980, 860, 560], [760, 1000, 820]), by(n, "iai", "aiu", "ei"), dasher)),

@@ -10,7 +10,7 @@ import { LADDER, createPace, firstStep, thisDevice } from "./game/quality.ts";
 import { createGame } from "./sim/index.ts";
 import { Hud } from "./ui/hud/Hud.tsx";
 import { palFace, type HudHandle } from "./ui/hud/view.ts";
-import { MENU, PLAY, facesOf, preload, showLate } from "./ui/pic.tsx";
+import { MENU, PLAY, facesOf, picturesOf, preload, showLate, showWorld } from "./ui/pic.tsx";
 import { Sounds } from "./ui/parts.tsx";
 import { Broken, Coil, Gallery, Lost, Pause, Settings, Title, Won } from "./ui/screens/Menus.tsx";
 import { stageSize, stageUnit, toStage, type StageSize } from "./ui/size.ts";
@@ -37,7 +37,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
   const [at, setAt] = useState(() => nextLevel(progress));
   const g = useRef({
     scene: null as Scene | null, audio: null as Audio | null, controls: null as Controls | null, loop: null as Loop | null, game: null as Game | null,
-    index: 0, building: -1, base: { tricks: 0, turned: 0 } as Tally, joined: [] as string[], asked: 0, step: Math.min(LADDER.length - 1, progress.quality ?? firstStep(thisDevice())), dark: false, over: 0, /** What the first seconds do not need: null while nobody asked for it. */ /** A press while the player only watches: the end of a wave, or the win. */ press: false, later: null as Promise<void> | null, whole: false, held: false,
+    index: 0, building: -1, base: { tricks: 0, turned: 0 } as Tally, joined: [] as string[], asked: 0, step: Math.min(LADDER.length - 1, progress.quality ?? firstStep(thisDevice())), dark: false, over: 0, /** What the first seconds do not need: null while nobody asked for it. */ /** A press while the player only watches: the end of a wave, or the win. */ press: false, later: null as Promise<void> | null, whole: false, held: false, /** The very first level: only what it needs is loaded. */ first: false,
   }).current;
 
   const keep = useCallback((p: Progress) => { now.current = p; setProgress(p); saveProgress(p); }, []);
@@ -47,7 +47,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
   const firstPlay = useCallback(() => !Object.keys(now.current.levels).length && !now.current.begun, []);
   const later = useCallback((): Promise<void> => {
     if (g.later) return g.later;
-    const mine: Promise<void> = Promise.all([g.scene?.later?.(), showLate(true)]).then(() => { if (g.later === mine) g.whole = true; }, (e) => { if (g.later === mine) g.later = null; throw e; });
+    const mine: Promise<void> = Promise.all([g.scene?.later?.(!g.first), showLate(true)]).then(() => { if (g.later === mine) g.whole = true; }, (e) => { if (g.later === mine) g.later = null; throw e; });
     return g.later = mine;
   }, [g]);
 
@@ -88,6 +88,8 @@ export function App({ makeScene, makeAudio }: AppProps) {
     if (e.type === "won") keep(afterWin(now.current, g.index, goalsFor(added(g.base, s.score)), s.units.filter((u) => u.kind === "pal").length));
     if (e.type === "lost") keep(afterLoss(now.current, g.index)); // the failed wave is played again, so it does not count for the stars
     if (e.type === "boss" && !g.whole) void hold();
+    // The other artworks have to hang there when he is in jail.
+    if (e.type === "boss" && g.first && g.whole) { g.first = false; g.scene?.later?.().catch(() => { g.first = true; }); }
     if (e.type === "won" || e.type === "lost") { g.controls!.live = false; g.controls!.carrying = false; g.controls!.release(); }
   }, [g, hold, keep]);
 
@@ -98,13 +100,14 @@ export function App({ makeScene, makeAudio }: AppProps) {
     const mine = g.asked, gone = () => mine !== g.asked, scene = g.scene!;
     g.index = index; g.base = tallyOf(now.current, index); g.joined = []; g.over = 0; g.press = false;
     setBusy(0);
-    const first = firstPlay();
+    const first = g.first = firstPlay();
     const setup = setupFor(now.current, index, (Date.now() % 1e6) | 0, how.harder);
     g.audio?.place(setup.world); // before the picture is built, so both are ready together
     let game: Game;
     try {
       game = createGame(setup);
-      await Promise.all([scene.prepareLevel(setup, (p) => { if (!gone()) setBusy(p); }), preload(first ? PLAY : [...PLAY, ...facesOf(WORLDS[setup.world]!.boss)])]);
+      await Promise.all([scene.prepareLevel(setup, (p) => { if (!gone()) setBusy(p); }), preload(first ? PLAY : [...PLAY, ...picturesOf(setup.world), ...facesOf(WORLDS[setup.world]!.boss)])]);
+      showWorld(setup.world);
       g.later = null; g.whole = false;
       if (!first) await later();
     } catch (e) { if (gone()) return; console.warn("This level could not be built", e); g.building = -1; setBusy(null); setView({ at: "broken" }); return; }

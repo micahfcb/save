@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CUT, LEAST, REST, createLines } from "../src/ui/hud/lines.ts";
+import { CUT, LEAST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
 import { beside, edgePoint } from "../src/ui/hud/draw.ts";
+import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
 import { hidden } from "../src/ui/hud/sight.ts";
-import type { V3, WorldSpec } from "../src/contract.ts";
+import type { GameState, V3, WorldSpec } from "../src/contract.ts";
 import { toStage, unitFor } from "../src/ui/size.ts";
 import { ALL_TIPS, BOSS_NAMES, WORLD_NAMES, hintLine, tipFor } from "../src/ui/words.ts";
 
@@ -76,4 +77,30 @@ test("an arrow or a caption steps aside for the hero", () => {
   const hero = { left: 90, right: 110, top: 60, bottom: 90 };
   assert.equal(beside(100, 20, 10, hero, 200), 100); assert.equal(beside(98, 80, 10, hero, 200), 80); assert.equal(beside(103, 80, 10, hero, 200), 120);
   assert.equal(beside(103, 80, 45, hero, 160), 45, "no room on that side"); assert.equal(beside(50, 80, 10, null, 200), 50);
+});
+
+test("the arrow keeps to one crook for a while", () => {
+  const pick = createHold(), a = (far: number) => ({ key: "a", far }), b = (far: number) => ({ key: "b", far });
+  assert.equal(pick([a(8), b(8.1)], 0.1)?.key, "a");
+  for (let t = 0.1; t < HOLD - 0.2; t += 0.1) assert.equal(pick([b(2), a(9)], 0.1)?.key, "a", `after ${t} s`);
+  assert.equal(pick([b(8), a(9)], 0.5)?.key, "a", "later too, while the other one is not much nearer");
+  assert.equal(pick([b(3), a(9)], 0.1)?.key, "b");
+  assert.equal(pick([a(5)], 0.1)?.key, "a", "caught, or in view: the next one at once"); assert.equal(pick([], 0.1), null);
+  assert.equal(pick([a(5)], 0.1)?.key, "a"); assert.equal(pick([{ key: "b", far: 9, hot: true }, a(5)], 0.1)?.key, "b", "an attack goes first");
+});
+test("the arrow knows what counts in each fight", () => {
+  const part = (id: string, act: string, x: number) => ({ id, act, pos: [x, 0, 0] as V3, heading: 0, t: 0, dur: 0 });
+  const state = (id: string, act: string, parts: object[], button = "kick") => ({ phase: "boss", button, boss: { id, act, pos: [0, 0, 0], parts } }) as unknown as GameState;
+  const word = state("word", "apart", [part("b", "charge", 9), part("o", "roll", 2), part("s1", "tangled", 5), part("s2", "tangled", 5.7)]);
+  assert.deepEqual(goalsOf(word, [0, 0, 0]).map((g) => [g.key, g.face, !!g.hot]), [["b", "letter-b", true], ["s1", "letter-s", false], ["o", "letter-o", false]]);
+  assert.deepEqual(goalsOf(state("word", "march", [part("b", "word", 1)]), [0, 0, 0]), []);
+  assert.deepEqual(goalsOf(state("word", "apart", [part("b", "dizzy", 1)], "toss"), [0, 0, 0]), [], "his hands are full");
+  assert.deepEqual(goalsOf(state("pitch", "tug", [part("flag1", "held", 1), part("flag2", "stuck", 4), part("ball", "none", 0)]), [0, 0, 0]).map((g) => g.face), ["flag"]);
+});
+
+test("no hint runs on into the sorry or the win", () => {
+  assert.deepEqual((["wave", "release", "bossIntro", "boss", "won", "lost"] as const).filter(quiet), ["release", "won", "lost"]);
+  const lines = createLines(); assert.equal(lines.next(1, "Grab him!", false).begins, false); assert.equal(lines.next(1, "Grab him!", false).begins, true);
+  assert.equal(lines.stop(), true); assert.equal(lines.next(0.1, null, false).text, null); assert.equal(lines.stop(), false);
+  assert.equal(lines.next(REST + 1, "Grab him!", false).begins, false); assert.equal(lines.next(1, "Grab him!", false).begins, true, "it may come back later");
 });

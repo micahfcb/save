@@ -50,10 +50,12 @@ Loudness is the loudest 0.4 s in LUFS, alone, through the real mixer (`lab.event
 | squashed | setback | fat splat, "oof", back into shape at 0.8 s, a crack | -18.3 | -6.6 | 1.1 |
 | turned | setback | splat, three reed steps down, the mask sits, a dark giggle | -16 | -7.3 | 1.7 |
 | rescued | success | squelch and pop, the mask falls, bells, horns, cheer | -17.4 | -7 | 1.2 |
-| sorry | voice | "sorry" in three sizes. A crowd is thinned out | -21 | -11.5 | 0.8 |
-| joined | success | a hand wipes color on, the next note of a ladder, a cheer | -19.2 | -7.9 | 0.8 |
+| sorry | voice | all say it in one moment: three mouths are the crowd, and they are done before anybody joins | -21.2 | -10.6 | 0.8 |
+| joined | success | one hand wipes the color on, a note up the ladder for each (six at most), two cheers | -18.6 | -8.4 | 0.6 |
 | wave | sign | horn call from the hero tune, two drums | -18.2 | -6.2 | 2 |
-| waveDone | success | horns, bells, drum, the door opens | -16.8 | -6.5 | 1.9 |
+| waveDone | success | the bolt and the hinge at 0.3 s, four bells up. The last slam was the fanfare | -20 | -8.6 | 1.5 |
+| faces | sign | not an event: a crook with the act `cheer` came out by himself and sings na, na-na, naa-na in his own voice | | | 1.2 |
+| lantern | sign | not an event: `state.prop` names a lantern, or a kick went through the ghost. Two strokes of a flint and a drop of glass: light me! | | | 0.5 |
 | propOn | success | strike, flame, three bells | -18.2 | -7.4 | 0.9 |
 | propOff | counter | blown out, two bells down | -23.5 | -7.8 | 0.4 |
 | boss swoop | counter | air and a falling whistle | -19.3 | -9.1 | 0.8 |
@@ -79,21 +81,22 @@ Each letter has a throat that is an instrument: B barks (near B2), O is a round 
 | warn drops | danger | ink that drips sooner and deeper | -14.6 | -1.9 | 1.7 |
 | warn charge | danger | B scrapes his foot three times and snorts | -15 | -3.6 | 1.5 |
 | warn whip | danger | a rattle that gets faster, a hole, the lash | -14.8 | -6.2 | 1.5 |
-| word rise | sign | four letters land, each sings its name | -17.9 | -8 | 2 |
-| word sneeze | sign | a, aa, AAA-tschi, and four hops | -20.8 | -9.1 | 1.8 |
-| word stamp | counter | a ton of print and all four throats | -16 | -6.4 | 0.8 |
+| word rise | sign | each free letter lands and sings its name, as it hits the ground | -17.5 | -7.9 | 1.9 |
+| word sneeze | sign | a, aa, AAA-tschi as they fly apart (0.7 s), four pats as they are back (1.7 s) | -20.9 | -9 | 1.8 |
+| word stamp | counter | a ton of print and all four throats, at the landing. The jump before it (0.4 s) is silent | -16 | -6.4 | 0.8 |
 | word shake | counter | ink comes down | -19 | -9 | 0.5 |
 | word nose | sign | hee-hee-hee-hee, letter by letter | -18.4 | -8.1 | 0.6 |
 | word apart | success | four pops, four yelps | -17.3 | -6.2 | 0.8 |
-| word call | sign | the free letters call their names | -18.5 | -8.5 | 1.2 |
-| word together | counter | they join one by one, and the chord | -16.5 | -6.6 | 1.4 |
+| word call | sign | 2.2 s: a step for each hop, always higher. In the last hops each free letter says its name, then they rush together | -19.2 | -8.7 | 2.2 |
+| word together | counter | the chord: the word is said | -16.5 | -6.6 | 0.8 |
+| word belly | neutral | a kick against the belly of B: rubber, and "bo-bo" | -19.3 | -7.3 | 0.7 |
 | word charge | counter | running feet and air | -21.3 | -9.5 | 0.5 |
 | word crash | success | his head in the wall, B yelps | -17.8 | -7.5 | 0.7 |
 | word skid | success | rubber on glossy paper | -21.9 | -12.1 | 0.6 |
-| word turnback | sign | a pat and "o!". His rolling is a bed at his place | -22.7 | -9.6 | 0.4 |
+| word turnback | sign | a bump and "o!". His rolling is a bed at his place | -21.8 | -10.1 | 0.4 |
 | word whip | counter | a lash | -22.2 | -8.3 | 0.2 |
 | word tangle | success | round and round, pulled tight, both S squeak | -18.5 | -8.3 | 1 |
-| word stuck | success | sticky, all yelp | -18.2 | -6.4 | 0.5 |
+| word stuck | success | all yelp. The sprinkles bring their own sound | -18.1 | -6.9 | 0.5 |
 | word letter | success | a lamp in the sign, then the word as far as it is right | -18.2 | -8.2 | 1.3 |
 | word wrong | neutral | two soft bars down. Not a mistake | -23.3 | -12.6 | 1.3 |
 | word spelled | peak | all four throats, trumpets, a run of bars | -15.3 | -5.7 | 2.7 |
@@ -115,13 +118,12 @@ Each letter has a throat that is an instrument: B barks (near B2), O is a round 
 | pitch fall | success | like a tree, only flat | -20.7 | -7.9 | 1 |
 | pitch open | sign | creak, "aah", two cornets: now! | -23.1 | -8.7 | 1 |
 | pitch shoot | counter | a big ball leaves | -19.9 | -8.6 | 0.6 |
-| pitch back | success | a fat kick, two bells | -20.5 | -8.4 | 0.6 |
+| pitch back | success | four bells up over the hit of the kick: right, back to him! | -19.3 | -8.3 | 0.9 |
 | pitch gulp | success | net, swallow, three cornets, the crowd cheers | -17.9 | -6.9 | 1.3 |
 | pitch clang | counter | the crossbar, a laugh | -22.3 | -8.3 | 1 |
 | pitch burp | counter | what it says, and the crowd says ooh | -21.6 | -7.8 | 1.3 |
 | pitch getup | counter | the page folds up again, quicker | -23.4 | -8.7 | 0.8 |
-| pitch stuck | success | sticky, "ouch" | -22 | -9 | 0.7 |
-| pitch full | success | fold by fold, smaller and smaller, dizzy | -21.2 | -8.4 | 1.9 |
+| pitch full | success | fold by fold, smaller and smaller. The stars come from `dizzy` | -21.2 | -8.4 | 1.2 |
 | pitch wake | counter | pats and a laugh | -23.7 | -10.2 | 1 |
 | pitch slip | counter | he unfolds and laughs | -20.6 | -7.7 | 1.7 |
 
@@ -139,3 +141,7 @@ A warning that is stopped, by a kick for example, falls silent at once.
 | star | pop, glass, two notes. Each next star is higher |
 | swipe | a dry brush |
 | enter | run-up, the canvas gives, wet paint, a run of bells |
+
+## Lines and views
+
+One mouth says one line at a time: the earlier line ends where the later one begins. The view at the end of a wave (2.1 s) can be ended by a press, and then its lines, its door and its bells end too. At a win everybody shouts first (done after 1 s), the band follows, and its big chord comes at 2.8 s, before the page at 3.2 s. The first sound of a page, a pause and the way to the museum end every line.

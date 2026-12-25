@@ -79,6 +79,6 @@ export function createAudio(): Audio & { readonly director: Director | null; /**
       if (ctx.state === "running") director?.ui(s);
       else void ctx.resume().then(() => director?.ui(s)).catch(() => {}); // the very first tap is heard too
     },
-    pause(on) { held = on; director?.mixer.hold(on); if (on) director?.voices.hush(); },
+    pause(on) { held = on; director?.mixer.hold(on); if (on) { director?.voices.cut(false); director?.voices.hush(); } },
   };
 }

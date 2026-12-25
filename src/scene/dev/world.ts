@@ -1,6 +1,6 @@
 /**
  * Test page of the picture. It stages moments of the game without the rules and sends pictures to the dev server.
- * Address: ?world=painting&tier=low|mid|high&w=1280&h=800, and &plain=1 for stand-ins, &boxes=1 for boxes in place of the parts of a boss. In the console: `await shot("hero", "name")`.
+ * Address: ?world=painting&tier=low|mid|high&w=1280&h=800, &round=2|3 for later rounds, and &plain=1 for stand-ins, &boxes=1 for boxes in place of the parts of a boss. In the console: `await shot("hero", "name")`.
  */
 import { BoxGeometry, Mesh, MeshBasicMaterial, Texture, Vector3, type Object3D, type ShaderMaterial } from "three";
 import { HERO_H, type GameEvent, type GameState, type LevelSetup, type MuseumView, type Tier, type Unit, type V3, type WorldId } from "../../contract.ts";
@@ -15,7 +15,7 @@ const q = new URLSearchParams(location.search), canvas = document.querySelector(
 canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
 // A world that is not finished yet hangs in this museum already.
 const world = (q.get("world") ?? "painting") as WorldId; if (!LEVELS.some((l) => l.world === world)) { LEVELS.push({ world, round: 1 }); COMING.splice(COMING.indexOf(world), 1); }
-const scene = createScene(canvas, tier), mine = LEVELS.findIndex((l) => l.world === world), setup: LevelSetup = { world, round: 1, seed: 1, pals: 3, losses: 0, help: 0 };
+const scene = createScene(canvas, tier), mine = LEVELS.findIndex((l) => l.world === world), setup: LevelSetup = { world, round: Number(q.get("round") ?? 1) as LevelSetup["round"], seed: 1, pals: 3, losses: 0, help: 0 };
 scene.resize(W, H, Number(q.get("dpr") ?? 1));
 
 const unit = (id: number, side: Unit["side"], kind: Unit["kind"], pos: V3, heading: number, act: Unit["act"], more: Partial<Unit> = {}): Unit => ({ id, side, kind, pos, vel: [0, 0, 0], heading, act, t: 0.35, dur: 0, look: id, ...more });

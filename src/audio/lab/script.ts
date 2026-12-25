@@ -66,10 +66,10 @@ export const sack = (at: number, id: number, hit: "miss" | "squashed" | "turned"
 const crooks = (s: GameState, n: number, from: number, kinds: CrookKind[]) => { for (let i = 0; i < n; i++) s.units.push(unit(from + i, "crook", kinds[i % kinds.length], i % 3 ? "flee" : "hide")); s.left = n; };
 const phase = (t: number, p: GameState["phase"], more?: Item["do"]): Item => ({ t, do: (s) => { s.phase = p; s.phaseT = 0; return more?.(s); } });
 const free = (t: number, ids: number[]): Item[] => [
-  { t, do: (s) => [{ type: "waveDone", wave: s.wave }] }, phase(t + 0.6, "release"),
+  { t, do: (s) => [{ type: "waveDone", wave: s.wave }] }, phase(t, "release"),
   ...ids.flatMap((id, i) => [
-    { t: t + 3 + i * 1.3, do: (s: GameState): GameEvent[] => { find(s, id).act = "sorry"; return [{ type: "sorry", unit: id, pos: [0, 0, -12] }]; } },
-    { t: t + 4 + i * 1.3, do: (s: GameState): GameEvent[] => { const u = find(s, id); u.side = "hero"; u.kind = "pal"; u.act = "cheer"; return [{ type: "joined", unit: id, total: 5 + i }]; } }]),
+    { t: t + 1, do: (s: GameState): GameEvent[] => { find(s, id).act = "sorry"; return [{ type: "sorry", unit: id, pos: [0, 0, -12] }]; } },
+    { t: t + 2.1, do: (s: GameState): GameEvent[] => { const u = find(s, id); u.side = "hero"; u.kind = "pal"; u.act = "cheer"; return [{ type: "joined", unit: id, total: 5 + i }]; } }]),
 ];
 const warn = (t: number, id: number, act: string, ring: boolean, dur: number, mark = "mark"): Item => ({ t, do: (s) => { s.boss!.act = act; s.boss!.x[mark] = id; s.warnings.push({ id, shape: ring ? { kind: "ring", r: 5 } : { kind: "line", to: [0, 0, 6], w: 2 }, pos: s.boss!.pos, t: 0, dur }); return [{ type: "warn", id }]; } });
 const act = (t: number, a: string, more: Partial<NonNullable<GameState["boss"]>> = {}, e: GameEvent[] = []): Item => ({ t, do: (s) => { Object.assign(s.boss!, more, { act: a }); return e; } });
@@ -125,11 +125,11 @@ export function wholeLevel(world: keyof typeof SHOWS = "painting"): Scene {
     phase(3.2, "wave", (g) => { g.wave = 1; crooks(g, 3, 10, ["sneak", "shield", "dasher"]); return [{ type: "wave", wave: 1 }]; }),
     ...catchOne(6, 10, "miss"), ...catchOne(12, 10, "jail"), { t: 18.6, do: () => [{ type: "kick", unit: 0 }] }, { t: 19, do: (g) => [{ type: "ballBlocked", pos: g.units[6].pos, why: "shield" }] },
     { t: 20, do: (g) => { g.active = 1; return [{ type: "swap", from: 0, to: 1 }]; } }, ...catchOne(20.8, 11, "bounce", true), { t: 26.6, do: (g) => { g.active = 0; return [{ type: "swap", from: 1, to: 0 }]; } }, ...catchOne(27.4, 12, "partner"),
-    ...free(33.4, [10, 11, 12]),
+    ...free(39.9, [10, 11, 12]),
     phase(42, "wave", (g) => { g.wave = 2; crooks(g, 5, 20, ["grabber", "sneak", "dasher", "shield", "sneak"]); return [{ type: "wave", wave: 2 }]; }),
     ...sack(45, 20, "miss"), ...catchOne(47.4, 20, "jail").filter((i) => i.t > 49), ...catchOne(53, 21, "bounce"), { t: 58, do: () => [{ type: "kick", unit: 0 }] }, { t: 58.3, do: () => [{ type: "ballBounce", pos: [8, 0, -12] }] }, { t: 58.7, do: () => [{ type: "ballBlocked", pos: [4, 0, 2], why: "wall" }] },
     ...catchOne(60, 22, "partner"), ...catchOne(65.6, 23, "weak", true), ...catchOne(71, 23, "jail", true), { t: 77, do: (g) => { find(g, 24).act = "flee"; return [{ type: "wokeUp", unit: 24 }]; } }, ...catchOne(78, 24, "bounce"),
-    ...free(84, [20, 21, 22, 23, 24].slice(0, 3)),
+    ...free(90.9, [20, 21, 22, 23, 24].slice(0, 3)),
     phase(93, "wave", (g) => { g.wave = 3; crooks(g, 7, 30, ["grabber", "sneak", "grabber", "dasher", "shield", "sneak", "dasher"]); return [{ type: "wave", wave: 3 }]; }),
     ...sack(96, 30, "squashed"), ...sack(99, 32, "turned"), { t: 101.4, do: (g) => { g.active = 1; return [{ type: "swap", from: 0, to: 1 }]; } },
     { t: 103.4, do: (g) => { const h = find(g, 0); h.side = "hero"; h.act = "cheer"; h.cracked = false; return [{ type: "rescued", unit: 0, pos: h.pos }]; } },

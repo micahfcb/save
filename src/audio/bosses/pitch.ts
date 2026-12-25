@@ -41,17 +41,17 @@ export const pitch: BossSound = {
     else if (act === "fall") { d.hush(5, 0.9); good("pitch.fall"); d.say("pitch.fly", "voice", { from, length: 0.5, fadeOut: 0.1 }); }
     else if (act === "open") { d.say("pitch.open", "reward", { from }); d.notes("cornet", [67, 72], 0.14, { gain: 0.5, delay: 0.25, length: 0.4 }); } // now!
     else if (act === "shoot") d.say("pitch.shoot", "crook", { from });
-    else if (act === "back") { good("ballHit", { rate: 0.8 }); d.notes("glock", [79, 84], 0.06, { gain: 0.8, delay: 0.05 }); }
+    else if (act === "back") d.notes("glock", [72, 79, 84, 91], 0.05, { gain: 0.9, delay: 0.05 }); // the kick itself is heard as a hit. This is: right, back to him!
     else if (act === "gulp") { d.hush(6, 0.7); good("pitch.gulp"); d.notes("cornet", [64, 67, 72], 0.07, { gain: 0.7, delay: 0.1, length: 0.5 }); d.say("crowd.cheer", "world", { delay: 0.25 }); }
     else if (act === "clang") { d.say("pitch.clang", "crook", { from }); d.say("pitch.laugh", "voice", { from, delay: 0.25 }); }
     else if (act === "burp") { d.say("pitch.burp", "voice", { from }); d.say("crowd.ooh", "world", { delay: 0.6 }); }
-    else if (act === "stuck") { good("stick"); d.say("pitch.ouch", "voice", { from, delay: 0.1 }); }
-    else if (act === "full") { good("pitch.fold", { delay: 0.35 }); d.say("dizzy", "crook", { from, delay: 1.1 }); }
+    else if (act === "full") good("pitch.fold", { delay: 0.35 });
     else if (act === "wake") { d.say("wokeUp", "crook", { from }); d.say("pitch.laugh", "voice", { from, delay: 0.25 }); }
     else if (act === "slip") { d.hush(8, 1.2); d.say("pitch.up", "reward", { from, rate: 1.1 }); d.say("pitch.laugh", "voice", { from, delay: 0.9 }); }
     else if (act === "chat" && b.act === "drift") d.say("pitch.laugh", "voice", { from, gain: 0.55 });
   },
-  voice(d, why, _id, _b, from) { d.say(why === "hurt" ? "pitch.ouch" : "pitch.small", "voice", { from, delay: why === "hurt" ? 0.05 : why === "fly" ? 0.1 : 0.5 }); },
+  // A ball that counts goes into his mouth, or is his own big one: then he swallows, and has no mouth free for an "ouch".
+  voice(d, why, _id, _b, from) { if (why !== "hurt") d.say("pitch.small", "voice", { from, delay: why === "fly" ? 0.1 : 0.5 }); },
   open: (b) => b.x.mouth > 0.5 || b.act === "dizzy" || b.act === "carried",
   over: (b) => b.stage >= 3,
 };

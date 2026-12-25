@@ -24,6 +24,8 @@ export type WorldSound = {
   air(d: Desk, s: GameState): void;
   /** Sounds of its own props. True when it took the event. */
   tell?(d: Desk, e: GameEvent, s: GameState): boolean;
+  /** From now on a press would use one of its props (state.prop). */
+  ready?(d: Desk): void;
 };
 export type BossSound = {
   pack: PackId;

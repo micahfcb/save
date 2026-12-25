@@ -1,6 +1,7 @@
 import { hyp } from "./math.ts";
 import { STEP, type GameEvent, type Hint } from "../contract.ts";
 import { covers } from "./danger.ts";
+import { tabPays } from "./props.ts";
 import { active, flatDist, isTurned, units, type Skill, type World } from "./world.ts";
 
 /**
@@ -9,7 +10,7 @@ import { active, flatDist, isTurned, units, type Skill, type World } from "./wor
  */
 const TEACH = new Set(["move", "kick", "grab", "spin", "letGo", "swap"]);
 /** So often the player does it before the hint is gone. */
-const ENOUGH: Record<string, number> = { move: 1, kick: 1, grab: 1, spin: 1, letGo: 2, swap: 1, rescue: 2, dodge: 2, lantern: 2, lure: 2, door: 2, pull: 2, nose: 2, wall: 2, mouth: 2 };
+const ENOUGH: Record<string, number> = { move: 1, kick: 1, grab: 1, spin: 1, letGo: 2, swap: 1, rescue: 2, dodge: 2, lantern: 2, lure: 2, door: 2, pull: 2, tab: 3, nose: 2, wall: 2, mouth: 2 };
 /** So much trouble brings it back. */
 const TROUBLE = 3;
 
@@ -51,7 +52,7 @@ function learn(w: World, e: GameEvent): void {
     case "propOn": case "propOff": {
       const kind = w.spec.props.find((p) => p.id === e.id)!.kind;
       if (kind === "door") done(w, "door");
-      else if (kind === "tab") done(w, "pull");
+      else if (kind === "tab" && w.pulls === 0) done(w, "tab");
       else if (e.type === "propOn" && w.state.phase === "boss") done(w, "lantern");
       break;
     }
@@ -62,6 +63,7 @@ function learn(w: World, e: GameEvent): void {
       else if (e.what === "crash") done(w, "wall");
       else if (e.what === "clang" || e.what === "burp") trouble(w, "mouth");
       else if (e.what === "gulp") done(w, "mouth");
+      else if (e.what === "pull") done(w, "pull");
       break;
   }
 }
@@ -77,6 +79,12 @@ function choose(w: World): Hint | null {
     return s.aim?.lock && open(w, "letGo") ? "letGo" : open(w, "spin") ? "spin" : null;
   }
   if (open(w, "dodge") && s.warnings.some((d) => covers(d, a.pos[0], a.pos[2], 0.5))) return "dodge";
+  if (s.button === "grab" && s.prop) {
+    // At a tab there is nobody to grab.
+    if (!open(w, "tab")) return null;
+    s.hintAt = w.spec.props.find((p) => p.id === s.prop)!.pos;
+    return "tab";
+  }
   if (s.button === "grab") return open(w, "grab") ? "grab" : null;
   if (open(w, "rescue") && units(w).some((u) => u.side === "hero" && isTurned(u) && flatDist(u.pos, a.pos) < 14)) return "rescue";
   if (s.phase === "boss" && w.boss) {
@@ -93,10 +101,17 @@ function choose(w: World): Hint | null {
   // The trick of a world, when somebody stands before it for the first times.
   if (s.prop && s.setup.round === 1) {
     const p = w.spec.props.find((q) => q.id === s.prop)!;
-    const h = p.kind === "tab" ? "pull" : "door";
-    if (open(w, h)) {
+    if (p.kind === "door" && open(w, "door")) {
       s.hintAt = p.pos;
-      return h;
+      return "door";
+    }
+  }
+  // A crook behind a stand, and its tab is near.
+  if (open(w, "tab")) {
+    const i = w.spec.props.findIndex((p, k) => p.kind === "tab" && hyp(p.pos[0] - a.pos[0], p.pos[2] - a.pos[2]) < (s.hint === "tab" ? 9 : 5) && tabPays(w, k));
+    if (i >= 0) {
+      s.hintAt = w.spec.props[i].pos;
+      return "tab";
     }
   }
   if (open(w, "grab") && units(w).some((u) => u.act === "dizzy")) return "grab";

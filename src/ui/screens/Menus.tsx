@@ -5,6 +5,7 @@ import type { Goals } from "../../game/progress.ts";
 import { buildId } from "../../shell.js";
 import { Pic } from "../pic.tsx";
 import { Plate, Press, Screen, Shelf, Sounds, Stars, useSwipe } from "../parts.tsx";
+import { Story } from "../Story.tsx";
 import type { Tip } from "../words.ts";
 
 /** The coil that is laid while a place is built. `p` 0 to 1. */
@@ -79,7 +80,7 @@ export function Lost({ tip: t, onAgain, onGallery }: { tip: Tip; onAgain(): void
     <Screen name="lost">
       <Shelf>
         <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
-        <div className="tip"><Pic name={t.pic} /><Plate>{t.line}</Plate></div>
+        <div className="tip">{t.sign ? <Story signs={[t.sign]} only={t.sign} /> : <Pic name={t.pic} />}<Plate>{t.line}</Plate></div>
         <Press pic="go-again" label="Again" size={34} main className="breathes" sound="enter" onTap={onAgain} />
       </Shelf>
     </Screen>

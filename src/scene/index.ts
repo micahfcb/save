@@ -96,10 +96,10 @@ export const createScene: CreateScene = (canvas, firstTier) => {
     setTier(t) { tier = t; picture.setTier(t, !level && !museum); level?.world.setTier(t); },
     showMuseum(view, mode) { wish = [view, mode]; if (level?.played) dropLevel(); museum?.show(view, mode); },
     prepareMuseum: (progress) => next(() => buildMuseum(progress)),
-    async later() {
+    async later(others = true) {
       const l = level, m = museum;
       for (const p of l?.parts ?? []) if (p.late) { await p.late(); if (l !== level) return; for (const x of picturesOf(p.root as Object3D)) { await pause(); if (l !== level) return; if (x.image) renderer.initTexture(x); } }
-      await m?.later();
+      if (others) await m?.later();
     },
     prepareLevel(setup, progress) { const mine = ++newest; return next(() => buildLevel(mine, setup, progress)); },
     enter() { endJump(); return new Promise<void>((end) => { jump = { t: 0, end, still: null }; }); },

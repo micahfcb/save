@@ -91,6 +91,17 @@
 .stages i.done::after { content: ""; position: absolute; inset: 2%; background: var(--star-on) center / contain no-repeat; }
 .stages i.now { animation: breathe 1.4s ease-in-out infinite; }
 
+.letters { display: none; gap: calc(var(--u) * .4); }
+.boss[data-id="word"] .stages { display: none; } .boss[data-id="word"] .letters { display: flex; }
+.letters span { position: relative; width: calc(var(--u) * 9); height: calc(var(--u) * 9); transition: opacity .2s; }
+.letters span { background: var(--bed) center / 100% 100% no-repeat; }
+.letters img { position: absolute; inset: 12% 14% 16%; width: 72%; height: 72%; }
+.letters .in { opacity: .6; } .letters .in img { opacity: .35; }
+/* This one comes next. */
+.letters .next::before { content: ""; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 90, 1) 50%, rgba(255, 180, 50, .5) 74%, rgba(255, 170, 40, 0)); }
+.letters .next { z-index: 1; } .letters .next img { animation: breathe .8s ease-in-out infinite; }
+.letters .hot img { animation: sway .5s steps(5) infinite alternate; }
+
 /* An arrow at the edge: it turns, and the picture in it stays upright. */
 .edge { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .2s; }
 .edge img { position: absolute; width: calc(var(--u) * 24); height: calc(var(--u) * 24); left: calc(var(--u) * -12); top: calc(var(--u) * -12); rotate: var(--turn, 0deg); }
@@ -99,6 +110,8 @@
 .lamp-way::before { content: ""; position: absolute; width: calc(var(--u) * 30); height: calc(var(--u) * 30); left: calc(var(--u) * -15); top: calc(var(--u) * -15); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95) 45%, rgba(255, 180, 60, .45) 72%, rgba(255, 170, 50, 0)); animation: glimmer .8s ease-in-out infinite alternate; }
 .lamp-way img { width: calc(var(--u) * 28); height: calc(var(--u) * 28); left: calc(var(--u) * -14); top: calc(var(--u) * -14); }
 .lamp-way img.what { width: calc(var(--u) * 11.5); height: calc(var(--u) * 11.5); left: calc(var(--u) * -5.75); top: calc(var(--u) * -5.75); }
+/* It attacks: a red glow behind the arrow. */
+.goal-way.hot::before { content: ""; position: absolute; width: calc(var(--u) * 27); height: calc(var(--u) * 27); left: calc(var(--u) * -13.5); top: calc(var(--u) * -13.5); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 60, 30, .95) 45%, rgba(255, 40, 20, .45) 74%, rgba(255, 40, 20, 0)); animation: glimmer .3s ease-in-out infinite alternate; }
 .crook-way .what { opacity: 0; }
 .crook-way[data-face="sneak"] .c-sneak, .crook-way[data-face="shield"] .c-shield, .crook-way[data-face="dasher"] .c-dasher, .crook-way[data-face="grabber"] .c-grabber { opacity: 1; }
 .edge.on { opacity: 1; }
@@ -113,14 +126,8 @@
 .marker.lamp.right .lamp-sign { left: calc(var(--u) * 5); top: calc(var(--u) * -15); }
 .marker.lamp.left .lamp-sign { left: calc(var(--u) * -22); top: calc(var(--u) * -15); }
 .marker.lamp .lamp-sign::before { content: ""; position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95) 55%, rgba(255, 180, 60, .45) 75%, rgba(255, 170, 50, 0)); animation: glimmer .8s ease-in-out infinite alternate; }
-.marker.lamp .lamp-sign img { position: absolute; inset: 0; width: 100%; height: 100%; left: 0; top: 0; animation: none; }
-.marker.lamp .lamp-sign .off, .marker.lamp .lamp-sign .lit { inset: 12% 0 16% 24%; width: 72%; height: 72%; left: 22%; top: 12%; }
-.marker.lamp .lamp-sign .lit { animation: story-lit 1.6s linear infinite; }
-.marker.lamp .lamp-sign .ball { width: 36%; height: 36%; left: 4%; top: 46%; animation: story-ball 1.6s linear infinite; }
 .marker.lamp > img { width: calc(var(--u) * 12); height: calc(var(--u) * 12); left: calc(var(--u) * -6); top: calc(var(--u) * -12); }
 @keyframes glimmer { from { opacity: .45; } }
-@keyframes story-lit { 0%, 40% { opacity: 0; } 46%, 92% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes story-ball { 0% { transform: translate(-45%, 40%); opacity: 1; } 40% { transform: translate(62%, -30%); opacity: 1; } 54% { transform: translate(-10%, 30%); opacity: 0; } 100% { transform: translate(-45%, 40%); opacity: 0; } }
 @keyframes bob { to { transform: translateY(-24%); } }
 
 /* The finger tip is the point that is shown, so the hand hangs below it. */
@@ -141,7 +148,12 @@
 /* Two seconds at the start of the fight: the ball flies into the lantern, the light spreads, and in it he turns solid. */
 .lesson { --w: calc(var(--u) * 52); position: absolute; left: max(calc(var(--u) * 3.5), calc(var(--safe-l) + var(--u))); top: calc(var(--u) * 19); width: var(--w); height: calc(var(--w) * .5); opacity: 0; visibility: hidden; isolation: isolate; }
 .lesson.right { left: auto; right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); }
-.lesson.on { visibility: visible; animation: lesson 2s linear both; }
+.lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"] { --time: 3s; }
+.lesson.on { visibility: visible; animation: lesson var(--time, 2s) linear both; }
+.lesson > span { position: absolute; inset: 0; display: none; }
+.lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order { display: block; }
+.lesson:not([data-kind="ghost"]) b { background: linear-gradient(#f4e7c6, #9fd0ea); box-shadow: inset 0 0 calc(var(--u) * 1.4) rgba(60, 30, 20, .55); }
+.lesson:not([data-kind="ghost"]) i { display: none; }
 /* A small picture in a brass frame, so nobody takes the ghost in it for a second one. */
 .lesson::before { content: ""; position: absolute; inset: calc(var(--u) * -2.2); z-index: -2; border: calc(var(--u) * 3.2) solid transparent; border-image: var(--plate) 46 60 fill / 1; border-image-width: calc(var(--u) * 3) calc(var(--u) * 4); }
 .lesson b { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: calc(var(--u) * 1.6); background: linear-gradient(#241a4a, #35286a 70%, #2a2050); box-shadow: inset 0 calc(var(--u) * .5) calc(var(--u) * 1.4) rgba(10, 4, 26, .8); }
@@ -154,6 +166,24 @@
 .lesson.on .lit { animation: l-lit 2s linear both; }
 .lesson.on .ball { animation: l-ball 2s linear both; }
 .lesson.on .ghost { animation: l-ghost 2s linear both; }
+.lesson .for-word [class^="l"], .lesson .for-order [class^="l"] { width: 27%; height: 54%; top: 22%; }
+.for-word .l0 { left: 3%; --x: -14%; --r: -30deg; } .for-word .l1 { left: 25%; --x: -8%; --r: 24deg; } .for-word .l2 { left: 49%; --x: 8%; --r: -24deg; } .for-word .l3 { left: 71%; --x: 14%; --r: 30deg; }
+.lesson.on .for-word [class^="l"] { animation: l-fall 3.4s linear both; }
+.lesson .for-word .nose { width: 27%; height: 54%; left: 36.5%; top: 38%; }
+.lesson .for-word .peg { width: 20%; height: 40%; left: 40%; top: 28%; }
+.lesson .for-word .ball { width: 14%; height: 28%; left: 43%; top: 64%; }
+.lesson.on .for-word .nose { animation: l-nose 3.4s linear both; }
+.lesson.on .for-word .peg { animation: l-peg 3.4s linear both; }
+.lesson.on .for-word .ball { animation: l-twice 3.4s linear both; }
+.lesson .for-order .cell { width: 38%; height: 76%; left: 60%; top: 12%; }
+.lesson .for-order [class^="l"] { width: 22%; height: 44%; top: 32%; }
+.for-order .l0 { left: 0; --d: .1s; --x: 312%; } .for-order .l1 { left: 14.5%; --d: .7s; --x: 246%; } .for-order .l2 { left: 29%; --d: 1.3s; --x: 180%; } .for-order .l3 { left: 43.5%; --d: 1.9s; --x: 114%; }
+.lesson.on .for-order [class^="l"] { animation: l-hop .6s ease-in var(--d) both; }
+@keyframes l-fall { 0%, 72% { transform: none; } 76% { transform: translateY(-14%); } 84%, 100% { transform: translate(var(--x), 14%) rotate(var(--r)); } }
+@keyframes l-twice { 0% { transform: translate(-160%, 130%); } 14% { transform: none; } 30%, 52% { transform: translate(-190%, 150%); opacity: 1; } 70% { transform: none; } 84%, 100% { transform: translate(40%, 170%); opacity: 0; } }
+@keyframes l-peg { 0%, 12% { transform: none; } 16% { transform: rotate(8deg); } 20%, 38% { transform: none; } 48% { transform: translate(60%, -80%) rotate(60deg); opacity: 1; } 56%, 100% { transform: translate(120%, 60%) rotate(160deg); opacity: 0; } }
+@keyframes l-nose { 0%, 38% { transform: scale(.82, 1); } 46%, 69% { transform: scale(1.08); } 74% { transform: scale(1.36, .7); } 82%, 100% { transform: scale(1.08) translateY(16%); } }
+@keyframes l-hop { 0% { transform: none; opacity: 1; } 50% { transform: translate(calc(var(--x) * .5), -68%) rotate(14deg); opacity: 1; } 96% { transform: translate(var(--x), 4%) scale(.6); opacity: 1; } 100% { transform: translate(var(--x), 4%) scale(.5); opacity: 0; } }
 @keyframes lesson { 0% { opacity: 0; } 6%, 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes l-ball { 0%, 6% { transform: translate(-260%, 110%); } 28% { transform: none; } 42% { transform: translate(-90%, 120%); opacity: 1; } 50%, 100% { transform: translate(-130%, 210%); opacity: 0; } }
 @keyframes l-lit { 0%, 27% { opacity: 0; } 30%, 100% { opacity: 1; } }

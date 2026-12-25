@@ -5,7 +5,7 @@ import { grab, graspable, hold, startSpin, stepSpin, toss } from "./carry.ts";
 import { play } from "./caught.ts";
 import { makeWay } from "./crowd.ts";
 import { headingOf, turnTo, hyp } from "./math.ts";
-import { flip, tabAt } from "./props.ts";
+import { pullTab, tabAt, tabPays } from "./props.ts";
 import { HERO } from "./tuning.ts";
 import { walk } from "./units.ts";
 import { skipRelease } from "./waves.ts";
@@ -101,7 +101,7 @@ function tryPress(w: World, u: Body, still: boolean): boolean {
       const id = graspable(w, u);
       if (id === null && w.state.prop) {
         setAct(u, "grab", HERO.grabTime);
-        flip(w, w.spec.props.findIndex((p) => p.id === w.state.prop));
+        pullTab(w, w.spec.props.findIndex((p) => p.id === w.state.prop));
         return true;
       }
       if (id === null) return false;
@@ -155,8 +155,11 @@ export function readButton(w: World): void {
       s.target = aimBomb(w, u);
     }
     // Beside a tab, and nobody to shoot at: Grab pulls it.
-    const tab = near === null && s.target === null ? tabAt(w, u.pos[0], u.pos[2]) : -1;
-    if (tab >= 0) {
+    const tab = near === null ? tabAt(w, u.pos[0], u.pos[2]) : -1;
+    if (tab < 0) w.pulls = 0;
+    // Two pulls in vain are enough: then the button is free again until he goes away, or until somebody is there.
+    if (tab >= 0 && ((s.target === null && w.pulls < 2 && hyp(u.vel[0], u.vel[2]) < 3) || tabPays(w, tab))) {
+      s.target = null;
       b = "grab";
       s.prop = w.spec.props[tab].id;
     }

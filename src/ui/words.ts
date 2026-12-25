@@ -1,4 +1,5 @@
 /** All words of the game. At most four short words on a line, and never without a picture beside them. */
+import type { Sign } from "./Story.tsx";
 import type { BossId, Button, GameState, Hint, WorldId } from "../contract.ts";
 
 export const WORLD_NAMES: Record<WorldId, string> = {
@@ -19,9 +20,9 @@ const HINTS: Record<string, string> = {
 export const hintNow = (s: Pick<GameState, "hint" | "button" | "boss" | "partner">): Hint | null => ((s.hint === "kick" || s.hint === "rescue") && s.button === "bomb" && s.boss?.act === "stuck" && s.partner !== null ? "swap" : s.hint);
 export const hintLine = (hint: Hint, button: Button): string | null => (hint === "kick" && button === "bomb" ? "Throw the bomb!" : HINTS[hint] ?? null);
 
-export type Tip = { pic: string; line: string };
-const LAMP: Tip = { pic: "lantern-lit", line: "Kick a lantern first!" }, AWAY: Tip = { pic: "marker", line: "Leave the red ground!" }, BOMB: Tip = { pic: "bomb", line: "Bombs make them stick!" };
-const NOSE: Tip = { pic: "word-1", line: "Kick his nose!" }, WALL: Tip = { pic: "word-2", line: "Stand by a wall!" };
+export type Tip = { pic: string; line: string; /** A small story instead of the picture. */ sign?: Sign };
+const LAMP: Tip = { pic: "lantern-lit", line: "Kick a lantern first!", sign: "lamp" }, AWAY: Tip = { pic: "marker", line: "Leave the red ground!", sign: "away" }, BOMB: Tip = { pic: "bomb", line: "Bombs make them stick!" };
+const NOSE: Tip = { pic: "nose", line: "Kick his nose!", sign: "nose" }, WALL: Tip = { pic: "letter-b", line: "Stand by a wall!", sign: "wall" };
 /** What to try after each kind of defeat, by what turned the last hero. The next loss of the same kind shows the next one. */
 const TIPS: Record<string, Tip[]> = {
   sack: [{ pic: "crook-grabber", line: "Dodge the big sack!" }, BOMB],

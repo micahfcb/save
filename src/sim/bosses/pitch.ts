@@ -20,15 +20,19 @@
  *   stuck        sprinkles between his teeth: the mouth stays open
  *   dizzy        folded up small, can be grabbed. Then carried, flying, jailed, slip 1.2 (unfolds again)
  *
+ * STANDS. A pull at a tab brings him down too: when one of his flags sits in that stand, or when he stands behind it or on it.
+ * He comes to a stand while a hero waits at its tab. The second way works once in stage 1 and once in stage 2, then he is wise to it.
+ *
  * STAGES. 1: two flags, one ball in the mouth. 2: four flags in two pairs, big balls, two balls. 3: two flags, faster, big
- * balls, a wrong kick is swallowed, two balls. Round 2: big balls from stage 1 on. Round 3: a stand that catches a flag folds down.
+ * balls, a wrong kick is swallowed, two balls. Round 2: big balls from stage 1 on. Round 3: four flags from stage 1 on, and a stand that catches a flag folds down.
  *
  * PARTS (boss.parts), always five: "flag1" (left low), "flag2" (right low), "flag3" (left high), "flag4" (right high), "ball".
  * Ids in `target`, events: -2, -3, -4, -5, -6.
  *   flag act "held"    at his corner
  *            "aim"     drawn back, `heading` along its line
  *            "poke"    `pos` is the tip on its way
- *            "stuck"   `pos` is where the tip sits: in the ground, or in a raised stand. Grab pulls it out
+ *            "stuck"   `pos` is where the tip sits: in the ground beside the hero, or in a raised stand. Grab pulls it out.
+ *                      In a stand the tab of the stand does it too: the stand folds, and he goes down with it
  *            "pulled" 0.8  flies off, tumbling. Then "held" again (he has more paper)
  *   ball act "none", "wait" (in front of him), "fly", "lies" 3 s (missed: anybody can kick it), "back" (kicked, on its way to the mouth)
  *
@@ -38,7 +42,7 @@
  *   upright  1 while he stands in "gulp", 0 when he swallows on his back
  *   down     seconds that he still lies there
  *   m1 m2 m3 m4   ids of the warnings of the flags, 0 none. mb: the one of the big ball
- *   (own memory of the rules: glue, turn, pair, seen, gx, gz, fromX, fromZ, side, caught)
+ *   (own memory of the rules: glue, turn, pair, seen, gx, gz, fromX, fromZ, side, caught, wise)
  *
  * EVENTS { type: "boss", what }
  *   rise, show, poke, stick (a flag sits fast), pull (a hero has pulled it out), fall, open, shoot, back (the big ball was
@@ -51,7 +55,7 @@ import { hitHero } from "../caught.ts";
 import { covers, endWarning, findWarning, warnLine } from "../danger.ts";
 import { cast, met, pushOut } from "../ground.ts";
 import { clamp, dirX, dirZ, distToLine, headingOf, hyp, turnTo, wrap } from "../math.ts";
-import { flip } from "../props.ts";
+import { behindStand, flip, leafOf } from "../props.ts";
 import { BALL } from "../tuning.ts";
 import { win } from "../waves.ts";
 import { BOSS, active, at, say, units, type World } from "../world.ts";
@@ -66,7 +70,7 @@ const idOf = (i: number) => -2 - i;
 const HALF = 4.5;
 const HIGH = 6;
 const MOUTH = 1.7;
-const POKE = { w: 1.5, past: 3.4, far: 17, time: 0.3, stuck: 5.5, inStand: 7 };
+const POKE = { w: 1.5, past: 0.4, far: 17, time: 0.3, stuck: 5.5, inStand: 7 };
 const SHOT = { w: 2.4, r: 1.2, past: 5, speed: 13, back: 17, lies: 3.2 };
 const DOWN = 6.5;
 const SMALL = 0.3;
@@ -168,8 +172,8 @@ function poke(w: World, b: Boss): void {
     go(f, "poke", POKE.time);
     const line = findWarning(w, b.x[`m${i + 1}`])!;
     b.x.caught = 0;
-    for (const u of units(w)) if (u.side === "hero" && covers(line, u.pos[0], u.pos[2]) && hitHero(w, u, "poke") && u.mind.team) b.x.caught |= 1;
-    // Who has caught somebody pulls the flag back at once.
+    for (const u of units(w)) if (u.side === "hero" && covers(line, u.pos[0], u.pos[2]) && hitHero(w, u, "poke") && u.id === w.state.active) b.x.caught = 1;
+    // Who has caught the played hero pulls the flag back at once. A helper in the way does not cost the chance.
     if (b.x.caught) f.prop = -2;
   });
 }
@@ -190,7 +194,7 @@ function stick(w: World, b: Boss): void {
     any = true;
     tell(w, "stick", f.pos);
   });
-  if (b.stage === 2 && b.x.pair === 0) aim(w, b, 1);
+  if ((b.stage === 2 || (b.stage === 1 && w.state.setup.round > 2)) && b.x.pair === 0) aim(w, b, 1);
   else if (any || flags(b).some((f) => f.act === "stuck")) go(b, "tug");
   else go(b, "tug", w.tune.bossRest * 0.6);
 }
@@ -317,7 +321,10 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     const z = b.pos[2] - a.pos[2];
     const seen = Math.abs(wrap(headingOf(x, z) - w.camera)) < 0.6;
     const h = seen ? headingOf(x, z) : w.camera;
-    glide(w, b, a.pos[0] + dirX(h) * 9, a.pos[2] + dirZ(h) * 9, 3.6, 0.3, 1.8);
+    // Somebody waits at a tab: he comes to look at that stand, until he has learned what it does.
+    const lure = b.x.wise ? undefined : w.spec.props.find((p) => p.kind === "tab" && hyp(p.pos[0] - a.pos[0], p.pos[2] - a.pos[2]) < 2.2);
+    const to = lure ? leafOf(lure) : null;
+    glide(w, b, to ? to[0] : a.pos[0] + dirX(h) * 9, to ? to[1] : a.pos[2] + dirZ(h) * 9, 3.6, 0.3, 1.8);
     b.heading = turnTo(b.heading, headingOf(-x, -z), 1.8 * STEP);
     const faces = Math.abs(wrap(headingOf(-x, -z) - b.heading)) < 0.5;
     if (b.t < b.dur || w.state.phase !== "boss" || a.act === "squashed" || !faces || !(seen || b.t > b.dur + 3) || w.state.warnings.length) return;
@@ -406,6 +413,7 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     }
     b.stage++;
     b.x.turn = 0;
+    b.x.wise = b.stage === 3 ? 1 : 0;
     b.x.gulps = 0;
     b.x.need = 2;
     b.x.fromX = b.pos[0];
@@ -445,7 +453,7 @@ export const pitch: BossRules = {
       id: "pitch", pos: [p[0], 0, p[2]], vel: [0, 0, 0], heading: Math.PI, stage, act: "rise", t: 0, dur: 1.8, size: 0, solid: 0, parts: list,
       x: {
         mouth: 0, gulps: 0, need: stage === 1 ? 1 : 2, down: 0, m1: 0, m2: 0, m3: 0, m4: 0, mb: 0,
-        glue: 0, turn: 0, pair: 0, seen: 0, fromX: 0, fromZ: 0, gx: 0, gz: 0, side: 1, caught: 0, upright: 0,
+        glue: 0, turn: 0, pair: 0, seen: 0, fromX: 0, fromZ: 0, gx: 0, gz: 0, side: 1, caught: 0, upright: 0, wise: stage === 3 ? 1 : 0,
       },
     };
   },
@@ -601,6 +609,19 @@ export const pitch: BossRules = {
     dropDown(w, b);
     return true;
   },
+  tab(w, i, now) {
+    const b = boss(w);
+    if (!stands(b)) return false;
+    // A flag that sits in the stand goes down with it, and he goes with the flag.
+    const f = flags(b).find((p) => p.act === "stuck" && p.prop === i);
+    if (!f && (b.x.wise || ![-2.2, 0, 2.2].some((k) => behindStand(w, i, b.pos[0] + Math.cos(b.heading) * k, b.pos[2] + Math.sin(b.heading) * k, 0.3)))) return false;
+    if (!now) return true;
+    if (!f) b.x.wise = 1;
+    if (f) go(f, "pulled", 0.8);
+    tell(w, "pull", f?.pos ?? b.pos);
+    dropDown(w, b);
+    return true;
+  },
   posOf: (w, id) => (id === BOSS ? boss(w).pos : parts(boss(w))[-2 - id].pos),
   turn(w, _id, heading) {
     boss(w).heading = heading;
@@ -632,6 +653,12 @@ export const pitch: BossRules = {
     const g = parts(b)[BIG];
     if (g.act === "lies") return { hint: "kick", at: g.pos };
     const f = flags(b).find((p) => p.act === "stuck");
+    // A tab that brings him down now, when it is nearer than the flag. Or one to wait at.
+    const a = active(w);
+    const near = (p: V3) => hyp(p[0] - a.pos[0], p[2] - a.pos[2]);
+    const far = f ? Math.min(9, near(f.pos)) : 9;
+    const t = w.spec.props.find((p, i) => p.kind === "tab" && near(p.pos) < far && ((!f && b.act === "drift" && !b.x.wise && near(p.pos) < 6) || this.tab!(w, i, false)));
+    if (t) return { hint: "tab", at: t.pos };
     return f ? { hint: "pull", at: f.pos } : null;
   },
 };

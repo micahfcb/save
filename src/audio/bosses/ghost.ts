@@ -38,7 +38,7 @@ export const ghost: BossSound = {
     if (act === "rise") { d.hush(9, 1.6); d.say("ghost.thin", "reward", { from, rate: 0.7 }); d.say("ghost.woo", "voice", { from, delay: 0.25 }); }
     else if (act === "startled") d.say("ghost.ouch", "voice", { from, delay: 0.1 });
     else if (act === "hurt") d.say("ghost.shrink", "reward", { from, delay: 0.1, length: 0.42, fadeOut: 0.08 }); // half of the way down: one more kick
-    else if (act === "stuck") { d.say("stick", "reward", { from }); d.say("ghost.ouch", "voice", { from, delay: 0.1 }); }
+    else if (act === "stuck") d.say("ghost.ouch", "voice", { from, delay: 0.1 }); // the sprinkles bring their own sound
     else if (act === "wake") { d.say("wokeUp", "crook", { from }); d.say("ghost.giggle", "voice", { from, delay: 0.25 }); }
     else if (act === "hang") { d.say("lanternOn", "reward", { delay: 1.1 }); d.notes("celesta", [72, 79, 84], 0.09, { delay: 1.2, gain: 0.8 }); } // the lantern in the jail
     else if (act === "swoop") d.say("ghost.swoop", "crook", { from });

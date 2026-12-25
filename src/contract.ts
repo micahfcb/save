@@ -150,7 +150,7 @@ export type Phase = "intro" | "wave" | "release" | "bossIntro" | "boss" | "won" 
 export type Button = "kick" | "bomb" | "grab" | "toss" | "none";
 export type Hint = "move" | "kick" | "grab" | "spin" | "letGo" | "swap" | "rescue" | "lantern" | "lure" | "dodge"
   /** World 2: flip a door, kick the nose, make B run into a wall. World 3: pull a tab or a flag, kick into the mouth. */
-  | "door" | "nose" | "wall" | "pull" | "mouth" | string;
+  | "door" | "nose" | "wall" | "pull" | "tab" | "mouth" | string;
 
 export type GameState = {
   setup: LevelSetup;
@@ -240,7 +240,7 @@ export type Scene = {
   prepareMuseum(progress?: (p: number) => void): Promise<void>;
   prepareLevel(setup: LevelSetup, progress?: (p: number) => void): Promise<void>;
   /** Loads what prepareMuseum and prepareLevel left out because the first seconds do not need it: the boss, and other artworks. It may run during play. */
-  later?(): Promise<void>;
+  later?(/** false: only for this level. The other artworks can wait until its boss. */ museum?: boolean): Promise<void>;
   /** The jump through the canvas, about 1.6 s. Resolves at its end. A tap skips it. */
   enter(): Promise<void>;
   skip(): void;

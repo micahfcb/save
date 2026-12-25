@@ -1,6 +1,6 @@
 # The rules of a level
 
-**Ready:** world 1 (painting, Ghost), round 1 tuned to its targets. **Playable, tuning open:** rounds 2 and 3, world 2 (comic, Word), world 3 (popup, Pitch).
+**Ready:** worlds 1 to 3 (painting, Ghost; comic, Word; popup, Pitch), rounds 1 to 3, tuned with scripted players. Nobody has checked the numbers with children.
 
 `createGame(setup)` gives `{ state, step(input) }`. One step is 1/60 s. The same setup and inputs give the same game. Nothing in here touches the page, Node, the clock or `Math.random` (`tests/sim-pure.test.ts`).
 
@@ -11,7 +11,7 @@
 - `state.team` holds the five who can be played and turned. All five turned: lost. The other pals only pop back.
 - Jailed crooks stay in `units` with the act `jailed` until the release. That moment is `state.sorry`: place, time and ids.
 - `unit.role`: at most 6 pals are helpers, the others cheer at the edge. `state.turnedBy`: what turned the last hero.
-- `state.prop`: the lantern, door or tab that the button would reach now. `state.hintAt`: the place that a hint is about.
+- `state.prop`: the lantern, door or tab that the button would reach now. `state.hintAt`: the place that a hint is about. A pull at a tab (`pullTab`) makes everybody behind that stand dizzy, and may bring the Pitch down (`BossRules.tab`). After two pulls in vain the button is free until the hero goes away.
 
 ## Where things are
 - `index.ts` order of a step, `world.ts` what the rules remember, `tuning.ts` every number and the quiet help.

@@ -82,6 +82,8 @@ export type World = {
   /** Buttons in the last step, and a press that waits for its moment. */
   held: { action: boolean; swap: boolean };
   press: { left: number; as: Button };
+  /** Pulls at the tab beside the hero that hit nobody. */
+  pulls: number;
   camera: number;
   kick: { id: number; range: number; gone: number; row: number; hit: boolean; t: number; dur: number; by: number; /** The marked one, or 0. */ at: number };
   aim: Aim;

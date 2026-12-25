@@ -37,9 +37,12 @@ export const painting: WorldSound = {
     ],
   },
   air(d) { d.bed("night", 1); d.bed("fountain", 1, fountain); },
-  tell(d, e) {
+  tell(d, e, s) {
     if (e.type === "propOn") { d.say("lanternOn", "reward", { from: e.pos }); d.notes("celesta", [79, 84, 88], 0.07, { gain: 0.8, delay: 0.1 }); return true; }
     if (e.type === "propOff") { d.say("lanternOff", "crook", { from: e.pos }); d.notes("celesta", [79, 74], 0.12, { gain: 0.5 }); return true; }
+    // The kick went through him, and now the sign points at a lantern. So does the ear.
+    if (e.type === "ballBlocked" && e.why === "ghost" && s.phase === "boss") d.say("lanternCall", "reward", { delay: 1 });
     return false;
   },
+  ready(d) { d.say("lanternCall", "reward"); },
 };

@@ -68,7 +68,7 @@ export const MOMENTS: Record<string, () => Scene> = {
   "warn stamp": attack("lift", "ring", 1.65, "m0", "comic"), "warn drops": attack("shiver", "ring", 1.6, "m0", "comic"), "warn charge": attack("apart", "line", 1.5, "m1", "comic", [0, "puff"]), "warn whip": attack("apart", "line", 1.45, "m1", "comic", [2, "curl"]), "warn poke": attack("aim", "line", 1.4, "m1", "popup"), "warn shoot": attack("wind", "line", 1.68, "mb", "popup"),
   ...Object.fromEntries(["rise", "sneeze", "stamp", "shake", "nose", "apart", "together", "charge", "crash", "skid", "turnback", "whip", "tangle", "stuck", "letter", "wrong", "spelled"].map((what) => [`word ${what}`, tells("comic", what, (s) => { s.boss!.x.lit = 3; })])),
   "word call": one((s) => { Object.assign(s.boss!, { act: "call", t: 0, dur: 2.2 }); return [{ type: "boss", what: "call", pos: s.boss!.pos, stage: 1 }]; }, on.comic, "comic"), "word belly": one([{ type: "ballBlocked", pos: near, why: "shield" }], on.comic, "comic"),
-  ...Object.fromEntries(["rise", "poke", "stick", "tug", "pull", "fall", "open", "shoot", "back", "gulp", "clang", "burp", "getup", "stuck", "full", "wake", "slip"].map((what) => [`pitch ${what}`, tells("popup", what)])),
+  ...Object.fromEntries(["rise", "poke", "stick", "tug", "pull", "fall", "open", "shoot", "back", "gulp", "clang", "burp", "getup", "full", "wake", "slip"].map((what) => [`pitch ${what}`, tells("popup", what)])),
 };
 /** Each event alone, through the real mixer: loudness, peak, how long it is heard, and how many voices it takes. */
 export async function events(names = Object.keys(MOMENTS)) {
@@ -89,16 +89,17 @@ function signs(t: Tape) {
   for (const { t: at, e } of t.events) if (e.type === "warn") {
     const end = Math.min(at + 1.2, t.ends.get(e.id) ?? at); if (end - at < 0.4) continue; // stopped by a kick before one could hear it
     const a = part(t.danger, at + 0.05, end), b = part(bed, at + 0.05, end), all = [500, 800, 1250, 2000, 3150].map((hz) => ({ hz, own: power(pass(a, "band", hz, 1.6)), over: power(pass(a, "band", hz, 1.6)) - power(pass(b, "band", hz, 1.6)) }));
-    const best = all.reduce((x, y) => (y.over > x.over && y.own > -45 ? y : x)); rows.push({ at: r1(at), hz: best.hz, over: r1(best.over) });
+    const best = all.reduce((x, y) => (y.over > x.over && y.own > -45 ? y : x)); rows.push({ at: r1(at), hz: best.hz, over: r1(best.over), long: r1(end - at),
+      with: t.events.filter((x) => x.t > at - 0.4 && x.t < end && x.e !== e).map((x) => `${r1(x.t - at)} ${x.e.type}${x.e.type === "boss" ? ` ${x.e.what}` : ""}`).join(", ") }); // what else was heard
   }
   return rows;
 }
 /** Where the parts of a real level begin and end. */
-const phases = (t: Tape, end: number): [string, number, number][] => { const cut = t.events.flatMap(({ t: at, e }) => (e.type === "wave" ? [[`wave ${e.wave}`, at]] : e.type === "waveDone" ? [["release", at + 0.8]] : e.type === "boss" && e.what === "rise" ? [["boss", at]] : e.type === "won" || e.type === "lost" ? [[e.type, at]] : [])) as [string, number][]; return cut.map(([n, a], i) => [n, a, cut[i + 1]?.[1] ?? end] as [string, number, number]).filter(([, a, b]) => b - a > 1); };
+const phases = (t: Tape, end: number): [string, number, number][] => { const cut = t.events.flatMap(({ t: at, e }) => (e.type === "wave" ? [[`wave ${e.wave}`, at]] : e.type === "waveDone" ? [["release", at]] : e.type === "boss" && e.what === "rise" ? [["boss", at]] : e.type === "won" || e.type === "lost" ? [[e.type, at]] : [])) as [string, number][]; return cut.map(([n, a], i) => [n, a, cut[i + 1]?.[1] ?? end] as [string, number, number]).filter(([, a, b]) => b - a > 1); };
 let last: Tape | null = null;
 /** `how` picks a player, a seed and a round for the real rules. Without it the scripted level runs. */
 export async function session(how: Parameters<typeof realLevel> | null = null, where: Place = "painting") {
-  const played = !!how, s = how ? realLevel(...how) : wholeLevel(where), t = (last = await record(s, s.seconds)), mark: [string, number, number][] = played ? phases(t, s.seconds) : [["intro", 0, 3.2], ["wave 1", 3.2, 33.4], ["release 1", 34, 42], ["wave 2", 42, 84], ["release 2", 84.6, 93], ["wave 3", 93, 116], ["boss intro", 118.6, 123.4], ["boss 1", 123.4, 144.4], ["boss 2", 144.4, 165.4], ["boss 3", 165.4, 185], ["won", 186, 194]];
+  const played = !!how, s = how ? realLevel(...how) : wholeLevel(where), t = (last = await record(s, s.seconds)), mark: [string, number, number][] = played ? phases(t, s.seconds) : [["intro", 0, 3.2], ["wave 1", 3.2, 39.9], ["release 1", 39.9, 42], ["wave 2", 42, 90.9], ["release 2", 90.9, 93], ["wave 3", 93, 116], ["boss intro", 118.6, 123.4], ["boss 1", 123.4, 144.4], ["boss 2", 144.4, 165.4], ["boss 3", 165.4, 185], ["won", 186, 194]];
   let top = 0, over = 0; for (const v of t.mix) { const a = Math.abs(v); if (a > top) top = a; if (a > 0.815) over++; }
   const slams = t.events.filter(({ e }) => e.type === "jailed").map(({ t: at, e }) => ({ at: r1(at), route: e.type === "jailed" ? e.route : "", lufs: r1(momentary(part(t.mix, at, at + 0.9), RATE)) }));
   return { seconds: s.seconds, lufs: r1(integrated(t.mix, RATE)), truePeak: r1(truePeak(t.mix)), samplePeak: r1(20 * Math.log10(top)), atCeiling: over, loss: r1(power(t.mix) - power(small(t.mix))), voices: t.voices, worstMs: r1(t.worst), usualMs: r1(t.usual),

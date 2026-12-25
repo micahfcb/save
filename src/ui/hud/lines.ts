@@ -1,10 +1,15 @@
 /** Which hint is written and spoken, and when. The rules change their hint with every situation, some for a blink. Nobody can read that, so the words are calmer than the hand and the signs. */
+import type { Phase } from "../../contract.ts";
 export type Lines = {
   /** `line`: what the rules ask for now. `urgent`: worth to say at once, and sooner again. Returns the line to show, and whether it has just begun. */
   next(dt: number, line: string | null, urgent: boolean): { text: string | null; begins: boolean };
   /** This line may come again at once: the player has just seen why it matters. */
   again(line: string): void;
+  /** The line ends here. Returns true when there was one, so its voice has to end too. */
+  stop(): boolean;
 };
+/** The end of a wave or of the level belongs to the "sorry" and to the music. No hint is shown or spoken over it. */
+export const quiet = (phase: Phase): boolean => phase === "release" || phase === "won" || phase === "lost";
 /** Seconds: a line stands at least so long, was asked for so long before, and rests so long until it comes again. */
 export const LEAST = 1.2, SETTLED = 0.35, REST = 8;
 const TAIL = 0.35, SOON = 0.1, REST_URGENT = 4;
@@ -16,6 +21,7 @@ export function createLines(): Lines {
   const ended = new Map<string, number>();
   return {
     again(line) { ended.delete(line); },
+    stop() { const was = shown !== null; if (was) ended.set(shown!, time); shown = asked = null; since = 0; return was; },
     next(dt, line, urgent) {
       time += dt; left -= dt; stood += dt;
       if (line !== asked) { asked = line; since = 0; } else since += dt;

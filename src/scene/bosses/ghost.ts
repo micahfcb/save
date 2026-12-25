@@ -32,11 +32,12 @@ const SHAPE = /* glsl */ `
   q.x += (.02 + .06 * loose) * low * sin(uGhost.y * 3.1); q.xz *= 1. + low * low * .10 * uGhost.x;
   float far_ = distance(position, uRipple.xyz), wave = uRipple.w * exp(-far_ * 1.1) * sin(far_ * 13. - uRipple.w * 26.);
   vWave = wave; q.xyz += normal * wave * .26;`;
+/** See-through he has a pale line of his own around him and along his folds. It takes no color from the light of the round, so he stands out in all of them. */
 const VEIL = /* glsl */ `
-  float edge = pow(1. - ndv, 1.6), face = step(.5, vEye.w), dark = 1. - smoothstep(.15, .45, dot(vTint, vec3(.33)));
+  float edge = pow(1. - ndv, 1.6), face = step(.5, vEye.w), dark = 1. - smoothstep(.15, .45, dot(vTint, vec3(.33))), line = smoothstep(.26, .64, 1. - ndv) * (1. - max(face, dark));
   float veil = clamp(.20 + .72 * edge + .8 * max(face, dark) + .12 * (1. - shade), 0., .96); // Rings run over the cloth from the place where the ball went through.
-  float ring = smoothstep(.12, .55, vWave); alpha = mix(min(.96, veil + ring * .55), 1., uGhost.x);
-  col = mix(col * .82 + vec3(.10, .16, .30) * edge + vec3(.55, .75, 1.) * ring, col, uGhost.x);`;
+  float ring = smoothstep(.12, .55, vWave); alpha = mix(min(.96, max(veil, line * .94) + ring * .55), 1., uGhost.x);
+  col = mix(mix(col * .82 + vec3(.10, .16, .30) * edge, vec3(.86, 1.05, 1.25), line * .9) + vec3(.55, .75, 1.) * ring, col, uGhost.x);`;
 
 /** What each act needs from the face, before the mood of the stage. */
 type Look = { mouth: Mouth; lid: number; pupil: number; brow: number; worry: number };

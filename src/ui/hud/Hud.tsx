@@ -1,6 +1,7 @@
 /** The view during play. React lays the pieces out once. After that `HudView` moves them, without React, in the frame of the game. */
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
 import { Pic } from "../pic.tsx";
+import { Story } from "../Story.tsx";
 import { HudView, type HudHandle, type HudParts } from "./view.ts";
 
 const HOODS = 8;
@@ -15,10 +16,17 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge jail-way"><Pic name="pointer" /><Pic name="jail" className="what" /></div>
       <div className="edge friend-way"><Pic name="pointer" /><Pic name="lamine-turned" className="what" /></div>
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
+      <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><span className="lamp-sign"><Pic name="bed-gold" /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ball" className="ball" /></span></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall"]} /></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
-      <div className="lesson"><b><i /></b><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></div>
+      <div className="lesson"><b><i /></b>
+        <span className="for-ghost"><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></span>
+        {/* With the peg on his nose the ball bounces off. Without it, a kick breaks the word into letters. */}
+        <span className="for-word">{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} className={`l${i}`} />)}<Pic name="nose" className="nose" /><Pic name="peg" className="peg" /><Pic name="ball" className="ball" /></span>
+        {/* B, O, S, S go to jail in this order. */}
+        <span className="for-order"><Pic name="jail" className="cell" />{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} className={`l${i}`} />)}</span>
+      </div>
 
       <div className="heroes">
         <span className="hero lamine"><Pic name="lamine" /><Pic name="lamine-turned" className="turned-face" /></span>
@@ -29,6 +37,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="boss">
         {["1", "2", "3", "dizzy"].map((m) => <Pic key={m} name={`ghost-${m}`} className={`mood m-${m}`} />)}
         <span className="stages">{[1, 2, 3].map((i) => <i key={i} />)}</span>
+        <span className="letters">{["b", "o", "s", "s"].map((c, i) => <span key={i}><Pic name={`letter-${c}`} /></span>)}</span>
       </div>
       <button type="button" className="play-button pause-button" data-play="none" aria-label="Pause"><Pic name="b-pause" /></button>
 

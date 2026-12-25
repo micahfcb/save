@@ -39,6 +39,13 @@ export class Director {
   private inRow = 0;
   /** Cues that sound now, each with the warnings that it speaks for. */
   private readonly cues: { name: string; voice: Voice; ids: number[] }[] = [];
+  /** The last line of each mouth. */
+  private readonly lines = new Map<number, Voice>();
+  /** How many did the same in this moment. */
+  private readonly crowds = new Map<string, { at: number; n: number }>();
+  /** Who makes faces now. */
+  private teaser = -1;
+  private prop: string | null = null;
   private readonly lately = new Map<string, number>();
   private stars = 0;
   private starUntil = 0;
@@ -80,13 +87,14 @@ export class Director {
   /** Each one keeps an own voice for life: a little higher or lower by its look. */
   private speak(u: Unit | undefined, what: string, more: Partial<Play> & { delay?: number } = {}) {
     if (!u) return;
-    this.say(`${u.kind}.${what}`, "voice", { from: u.pos, ...more, rate: (more.rate ?? 1) * (u.kind === "lamine" || u.kind === "sprinkle" ? 1 : 0.9 + 0.045 * (Math.abs(u.look) % 6)) });
+    const line = this.say(`${u.kind}.${what}`, "voice", { from: u.pos, ...more, rate: (more.rate ?? 1) * (u.kind === "lamine" || u.kind === "sprinkle" ? 1 : 0.9 + 0.045 * (Math.abs(u.look) % 6)) }), old = this.lines.get(u.id);
+    if (line) this.lines.set(u.id, old ? this.voices.oneByOne(old, line) : line);
   }
   private warn(name: string, seconds: number, from: V3, id: number) {
     // The rhythm of a cue is its message, so two at almost the same time would say nothing.
     if (!this.seldom(name, 0.35)) { this.cues.filter((c) => c.name === name).pop()?.ids.push(id); return; }
     const w = place(this.here, from);
-    for (const [g, db] of [["music", 10], ["world", 10], ["reward", 9], ["action", 9], ["crook", 9], ["voice", 8], ["slam", 6]] as const) this.mixer.duck(g, db, seconds);
+    for (const [g, db] of [["music", 13], ["world", 12], ["reward", 12], ["action", 12], ["crook", 12], ["voice", 12], ["slam", 9]] as const) this.mixer.duck(g, db, seconds);
     this.mixer.update();
     // A danger is never far away for the ear. It is the only sound without chance: a child learns it by heart.
     const voice = this.voices.play(name, { group: "danger", take: 0, rate: Math.max(0.75, Math.min(1.35, (CUES[name] ?? 1.3) / seconds)), gain: 0.6 + 0.4 * w.gain, pan: w.pan });
@@ -119,11 +127,11 @@ export class Director {
     if (this.menus) { this.leave(); this.stars = 0; if (this.player.wanted !== museum.id) this.player.change(museum, "beat", 0.4); }
     else if (!this.inLevel) this.player.change(null, "beat");
   }
-  private leave() { if (this.inLevel) { this.inLevel = false; this.phase = null; this.voices.hush(); } }
+  private leave() { if (this.inLevel) { this.inLevel = false; this.phase = null; this.voices.cut(true); this.voices.hush(); } }
 
   frame(s: GameState | null, events: GameEvent[], camera?: number) {
     if (!s) { if (this.inLevel) { this.leave(); if (!this.menus) this.player.change(null, "bar"); } return; }
-    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.wound = -1; this.wave = -1; }
+    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.wound = -1; this.wave = -1; this.teaser = -1; this.lines.clear(); }
     this.seen = this.ctx.currentTime;
     ears(s, camera, this.here);
     this.feel(s);
@@ -133,6 +141,7 @@ export class Director {
     this.spin(s);
     if (s.boss) this.watch(s);
     this.chatter(s);
+    if ((s.prop ?? null) !== this.prop) { this.prop = s.prop ?? null; if (this.prop && this.seldom("prop", 2.5)) this.world?.ready?.(this.desk); }
     this.world?.air(this.desk, s);
   }
 
@@ -154,9 +163,10 @@ export class Director {
   private enter(s: GameState) {
     const p = this.player, was = this.phase;
     this.phase = s.phase; this.dropsAt = Infinity;
+    if (was === "release") this.voices.cut(true); // a press ends the view at any time, and then nothing of it may be heard any more
     if (s.phase === "intro") p.change(this.world?.music ?? null, "now", 0.5);
     if (s.phase === "wave" && p.wanted !== this.world?.music.id) p.change(this.world?.music ?? null, was === null ? "now" : "beat", 1.1);
-    if (s.phase === "release") p.change(release, "now", 1);
+    if (s.phase === "release") p.change(release, "now", 0.27);
     if (s.phase === "bossIntro") { p.change(this.boss?.music ?? null, "now", 1.6); this.say("swell", "music", { gain: 0.7, delay: 0.1 }); }
     if (s.phase === "boss" && p.wanted !== this.boss?.music.id) p.change(this.boss?.music ?? null, "now", 0.4);
   }
@@ -174,6 +184,9 @@ export class Director {
   private chatter(s: GameState) {
     const t = this.ctx.currentTime;
     if (s.phase !== "wave" && s.phase !== "boss") { this.chatAt = t + 2; return; }
+    const tease = s.phase === "wave" ? s.units.find((u) => u.side === "crook" && u.act === "cheer") : undefined;
+    if (tease && tease.id !== this.teaser) { this.speak(tease, "tease"); this.chatAt = t + 3.5; } // he came out by himself, and makes faces: here I am!
+    this.teaser = tease?.id ?? -1;
     if (t < this.chatAt) return;
     this.chatAt = t + 3.5 + Math.random() * 4;
     if (s.phase === "boss") { if (s.boss) this.boss?.act(this.desk, "chat", s.boss, s.boss.pos); return; }
@@ -229,15 +242,19 @@ export class Director {
       case "lunge": this.say("lunge", "crook", { from: unit(e.unit)?.pos }); this.say("grabber.lunge", "voice", { from: unit(e.unit)?.pos }); break;
       case "lungeMissed": { const u = unit(e.unit); this.say("flat", "reward", { from: u?.pos }); if (u && CROOKS.includes(u.kind)) this.speak(u, "ouch", { delay: 0.1 }); this.notes("low", [55, 50], 0.16, { gain: 0.6, delay: 0.25, length: 0.2 }); break; }
       case "squashed": this.hush(6, 0.9); this.say("squash", "reward", { from: e.pos }); this.speak(unit(e.unit), "oof", { delay: 0.04 }); this.say("crack", "reward", { from: e.pos, delay: 0.86 }); if (!s.boss) this.say("grabber.giggle", "voice", { from: e.pos, delay: 0.5 }); break;
-      case "turned": if (!this.seldom("turned", 0.15)) break; this.hush(9, 1.5); this.say("squash", "reward", { from: e.pos, gain: 0.7, length: 0.4, fadeOut: 0.1 }); this.say("mask", "reward", { from: e.pos, delay: 0.12, cut: 12000 }); this.speak(unit(e.unit), "oof", { rate: 0.85 }); this.say("grabber.giggle", "voice", { from: e.pos, delay: 1.05 }); break;
+      case "turned": if (!this.seldom("turned", 0.15)) break; this.hush(9, 1.5); this.say("squash", "reward", { from: e.pos, gain: 0.7, length: 0.4, fadeOut: 0.1 }); this.say("mask", "reward", { from: e.pos, delay: 0.12, cut: 12000 }); this.speak(unit(e.unit), "oof", { rate: 0.85 }); if (!s.boss) this.say("grabber.giggle", "voice", { from: e.pos, delay: 1.05 }); break;
       case "rescued": if (!this.seldom("rescued", 0.15)) break; this.hush(5, 0.8); this.say("rescue", "reward", { from: e.pos }); this.speak(unit(e.unit), "cheer", { delay: 0.3 }); this.notes("bell", [72, 76, 79, 84], 0.07, { gain: 0.9, delay: 0.26 }); this.notes("brass", [64, 67], 0.1, { gain: 0.6, delay: 0.28, length: 0.5 }); break;
-      case "sorry": if (!this.seldom("sorry", 0.17)) break; this.mixer.duck("music", 4, 0.9); this.say(this.sorry(unit(e.unit)), "voice", { from: e.pos, rate: 0.94 + 0.03 * (e.unit % 5) }); break;
-      case "joined": if (!this.seldom("joined", 0.1)) break; this.say("wipe", "reward", { from: unit(e.unit)?.pos }); this.step("kalimba", e.total % 8, 1, 0.3); this.say("pal.cheer", "voice", { from: unit(e.unit)?.pos, delay: 0.36, rate: 0.9 + 0.045 * (e.unit % 6) }); break;
+      case "sorry": { // all in the same moment: three mouths are a crowd
+        const n = this.together("sorry"); if (n > 2) break; if (!n) this.mixer.duck("music", 6, 1);
+        this.say(this.sorry(unit(e.unit)), "voice", { from: e.pos, delay: n * 0.05, gain: 1 - 0.15 * n, rate: 0.97 + 0.03 * (e.unit % 5) }); break; }
+      case "joined": { // one hand wipes the color on all of them, and each one is a step up
+        const n = this.together("joined"), from = unit(e.unit)?.pos; if (!n) this.say("wipe", "reward", { from });
+        if (n < 6) this.step("kalimba", n + 2, 0.9 - 0.08 * n, 0.12 + 0.07 * n); if (n < 2) this.say("pal.cheer", "voice", { from, delay: 0.14 + 0.13 * n, rate: 0.9 + 0.045 * (e.unit % 6) }); break; }
       case "wave": this.call(e.wave); break;
-      case "waveDone": if (s.phase === "wave") this.player.change(null, "now"); this.notes("brass", [60, 67, 72], 0.14, { gain: 0.7, delay: 0.55, length: 0.9 }); this.notes("bell", [72, 76, 79, 84, 88], 0.07, { gain: 0.8, delay: 0.83 }); this.say("bigPot", "reward", { delay: 0.55 }); this.say("doorOpen", "action", { delay: 0.4, gain: 0.8, from: [0, 0, -14] }); break;
+      case "waveDone": if (s.phase === "wave") this.player.change(null, "now"); this.say("doorOpen", "action", { delay: 0.3, gain: 0.8, from: [0, 0, -14] }); this.notes("bell", [72, 76, 79, 84], 0.06, { gain: 0.7, delay: 0.34 }); break; // the last slam was the fanfare. Now the bolt, and out they run
       case "boss": if (b && e.what !== b.act && e.what !== "giggle") this.boss?.act(this.desk, e.what, b, e.pos); break; // acts are heard from the state
       case "propOn": case "propOff": break; // props belong to their world
-      case "won": this.hush(12, 0.7); this.player.change(win, "now", 0.7); if (hero) this.speak(hero, "cheer", { delay: 2.9 }); this.say("pal.cheer", "voice", { delay: 3.05, pan: -0.4 }); this.say("sprinkle.cheer", "voice", { delay: 3.2, pan: 0.35 }); this.say("pal.cheer", "voice", { delay: 3.4, pan: 0.5, rate: 0.88 }); this.after(6.8); break;
+      case "won": this.hush(12, 0.7); this.player.change(win, "now", 0.7); this.speak(hero, "cheer", { delay: 0.04 }); this.say("pal.cheer", "voice", { delay: 0.16, pan: -0.4 }); this.speak(s.units.find((u) => u.kind === "sprinkle" && u !== hero), "cheer", { delay: 0.28 }); this.say("pal.cheer", "voice", { delay: 0.4, pan: 0.5, rate: 0.88 }); this.after(6.8); break; // they shout first, then the band. Its big chord comes at 2.8 s, just before the page
       case "lost": this.player.change(loss, "now", 0.8); this.after(6.6); break;
     }
   }
@@ -246,6 +263,9 @@ export class Director {
 
   /** Ten who say sorry at once are a crowd, not ten sounds. */
   private seldom(what: string, gap: number) { const t = this.ctx.currentTime; if (t - (this.lately.get(what) ?? -9) < gap) return false; this.lately.set(what, t); return true; }
+
+  /** Counts those who do the same in one moment: 0 for the first. */
+  private together(what: string) { const t = this.ctx.currentTime, c = this.crowds.get(what); if (!c || t - c.at > 0.5) { this.crowds.set(what, { at: t, n: 0 }); return 0; } return ++c.n; }
 
   private near(s: GameState, p: V3, kind?: CrookKind): Unit | undefined {
     let best: Unit | undefined, d = 6;
@@ -327,6 +347,7 @@ export class Director {
 
   ui(sound: UiSound) {
     const t = this.ctx.currentTime, p = this.player;
+    if (this.phase === "won" || this.phase === "lost") this.voices.cut(false); // the page is there, also when somebody skipped the view
     this.say(`ui.${sound}`, "screen");
     const one = (inst: string, midi: number, gain: number, delay = 0) => p.note(inst, p.tone(midi), t + delay, 0.7, gain, 3, this.mixer.out.screen);
     if (sound === "tap") one("kalimba", 72, 0.6);

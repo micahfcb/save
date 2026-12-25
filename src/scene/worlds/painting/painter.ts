@@ -23,12 +23,23 @@ export class Strokes {
    * `len`, `wide`: whole size in the units of the canvas. `bend`: how far the middle of the stroke is pushed aside, in half widths.
    * `a`, `b`: the two pigments, linear light. `high`: thickness, 0 to 1. `clip`: x0, y0, x1, y1, where the paint may go.
    */
-  add(x: number, y: number, angle: number, len: number, wide: number, bend: number, a: readonly number[], b: readonly number[], high: number, phase = 0, seed = Math.random(), clip?: readonly number[]): void {
+  add(x: number, y: number, angle: number, len: number, wide: number, bend: number, a: ArrayLike<number>, b: ArrayLike<number>, high: number, phase = 0, seed = Math.random(), clip?: readonly number[]): void {
     if ((this.n + 1) * SIZE > this.data.length) { const more = new Float32Array(this.data.length * 2); more.set(this.data); this.data = more; }
     const d = this.data, i = this.n++ * SIZE;
     d[i] = x; d[i + 1] = y; d[i + 2] = len / 2; d[i + 3] = wide / 2; d[i + 4] = Math.cos(angle); d[i + 5] = Math.sin(angle); d[i + 6] = bend; d[i + 7] = seed;
     d[i + 8] = a[0]; d[i + 9] = a[1]; d[i + 10] = a[2]; d[i + 11] = high; d[i + 12] = b[0]; d[i + 13] = b[1]; d[i + 14] = b[2]; d[i + 15] = phase;
     if (clip) { d[i + 16] = clip[0]; d[i + 17] = clip[1]; d[i + 18] = clip[2]; d[i + 19] = clip[3]; } else { d[i + 16] = d[i + 17] = -1e6; d[i + 18] = d[i + 19] = 1e6; }
+  }
+  /** For a picture that goes round: a stroke that hangs over one edge comes again at the other, right after itself, so that both sides are painted in the same order. */
+  rounded(left: number, wide: number): Strokes {
+    const all = new Strokes(this.n + 4000), put = (i: number, shift: number) => {
+      const d = this.data, k = i * SIZE; all.add(d[k] + shift, d[k + 1], Math.atan2(d[k + 5], d[k + 4]), d[k + 2] * 2, d[k + 3] * 2, d[k + 6], d.subarray(k + 8, k + 11), d.subarray(k + 12, k + 15), d[k + 11], d[k + 15], d[k + 7]);
+    };
+    for (let i = 0; i < this.n; i++) {
+      const x = this.data[i * SIZE], reach = this.data[i * SIZE + 2] * 1.1 + this.data[i * SIZE + 3] * 2.5; put(i, 0);
+      if (x - reach < left) put(i, wide); if (x + reach > left + wide) put(i, -wide);
+    }
+    return all;
   }
 }
 
@@ -48,12 +59,12 @@ export type Painted = { color: Texture; relief: Texture; bytes: number; dispose(
 
 const VERTEX = /* glsl */ `
 precision highp float;
-in vec4 aPlace, aWay, aInkA, aInkB, aClip; uniform vec4 uBox; uniform float uShift;
+in vec4 aPlace, aWay, aInkA, aInkB, aClip; uniform vec4 uBox;
 out vec2 vAt, vPos; flat out vec4 vInkA, vInkB, vClip; flat out vec4 vShape;
 void main() {
   float reach = 1.08 + abs(aWay.z);
   vAt = position.xy * vec2(1.06, reach);
-  vec2 along = aWay.xy, p = aPlace.xy + vec2(uShift, 0.) + along * (vAt.x * aPlace.z) + vec2(-along.y, along.x) * (vAt.y * aPlace.w);
+  vec2 along = aWay.xy, p = aPlace.xy + along * (vAt.x * aPlace.z) + vec2(-along.y, along.x) * (vAt.y * aPlace.w);
   vInkA = aInkA; vInkB = aInkB; vShape = vec4(aWay.z, aWay.w, aPlace.z / aPlace.w, aPlace.w); vPos = p; vClip = aClip;
   gl_Position = vec4((p - uBox.xy) / uBox.zw * 2. - 1., 0., 1.);
 }`;
@@ -118,7 +129,7 @@ export type Painter = { paint(canvas: Canvas, strokes: Strokes, anisotropy: numb
 
 export function createPainter(renderer: WebGLRenderer): Painter {
   const noise = makeNoise(), eye = new OrthographicCamera(-1, 1, 1, -1, -1, 1), stage = new Scene(), end = new Scene(); stage.matrixWorldAutoUpdate = end.matrixWorldAutoUpdate = false;
-  const brush = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { uBox: { value: new Vector4() }, uShift: { value: 0 }, uNoise: { value: noise } }, transparent: true, blending: NormalBlending, depthTest: false, depthWrite: false, toneMapped: false });
+  const brush = new ShaderMaterial({ glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { uBox: { value: new Vector4() }, uNoise: { value: noise } }, transparent: true, blending: NormalBlending, depthTest: false, depthWrite: false, toneMapped: false });
   const lastUniforms = { uColor: { value: null as Texture | null }, uData: { value: null as Texture | null }, uStep: { value: new Vector2() }, uSlope: { value: new Vector2() } };
   const last = (relief: boolean) => new ShaderMaterial({ glslVersion: GLSL3, vertexShader: "out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: LAST, defines: relief ? { RELIEF: 1 } : {}, uniforms: lastUniforms, blending: NoBlending, depthTest: false, depthWrite: false, toneMapped: false });
   const lastColor = last(false), lastRelief = last(true), plane = new PlaneGeometry(2, 2), whole = new Mesh(plane, lastColor); whole.frustumCulled = false; end.add(whole);
@@ -136,11 +147,11 @@ export function createPainter(renderer: WebGLRenderer): Painter {
       const mesh = new Mesh(g, brush); mesh.frustumCulled = false; stage.add(mesh); brush.uniforms.uBox.value.set(box.x, box.y, box.w, box.h);
       // The first colour goes down as one huge flat stroke.
       const base = new Strokes(1); base.add(box.x + box.w / 2, box.y + box.h / 2, 0, box.w * 4, box.h * 4, 0, canvas.ground, canvas.ground, 0.001, 0, 0.3);
-      for (const list of [base, strokes]) for (let from = 0; from < list.n; from += CHUNK) {
+      for (const list of [base, canvas.round ? strokes.rounded(box.x, box.w) : strokes]) for (let from = 0; from < list.n; from += CHUNK) {
         const n = Math.min(CHUNK, list.n - from); room.set(list.data.subarray(from * SIZE, (from + n) * SIZE));
         lists.forEach((a, k) => { const out = a.array; for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) out[i * 4 + c] = room[i * SIZE + k * 4 + c]; a.needsUpdate = true; }); g.instanceCount = n;
         renderer.setRenderTarget(raw); renderer.autoClear = false; if (list === base) { renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); }
-        for (const shift of canvas.round ? [0, -box.w, box.w] : [0]) { brush.uniforms.uShift.value = shift; renderer.render(stage, eye); }
+        renderer.render(stage, eye);
         renderer.setRenderTarget(before); renderer.autoClear = auto; await rest();
       }
       stage.remove(mesh); g.dispose();

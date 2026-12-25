@@ -31,15 +31,15 @@ function opened(eye: V3, hero: V3, at: V3): boolean {
   return along > 0 && along < far - 0.2 && Math.abs(dx * z - dz * x) / along < CLEAR;
 }
 
-/** Is the crook at `to` hidden from the camera at `eye`? */
-export function hidden(eye: V3, to: V3, hero: V3, world: Pick<WorldSpec, "solids" | "props" | "jail">): boolean {
+/** Is the crook at `to` hidden from the camera at `eye`? `size`: 1 for a crook, more for a part of a boss. */
+export function hidden(eye: V3, to: V3, hero: V3, world: Pick<WorldSpec, "solids" | "props" | "jail">, size = 1): boolean {
   const long = Math.hypot(to[0] - eye[0], to[2] - eye[2]) || 1, sx = -(to[2] - eye[2]) / long, sz = (to[0] - eye[0]) / long;
   const round = (r: number) => ({ kind: "round", r }) as const, { jail } = world;
   const walls = world.solids.filter((s) => s.h < TALL || Math.hypot(s.pos[0] - eye[0], s.pos[2] - eye[2]) - (s.shape.kind === "round" ? s.shape.r : Math.min(s.shape.w, s.shape.d) / 2) > OPENS);
   const lamps = world.props.filter((l) => l.kind === "lantern" && !opened(eye, hero, l.pos));
   let lost = 0;
   for (const [side, up] of BODY) {
-    const p: V3 = [to[0] + sx * side, to[1] + up, to[2] + sz * side];
+    const p: V3 = [to[0] + sx * side * size, to[1] + up * size, to[2] + sz * side * size];
     const wall = through(eye, p, { ...jail, shape: { kind: "box", w: jail.w, d: jail.d } }, 0, jail.h) || walls.some((s) => through(eye, p, s, 0, s.h))
       || lamps.some((l) => through(eye, p, { pos: l.pos, turn: 0, shape: round(HEAD) }, NECK, TOP) || through(eye, p, { pos: l.pos, turn: 0, shape: round(POST) }, 0, NECK));
     if (wall) lost++;

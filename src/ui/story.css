@@ -1,0 +1,29 @@
+/* Small stories on a golden dish, for whoever cannot read: a kick lights the lantern, a kick flips the door. The sign in the world and the page after a loss show the same ones. */
+.story img { position: absolute; inset: 0; width: 100%; height: 100%; left: 0; top: 0; animation: none; }
+.story > span { position: absolute; inset: 0; display: none; }
+[data-sign="lamp"] .s-lamp, [data-sign="door"] .s-door, [data-sign="nose"] .s-nose, [data-sign="peg"] .s-peg, [data-sign="wall"] .s-wall, [data-sign="away"] .s-away { display: block; }
+.story .s-lamp .off, .story .s-lamp .lit { inset: 12% 0 16% 24%; width: 72%; height: 72%; left: 22%; top: 12%; }
+.story .s-lamp .lit { animation: story-lit 1.6s linear infinite; }
+.story .s-lamp .ball, .story .s-door .ball { width: 36%; height: 36%; left: 4%; top: 46%; animation: story-ball 1.6s linear infinite; }
+.story .s-door .post { width: 62%; height: 62%; left: 6%; top: 14%; }
+.story .s-door .leaf { width: 58%; height: 58%; left: 37%; top: 18%; transform-origin: 6% 50%; animation: story-door 1.6s linear infinite; }
+.story .s-door .ball { left: 22%; }
+.story .s-nose .nose, .story .s-peg .nose { width: 66%; height: 66%; left: 24%; top: 14%; }
+.story .s-nose .nose { animation: story-nose 1.2s linear infinite; }
+.story .s-peg .peg { width: 50%; height: 50%; left: 32%; top: 6%; }
+.story .s-nose .ball, .story .s-peg .ball { width: 34%; height: 34%; left: 34%; top: 48%; animation: story-kick 1.2s linear infinite; }
+.story .s-peg .ball { animation: story-bounce 1.7s ease-out both; }
+.story .s-wall .wall { width: 52%; height: 52%; left: 52%; top: 24%; rotate: 90deg; }
+.story .s-wall .b { width: 56%; height: 56%; left: 24%; top: 22%; animation: story-crash 1.5s linear infinite; }
+@keyframes story-door { 0%, 42% { transform: perspective(12em) rotateY(0); } 56% { transform: perspective(12em) rotateY(74deg); } 62%, 90% { transform: perspective(12em) rotateY(66deg); } 100% { transform: perspective(12em) rotateY(0); } }
+@keyframes story-kick { 0% { transform: translate(-130%, 90%); } 45% { transform: none; } 70%, 100% { transform: translate(-60%, 130%); opacity: 0; } }
+@keyframes story-nose { 0%, 44% { transform: none; } 52% { transform: scale(1.2, .76) translateY(-8%); } 64% { transform: scale(.9, 1.12); } 76%, 100% { transform: none; } }
+@keyframes story-bounce { 0% { transform: translate(-130%, 90%); } 25% { transform: none; } 60% { transform: translate(-130%, 70%); } 100% { transform: translate(-190%, 170%); } }
+@keyframes story-crash { 0% { transform: translateX(-46%); } 40% { transform: translateX(34%); } 46% { transform: translateX(30%) scaleX(.72); } 54% { transform: translateX(14%) rotate(-24deg); } 88% { transform: translateX(14%) rotate(-18deg); } 100% { transform: translateX(-46%); } }
+@keyframes story-lit { 0%, 40% { opacity: 0; } 46%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes story-ball { 0% { transform: translate(-45%, 40%); opacity: 1; } 40% { transform: translate(62%, -30%); opacity: 1; } 54% { transform: translate(-10%, 30%); opacity: 0; } 100% { transform: translate(-45%, 40%); opacity: 0; } }
+.story .s-away i { position: absolute; left: 10%; top: 36%; width: 80%; height: 34%; rotate: -14deg; border: .18em solid #fff0cf; border-radius: .5em; background: #c5281c; animation: story-red .4s ease-in-out infinite alternate; }
+@keyframes story-red { from { background: #a51a12; } to { background: #e8402c; } }
+.story .s-away img:not(.dish) { width: 56%; height: 56%; left: 22%; top: 20%; animation: story-away 1.5s ease-in-out infinite; }
+@keyframes story-away { 0%, 22% { transform: none; } 30% { transform: scale(1.12, .86); } 62%, 88% { transform: translate(38%, -72%); } 100% { transform: none; } }
+.tip .story { position: relative; width: calc(var(--s) * 27); height: calc(var(--s) * 27); font-size: calc(var(--s) * 2); }
