@@ -29,12 +29,15 @@ KEY = np.array([math.sin(AZ) * math.cos(EL), math.sin(EL), -math.cos(AZ) * math.
 #: The part of the pages that gets baked light: half width and half depth.
 GROUND = (48, 42); GROUND_PX = (512, 448)
 CROWD, AIR = 1, -1
+#: Tall things slide down into the page when they hide something (src/scene/worlds/popup/tall.ts). How far, in metres. A string goes up when one of its towers goes down.
+TALL = [q for q in SPEC["solids"] if q["h"] > 3.2]; DEPTH = {"light-tower": 9.3, "ticket-booth": 3.1, "scoreboard": 3.9}; NONE = np.zeros(4)
+def sink_of(name, far): return np.array([far * (q["id"] == name) for q in TALL], float)
 
 
 class Build:
     """Collects points. `at` places what follows (x, y, z, heading, size), `fold` is the direction in which it lies down, in its own space."""
     def __init__(s, place): s.place = place; s.meshes = {}; s.stay(); s.rng = np.random.RandomState(4)
-    def stay(s): s.at(0, 0, 0, math.pi); s.fold = (0, -1); s.delay = 0; s.kind = 0; s.phase = 0; s.thin = .35; s.into = "main"
+    def stay(s): s.at(0, 0, 0, math.pi); s.fold = (0, -1); s.delay = 0; s.kind = 0; s.phase = 0; s.thin = .35; s.into = "main"; s.sink = NONE
     def at(s, x, y, z, heading, size=1.0): c, n = math.cos(math.pi - heading), math.sin(math.pi - heading); s.R = np.array([[c, 0, n], [0, 1, 0], [-n, 0, c]]); s.T = np.array([x, y, z], float); s.size = size; s.delay = min(1, math.hypot(x, z) / 48)
 
     def add(s, p, n, uv, tris, thick=0.0, inner=None):
@@ -42,13 +45,14 @@ class Build:
         p, n, uv = np.asarray(p, float), np.asarray(n, float), np.asarray(uv, float); inner = p if inner is None else np.asarray(inner, float); d = s.R @ np.array([s.fold[0], 0, s.fold[1]])
         n = n / np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
         s.meshes.setdefault(s.into, []).append(dict(p=p * s.size @ s.R.T + s.T, n=n @ s.R.T, uv=uv, t=np.asarray(tris, int), s=inner * s.size @ s.R.T + s.T, thick=np.full(len(p), thick * s.size), thin=np.full(len(p), s.thin), phase=np.full(len(p), s.phase),
-            fold=np.tile([d[0], d[2]], (len(p), 1)), delay=np.full(len(p), s.delay), kind=np.broadcast_to(np.asarray(s.kind, float), len(p)).copy()))
+            fold=np.tile([d[0], d[2]], (len(p), 1)), delay=np.full(len(p), s.delay), kind=np.broadcast_to(np.asarray(s.kind, float), len(p)).copy(), sink=np.tile(s.sink / 32, (len(p), 1))))
 
     def uv(s, pic, st):
         x, y, w, h = s.place[pic]; st = np.clip(st, 0, 1); return np.column_stack([(x + .5 + st[:, 0] * (w - 1)) / 2048, (y + .5 + (1 - st[:, 1]) * (h - 1)) / 2048])
 
-    def card(s, outline, o, u, v, thick=.06, front="cream", back=None, cell=9.0, box=None, edge="edge", flip=False):
+    def card(s, outline, o, u, v, thick=.06, front="cream", back=None, cell=9.0, box=None, edge="edge", flip=False, single=False):
         """A sheet cut along `outline`, given in the axes u and v from o. The front looks along u x v. thick 0: one sheet that is seen from both sides.
+        single: far away, the back is the same sheet, and only the cut edge gives it thickness.
         box: the part of the outline plane that the picture covers. cell: longest distance between points, for the baked light."""
         o, u, v = (np.array(a, float) for a in (o, u, v)); n = np.cross(u, v); n /= np.linalg.norm(n); line = []
         for a, b in zip(outline, outline[1:] + outline[:1]):
@@ -62,7 +66,8 @@ class Build:
         nn = np.tile(n, (len(a), 1)); s.add(w + n * thick / 2, nn, s.uv(front, st), tris, thick, wi + n * thick / 2)
         if thick <= 0: return
         if flip: st = np.column_stack([1 - st[:, 0], st[:, 1]])
-        s.add(w - n * thick / 2, -nn, s.uv(back or front, st), [t[::-1] for t in tris], thick, wi - n * thick / 2); s.rim(outline, o, u, v, n, thick, edge)
+        if not single: s.add(w - n * thick / 2, -nn, s.uv(back or front, st), [t[::-1] for t in tris], thick, wi - n * thick / 2)
+        s.rim(outline, o, u, v, n, thick, edge)
 
     def rim(s, outline, o, u, v, n, thick, edge="edge"):
         """The cut through the card, white, all around."""
@@ -86,13 +91,13 @@ class Build:
         """A straight strip from a to b. face: the way its flat side looks."""
         a, b, face = (np.array(x, float) for x in (a, b, face)); v = b - a; L = np.linalg.norm(v); v /= L; u = np.cross(v, face); u /= np.linalg.norm(u); s.card([(-wide / 2, 0), (wide / 2, 0), (wide / 2, L), (-wide / 2, L)], a, u, v, thick, pic)
 
-    def surface(s, f, nu, nv, pic, back, thick, box=(0, 0, 1, 1)):
-        """A bent sheet. f(u, v) gives the place, both run from 0 to 1."""
+    def surface(s, f, nu, nv, pic, thick, box=(0, 0, 1, 1)):
+        """A bent sheet with a cut edge. Its back is the same sheet. f(u, v) gives the place, both run from 0 to 1."""
         g = np.array([[f(i / nu, j / nv) for i in range(nu + 1)] for j in range(nv + 1)]); du, dv = np.gradient(g, axis=1), np.gradient(g, axis=0); n = np.cross(du, dv); n[np.linalg.norm(n, axis=2) < 1e-9] = Y; n /= np.linalg.norm(n, axis=2)[..., None]
         st = np.array([(box[0] + (box[2] - box[0]) * i / nu, box[1] + (box[3] - box[1]) * j / nv) for j in range(nv + 1) for i in range(nu + 1)]); T = []
         for j in range(nv):
             for i in range(nu): k = j * (nu + 1) + i; T += [(k, k + 1, k + nu + 2), (k, k + nu + 2, k + nu + 1)]
-        a, b = (g + n * thick / 2).reshape(-1, 3), (g - n * thick / 2).reshape(-1, 3); m = n.reshape(-1, 3); s.add(a, m, s.uv(pic, st), T, thick); s.add(b, -m, s.uv(back, st), [t[::-1] for t in T], thick)
+        s.add((g + n * thick / 2).reshape(-1, 3), n.reshape(-1, 3), s.uv(pic, st), T, thick)
         ring = [(0, i) for i in range(nu)] + [(j, nu) for j in range(nv)] + [(nv, i) for i in range(nu, 0, -1)] + [(j, 0) for j in range(nv, 0, -1)]; P, N, Q = [], [], []
         for (j, i), (l, k) in zip(ring, ring[1:] + ring[:1]):
             A, B, na, nb = g[j, i], g[l, k], n[j, i], n[l, k]; side = np.cross(B - A, na); c = len(P); P += [A - na * thick / 2, B - nb * thick / 2, B + nb * thick / 2, A + na * thick / 2]; N += [side] * 4; Q += [(c, c + 1, c + 2), (c, c + 2, c + 3)]
@@ -120,9 +125,9 @@ def people(b, count, x0, x1, y, z, size, first, thick=0.0):
     b.kind, b.phase = kind, 0
 
 
-def string(b, p, q, sag, count, size=1.0, first=0):
+def string(b, p, q, sag, count, size=1.0, first=0, towers=()):
     """A string with pennants between two places in the world."""
-    p, q = np.array(p, float), np.array(q, float); at = lambda t: p + (q - p) * t - np.array([0, sag * 4 * t * (1 - t), 0]); way = (q - p) / np.linalg.norm(q - p); b.stay(); b.into = "near"; b.delay = min(1, np.linalg.norm((p + q)[[0, 2]] / 2) / 48); d = (p + q)[[0, 2]]; b.fold = (d[0] / (np.linalg.norm(d) + 1e-6) * -1, d[1] / (np.linalg.norm(d) + 1e-6)); b.thin = .6
+    p, q = np.array(p, float), np.array(q, float); at = lambda t: p + (q - p) * t - np.array([0, sag * 4 * t * (1 - t), 0]); way = (q - p) / np.linalg.norm(q - p); b.stay(); b.into = "near"; b.sink = sum((sink_of(t, -8.0) for t in towers), NONE); b.delay = min(1, np.linalg.norm((p + q)[[0, 2]] / 2) / 48); d = (p + q)[[0, 2]]; b.fold = (d[0] / (np.linalg.norm(d) + 1e-6) * -1, d[1] / (np.linalg.norm(d) + 1e-6)); b.thin = .6
     n = count * 2
     for i in range(n):
         a, c = at(i / n), at((i + 1) / n); b.kind = [AIR * 2 * math.sin(math.pi * i / n), AIR * 2 * math.sin(math.pi * (i + 1) / n)] * 2; w = np.array([0, .035, 0]); b.phase = .3; b.quadline(a, c, w)
@@ -144,9 +149,9 @@ def tabs(b, x0, x1, z, deep=.35, pic="white"):
     for i in range(n): a, c = x0 + (i + .12) * w, x0 + (i + .88) * w; b.quad((a, .03, z + deep), (c, .03, z + deep), (c - .1, .035, z), (a + .1, .035, z), pic)
 
 
-def tower(b, x, z, h, look, wide=.85):
-    """A lattice of folded strips with a board of round paper lamps, which look at `look`."""
-    b.at(x, 0, z, math.atan2(look[0] - x, -(look[1] - z))); lv = 4; half = lambda y: wide * (1 - .42 * y / h); th = .05 * h / 9
+def tower(b, x, z, h, look, wide=.85, far=False):
+    """A lattice of folded strips with a board of round paper lamps, which look at `look`. far: its strips and lamps are single sheets."""
+    b.at(x, 0, z, math.atan2(look[0] - x, -(look[1] - z))); lv = 4; half = lambda y: wide * (1 - .42 * y / h); th = 0 if far else .05 * h / 9
     for turn in range(4):
         c, n = [(1, 0), (0, 1), (-1, 0), (0, -1)][turn]; T = lambda u, y, o=0.0: np.array([u * c + (half(y) + o) * n, y, -u * n + (half(y) + o) * c]); face = (n, 0, c)
         for sgn in (-1, 1): b.strut(T(sgn * (half(0) - .13), 0), T(sgn * (half(h) - .13), h), .26, face, th, "white")
@@ -155,9 +160,9 @@ def tower(b, x, z, h, look, wide=.85):
             y0, y1 = ys[i], ys[i + 1]; b.strut(T(-half(y0) + .1, y0, -.03), T(half(y1) - .1, y1, -.03), .15, face, th * .7, "coral" if i % 2 else "yellow"); b.strut(T(half(y0) - .1, y0, -.06), T(-half(y1) + .1, y1, -.06), .15, face, th * .7, "coral" if i % 2 else "yellow"); b.strut(T(-half(y1), y1, .03), T(half(y1), y1, .03), .2, face, th, "white")
         b.quad(T(-half(0) + .05, .03, .3), T(half(0) - .05, .03, .3), T(half(0) - .15, .04), T(-half(0) + .15, .04), "white")
         b.card([(0, 0), (.75, 0), (0, 2.1)], T(0, 0, -.02), face, Y, th, "coral" if turn % 2 else "teal"); b.quad(T(-.3, .035, .8), T(.3, .035, .8), T(.3, .035, .02), T(-.3, .035, .02), "white")
-    k = h / 9; b.card(rect(-1.55 * k, h - .5 * k, 1.55 * k, h + 1.55 * k), (0, 0, half(h) + .14 * k), X, Y, .09 * k, "teal", "deep", 1.1 * k); b.card(rect(-1.7 * k, h + 1.5 * k, 1.7 * k, h + 1.72 * k), (0, 0, half(h) + .22 * k), X, Y, .26 * k, "white"); thin, b.thin = b.thin, .9
+    k = h / 9; b.card(rect(-1.55 * k, h - .5 * k, 1.55 * k, h + 1.55 * k), (0, 0, half(h) + .14 * k), X, Y, .09 * k, "teal", "brace", 1.1 * k); b.card(rect(-1.7 * k, h + 1.5 * k, 1.7 * k, h + 1.72 * k), (0, 0, half(h) + .22 * k), X, Y, .26 * k, "white"); thin, b.thin = b.thin, .9
     for i in range(3):
-        for j in range(2): b.kind = 0; b.card(disc((i - 1) * .98 * k, h + (.02 + j * .98) * k, .43 * k, 14), (0, 0, half(h) + .30 * k), X, Y, .08 * k, "lamp", "glow")
+        for j in range(2): b.kind = 0; b.card(disc((i - 1) * .98 * k, h + (.02 + j * .98) * k, .43 * k, 14), (0, 0, half(h) + .30 * k), X, Y, 0 if far else .08 * k, "lamp", "glow")
     b.thin = thin
 
 
@@ -210,7 +215,7 @@ def stadium(b):
     for (cx, cz, h, count) in ((0, -30.5, math.pi, 5), (0, 30.5, 0, 5), (-32.5, 0, math.pi / 2, 4), (32.5, 0, -math.pi / 2, 4)):
         for i in range(count):
             u = (i - (count - 1) / 2) * 8.45; rx, rz = (u, 0) if cx == 0 else (0, u); block(b, cx + rx, cz + rz, h, 8.1, i % 2, n * 3, True); n += 1
-    for x, z in ((-26.5, -35), (26.5, -35), (-26.5, 35), (26.5, 35)): tower(b, x, z, 12.5, (0, 0), 1.0)
+    for x, z in ((-26.5, -35), (26.5, -35), (-26.5, 35), (26.5, 35)): tower(b, x, z, 12.5, (0, 0), 1.0, far=True)
 
 
 def pages(b):
@@ -222,7 +227,7 @@ def pages(b):
             L, end = 3.4 + j * 1.85, math.radians(84 - j * 2.5); ts = np.linspace(0, 1, 41); ang = end * ts ** .6; cx, cy = np.concatenate([[0], np.cumsum(np.cos(ang[1:]) * L / 40)]), np.concatenate([[0], np.cumsum(np.sin(ang[1:]) * L / 40)]); b.fold = (sx, 0)
             def f(u, v, j=j, cx=cx, cy=cy, sx=sx):
                 z = 45 - 90 * v; t = u if sx > 0 else 1 - u; q = min(1, max(0, (abs(z) - 17) / 13)); x0 = 43 - 11.5 * q * q * (3 - 2 * q) + j * .85; lift = 1 + .09 * math.sin(z * .11 + j * 2.1); return np.array([sx * (x0 + np.interp(t, ts, cx)), .05 + lift * np.interp(t, ts, cy), z])
-            far = 1 - L / 14.5; b.surface(f, 5, 12, f"leaf{j % 3}", "cream", .24, box=(far, 0, 1, 1) if sx > 0 else (1, 0, far, 1))
+            far = 1 - L / 14.5; b.surface(f, 5, 12, f"leaf{j % 3}", .24, box=(far, 0, 1, 1) if sx > 0 else (1, 0, far, 1))
 
 
 def fan(b):
@@ -250,11 +255,11 @@ def garden(b):
     for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
         for x, z, kind, size in ((25.2, 26.2, 0, 2.3), (30.6, 24.5, 1, 2.7), (27.5, 34, 2, 2.4), (28.6, 22.0, 2, 1.7), (24.6, 31.5, 1, 2.5)):
             x, z = x + rng.uniform(-.8, .8), z + rng.uniform(-.8, .8); b.at(sx * x, 0, sz * z, rng.uniform(0, 3), size); b.thin = .55; line = pine if kind == 1 else round_
-            for u in (X, Z): b.card(line, (0, 0, 0), u, Y, .05, f"tree{kind}", f"tree{kind}", 1.0, box=(-.765, 0, .765, 2), flip=True)
+            for u in (X, Z): b.card(line, (0, 0, 0), u, Y, .05, f"tree{kind}", f"tree{kind}", 1.0, box=(-.765, 0, .765, 2), single=True)
     bush = [(-1, 0), (1, 0)] + [(math.cos(a) * (1 + .06 * math.cos(a * 11)), .12 + .9 * math.sin(a) * (1 + .08 * math.cos(a * 11))) for a in np.linspace(0.05, math.pi - .05, 17)]
     for i in range(18):
         a = (i + .5) / 18 * math.tau; r = 25.3 + rng.uniform(0, 1.6); x, z = r * math.sin(a), -r * math.cos(a); size = rng.uniform(.75, 1.15); b.at(x, 0, z, math.atan2(-x, z) + rng.uniform(-.3, .3), size); b.thin = .55
-        b.card(bush, (0, 0, 0), X, Y, .06, "bush", "bush", 1.2); b.card([(px * .7, py * .7) for px, py in bush], (.5, 0, .45), (.94, 0, .34), Y, .06, "tree2", "tree2", 1.2, box=(-1, 0, 1, 2))
+        b.card(bush, (0, 0, 0), X, Y, .06, "bush", cell=1.2, single=True); b.card([(px * .7, py * .7) for px, py in bush], (.5, 0, .45), (.94, 0, .34), Y, .06, "tree2", cell=1.2, box=(-1, 0, 1, 2), single=True)
 
 
 def clouds(b):
@@ -264,8 +269,8 @@ def clouds(b):
         b.at(x, y, z, math.atan2(-x, z), k); b.fold = (0, 0); b.delay = 0; b.phase = rng.rand(); b.kind = AIR * 3
         for j, (scale, o) in enumerate(((1.0, .7), (1.18, 0), (1.3, -.8))):
             blobs = [(-2.6, .1, 1.0), (-1.3, .75, 1.35), (.35, 1.05, 1.55), (1.8, .5, 1.2), (3.0, .05, .8)]; blobs = [(bx + rng.uniform(-.3, .3), by + rng.uniform(-.15, .2), br * rng.uniform(.9, 1.1)) for bx, by, br in blobs]
-            top = [(px * scale + (j - 1) * .6, max(max((by + math.sqrt(max(0, br * br - (px - bx) ** 2)) for bx, by, br in blobs)), -.3) * scale) for px in np.linspace(3.7, -3.5, 34)]; low = [(px * scale + (j - 1) * .6, (-.62 - .16 * math.sin(px * 2.2 + j)) * scale) for px in np.linspace(-3.45, 3.6, 10)]
-            b.thin = .85; b.card(low + top, (0, 0, o), X, Y, .14, f"cloud{j}", f"cloud{j}", 1.7)
+            top = [(px * scale + (j - 1) * .6, max(max((by + math.sqrt(max(0, br * br - (px - bx) ** 2)) for bx, by, br in blobs)), -.3) * scale) for px in np.linspace(3.7, -3.5, 22)]; low = [(px * scale + (j - 1) * .6, (-.62 - .16 * math.sin(px * 2.2 + j)) * scale) for px in np.linspace(-3.45, 3.6, 6)]
+            b.thin = .85; b.card(low + top, (0, 0, o), X, Y, .14, f"cloud{j}", cell=1.7, single=True)
         for sx in (-1.7, 1.9): b.card(rect(-.035, 0, .035, 26), (sx, 1, 0), X, Y, 0, "white")
     b.stay()
 
@@ -295,15 +300,15 @@ def tab(b):
 def solids(b):
     b.into = "near"
     for s in SPEC["solids"]:
-        x, _, z = s["pos"]; b.stay(); b.into = "near"
+        x, _, z = s["pos"]; b.stay(); b.into = "near"; b.sink = sink_of(s["id"], DEPTH.get(s["look"], 0))
         if s["look"] == "light-tower": tower(b, x, z, s["h"], (0, 2))
         else: b.at(x, 0, z, s["turn"]); dict([("ticket-booth", booth), ("scoreboard", scoreboard), ("bench", bench)])[s["look"]](b)
 
 
 def strings(b):
-    string(b, (-16.2, 8.6, -9), (16.2, 8.6, -9), 1.5, 22, 1.0)
+    string(b, (-16.2, 8.6, -9), (16.2, 8.6, -9), 1.5, 22, 1.0, 0, ("tower-west", "tower-east"))
     for sx in (-1, 1):
-        for q, n, sag in (((sx * 26.3, 11.5, -34.6), 14, 1.6), ((sx * 32, 8.6, 6), 12, 1.6)): string(b, (sx * 16.8, 8.9, -9), q, sag, n, .95, 1 + (sx > 0))
+        for q, n, sag in (((sx * 26.3, 11.5, -34.6), 14, 1.6), ((sx * 32, 8.6, 6), 12, 1.6)): string(b, (sx * 16.8, 8.9, -9), q, sag, n, .95, 1 + (sx > 0), ("tower-east" if sx > 0 else "tower-west",))
     b.stay()
 
 
@@ -344,7 +349,7 @@ def jail(b):
 # ------------------------------------------------------------------ files
 
 def whole(parts):
-    out = {k: np.concatenate([m[k] for m in parts]) for k in ("p", "n", "uv", "s", "thick", "thin", "phase", "fold", "delay", "kind")}; k, T = 0, []
+    out = {k: np.concatenate([m[k] for m in parts]) for k in ("p", "n", "uv", "s", "thick", "thin", "phase", "fold", "delay", "kind", "sink")}; k, T = 0, []
     for m in parts: T.append(m["t"] + k); k += len(m["p"])
     out["t"] = np.concatenate(T); return out
 
@@ -361,8 +366,8 @@ def write(meshes, extra):
     for name, m in meshes.items():
         lo, hi = m["p"].min(0), m["p"].max(0); hi = np.maximum(hi, lo + 1e-5); u8 = lambda x: delta8(np.round(np.clip(x, 0, 1) * 255)); i8 = lambda x: delta8(np.round(np.clip(x, -1, 1) * 127) + 128)
         data = [planes16(np.round((m["p"][:, k] - lo[k]) / (hi[k] - lo[k]) * 65535)) for k in range(3)] + [planes16(np.round(m["uv"][:, k] * 65535)) for k in range(2)] + [i8(m["n"][:, k]) for k in range(3)]
-        data += [u8(m["light"][:, 0]), u8(m["light"][:, 1]), u8(m["thin"]), u8(m["phase"]), i8(m["fold"][:, 0]), i8(m["fold"][:, 1]), i8(m["delay"]), i8(m["kind"] / 4), planes16(m["t"].ravel())]
-        assert len(m["p"]) < 65536, name; blob += b"".join(data); head["meshes"].append({"name": name, "verts": len(m["p"]), "tris": len(m["t"]), "min": [round(float(x), 5) for x in lo], "max": [round(float(x), 5) for x in hi]})
+        data += [u8(m["light"][:, 0]), u8(m["light"][:, 1]), u8(m["thin"]), u8(m["phase"]), i8(m["fold"][:, 0]), i8(m["fold"][:, 1]), i8(m["delay"]), i8(m["kind"] / 4), *([i8(m["sink"][:, k]) for k in range(4)] if m["sink"].any() else []), planes16(m["t"].ravel())]
+        assert len(m["p"]) < 65536, name; blob += b"".join(data); head["meshes"].append({"name": name, "verts": len(m["p"]), "tris": len(m["t"]), "min": [round(float(x), 5) for x in lo], "max": [round(float(x), 5) for x in hi], **({"sinks": True} if m["sink"].any() else {})})
     h = json.dumps(head, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4); open(OUT + ".bin", "wb").write(zlib.compress(struct.pack("<I", len(h)) + h + blob, 9)); print({m["name"]: (m["tris"], m["verts"]) for m in head["meshes"]}, "all", sum(m["tris"] for m in head["meshes"]), f"{os.path.getsize(OUT + '.bin') / 1024:.0f} kB", flush=True)
 
 
@@ -378,7 +383,7 @@ def main(what):
         if what == "prints": return
     b = Build(json.load(open(keep))); solids(b); strings(b); stadium(b); b.stay(); pages(b); fan(b); fence(b); garden(b); clouds(b); stand(b); tab(b); jail(b)
     still = [m for k in ("near", "ring", "jail") for m in b.meshes[k]]; hangs = lambda m: m["kind"].min() < 0
-    TREES["world"] = soup(still + b.meshes["clouds"]); TREES["ground"] = soup(still, False, lambda m: not hangs(m)); TREES["tab"] = soup(b.meshes["tab"]); big = {k: whole(v) for k, v in b.meshes.items() if k not in ("jail", "stand")}
+    TREES["world"] = soup(still + b.meshes["clouds"]); TREES["ground"] = soup(still, False, lambda m: not hangs(m)); TREES["free"] = soup(still, False, lambda m: not hangs(m) and not m["sink"].any()); TREES["tab"] = soup(b.meshes["tab"]); big = {k: whole(v) for k, v in b.meshes.items() if k not in ("jail", "stand")}
     # A stand looks toward its tab. The lamp meets each one from another side, so each gets its own light, in its own place.
     turned = {}
     for i, q in enumerate(p for p in SPEC["props"] if p.get("solid")):
@@ -387,8 +392,8 @@ def main(what):
     with mp.get_context("fork").Pool(4) as pool:
         for k, m in big.items(): m["light"] = light(pool, k if k in TREES else "world", m["s"], m["n"], m["thick"])
         for k, (m, there) in turned.items(): m["light"] = light(pool, k, there["s"], there["n"], there["thick"]); big[k] = m
-        gx, gz = np.meshgrid((np.arange(GROUND_PX[0]) + .5) / GROUND_PX[0] * 2 - 1, (np.arange(GROUND_PX[1]) + .5) / GROUND_PX[1] * 2 - 1); S = np.column_stack([gx.ravel() * GROUND[0], np.full(gx.size, .005), gz.ravel() * GROUND[1]]); g = light(pool, "ground", S, np.tile([0., 1, 0], (len(S), 1)), np.zeros(len(S))).reshape(*gx.shape, 2)
-    picture(np.dstack([prints.blur(g[..., 0].astype(np.float32), 1), prints.blur(g[..., 1].astype(np.float32), 1), np.zeros(gx.shape)]), "light", 88)
+        gx, gz = np.meshgrid((np.arange(GROUND_PX[0]) + .5) / GROUND_PX[0] * 2 - 1, (np.arange(GROUND_PX[1]) + .5) / GROUND_PX[1] * 2 - 1); S = np.column_stack([gx.ravel() * GROUND[0], np.full(gx.size, .005), gz.ravel() * GROUND[1]]); g = light(pool, "ground", S, np.tile([0., 1, 0], (len(S), 1)), np.zeros(len(S))).reshape(*gx.shape, 2); free = light(pool, "free", S, np.tile([0., 1, 0], (len(S), 1)), np.zeros(len(S)))[:, 0].reshape(gx.shape)
+    picture(np.dstack([prints.blur(g[..., 0].astype(np.float32), 1), prints.blur(g[..., 1].astype(np.float32), 1), prints.blur(free.astype(np.float32), 1)]), "light", 88)
     ring = big.pop("ring"); out = {"near": big["near"], **{f"ring{i}": m for i, m in enumerate(slices(ring))}, "clouds": big["clouds"], **{k: big[k] for k in turned}, "tab": big["tab"]}; write(out, {"key": [round(float(x), 5) for x in KEY], "ground": GROUND})
 
 

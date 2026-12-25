@@ -1,8 +1,7 @@
 import { STEP } from "../../contract.ts";
-import { mayStrike, post, spot, warnTime } from "../attack.ts";
+import { goToPost, mayStrike, warnTime } from "../attack.ts";
 import { drawLunge, stepLunge, trackLunge } from "../lunge.ts";
 import { headingOf, turnTo } from "../math.ts";
-import { goTo } from "../steer.ts";
 import { GRABBER } from "../tuning.ts";
 import { active, say, setAct, type Body, type World } from "../world.ts";
 import { calm } from "./state.ts";
@@ -39,8 +38,7 @@ export function grabber(w: World, u: Body, slow: number): void {
   m.think -= STEP;
   if (m.think > 0) return;
   m.think = 0.1;
-  post(w, u);
-  goTo(w, u, spot.x, spot.z, GRABBER.speed * slow, 0.5);
+  goToPost(w, u, GRABBER.speed * slow, 0.5);
   const a = active(w);
   if (!m.wx && !m.wz) u.heading = turnTo(u.heading, headingOf(a.pos[0] - u.pos[0], a.pos[2] - u.pos[2]), 0.8);
 }

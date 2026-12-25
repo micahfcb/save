@@ -17,6 +17,8 @@ import { B, O, S, type Move } from "./word/moves.ts";
 const HELD = 1 / 12, SMALL = 0.6, TALL = 2.75, NOSE = 4, SIGN = 5, UP = 0.5, HOT = "#ff5a2b";
 /** Where colors and wear lie in a row of the pose picture, see ../cast/rig.ts. */
 const PAL = 96 * 4, WORN = 130 * 4 + 3;
+/** Color slots of the four letters of the sign, and the bones beside the nose. */
+const PLATE = [13, 12, 14, 15], WINGS = ["wingL", "wingR"];
 /** The yellow nose and its blue peg are the only things of their color on him. */
 const COLORS = { hair: "#ffcf33", third: "#2f9fd0", skin: "#e8431f", main: "#23202e", trim: "#ff6a35", second: "#f3e6c8", shoe: "#f0532a", white: "#fbf3df", dark: "#17141f", mouth: "#d23a35", tongue: "#f07f86", eye: "#fbf7ec", accent: HOT, metal: HOT, cape: HOT, lining: HOT };
 const INK = paint(COLORS), PINK = paint(Object.fromEntries(Object.keys(COLORS).map((k) => [k, "#ff8fbb"])));
@@ -101,12 +103,12 @@ export function createWord(): ScenePart {
       const a = b.parts![2].pos, c = b.parts![3].pos, o = i === 2 ? -1 : 1, cos = Math.cos(l.yaw), sin = Math.sin(l.yaw); place(m, (a[0] + c[0]) / 2 + (cos * 0.26 - sin * 0.1) * o, y, (a[2] + c[2]) / 2 - (sin * 0.26 + cos * 0.1) * o, l.yaw + (i === 3 ? 0.5 : -0.25), 0, o * 0.3, sx, sy, sz);
     } else place(m, x, y + p[w + 4] * k, z, l.yaw, 0, 0, sx, sy, sz);
     // In jail they stand on the bench behind the door, close to the bars, so that all of them show over its lower half.
-    l.hang += ((part.act === "jailed" ? 1 : 0) - l.hang) * (1 - Math.exp(-7 * dt)); if (l.hang > 0.01 && jail) { const ox = Math.sin(jail.turn), oz = -Math.cos(jail.turn), u = ((x - jail.pos[0]) * oz - (z - jail.pos[2]) * ox) * -0.28; m[3] += (ox * 1.1 + oz * u) * l.hang; m[7] += 0.6 * l.hang + Math.sin(l.hang * Math.PI) * 0.4; m[11] += (oz * 1.1 - ox * u) * l.hang; }
+    l.hang += ((part.act === "jailed" ? 1 : 0) - l.hang) * (1 - Math.exp(-7 * dt)); if (l.hang > 0.01 && jail) { const ox = Math.sin(jail.turn), oz = -Math.cos(jail.turn), u = ((x - jail.pos[0]) * oz - (z - jail.pos[2]) * ox) * -0.28; m[3] += (ox * 1.1 + oz * u) * l.hang; m[7] += 0.48 * l.hang + Math.sin(l.hang * Math.PI) * 0.4; m[11] += (oz * 1.1 - ox * u) * l.hang; }
     if (part.act === "word" || next === "call") { const cos = Math.cos(yaw), sin = Math.sin(yaw), u = (x - bx) * cos - (z - bz) * sin, push = odd + (u + odd > -odd ? 1 : -1) * gap; m[3] += cos * push; m[11] -= sin * push; }
     l.copies.add(i, m); if (part.act !== "carried" && y < 2.5) shadeUnder([x, 0, z], 1.15 * k, 0.9 * (1 - y / 3));
   }
 
-  /** The nose. He points up a little (UP), so that both nostrils show to the camera. In the word he hangs before the middle. Else he hops after the others, small and worried, and at the end into the jail. */
+  /** The nose. He points up a little (UP), so that both nostrils show to the camera. In the word he hangs before the middle. Else he hops after the others, small and worried, and at the end he jumps up at the locked door, because he wants to be with them. */
   function sniff(b: Boss, dt: number, time: number, x: number, z: number): void {
     const n = rig!.noses, p = n.pose, s = n.skeleton, open = (b.x.nose ?? 0) > 0.5, word = b.act !== "apart" && b.act !== "jailed", fx = Math.sin(yaw), fz = Math.cos(yaw), rest = b.act === "rest"; nose.wiggle = Math.max(0, nose.wiggle - dt * 1.6); p.fill(0); for (let i = 0; i < s.n; i++) p.fill(1, i * 9 + 6, i * 9 + 9); p.fill(1, s.whole, s.whole + 3);
     const shy = word && !open && b.act !== "sneeze" && b.act !== "call" && b.act !== "rise" ? 1 : 0;
@@ -115,13 +117,13 @@ export function createWord(): ScenePart {
       nose.home = Math.min(1, nose.home + dt * (b.act === "call" ? 1.1 : 6)); const h = soft(nose.home), y = 1.0 + by - (rest ? 0.2 : 0), e = nose.home < 1 ? 1 - Math.exp(-7 * dt) : 1, gx = x + fx * 0.5 - fz * odd, gz = z + fz * 0.5 + fx * odd;
       nose.x += (gx - nose.x) * e; nose.z += (gz - nose.z) * e; nose.y += (y - nose.y) * (nose.home < 1 ? e : 1 - Math.exp(-22 * dt)); nose.yaw += turn(yaw - nose.yaw) * (1 - Math.exp(-14 * dt)); nose.vy = 0; nose.spin *= Math.exp(-8 * dt); nose.size += ((open ? 1.16 : shy ? 0.92 : 1.05) * (0.6 + 0.4 * h) - nose.size) * (1 - Math.exp(-9 * dt));
     } else {
-      nose.home = 0; let tx = b.pos[0], tz = b.pos[2]; if (b.act === "jailed" && jail) { tx = jail.pos[0] + Math.sin(jail.turn) * (jail.d / 2 - 1); tz = jail.pos[2] - Math.cos(jail.turn) * (jail.d / 2 - 1); }
+      nose.home = 0; let tx = b.pos[0], tz = b.pos[2]; if (b.act === "jailed" && jail) { tx = jail.pos[0] + Math.sin(jail.turn) * (jail.d / 2 + 0.8); tz = jail.pos[2] - Math.cos(jail.turn) * (jail.d / 2 + 0.8); }
       const ex = tx - nose.x, ez = tz - nose.z, d = Math.hypot(ex, ez), v = b.act === "jailed" ? 15 : 3.4, floor = 0.3; if (d > 0.5) { nose.x += (ex / d) * Math.min(d, v * dt); nose.z += (ez / d) * Math.min(d, v * dt); nose.yaw += turn(Math.atan2(ex, ez) - nose.yaw) * (1 - Math.exp(-9 * dt)); }
-      nose.vy -= 24 * dt; nose.y += nose.vy * dt; if (nose.y < floor) { nose.y = floor; nose.spin = 0; nose.vy = b.act === "jailed" ? 7.4 : d > 0.5 ? 4.6 : 2.6; nose.wiggle = Math.max(nose.wiggle, 0.25); } nose.size += (0.62 - nose.size) * (1 - Math.exp(-6 * dt)); nose.spin *= Math.exp(-1.2 * dt); if (nose.y < 1.2) shadeUnder([nose.x, 0, nose.z], 0.55, 0.8);
+      else if (b.act === "jailed" && jail) nose.yaw += turn(Math.PI - jail.turn - nose.yaw) * (1 - Math.exp(-6 * dt)); nose.vy -= 24 * dt; nose.y += nose.vy * dt; if (nose.y < floor) { nose.y = floor; nose.spin = 0; nose.vy = b.act === "jailed" ? 7.4 : d > 0.5 ? 4.6 : 2.6; nose.wiggle = Math.max(nose.wiggle, 0.25); } nose.size += (0.62 - nose.size) * (1 - Math.exp(-6 * dt)); nose.spin *= Math.exp(-1.2 * dt); if (nose.y < 1.2) shadeUnder([nose.x, 0, nose.z], 0.55, 0.8);
     }
     const beat = Math.floor(time * 12) / 12, sniffing = open ? Math.sin(beat * 11) : 0, itch = b.act === "sneeze" && b.t < 0.7 ? b.t / 0.7 : 0, blow = b.act === "sneeze" && b.t > 0.7 && b.t < 1.0 ? 1 : 0, wig = Math.sin(time * 38) * nose.wiggle;
     // Wide and swinging when a kick counts. Pinched and drawn in when it does not.
-    const wing = open ? 0.12 + 0.14 * sniffing : shy ? -0.14 : 0.05, flare = 1 + wing + itch * 0.5 + blow * 0.7; for (const side of ["wingL", "wingR"]) { const k = s.slot(side, 6); p[k] = flare; p[k + 1] = 1 + wing * 0.6 + itch * 0.4; p[k + 2] = 1 + wing * 0.5; p[s.slot(side, 3)] = (side === "wingL" ? 1 : -1) * wing * 0.3; }
+    const wing = open ? 0.12 + 0.14 * sniffing : shy ? -0.14 : 0.05, flare = 1 + wing + itch * 0.5 + blow * 0.7; for (const side of WINGS) { const k = s.slot(side, 6); p[k] = flare; p[k + 1] = 1 + wing * 0.6 + itch * 0.4; p[k + 2] = 1 + wing * 0.5; p[s.slot(side, 3)] = (side === "wingL" ? 1 : -1) * wing * 0.3; }
     const swell = 1 + (open ? 0.05 * sniffing : 0) + 0.25 * itch + 0.2 * blow, bulb = s.slot("bulb", 6); p[bulb] = swell * (1 - 0.1 * shy); p[bulb + 1] = swell * (rest ? 1.12 : 1); p[bulb + 2] = swell * (1 + blow * 0.4); p[s.slot("bulb")] = rest ? 6 : itch * -16; p[s.slot("bulb", 2)] = open ? Math.sin(beat * 5.5) * 9 : 0; p[s.slot("bridge", 7)] = 1 + (rest ? 0.18 : 0) - shy * 0.12;
     s.solve(p, rig!.picture.data, rig!.picture.bones(NOSE)); rig!.picture.extra(NOSE, 0, open ? 0.1 + 0.06 * sniffing : 0, 0); rig!.picture.face(NOSE, 0, 0, 0, 0, 0.5, 0, 1 | (shy ? 1 << PART.prop : 0) | (b.stage > 2 ? 1 << PART.lookB : 0));
     const air = 1 + clamp(nose.vy * 0.03, -0.12, 0.2), q = nose.size * (1 + Math.abs(wig) * 0.08); place(m, nose.x, nose.y, nose.z, nose.yaw + wig * 0.3, nose.spin - UP, wig * 0.35, q / Math.sqrt(air), q * air, q / Math.sqrt(air)); n.copies.add(NOSE, m);
@@ -132,7 +134,7 @@ export function createWord(): ScenePart {
     const g = rig!.sign, n = b.x.lit ?? 0, p = g.pose, s = g.skeleton, d = rig!.picture.data, o = rig!.picture.bones(SIGN) + PAL; pop += dt; if (n !== lit) { if (n > lit) pop = 0; lit = n; }
     for (let i = 0; i < 4; i++) {
       const on = i < n, fresh = i === n - 1 ? Math.exp(-pop * 4) : 0, party = b.act === "jailed" && n === 4 ? Math.max(0, Math.sin(time * 12 - i * 1.3)) : 0, next = i === n && (b.x.order ?? 1) ? 0.5 + 0.5 * Math.sin(time * 3.4) : 0, z = s.slot(`l${i}`, 6), k = 1 + fresh * 0.5 * Math.abs(Math.cos(pop * 14)) + party * 0.1 + next * 0.03; p[z] = p[z + 1] = k; p[s.slot(`l${i}`, 4)] = party * 0.2; p[s.slot(`l${i}`, 2)] = fresh * Math.sin(pop * 22) * 16;
-      const c = on ? lamp : dull, gain = on ? 1.7 + fresh * 2 + party : 0.8 + next * 0.9, slot = o + [13, 12, 14, 15][i] * 4; d[slot] = c.r * gain; d[slot + 1] = c.g * gain; d[slot + 2] = c.b * gain;
+      const c = on ? lamp : dull, gain = on ? 1.7 + fresh * 2 + party : 0.8 + next * 0.9, slot = o + PLATE[i] * 4; d[slot] = c.r * gain; d[slot + 1] = c.g * gain; d[slot + 2] = c.b * gain;
     }
     s.solve(p, d, rig!.picture.bones(SIGN)); if (!jail) return; const sin = Math.sin(jail.turn), cos = -Math.cos(jail.turn); place(m, jail.pos[0] + sin * (jail.d / 2 + 0.1), jail.h + 0.15, jail.pos[2] + cos * (jail.d / 2 + 0.1), Math.PI - jail.turn, 0, 0, 1.1, 1.1, 1.1); g.copies.add(SIGN, m);
   }

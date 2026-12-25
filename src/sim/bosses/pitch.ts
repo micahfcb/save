@@ -56,7 +56,7 @@ import { BALL } from "../tuning.ts";
 import { win } from "../waves.ts";
 import { BOSS, active, at, say, units, type World } from "../world.ts";
 import { makeBulk, makeSpot, type BossRules, type Bulk, type Spot } from "./boss.ts";
-import { glide, keepOpen } from "./move.ts";
+import { ahead, glide } from "./move.ts";
 
 /** gx, gz: where its line ends. aside: how far beside the hero it is meant. prop: the stand that it hits, or -1. */
 type Part = NonNullable<Boss["parts"]>[number] & { gx: number; gz: number; aside: number; prop: number };
@@ -278,25 +278,6 @@ function gulp(w: World, b: Boss): void {
   tell(w, "full");
 }
 
-/** Where he comes to stand after he slipped out: some way before the hero as the camera looks, or to the side where there is room. */
-function landing(w: World, b: Boss): void {
-  const a = active(w);
-  let best = -99;
-  for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) {
-    const h = w.camera + turn;
-    spot[0] = a.pos[0] + dirX(h) * 9;
-    spot[2] = a.pos[2] + dirZ(h) * 9;
-    keepOpen(w, spot);
-    pushOut(w.ground, spot, 1.8);
-    // Far enough from him, and not much to the side.
-    const value = Math.min(9, hyp(spot[0] - a.pos[0], spot[2] - a.pos[2])) - Math.abs(wrap(headingOf(spot[0] - a.pos[0], spot[2] - a.pos[2]) - w.camera)) * 2;
-    if (value <= best) continue;
-    best = value;
-    b.x.gx = spot[0];
-    b.x.gz = spot[2];
-  }
-}
-
 const ACTS: Record<string, (w: World, b: Boss) => void> = {
   rise(w, b) {
     b.size = Math.min(1, b.t / b.dur) * sizeOf(b.stage);
@@ -429,7 +410,9 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     b.x.need = 2;
     b.x.fromX = b.pos[0];
     b.x.fromZ = b.pos[2];
-    landing(w, b);
+    const to = ahead(w, 9, 1.8);
+    b.x.gx = to[0];
+    b.x.gz = to[2];
     go(b, "slip", 1.2);
     tell(w, "slip");
   },

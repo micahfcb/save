@@ -29,3 +29,11 @@ export function edgePoint(way: number, w: number, h: number, inset: { x: number;
   const dx = Math.sin(way), dy = -Math.cos(way), k = Math.min(Math.abs(dx) > 1e-4 ? rx / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-4 ? ry / Math.abs(dy) : Infinity);
   return [cx + dx * k, cy + dy * k];
 }
+
+export type Box = { left: number; right: number; top: number; bottom: number };
+/** Moves a round thing sideways until it is clear of a box: to the side it is on, or to the other one when there is no room. */
+export function beside(x: number, y: number, r: number, b: Box | null, w: number): number {
+  if (!b || x + r <= b.left || x - r >= b.right || y + r <= b.top || y - r >= b.bottom) return x;
+  const left = b.left - r, right = b.right + r, first = x < (b.left + b.right) / 2;
+  return first ? (left >= r ? left : right) : right <= w - r ? right : left;
+}

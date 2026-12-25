@@ -34,10 +34,12 @@ export const comic: WorldSound = {
     ],
   },
   air(d) { d.bed("press", 1); },
-  tell(d, e) {
+  tell(d, e, s) {
     if (e.type === "propOn") { d.say("panel.shut", "reward", { from: e.pos }); d.notes("vibes", [72, 79], 0.08, { gain: 0.8, delay: 0.24 }); return true; }
     if (e.type === "propOff") { d.say("panel.open", "reward", { from: e.pos }); d.notes("vibes", [79, 84], 0.08, { gain: 0.7, delay: 0.24 }); return true; }
     if (e.type === "bounce") { d.say("panel.bounce", "reward", { from: e.pos }); d.notes("vibes", [76, 79, 84], 0.05, { gain: 0.9 }); return true; }
+    // The belly of B is no pot lid. He finds it funny.
+    if (e.type === "ballBlocked" && e.why === "shield" && s.boss) { d.say("word.belly", "crook", { from: e.pos }); d.notes("letterB", [55, 55], 0.17, { gain: 0.7, delay: 0.22, length: 0.13, group: "voice" }); return true; }
     return false;
   },
 };

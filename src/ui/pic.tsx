@@ -40,9 +40,9 @@ export function preload(names: string[]): Promise<unknown> {
 const kept: HTMLImageElement[] = [];
 
 export const MENU = ["go-play", "b-pause", "b-settings", "plate"];
-export const PLAY = ["ball", "bomb", "hand", "jail", "lamine", "sprinkle", "crook-sneak", "crook-shield", "pal-1", "pal-2", "pal-3", "pal-4", "bed", "bed-gold", "beads-on", "beads-off", "beads-lock", "stick-base", "stick-knob", "pointer", "marker", "hand-point", "hood-free", "hood-in"];
+export const PLAY = ["ball", "bomb", "hand", "lamine", "sprinkle", "crook-sneak", "pal-1", "pal-2", "pal-3", "pal-4", "bed", "bed-gold", "beads-on", "beads-off", "stick-base", "stick-knob", "pointer", "marker", "hand-point", "hood-free"];
 /** A first play begins without these. They come during wave 1, or at once when a page needs them. Everybody else has them from the start. */
-const LATE = new Set(["pal-turned", "lamine-turned", "sprinkle-turned", "crook-dasher", "crook-grabber", ...facesOf("ghost"), "lantern", "lantern-lit",
+const LATE = new Set(["jail", "crook-shield", "beads-lock", "hood-in", "pal-turned", "lamine-turned", "sprinkle-turned", "crook-dasher", "crook-grabber", ...facesOf("ghost"), "lantern", "lantern-lit",
   "go-again", "go-next", "b-back", "b-left", "b-right", "b-again", "b-gallery", "b-lock", "b-erase", "shelf", "star-on", "star-off", "cape"]);
 let open = false;
 const waiting = new Set<() => void>(), listen = (f: () => void) => { waiting.add(f); return () => { waiting.delete(f); }; };

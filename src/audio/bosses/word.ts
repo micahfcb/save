@@ -1,4 +1,4 @@
-import type { Boss } from "../../contract.ts";
+import type { Boss, V3 } from "../../contract.ts";
 import type { BossSound, Desk } from "../kinds.ts";
 import { HERO } from "../music/motif.ts";
 import { drum, figure, sing, stab, tune, walk, type Note } from "../music/score.ts";
@@ -15,6 +15,13 @@ const WORDS = [[48, 63, 72, 79], [48, 63, 72, 79], [53, 60, 72, 80], [43, 59, 71
 const MORE = [[56, 60, 72, 75], [43, 59, 71, 77], [48, 63, 72, 79], [48, 63, 72, 79]];
 const riff = (words: number[][], i: number): Note[] => words.map((w, bar) => (bar % 2 ? { beat: bar * 4 + 1, midi: w[i], len: 1.4, vel: 1 } : { beat: bar * 4 + [0, 1.5, 3, 3.5][i], midi: w[i], len: i < 2 ? 1 : 0.45, vel: 0.9 }));
 const spelled = (words: number[][]) => ({ b: riff(words, 0), o: riff(words, 1), s: riff(words, 2), z: riff(words, 3) });
+/** In `call` they hop like sin(9 t), so they touch the ground this often. */
+const HOP = Math.PI / 9;
+/** Which landing of the call was heard last, and if they already rush together. The call can end early, so nothing of it is planned ahead. */
+let hop = 0, rushing = false;
+/** Two S in one throw tell their event twice. Only the one who went in last speaks. */
+const last = (b: Boss, from: V3) => { const p = b.parts?.[b.x.last ?? -1]; return !p || (p.pos[0] === from[0] && p.pos[2] === from[2]); };
+
 const fight = (m: { stage: number }) => (m.stage > 0 ? 1 : 0);
 
 /** Four big shots with one name. They sing it themselves, over a bass that is in a hurry. */
@@ -55,29 +62,41 @@ export const word: BossSound = {
   },
   act(d, act, b, from) {
     const good = (name: string, more = {}) => d.say(name, "reward", { from, ...more });
-    if (act === "rise") { d.hush(9, 1.8); for (let i = 0; i < 4; i++) { d.say("word.land", "reward", { from, delay: 0.3 + i * 0.36, rate: 0.9 + 0.09 * i }); sings(d, i, { delay: 0.34 + i * 0.36 }); } }
+    if (act === "rise") { d.hush(9, 1.8); for (const i of free(b)) { d.say("word.land", "reward", { from, delay: 0.44 + i * 0.28, rate: 0.9 + 0.09 * i }); sings(d, i, { delay: 0.48 + i * 0.28 }); } } // as they hit the ground
     else if (act === "sneeze") { d.hush(5, 1.8); good("word.sneeze"); }
-    else if (act === "stamp") { d.hush(6, 0.6); d.say("word.stamp", "action", { from }); all(d, b, 0, { delay: 0.06, length: 0.4 }); }
+    // His act "stamp" is the jump, and in it he is silent. The event of the same name is the landing, when he already does something else.
+    else if (act === "stamp") { if (b.act === "stamp") return; d.hush(6, 0.6); d.say("word.stamp", "action", { from }); all(d, b, 0, { delay: 0.06, length: 0.4 }); }
     else if (act === "shake") d.say("word.shake", "action", { from });
     else if (act === "nose") all(d, b, 0.09, { up: 5, gain: 0.8, length: 0.12 }); // hee-hee-hee-hee: the nose!
     else if (act === "apart") { d.hush(6, 0.7); good("word.apart"); all(d, b, 0.11, { delay: 0.04, up: 7, length: 0.25 }); }
-    else if (act === "call") all(d, b, 0.24, { length: 0.35 });
-    else if (act === "together") { good("word.join"); all(d, b, 0.015, { delay: 0.55 }); }
+    else if (act === "call") { d.hush(4, 2); d.say("word.land", "crook", { from, gain: 0.4, rate: 1.3 }); } // up they jump. The rest is in air()
+    else if (act === "together") all(d, b, 0.012, { delay: 0.02, length: 0.7 }); // the word is said
     else if (act === "charge") d.say("word.rush", "crook", { from });
     else if (act === "crash") { d.hush(6, 0.5); good("word.crash"); sings(d, 0, { delay: 0.12, up: 9, length: 0.3 }); }
     else if (act === "skid") d.say("word.skid", "crook", { from });
-    else if (act === "turnback") { d.say("ballBounce", "crook", { from }); sings(d, 1, { up: 5, gain: 0.8, length: 0.2 }); }
+    else if (act === "turnback") { d.say("word.land", "crook", { from, gain: 0.55, rate: 1.3 }); sings(d, 1, { up: 5, gain: 0.8, length: 0.2 }); }
     else if (act === "whip") d.say("word.lash", "crook", { from });
     else if (act === "tangle") { good("word.knot"); sings(d, 2, { delay: 0.5, up: 5, length: 0.2 }); sings(d, 3, { delay: 0.62, up: 5, length: 0.3 }); }
-    else if (act === "stuck") { good("stick"); all(d, b, 0.05, { delay: 0.1, up: 7, length: 0.2 }); }
+    else if (act === "stuck") all(d, b, 0.05, { delay: 0.1, up: 7, length: 0.2 }); // the sprinkles bring their own sound
     // The sign over the jail says the word, as far as it is right: each new letter calls all before it.
-    else if (act === "letter") { good("word.sign", { delay: 0.55 }); for (let i = 0; i < Math.min(4, b.x.lit); i++) sings(d, i, { delay: 0.62 + i * 0.15, gain: 0.9, length: 0.3 }); }
-    else if (act === "wrong") d.notes("vibes", [67, 64], 0.16, { gain: 0.6, delay: 0.6, length: 0.4 }); // hm. Not a mistake, only another word
+    else if (act === "letter") { if (!last(b, from)) return; good("word.sign", { delay: 0.55 }); for (let i = 0; i < Math.min(4, b.x.lit); i++) sings(d, i, { delay: 0.62 + i * 0.15, gain: 0.9, length: 0.3 }); }
+    else if (act === "wrong" && last(b, from)) d.notes("vibes", [67, 64], 0.16, { gain: 0.6, delay: 0.6, length: 0.4 }); // hm. Not a mistake, only another word
     else if (act === "spelled") { for (let i = 0; i < 4; i++) sings(d, i, { delay: 1.45, length: 1.2 }); d.notes("trumpets", [60, 67, 72, 76], 0, { gain: 0.8, delay: 1.45, length: 1 }); d.notes("vibes", [72, 76, 79, 84, 88], 0.06, { gain: 0.9, delay: 1.5 }); }
     else if (act === "chat" && b.act === "march") all(d, b, 0.13, { gain: 0.5, length: 0.18 });
     else if (act === "chat" && b.act === "apart") { const list = free(b), i = list[Math.floor(Math.random() * list.length)]; for (const k of [0, 1]) sings(d, i, { delay: k * 0.16, gain: 0.55, up: k * 4, length: 0.14 }); }
   },
-  air(d, b) { const o = b.parts?.[1]; if (o) d.bed("word.rolls", o.act === "roll" ? 1 : o.act === "wobble" ? 0.35 : 0, o.pos, o.act === "wobble" ? 0.7 : 1); }, // so one can hear where he will be
+  air(d, b) {
+    if (b.act !== "call") { hop = 0; rushing = false; }
+    else {
+      const n = Math.floor(b.t / HOP), names = free(b), all = Math.floor(b.dur / HOP);
+      if (n > hop) { // each landing is a step, and in the last ones they say who they are, one after the other
+        hop = n; d.say("word.land", "crook", { from: b.pos, gain: 0.3, rate: 1 + 0.07 * n });
+        const i = names[n - (all - names.length)]; if (i !== undefined) sings(d, i, { length: 0.24 });
+      }
+      if (!rushing && b.dur - b.t < 0.6) { rushing = true; d.say("word.join", "reward", { from: b.pos }); }
+    }
+    const o = b.parts?.[1]; if (o) d.bed("word.rolls", o.act === "roll" ? 1 : o.act === "wobble" ? 0.35 : 0, o.pos, o.act === "wobble" ? 0.7 : 1);
+  }, // so one can hear where he will be
   voice(d, why, id, b) {
     if (why === "hurt" && b.act !== "apart") { all(d, b, 0.03, { delay: 0.05, up: 6, length: 0.3 }); return; }
     sings(d, -2 - id, why === "hurt" ? { delay: 0.05, up: 7, length: 0.3 } : why === "fly" ? { delay: 0.1, up: 12 } : { delay: 0.5, up: -3, gain: 0.8 });

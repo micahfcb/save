@@ -32,7 +32,7 @@ function slot(w: World, u: Body, index: number): void {
  * A large team is strong: three helpers who hold on to a crook pull him down after a moment. Then he lies there dizzy,
  * and somebody still has to throw. The more pals in the team, cheerers too, the sooner the next one falls. A small team cannot do it.
  */
-const PILE = { hands: 3, crowd: 10, near: 14, pull: 0.8, strong: 2, work: 24, soonest: 0.5 };
+const PILE = { hands: 3, crowd: 10, near: 14, pull: 0.8, later: 0.4, strong: 2, work: 24, soonest: 0.5 };
 function pileUp(w: World, pals: number): void {
   const p = w.pile;
   if (p.gap > 0) p.gap -= STEP;
@@ -46,7 +46,7 @@ function pileUp(w: World, pals: number): void {
     if (!c) return;
   }
   p.t += STEP;
-  if (p.t < PILE.pull * (c.kind === "grabber" ? PILE.strong : 1)) return;
+  if (p.t < PILE.pull * (w.state.setup.round > 1 ? PILE.later : 1) * (c.kind === "grabber" ? PILE.strong : 1)) return;
   p.crook = 0;
   p.gap = Math.max(PILE.soonest, PILE.work / pals);
   makeDizzy(w, c);

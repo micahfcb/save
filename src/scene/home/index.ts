@@ -62,7 +62,7 @@ export function createHome(home: Home, spec: WorldSpec, gloss = 0.42): Homely {
         const flutter = on > 0 && left < 0.3 ? 0.72 + 0.28 * Math.sin(time * (18 - left * 30)) : 1; bright[i] += (on * flutter - bright[i]) * (1 - Math.exp(-(on ? 14 : 7) * dt));
         const lean = Math.exp(-swing[i] * 4) * Math.sin(swing[i] * 17) * 0.16, b = bright[i] * (1 + 0.03 * Math.sin(time * 9 + i * 2)); m.makeRotationZ(lean).multiply(new Matrix4().makeRotationY(i * 1.7)).setPosition(p.pos[0], 0, p.pos[2]); posts.setMatrixAt(i, m); glass.setMatrixAt(i, m);
         glass.setColorAt(i, color.copy(EMBER).lerp(LIT, bright[i])); look.uSpot.value[i].set(p.pos[0], 2.45, p.pos[2], b); look.uSpotLook.value[i].set(GOLD.r, GOLD.g, GOLD.b, p.r); glows.set(i, p.pos[0], 2.42, p.pos[2], 1.35, b * 0.75 * (1 - hide[i]));
-        hide[i] = Math.max(0, Math.min(1, hide[i] + (eye && inWay(p.pos, eye, hide[i] > 0.5 ? 0.85 : 0.6) ? dt : -dt) / 0.16)); hidden.setX(i, hide[i]);
+        hide[i] = Math.max(0, Math.min(1, hide[i] + (eye && inWay(p.pos, eye, hide[i] > 0.5 ? 1.45 : 1.15) ? dt : -dt) / 0.16)); hidden.setX(i, hide[i]);
       });
       hidden.needsUpdate = posts.instanceMatrix.needsUpdate = glass.instanceMatrix.needsUpdate = true; if (glass.instanceColor) glass.instanceColor.needsUpdate = true; glows.done(); dust.frame(dt);
     },

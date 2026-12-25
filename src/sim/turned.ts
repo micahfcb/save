@@ -1,8 +1,8 @@
 import { STEP } from "../contract.ts";
-import { CREEP, JUMP, WINDUP, mayStrike, post, spot } from "./attack.ts";
+import { CREEP, JUMP, WINDUP, goToPost, mayStrike } from "./attack.ts";
 import { rescue } from "./caught.ts";
 import { drawLunge, stepLunge, stopLunge, trackLunge } from "./lunge.ts";
-import { goTo, steer } from "./steer.ts";
+import { steer } from "./steer.ts";
 import { CAUGHT, GRABBER, TURNED } from "./tuning.ts";
 import { active, flatDist, type Body, type World } from "./world.ts";
 
@@ -46,8 +46,7 @@ export function stepTurned(w: World, u: Body): void {
   // He is on the other side now, so he dodges the hero who could free him. He is slower.
   if (flatDist(a.pos, u.pos) < TURNED.shy) steer(w, u, u.pos[0] - a.pos[0], u.pos[2] - a.pos[2], TURNED.run);
   else {
-    post(w, u);
-    goTo(w, u, spot.x, spot.z, TURNED.speed, 0.6);
+    goToPost(w, u, TURNED.speed, 0.6);
   }
 }
 

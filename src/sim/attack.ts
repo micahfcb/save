@@ -1,7 +1,8 @@
 import { STEP, type V3 } from "../contract.ts";
 import { covers } from "./danger.ts";
-import { cast } from "./ground.ts";
+import { cast, isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, wrap, hyp } from "./math.ts";
+import { goTo, steer } from "./steer.ts";
 import { ATTACK } from "./tuning.ts";
 import { active, flatDist, isFit, partnerOf, units, type Body, type World } from "./world.ts";
 
@@ -37,6 +38,8 @@ export function stepQueue(w: World): void {
   }
   // They are more than the heroes now.
   q.bold = masks > fit;
+  // For the first attack of the game: does the hero stay before a wall, so that nobody can come from ahead?
+  if (q.first) q.wall = openAhead(w, active(w)) ? 0 : q.wall + STEP;
   // Nobody comes while the boss announces something. In round 3 they do.
   const busy = w.state.phase === "boss" && w.state.setup.round < 3 && w.state.warnings.length > running;
   if (running < q.running || busy) q.gap = Math.max(q.gap, w.tune.attackGap);
@@ -91,7 +94,7 @@ export function mayStrike(w: World, u: Body): boolean {
   if (d < ATTACK.near || d > ATTACK.far || !inView(w, u)) return false;
   if (q.first) {
     // The first one of all: in the open, before the camera.
-    if (Math.abs(wrap(headingOf(u.pos[0] - p.pos[0], u.pos[2] - p.pos[2]) - w.camera)) > 0.6) return false;
+    if (Math.abs(wrap(headingOf(u.pos[0] - p.pos[0], u.pos[2] - p.pos[2]) - w.camera)) > 0.6 && q.wall < PATIENCE) return false;
     if (cast(w.ground, u.pos[0], u.pos[2], (p.pos[0] - u.pos[0]) / d, (p.pos[2] - u.pos[2]) / d, d, 1, "walk") < d) return false;
   }
   q.side = sideOf(w, u, p);
@@ -102,7 +105,7 @@ export function mayStrike(w: World, u: Body): boolean {
 export const warnTime = (w: World) => (w.attack.first ? ATTACK.firstWarn : w.tune.grabberWarn);
 
 export const spot = { x: 0, z: 0 };
-/** Where to stand until then: before the camera, the next one at striking distance, the others farther out and spread. */
+/** Where to stand until then, written to `spot`: before the camera, the next one at striking distance, the others farther out and spread. */
 export function post(w: World, u: Body): void {
   const q = w.attack;
   const mine = q.next === u.id;
@@ -111,9 +114,52 @@ export function post(w: World, u: Body): void {
   const first = q.first && mine;
   const off = first ? 0 : mine ? -q.side * 0.38 : ((u.id % 5) - 2) * 0.3;
   const far = mine ? (ATTACK.near + ATTACK.far) / 2 : ATTACK.wait + (u.id % 3);
+  if (stands(w, p, c + off, far, mine)) return;
+  // The hero stands before the jail or a house: from the side then, so that standing there is no shelter.
+  for (const turn of ASIDE) {
+    for (const s of [-q.side, q.side]) if (stands(w, p, c + s * turn, mine ? SIDE : far, mine)) return;
+  }
   spot.x = p.pos[0] + dirX(c + off) * far;
   spot.z = p.pos[2] + dirZ(c + off) * far;
 }
+const ASIDE = [0.4, 0.7, 1, 1.25, 1.5, 1.7, 1.9];
+/** Near enough to be in the picture beside the hero, and still outside `near`. */
+const SIDE = 5.3;
+/** Can he stand there? Whoever attacks next must also be seen, and nothing may be between him and his prey. */
+function stands(w: World, p: Body, h: number, far: number, mine: boolean): boolean {
+  spot.x = p.pos[0] + dirX(h) * far;
+  spot.z = p.pos[2] + dirZ(h) * far;
+  if (!isFree(w.ground, spot.x, spot.z, 0.5)) return false;
+  if (!mine) return true;
+  place.pos[0] = spot.x;
+  place.pos[2] = spot.z;
+  return inView(w, place) && cast(w.ground, spot.x, spot.z, -dirX(h), -dirZ(h), far, 0.5, "walk") >= far - 0.6;
+}
+const PATIENCE = 4;
+const place: { pos: V3 } = { pos: [0, 0, 0] };
+/** Is the ground before the prey open, as the camera looks? */
+const openAhead = (w: World, p: Body) => cast(w.ground, p.pos[0], p.pos[2], dirX(w.camera), dirZ(w.camera), ATTACK.near, 0.5, "walk") >= ATTACK.near;
+
+/** To that place, and round the played hero when he is in the way. He is never pushed, so nobody can walk through him. */
+export function goToPost(w: World, u: Body, speed: number, near: number): void {
+  const a = active(w);
+  post(w, u);
+  const x = a.pos[0] - u.pos[0];
+  const z = a.pos[2] - u.pos[2];
+  const d = hyp(x, z) || 1;
+  const gx = spot.x - u.pos[0];
+  const gz = spot.z - u.pos[2];
+  if (d > AROUND || (x * gx + z * gz) / d < 0.3 * hyp(gx, gz)) {
+    goTo(w, u, spot.x, spot.z, speed, near);
+    return;
+  }
+  // Along the circle round him, on the shorter side, or on the other one when something stands there.
+  let side = -z * gx + x * gz >= 0 ? 1 : -1;
+  if (cast(w.ground, u.pos[0], u.pos[2], (-z / d) * side, (x / d) * side, 1.2, 0.5, "walk") < 1.1) side = -side;
+  const out = d < 1.4 ? 0.8 : 0.1;
+  steer(w, u, (-z / d) * side - (x / d) * out, (x / d) * side - (z / d) * out, speed);
+}
+const AROUND = 2.2;
 
 /** Nobody attacks from outside the picture. The camera is about 10 m behind the played hero. */
 export function inView(w: World, u: { pos: V3 }): boolean {

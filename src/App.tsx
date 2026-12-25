@@ -5,7 +5,7 @@ import { STEP } from "./contract.ts";
 import { createBack } from "./game/back.ts";
 import { createControls, type Controls } from "./game/input.ts";
 import { createLoop, type Loop } from "./game/loop.ts";
-import { added, afterLoss, afterWin, erased, goalsFor, keyOf, loadProgress, nextLevel, openLevels, places, reached, saveProgress, setupFor, starsOf, tallyOf, type Goals, type Progress, type Tally } from "./game/progress.ts";
+import { added, afterLoss, afterWin, erased, goalsFor, isOpen, keyOf, levelAfter, loadProgress, nextLevel, places, reached, saveProgress, setupFor, starsOf, tallyOf, type Goals, type Progress, type Tally } from "./game/progress.ts";
 import { LADDER, createPace, firstStep, thisDevice } from "./game/quality.ts";
 import { createGame } from "./sim/index.ts";
 import { Hud } from "./ui/hud/Hud.tsx";
@@ -183,7 +183,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
   }, [g, inMuseum, ready]);
   useEffect(() => {
     if (ready < 1 || (page !== "title" && page !== "gallery")) return;
-    g.scene?.showMuseum({ selected: at, unlocked: openLevels(progress), stars: LEVELS.map((l) => starsOf(progress, l)), pals: progress.pals }, page);
+    g.scene?.showMuseum({ selected: at, unlocked: LEVELS.filter((_, i) => isOpen(progress, i)).length, open: LEVELS.map((_, i) => isOpen(progress, i)), stars: LEVELS.map((l) => starsOf(progress, l)), pals: progress.pals }, page);
   }, [at, g, page, progress, ready]);
 
   // Every other page needs its pictures now.
@@ -241,12 +241,12 @@ export function App({ makeScene, makeAudio }: AppProps) {
   useEffect(() => { if (import.meta.env.DEV) Object.assign(window, { __save: { g, start, now, keep, setView, museum, lighter, view: () => viewNow.current } }); }, [g, keep, lighter, museum, start]);
 
   const parts = useMemo(() => ({
-    world: () => WORLDS[g.game!.state.setup.world]!, controls: () => g.controls, project: (p: [number, number, number]) => g.scene?.project(p) ?? null, camera: () => g.scene?.camera() ?? 0, onPause: rest,
+    world: () => WORLDS[g.game!.state.setup.world]!, controls: () => g.controls, project: (p: [number, number, number]) => g.scene?.project(p) ?? null, camera: () => g.scene?.camera() ?? 0, eye: () => g.scene?.eye?.() ?? null, onPause: rest,
   }), [g, rest]);
 
-  const level = LEVELS[at], first = !Object.keys(progress.levels).length, last = g.index >= LEVELS.length - 1;
-  const spot = level ? { name: WORLD_NAMES[level.world], stars: progress.levels[keyOf(level)] ?? [false, false, false], state: at < openLevels(progress) ? "open" as const : "locked" as const }
-    : { name: WORLD_NAMES[COMING[at - LEVELS.length]], stars: [], state: "covered" as const };
+  const level = LEVELS[at], first = !Object.keys(progress.levels).length, after = levelAfter(progress, g.index);
+  const spot = level ? { name: WORLD_NAMES[level.world], round: level.round, stars: progress.levels[keyOf(level)] ?? [false, false, false], state: isOpen(progress, at) ? "open" as const : "locked" as const }
+    : { name: WORLD_NAMES[COMING[at - LEVELS.length]], round: 1, stars: [], state: "covered" as const };
   const inLevel = page === "play" || page === "pause" || page === "won" || page === "lost";
   return (
     <Sounds.Provider value={sound}>
@@ -258,7 +258,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
           : page === "gallery" ? <Gallery place={spot} at={at} count={places()} pals={progress.pals} busy={busy} onMove={(way) => { if (busy !== null) endLevel(); setAt(at + way); }} onPlay={() => void start(at, { jump: true })} onBack={() => museum("title")} onSettings={() => setSettings(true)} />
           : page === "pause" ? <Pause dark={dark} onContinue={goOn} onAgain={() => void start(g.index)} onGallery={() => museum("gallery", g.index)} onSettings={() => setSettings(true)} />
           : view.at === "lost" ? <Lost tip={view.tip} onAgain={() => void start(g.index)} onGallery={() => museum("gallery", g.index)} />
-          : view.at === "won" ? <Won goals={view.goals} joined={view.joined} last={last} onNext={() => { const next = g.index + 1; museum("gallery", next); void start(next, { jump: true }); }} onAgain={() => void start(g.index, { harder: true })} onGallery={() => museum("gallery", nextLevel(now.current))} />
+          : view.at === "won" ? <Won goals={view.goals} joined={view.joined} last={after === null} onNext={() => { const next = levelAfter(now.current, g.index); if (next === null) return; museum("gallery", next); void start(next, { jump: true }); }} onAgain={() => void start(g.index, { harder: true })} onGallery={() => museum("gallery", nextLevel(now.current))} />
           : page === "broken" ? <Broken onAgain={() => location.reload()} />
           : null}
         {busy !== null && inLevel && <div className="again-wait"><Coil p={busy} /></div>}

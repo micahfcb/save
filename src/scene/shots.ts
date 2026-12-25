@@ -15,8 +15,10 @@ function before(jail: WorldSpec["jail"]): At {
   return (right, out, up = 0) => [x + nx * out + nz * right, up, z + nz * out - nx * right];
 }
 
-/** Where the heroes, the team and the boss are in the poster: [right, out]. The boss also has up and size: he presses his face through the bars above the panel of the door, beside the lock. */
+/** Where the heroes, the team and the boss are in the poster: [right, out]. The boss also has up and size. That is for the ghost: he presses his face through the bars above the panel of the door, beside the lock. The pitch finds his own place (bosses/pitch.ts). */
 const HEROES = [[-1.6, 3.3], [1.6, 3.3]], NARROW = [[-0.8, 3.3], [0.8, 3.3]], BOSS = [1.4, -0.98, 0.2, 1.25];
+/** The letters of the word: how far apart, how far out and how high. Side by side at the bars, so that the word can be read across the door. bosses/word.ts brings them 1.1 m closer and half a meter up. */
+const LETTERS = [1.22, -1.91, 0.74];
 /** The team in two rows at both sides, from the middle to the edge. */
 const TEAM = [[3.2, 2.2], [4.4, 2.5], [3.9, 1], [5.6, 2.7], [5.2, 1.1], [6.8, 2.8], [6.5, 1.2]];
 
@@ -36,14 +38,14 @@ export function createShots() {
       let seen: GameState;
       if (kind === "won") {
         const far = Math.max(4, 1.6 / wide) - near * 0.35;
-        eye.fromArray(at(0, HEROES[0][1] + far, 1.35)); aim.fromArray(at(0, HEROES[0][1], 0.72)); seen = poster(state, at, spec.jail.turn, camera.aspect > 1 ? HEROES : NARROW);
+        eye.fromArray(at(0, HEROES[0][1] + far, 1.35)); aim.fromArray(at(0, HEROES[0][1], 0.86)); seen = poster(state, at, spec.jail.turn, camera.aspect > 1 ? HEROES : NARROW);
       } else {
         const s = state.sorry!, back = Math.max(2.9, (s.w / 2 + 0.45) / wide) - near * 0.4, x = Math.sin(s.heading), z = -Math.cos(s.heading);
         // On an upright screen the eye is so far away that it looks over the fountain.
         eye.set(s.at[0] + x * back, 1.8 + Math.max(0, back - 7) * 0.7, s.at[2] + z * back); aim.set(s.at[0], 0.8, s.at[2]); seen = clearView(state, x, z, s.w / 2 + 1);
       }
       // Warm light from the front, so that every face is bright.
-      look.uSpot.value[LAMP].set(aim.x + (eye.x - aim.x) * 0.55, 2.7, aim.z + (eye.z - aim.z) * 0.55, 0.75); look.uSpotLook.value[LAMP].set(1.9, 1.35, 0.8, 4.4);
+      const lamp = Math.min(0.55, 2.4 / Math.hypot(eye.x - aim.x, eye.z - aim.z)); look.uSpot.value[LAMP].set(aim.x + (eye.x - aim.x) * lamp, 2.7, aim.z + (eye.z - aim.z) * lamp, 0.75); look.uSpotLook.value[LAMP].set(1.9, 1.35, 0.8, 4.4);
       camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld(); return seen;
     },
   };
@@ -58,8 +60,8 @@ function poster(state: GameState, at: At, facing: number, places: number[][]): G
     const [right, out] = main ? spot : [spot[0] * side, spot[1]];
     units.push({ ...u, pos: at(right, out), vel: [0, 0, 0], heading: facing + right * 0.06, act: "cheer" });
   }
-  const b = state.boss;
-  return { ...state, units, patches: [], warnings: [], ball: { ...state.ball, pos: at(places[0][0] * 0.35, HEROES[0][1] + 0.35, 0), vel: [0, 0, 0], state: "ready" }, jail: { ...state.jail, door: 0 }, boss: b && { ...b, pos: at(BOSS[0], BOSS[1], BOSS[2]), size: b.size * BOSS[3], heading: facing } };
+  const b = state.boss, [right, out, up, size] = BOSS, parts = b?.parts?.map((p, i, all) => ({ ...p, pos: at((i - (all.length - 1) / 2) * LETTERS[0], LETTERS[1], LETTERS[2]), heading: facing }));
+  return { ...state, units, patches: [], warnings: [], ball: { ...state.ball, pos: at(places[0][0] * 0.35, HEROES[0][1] + 0.35, 0), vel: [0, 0, 0], state: "ready" }, jail: { ...state.jail, door: 0 }, boss: b && { ...b, pos: at(right, out, up), size: b.size * size, heading: facing, ...(parts && { parts }) } };
 }
 
 /** Whoever stands between the eye and the rows waits behind the camera. */

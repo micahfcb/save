@@ -56,16 +56,20 @@ export const erased = (p: Progress): Progress => ({ ...fresh(), volumes: p.volum
 /** Quiet help from recent results: gentler after two losses in a row, harder after three wins in a row. */
 export const helpFor = (p: Progress): number => (p.streak <= -2 ? -1 : p.streak >= 3 ? 1 : 0);
 
-/** Open are all finished levels and the next one. */
-export const openLevels = (p: Progress, levels: Level[] = LEVELS): number => {
-  let n = 0;
-  while (n < levels.length && p.levels[keyOf(levels[n])]) n++;
-  return Math.min(levels.length, n + 1);
-};
 /** The first level that is not finished, or the last one. */
 export const nextLevel = (p: Progress, levels: Level[] = LEVELS): number => {
   const i = levels.findIndex((l) => !p.levels[keyOf(l)]);
   return i < 0 ? levels.length - 1 : i;
+};
+/** Open are the first level that is not finished, and every level that was ever played. A new level may come before a finished one, and nothing that was open is locked again. */
+export const isOpen = (p: Progress, index: number, levels: Level[] = LEVELS): boolean => {
+  const level = levels[index], key = level && keyOf(level);
+  return !!level && (index === nextLevel(p, levels) || key in p.levels || key in p.losses || p.begun?.key === key);
+};
+/** Where the way goes on after level `index`: the first one that is not finished. When all are, the one beside it. null: this was the last. */
+export const levelAfter = (p: Progress, index: number, levels: Level[] = LEVELS): number | null => {
+  const next = nextLevel(p, levels), done = keyOf(levels[next]) in p.levels;
+  return !done && next !== index ? next : index + 1 < levels.length ? index + 1 : null;
 };
 export const starsOf = (p: Progress, l: Level): number => (p.levels[keyOf(l)] ?? []).filter(Boolean).length;
 /** Artworks on the walls: the levels, and the ones under a cloth. */
@@ -83,7 +87,8 @@ export const added = (a: Tally, s: GameState["score"]): Tally => ({ tricks: a.tr
 export const goalsFor = (t: Tally): Goals => [true, t.tricks >= TRICKS, t.turned === 0];
 /** A new wave, or a new stage of the boss, is the place where the next try begins. */
 export const reached = (p: Progress, index: number, s: Pick<GameState, "wave" | "waves" | "boss">, t: Tally): Progress =>
-  ({ ...p, begun: { ...t, key: keyOf(LEVELS[index]), wave: s.boss ? s.waves + 1 : Math.max(1, s.wave), ...(s.boss && { bossStage: Math.max(1, s.boss.stage) }) } });
+  // A level that is in `losses` was played, so it stays open.
+  ({ ...p, losses: { [keyOf(LEVELS[index])]: 0, ...p.losses }, begun: { ...t, key: keyOf(LEVELS[index]), wave: s.boss ? s.waves + 1 : Math.max(1, s.wave), ...(s.boss && { bossStage: Math.max(1, s.boss.stage) }) } });
 
 export function afterWin({ begun: _done, ...p }: Progress, index: number, goals: Goals, pals: number): Progress {
   const key = keyOf(LEVELS[index]), best = p.levels[key] ?? [false, false, false];

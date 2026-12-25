@@ -1,4 +1,4 @@
-import{A as e,B as t,D as n,G as r,I as i,L as a,O,S,V as c,W,_,d,f,g,i as v,l,m,n as b,p,r as y,u}from"./scene-Docm5vrL.js";import{n as x}from"./home-2EoYfQvK.js";import{n as s,t as C}from"./moving-CuT-1XiF.js";var w=.2,T=[.94,.98,1.1],E=[1.04,1,.95];function D(e){let t=e[0]*.25+e[1]*.5+e[2]*.25,n=Math.max(0,Math.min(1,t/.5)),r=n*n*(3-2*n),i=e.map((e,t)=>e*(T[t]+(E[t]-T[t])*r)),a=Math.max(...i),O=e=>e*(2.51*e+.03)/(e*(2.43*e+.59)+.14);return i.map(e=>Math.min(1,O(e)*.6+e*(O(a)/Math.max(a,1e-4))*.4))}function o(e){let t=new g(e).toArray(),n=[...t];for(let e=0;e<60;e++){let e=D(n);for(let r=0;r<3;r++)n[r]=Math.max(5e-4,Math.min(8,n[r]*(.4+.6*Math.max(t[r],4e-4)/Math.max(e[r],1e-5))))}return new W(...n)}var k=`#15111f`,A=`#e9dfc8`,j=[A,k,`#e2402c`,`#ffc928`,`#f98a25`,`#16a3a6`,`#3b7fd6`,`#5a48b8`,`#df4f94`,`#4bab50`,`#aeb6c6`,`#453a78`,`#8f1f33`].map(o),M=`
+import{A as e,B as t,D as n,G as r,I as i,L as a,O,S,V as c,W,_,d,f,g,i as v,l,m,n as b,p,r as y,u}from"./scene-WUOdslUh.js";import{n as x}from"./home-Vs0tfcGj.js";import{n as s,t as C}from"./moving-DHz6ysLG.js";var w=.2,T=[.94,.98,1.1],E=[1.04,1,.95];function D(e){let t=e[0]*.25+e[1]*.5+e[2]*.25,n=Math.max(0,Math.min(1,t/.5)),r=n*n*(3-2*n),i=e.map((e,t)=>e*(T[t]+(E[t]-T[t])*r)),a=Math.max(...i),O=e=>e*(2.51*e+.03)/(e*(2.43*e+.59)+.14);return i.map(e=>Math.min(1,O(e)*.6+e*(O(a)/Math.max(a,1e-4))*.4))}function o(e){let t=new g(e).toArray(),n=[...t];for(let e=0;e<60;e++){let e=D(n);for(let r=0;r<3;r++)n[r]=Math.max(5e-4,Math.min(8,n[r]*(.4+.6*Math.max(t[r],4e-4)/Math.max(e[r],1e-5))))}return new W(...n)}var k=`#15111f`,A=`#e9dfc8`,j=[A,k,`#e2402c`,`#ffc928`,`#f98a25`,`#16a3a6`,`#3b7fd6`,`#5a48b8`,`#df4f94`,`#4bab50`,`#aeb6c6`,`#453a78`,`#8f1f33`].map(o),M=`
 /** Printed dots on a surface. p: place on it in metres. tone: 0 none, 1 full. The dots keep their place and their size on the
     surface. Where they get too small to be drawn cleanly they turn into their mean, so nothing flickers. */
 float dots(vec2 p, float period, float tone) {
@@ -90,6 +90,8 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * q;
 }`,B=`
 #define SHADE_FRAGMENT
+// Doors and borders are flat and bright. Close to the eye one would fill a quarter of the picture.
+#define SHADE_NEAR 3., 4.4
 ${d}
 ${M}
 uniform sampler2D uThings; uniform vec3 uInks[13], uInk; varying vec3 vW, vN, vL, vLN; varying vec2 vUv2; varying vec4 vFlag; varying float vReady;

@@ -5,6 +5,7 @@
 import { BoxGeometry, Mesh, MeshBasicMaterial, Texture, Vector3, type Object3D, type ShaderMaterial } from "three";
 import { HERO_H, type GameEvent, type GameState, type LevelSetup, type MuseumView, type Tier, type Unit, type V3, type WorldId } from "../../contract.ts";
 import { createGame } from "../../sim/index.ts";
+import { EASY, HOT } from "../camera.ts";
 import { PLAYERS } from "../../sim/players/index.ts";
 import { COMING, LEVELS, WORLDS } from "../../worlds/index.ts";
 import { bench, createScene } from "../index.ts";
@@ -105,6 +106,8 @@ function covered(state: GameState, at: V3): boolean {
   return behind([...spec.solids.map((o) => ({ pos: o.pos, turn: o.turn, h: o.h, w: o.shape.kind === "box" ? o.shape.w : o.shape.r * 1.7, d: o.shape.kind === "box" ? o.shape.d : o.shape.r * 1.7 })), { pos: jail.pos, turn: jail.turn, h: jail.h, w: jail.w, d: jail.d },
     ...spec.props.flatMap((p, i) => { const o = p.solid, to = o && (state.props[i].on > 0.5 ? o.on : o.off); return o ? [{ pos: to?.pos ?? p.pos, turn: to?.turn ?? 0, h: o.h, w: o.w, d: o.d }] : []; })], at);
 }
+/** Do walls open for this place? The shader makes a hole for the hero and one for the piece of the boss that counts most. */
+const opened = (at: V3): boolean => [look.uSee.value, look.uSeeBoss.value].some((s) => s.w > 1.4 && Math.hypot(s.x - at[0], s.z - at[2]) < s.w * 0.45);
 /** Boxes in place of the parts of a boss, while his real figure is not there. */
 function boxesFor(state: GameState): () => void {
   const boxes = [0xff4fa0, 0x35d0ff, 0xb6f04a, 0xffffff].map((color) => { const m = new Mesh(new BoxGeometry(1.8, 2.6, 0.8), new MeshBasicMaterial({ color })); m.visible = false; m.frustumCulled = false; bench.space!()!.add(m); return m; });
@@ -118,7 +121,7 @@ async function play(seconds: number, name = "", every = 8, who = "average", seed
   const begin: LevelSetup = { ...setup, seed, ...(bossStage && { from: { wave: 3, bossStage } }) };
   await scene.prepareLevel(begin); await scene.later!(); bench.follow!.still = false; const game = createGame(begin), player = PLAYERS[who](seed), info = bench.picture!.renderer.info, before = { programs: info.programs!.length, textures: info.memory.textures, geometries: info.memory.geometries };
   const drawn: Record<string, number> = {}, share = watchMeshes(drawn); let peak = "", calls = 0, triangles = 0, sum = 0, frames = 0, high = 0, near = 0, unseen = 0, fight = 0, lost = 0, lamp = 0, slow = 0, late: string[] = [], events: GameEvent[] = [], n = 0; const { state } = game;
-  const parts: Record<string, { n: number; out: number; hidden: number }> = {}, boxes = q.has("boxes") ? boxesFor(state) : null; let nearest = 0, nearestLost = 0, masked = 0, bossFrames = 0, close = 0, closest = 0, closeSum = 0;
+  const parts: Record<string, { n: number; out: number; hidden: number }> = {}, boxes = q.has("boxes") ? boxesFor(state) : null; let nearest = 0, nearestLost = 0, nearestOut = 0, goals = 0, goalsLost = 0, hot = 0, hotLost = 0, masked = 0, bossFrames = 0, close = 0, closest = 0, closeSum = 0;
   for (let i = 0; i < seconds * 60 && state.phase !== "won" && state.phase !== "lost"; i++) {
     game.step(player(state, scene.camera())); events.push(...state.events); if (i % 2) continue;
     boxes?.(); for (const k in drawn) delete drawn[k]; const t = performance.now(); scene.frame(1 / 30, state, events, 1); events = []; const ms = performance.now() - t; slow = Math.max(slow, ms); if (ms > 12) late.push(`${frames}: ${Math.round(ms)}`); frames++; calls = Math.max(calls, info.render.calls); if (info.render.triangles > triangles) { triangles = info.render.triangles; peak = share(); } sum += info.render.calls;
@@ -128,12 +131,12 @@ async function play(seconds: number, name = "", every = 8, who = "average", seed
     const b = state.phase === "boss" ? state.boss : null; const busy = u.act === "carry" || u.act === "spin"; if (b && b.act !== "apart" && !busy) { fight++; if (!scene.project([b.pos[0], 1.2, b.pos[2]]).seen) lost++; if (state.props.some((p, k) => p.on && scene.project([WORLDS[setup.world]!.props[k].pos[0], 1.5, WORLDS[setup.world]!.props[k].pos[2]]).seen)) lamp++; }
     if (b) { bossFrames++; if (heroBehindBoss(state, u)) { masked++; if (name && masked % 25 === 10) await send(`${name}-mask-${masked}`); } }
     if (b?.act === "apart" && !busy) {
-      const free = b.parts!.filter((p) => !["jailed", "carried", "flying"].includes(p.act)), way = (p: { pos: V3 }) => Math.hypot(p.pos[0] - u.pos[0], p.pos[2] - u.pos[2]), first = free.reduce((a, p) => (way(p) < way(a) ? p : a), free[0]);
-      for (const p of free) { const m = parts[p.id] ??= { n: 0, out: 0, hidden: 0 }, out = !scene.project([p.pos[0], 1.6, p.pos[2]]).seen, hidden = !out && covered(state, [p.pos[0], 1.3, p.pos[2]]) && covered(state, [p.pos[0], 2.2, p.pos[2]]); m.n++; if (out) m.out++; if (hidden) { m.hidden++; if (name && m.hidden % 40 === 20) await send(`${name}-lost-${p.id}-${m.hidden}`); } if (p === first) { nearest++; if (out || hidden) nearestLost++; } }
+      const free = b.parts!.filter((p) => !["jailed", "carried", "flying"].includes(p.act)), way = (p: { pos: V3 }) => Math.hypot(p.pos[0] - u.pos[0], p.pos[2] - u.pos[2]), first = free.reduce((a, p) => (way(p) < way(a) ? p : a), free[0]), ease = (p: (typeof free)[0]) => way(p) - (EASY.has(p.act) ? 6 : 0), goal = free.reduce((a, p) => (ease(p) < ease(a) ? p : a), free[0]);
+      for (const p of free) { const m = parts[p.id] ??= { n: 0, out: 0, hidden: 0 }, out = !scene.project([p.pos[0], 1.6, p.pos[2]]).seen, hidden = !out && !opened(p.pos) && covered(state, [p.pos[0], 1.3, p.pos[2]]) && covered(state, [p.pos[0], 2.2, p.pos[2]]); m.n++; if (out) m.out++; if (hidden) { m.hidden++; if (name && m.hidden % 40 === 20) await send(`${name}-lost-${p.id}-${m.hidden}`); } if (p === goal) { goals++; if (out || hidden) goalsLost++; } if (HOT.has(p.act) && way(p) < 9) { hot++; if (out || hidden) { hotLost++; if (name && hotLost % 15 === 8) await send(`${name}-hot-${p.id}-${hotLost}`); } } if (p === first) { nearest++; if (out || hidden) nearestLost++; if (out) nearestOut++; } }
     }
     if (name && i % (every * 60) === every * 30) await send(`${name}-${n++}`);
   }
-  last = state; return JSON.stringify({ tier, end: `${state.phase} ${Math.round(state.time)} s`, before, after: { programs: info.programs!.length, textures: info.memory.textures, geometries: info.memory.geometries }, calls, middle: Math.round(sum / frames), triangles, peak, worldMB: +(bench.bytes!() / 1e6).toFixed(1), hero: +(high / frames).toFixed(3), unseen: +(unseen / Math.max(1, near)).toFixed(2), bossUnseen: +(lost / Math.max(1, fight)).toFixed(2), propInView: +(lamp / Math.max(1, fight)).toFixed(2), nearWalls: `${(closeSum / frames).toFixed(3)} of the picture, over a fifth of it in ${(close / frames).toFixed(3)} of the time`, heroBehindBoss: +(masked / Math.max(1, bossFrames)).toFixed(3), togetherSeconds: Math.round(fight / 30), slowestFrameMs: Math.round(slow), over12ms: late, ...(nearest && { parts: Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, `out ${(m.out / m.n).toFixed(2)} hidden ${(m.hidden / m.n).toFixed(2)}`])), nearestLost: +(nearestLost / nearest).toFixed(2) }) });
+  last = state; return JSON.stringify({ tier, end: `${state.phase} ${Math.round(state.time)} s`, before, after: { programs: info.programs!.length, textures: info.memory.textures, geometries: info.memory.geometries }, calls, middle: Math.round(sum / frames), triangles, peak, worldMB: +(bench.bytes!() / 1e6).toFixed(1), hero: +(high / frames).toFixed(3), unseen: +(unseen / Math.max(1, near)).toFixed(2), bossUnseen: +(lost / Math.max(1, fight)).toFixed(2), propInView: +(lamp / Math.max(1, fight)).toFixed(2), nearWalls: `${(closeSum / frames).toFixed(3)} of the picture, over a fifth of it in ${(close / frames).toFixed(3)} of the time`, heroBehindBoss: +(masked / Math.max(1, bossFrames)).toFixed(3), togetherSeconds: Math.round(fight / 30), slowestFrameMs: Math.round(slow), over12ms: late, ...(nearest && { parts: Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, `out ${(m.out / m.n).toFixed(2)} hidden ${(m.hidden / m.n).toFixed(2)}`])), nearestLost: +(nearestLost / nearest).toFixed(2), nearestOut: +(nearestOut / nearest).toFixed(2), goalLost: +(goalsLost / goals).toFixed(2), dangerLost: +(hotLost / Math.max(1, hot)).toFixed(2) }) });
 }
 /** Plays the real rules until a phase begins, then takes a picture at each of the given seconds after it. */
 async function moment(phase: string, name: string, at: number[], bossStage = 0, seed = 5): Promise<string> {
@@ -145,6 +148,13 @@ async function moment(phase: string, name: string, at: number[], bossStage = 0, 
     while (n < at.length && t >= at[n]) await send(`${name}-${n++}`);
   }
   last = state; return `${n} pictures, ${state.phase}, ${Math.round(state.time)} s`;
+}
+/** The view after a wave with a full row: `n` crooks who say sorry. */
+async function row(name: string, n = 7, t = 0.95): Promise<string> {
+  await shot("jail", name); const s = SCENES.jail(), { pos, d } = WORLDS[setup.world]!.jail, z = pos[2] + d / 2 + 3; s.phase = "release"; s.jail.door = 1; const kinds: Unit["kind"][] = ["sneak", "shield", "dasher", "grabber"];
+  const crew = Array.from({ length: n }, (_, i) => unit(50 + i, "crook", kinds[i % 4], [(i - (n - 1) / 2) * 1.25, 0, z], Math.PI, "sorry", { t: t, dur: 1.2 })); s.units = [...s.units.filter((u) => u.side === "hero"), ...crew];
+  s.sorry = { at: [0, 0, z], heading: Math.PI, w: n * 1.25, t: 1.2, dur: 2, units: crew.map((u) => u.id) }; for (let i = 0; i < 30; i++) { s.time += 1 / 60; scene.frame(1 / 60, s, [], 1); }
+  return send(name);
 }
 /** Goes from the museum to a level and back a few times. The counts must not grow. */
 async function leaks(rounds = 4): Promise<string> {
@@ -186,4 +196,4 @@ const begun = performance.now(), only = q.get("only");
 if (only !== "level") await scene.prepareMuseum();
 const museumReady = Math.round(performance.now() - begun);
 if (only !== "museum") await scene.prepareLevel(setup, () => {});
-Object.assign(window, { scene, bench, shot, photo, squint, room, leap, play, moment, leaks, lose, memory, places, motion, look, SCENES, ready: `${museumReady} museum, ${Math.round(performance.now() - begun)} all`, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) scene.frame(dt, last!, [], 1); } });
+Object.assign(window, { scene, bench, shot, photo, squint, room, leap, play, moment, row, leaks, lose, memory, places, motion, look, SCENES, ready: `${museumReady} museum, ${Math.round(performance.now() - begun)} all`, step: (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) scene.frame(dt, last!, [], 1); } });

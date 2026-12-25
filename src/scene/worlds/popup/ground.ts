@@ -5,7 +5,7 @@
  *
  * The middle line of the pitch is the fold of the book. Where the boss lies there is a flap, cut on three sides: `gate` opens it.
  */
-import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, Vector3, Vector4, type Texture } from "three";
+import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, type Vector2, Vector3, Vector4, type Texture } from "three";
 import { SHADE, look } from "../../kit.ts";
 import type { Shared } from "./paper.ts";
 
@@ -19,7 +19,7 @@ const VERTEX = /* glsl */ `varying vec3 vW; ${SINK} void main() { vW = position;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
-uniform sampler2D uFibre, uLight; uniform vec2 uLightSize; uniform float uOpen; uniform vec3 uGate; uniform vec4 uStand[4], uTab[4]; uniform float uUp[4]; varying vec3 vW;
+uniform sampler2D uFibre, uLight; uniform vec2 uLightSize; uniform float uOpen; uniform vec3 uGate; uniform vec4 uStand[4], uTab[4]; uniform float uUp[4]; uniform vec2 uTall[4]; uniform vec4 uDown; varying vec3 vW;
 ${SINK}
 float box(vec2 p, vec2 b) { vec2 q = abs(p) - b; return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 v = b - a; return length(p - a - v * clamp(dot(p - a, v) / dot(v, v), 0., 1.)); }
@@ -71,7 +71,10 @@ void main() {
     if (t1 > 0.) { float h = t0 * key.y, soft = .05 + t0 * .11; lamp = min(lamp, 1. - (1. - smoothstep(high - soft, high + soft, h)) * (1. - smoothstep(2.7 - soft, 2.7 + soft, abs(q.x + key.x * (t0 + min(t1, high / key.y)) * .5))) * smoothstep(.0, .5, k)); }
     open = min(open, mix(1., .42 + .58 * smoothstep(-.1, 2.2, box(q, vec2(2.7, .5))), k));
   }
-  vec2 baked = mix(vec2(1.), texture2D(uLight, p / (2. * uLightSize) + .5).rg, smoothstep(.25, .95, uOpen)); lamp = min(lamp, baked.x); open = min(open, baked.y);
+  // Blue is the lamp light without the tall things. It counts in the long shade of each one that is in its slot.
+  vec3 map = texture2D(uLight, p / (2. * uLightSize) + .5).rgb; float slot = 0.;
+  for (int i = 0; i < 4; i++) { vec2 to = p - uTall[i]; float down_ = uDown[i]; if (down_ > 0.) slot = max(slot, down_ * step(-3., dot(to, -lampWay)) * (1. - smoothstep(3.6, 4.4, abs(to.x * lampWay.y - to.y * lampWay.x)))); }
+  vec2 baked = mix(vec2(1.), vec2(mix(map.r, map.b, slot), map.g), smoothstep(.25, .95, uOpen)); lamp = min(lamp, baked.x); open = min(open, baked.y);
   // Both pages bend down into the fold. A thread holds them together at its bottom.
   float down = sink(p.x) * 1.25 + .10 * exp(-abs(p.x) * .4); vec3 n = normalize(vec3(tilt.x - sign(p.x) * down, 1., tilt.y)); open *= 1. - .72 * exp(-abs(p.x) * 1.5); lamp *= mix(1., smoothstep(-.1, 1.1, p.x * sign(-lampWay.x)), exp(-abs(p.x) * .9) * .85);
   shade *= mix(.45, 1., smoothstep(.02, .07 + px, abs(p.x))); float stitch = (1. - smoothstep(.045, .045 + px, abs(p.x))) * mix(step(.4, fract(p.y * .30)), .6, smoothstep(9., 24., far)); ink = mix(ink, vec3(.98, .95, .88), stitch); shade = mix(shade, 1.5, stitch);
@@ -85,11 +88,11 @@ void main() {
 }`;
 
 export type Pages = { mesh: Mesh; /** How far each stand is up. */ up: { value: Float32Array }; /** x, z of the middle of the flap, and how open it is. */ gate: Vector3; dispose(): void };
-export function createPages(shared: Shared, light: Texture, size: [number, number], stands: readonly Stand[], gate: [number, number], fine: boolean): Pages {
+export function createPages(shared: Shared, light: Texture, size: [number, number], stands: readonly Stand[], tall: readonly Vector2[], gate: [number, number], fine: boolean): Pages {
   const [w, d] = PAGE, g = new BufferGeometry(), at = new Vector3(gate[0], gate[1], 0), up = { value: new Float32Array(stands.length) };
   const columns = [w, 12, 7, 4.6, 3.2, 2.3, 1.7, 1.2, 0.8, 0.5, 0.25], across = [...columns.map((x) => -x), 0, ...[...columns].reverse()], n = across.length;
   g.setAttribute("position", new BufferAttribute(new Float32Array([-d, d].flatMap((z) => across.flatMap((x) => [x, 0, z]))), 3)); g.setIndex(across.slice(1).flatMap((_, i) => [i, i + n, i + n + 1, i, i + n + 1, i + 1]));
   const tabs = stands.map(({ x, z, tab }) => { const l = Math.hypot(tab.x - x, tab.z - z); return new Vector4(tab.x, tab.z, (tab.x - x) / l, (tab.z - z) / l); });
-  const m = new ShaderMaterial({ name: "pages", vertexShader: VERTEX, fragmentShader: FRAGMENT, defines: fine ? { FINE: 1 } : {}, uniforms: { ...look, uFibre: shared.uFibre, uOpen: shared.uOpen, uLight: { value: light }, uLightSize: { value: size }, uGate: { value: at }, uUp: up, uStand: { value: stands.map((s) => new Vector4(s.x, s.z, s.fx, s.fz)) }, uTab: { value: tabs } } });
+  const m = new ShaderMaterial({ name: "pages", vertexShader: VERTEX, fragmentShader: FRAGMENT, defines: fine ? { FINE: 1 } : {}, uniforms: { ...look, uFibre: shared.uFibre, uOpen: shared.uOpen, uDown: shared.uDown, uTall: { value: tall }, uLight: { value: light }, uLightSize: { value: size }, uGate: { value: at }, uUp: up, uStand: { value: stands.map((s) => new Vector4(s.x, s.z, s.fx, s.fz)) }, uTab: { value: tabs } } });
   const mesh = new Mesh(g, m); mesh.name = "pages"; mesh.frustumCulled = false; return { mesh, up, gate: at, dispose() { g.dispose(); m.dispose(); } };
 }

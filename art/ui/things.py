@@ -79,9 +79,11 @@ def shelf():
 
 
 def pointer():
-    """A drop of clay that points to the right: the jail or a friend is over there."""
-    o = round_poly([(-.62, .62), (.10, .62), (.98, 0), (.10, -.62), (-.62, -.62)], .36, 10)
-    handmade(joined([slab(o, .30)], clay(CREAM, .55, 1, .34)), .018, 12, .018)
+    """A dish for a face, and a golden arrow head that sticks out of it to the right: the jail, a friend or a crook is over there."""
+    head = flat([(.08, .58), (1.08, 0), (.08, -.58)], 0, .34, .07)
+    handmade(joined(head, clay(GOLD, .5, 1, .36)), .014, 12, .014)
+    ring = [q[:2] for q in arc(.49, 0, 360)][:-1]
+    handmade(joined([slab(ring, .42)], clay(CREAM, .55, 1, .34)), .014, 12, .014)
 
 
 def marker():
@@ -245,7 +247,7 @@ THINGS = {
     "bed": (lambda: bed(CREAM), 2.26, 200, None, 12), "bed-gold": (lambda: bed(GOLD), 2.26, 200, None, 12),
     "stick-base": (stick_base, 2.1, 220, None, 0), "stick-knob": (stick_knob, 2.2, 110, None, 8),
     "plate": (plate, 4.1, 360, 100, 0), "shelf": (shelf, 9.2, 640, 96, 24),
-    "pointer": (pointer, 2.1, 110, None, 0), "marker": (marker, 1.9, 100, None, 12),
+    "pointer": (pointer, 2.2, 176, None, 0), "marker": (marker, 1.9, 100, None, 12),
     "hand-point": (lambda: hand("point"), 2.4, 130, None, 14), "hand-open": (lambda: hand("open"), 2.4, 150, None, 14),
     "hood-free": (lambda: hood("free"), 2.05, 90, None, 10), "hood-in": (lambda: hood("in"), 2.05, 90, None, 0),
     **{f"ghost-{m}": ((lambda m=m: ghost(m)), 2.0, 120, None, 8) for m in (1, 2, 3, "dizzy")},

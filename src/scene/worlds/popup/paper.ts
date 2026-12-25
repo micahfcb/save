@@ -4,11 +4,11 @@
  *
  * All of it folds: `uOpen` stands the world up out of the flat book, and a stand on its tab folds by its own `aMove`.
  */
-import { DoubleSide, ShaderMaterial, type IUniform, type Texture } from "three";
+import { DoubleSide, ShaderMaterial, type IUniform, type Texture, type Vector4 } from "three";
 import { SHADE, look } from "../../kit.ts";
 
-export type Shared = { uPrint: IUniform<Texture>; uFibre: IUniform<Texture>; /** 0 the book lies flat, 1 everything stands. */ uOpen: IUniform<number>; /** Seconds since the crowd began to jump. */ uCheer: IUniform<number> };
-export type Kind = "world" | "stand" | "tab";
+export type Shared = { uPrint: IUniform<Texture>; uFibre: IUniform<Texture>; /** 0 the book lies flat, 1 everything stands. */ uOpen: IUniform<number>; /** Seconds since the crowd began to jump. */ uCheer: IUniform<number>; /** How far each tall thing is in its slot, 0 to 1. */ uDown: IUniform<number[]>; /** The flag of the boss that a stand must not hide. */ uPoke: IUniform<Vector4> };
+export type Kind = "world" | "near" | "stand" | "tab";
 
 /** How far a thing is up, 0 to 1. It swings a little past its place. `late`: 0 the first, 1 the last. */
 export const RISE = /* glsl */ `
@@ -22,14 +22,24 @@ ${RISE}
 #ifdef MOVING
 attribute vec4 aMove;
 #endif
+#ifdef SINKS
+attribute vec4 aSink; uniform vec4 uDown;
+#endif
 void main() {
   vec3 p = position, n = normal; vPrint = uv; vLight = aLight; vCall = 0.; vec3 a = abs(n); float move = aFold.w * 4.;
   vGrain = (a.y > a.x && a.y > a.z ? p.xz : a.x > a.z ? p.zy : p.xy) * .38;
   // Paper people: their strip slides to and fro behind the row in front, and jumps when somebody goes to jail. They move in held poses.
   #ifndef TAB
   if (move > 0.) {
-    float beat = floor(uTime * 12.) / 12., turn = aLight.w * 6.283, wave = max(uCheer - aLight.w * .28, 0.), glad = exp(-wave * .95) * step(.001, wave);
-    p += vec3(n.z, 0., -n.x) * move * .10 * sin(beat * 1.7 + turn); p.y += move * (.05 + .05 * sin(beat * 2.3 + turn * 2.) + .62 * glad * abs(sin(wave * 6.5)));
+    float beat = floor(uTime * 12.) / 12., turn = aLight.w * 6.283, glad = 0., wave;
+    // The jump runs around the stadium in a wave that begins behind the jail.
+    #ifdef MOVING
+      wave = uCheer - .1 - aLight.w * .12;
+    #else
+      wave = uCheer - abs(atan(p.x, -p.z)) * .19 - aLight.w * .14;
+    #endif
+    wave = max(wave, 0.); glad = exp(-wave * 1.1) * step(.001, wave);
+    p += vec3(n.z, 0., -n.x) * move * .10 * sin(beat * 1.7 + turn); p.y += move * (.05 + .05 * sin(beat * 2.3 + turn * 2.) + 1.25 * glad * abs(sin(wave * 6.5)));
   }
   #endif
   if (move < 0.) { float w = -move; p.xz += w * .055 * vec2(sin(uTime * .9 + p.x * .12 + aLight.w * 6.), cos(uTime * .7 + p.z * .12 + aLight.w * 6.)); p.y += w * .03 * sin(uTime * 1.1 + p.x * .3 + aLight.w * 6.); }
@@ -56,16 +66,22 @@ void main() {
       if (hangs) at.y += (1. - up) * 26.; else { at.xz += aFold.xy * p.y * c; at.y = p.y * s + .03 * flat_; vN = normalize(mix(n, vec3(0., 1., 0.), flat_ * .8)); vLight.xy = mix(vLight.xy, vec2(1.), flat_); }
     }
   #endif
+  #ifdef SINKS
+    at.y -= 32. * dot(aSink, uDown * uDown * (3. - 2. * uDown));
+  #endif
   vW = (modelMatrix * at).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.);
 }`;
 
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
-uniform sampler2D uPrint, uFibre;
+uniform sampler2D uPrint, uFibre; uniform vec4 uPoke;
 varying vec3 vW, vN; varying vec4 vLight; varying vec2 vPrint, vGrain; varying float vCall;
 void main() {
   shadeSee(vW);
+  #if defined(MOVING) && !defined(TAB)
+    if (shadeHole(vW - cameraPosition, uPoke) < shadeGrain(gl_FragCoord.xy) * .98 + .01) discard;
+  #endif
   vec3 ink = texture2D(uPrint, vPrint).rgb; vec4 f = texture2D(uFibre, vGrain);
   vec3 n = normalize(vN), view = normalize(cameraPosition - vW); if (!gl_FrontFacing) n = -n;
   float near = 1. - smoothstep(12., 46., distance(vW, cameraPosition)); vec2 tilt = (f.rg * 2. - 1.) * near * .55; vec3 a = abs(n);
@@ -88,5 +104,5 @@ void main() {
 }`;
 
 export function paper(shared: Shared, kind: Kind = "world"): ShaderMaterial {
-  return new ShaderMaterial({ name: `paper ${kind}`, side: DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...look, ...shared }, defines: { ...(kind !== "world" && { MOVING: 1 }), ...(kind === "tab" && { TAB: 1 }) } });
+  return new ShaderMaterial({ name: `paper ${kind}`, side: DoubleSide, vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...look, ...shared }, defines: { ...((kind === "stand" || kind === "tab") && { MOVING: 1 }), ...(kind === "tab" && { TAB: 1 }), ...(kind === "near" && { SINKS: 1 }) } });
 }

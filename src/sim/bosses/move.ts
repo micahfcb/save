@@ -1,7 +1,7 @@
 import { STEP, type Boss } from "../../contract.ts";
 import { pushOut } from "../ground.ts";
-import { hyp } from "../math.ts";
-import type { World } from "../world.ts";
+import { dirX, dirZ, headingOf, hyp, wrap } from "../math.ts";
+import { active, type World } from "../world.ts";
 
 /** A big body stays on the open page: not at the edge, and not in the pockets beside the jail, where nobody sees it. */
 const EDGE = 4;
@@ -16,6 +16,30 @@ export function keepOpen(w: World, p: [number, number, number]): void {
   if (f >= FRONT) return;
   p[0] += d.nx * (FRONT - f);
   p[2] += d.nz * (FRONT - f);
+}
+
+const place: [number, number, number] = [0, 0, 0];
+const best: [number, number, number] = [0, 0, 0];
+/** Free ground `far` before the hero as the camera looks, or to the side where there is room. For somebody of radius r. The next call overwrites it. */
+export function ahead(w: World, far: number, r: number): [number, number, number] {
+  const a = active(w);
+  let most = -99;
+  for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) {
+    const h = w.camera + turn;
+    place[0] = a.pos[0] + dirX(h) * far;
+    place[2] = a.pos[2] + dirZ(h) * far;
+    keepOpen(w, place);
+    pushOut(w.ground, place, r);
+    const x = place[0] - a.pos[0];
+    const z = place[2] - a.pos[2];
+    // Far enough from him, and not much to the side.
+    const value = Math.min(far, hyp(x, z)) - Math.abs(wrap(headingOf(x, z) - w.camera)) * 2;
+    if (value <= most) continue;
+    most = value;
+    best[0] = place[0];
+    best[2] = place[2];
+  }
+  return best;
 }
 
 const goal: [number, number, number] = [0, 0, 0];

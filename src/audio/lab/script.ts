@@ -24,6 +24,7 @@ export function scene(state: GameState, seconds: number, items: Item[]): Scene {
     while (i < list.length && list[i].t <= t + 1e-6) out.push(...(list[i++].do(state) ?? []));
     state.time = t; state.phaseT += STEP;
     for (const w of state.warnings) w.t += STEP;
+    if (state.boss) state.boss.t += STEP;
     state.warnings = state.warnings.filter((w) => w.t < w.dur);
     const u = state.units.find((x) => x.id === state.active);
     if (u?.act === "spin" && state.aim) state.aim.power = Math.min(1, state.aim.power + STEP / 0.8);
@@ -90,17 +91,17 @@ const ghostStage = (t: number, n: number, last: boolean): Item[] => [
   ...(last ? [] : [act(t + 19.4, "slip", { solid: 0, size: 1 }), act(t + 21.4, "drift", { stage: n + 1 })]),
 ];
 const jailLetters = (t: number, letters: number[], right: boolean): Item => ({ t, do: (g) => {
-  const b = g.boss!; for (const i of letters) { b.parts![i].act = "jailed"; b.x.last = i; b.x.free--; } if (right) b.x.lit += letters.length;
+  const b = g.boss!; for (const i of letters) { Object.assign(b.parts![i], { act: "jailed", pos: [...JAIL] }); b.x.last = i; b.x.free--; } if (right) b.x.lit += letters.length;
   const e: GameEvent[] = letters.map(() => slam(g, "jail", true)); e.push({ type: "boss", what: right ? "letter" : "wrong", pos: JAIL, stage: b.stage });
   if (b.x.free <= 0) { b.act = "jailed"; e.push({ type: "boss", what: "spelled", pos: JAIL, stage: b.stage }); } return e; } });
 const wordStage = (t: number, n: number, last: boolean): Item[] => [
-  act(t + 0.1, "march"), warn(t + 0.8, 900 + n, "lift", true, 1.7, "m0"), tells(t + 2.5, "stamp", (b) => { b.act = "stamp"; }), act(t + 2.9, "rest", {}),
+  act(t + 0.1, "march"), warn(t + 0.8, 900 + n, "lift", true, 1.7, "m0"), act(t + 2.5, "stamp"), tells(t + 2.9, "stamp", (b) => { b.act = "rest"; }),
   ...(n > 1 ? [warn(t + 3.6, 910 + n, "shiver", true, 1.6, "m0"), tells(t + 5.2, "shake", (b) => { b.act = "shake"; })] : [tells(t + 4, "nose")]), { t: t + 5.8, do: (g) => { g.boss!.act = "rest"; g.boss!.x.nose = 1; } },
   { t: t + 6, do: () => [{ type: "kick", unit: 0 }] }, { t: t + 6.4, do: (g) => { const b = g.boss!; b.act = "apart"; b.x.nose = 0; for (const p of b.parts!) if (p.act !== "jailed") p.act = "sway"; if (b.parts![1].act !== "jailed") b.parts![1].act = "roll"; return [{ type: "ballHit", unit: -1, pos: b.pos, row: 0 }]; } },
   lines(t + 8, 920 + n, n === 1 ? 0 : 2, n === 1 ? "puff" : "curl", "m1", 1.5), tells(t + 9.5, n === 1 ? "charge" : "whip"), ...(n === 1 ? [tells(t + 10.2, "crash", part(0, "wedged"))] : []), ...(n === 2 ? [tells(t + 8.6, "turnback")] : []),
   { t: t + 12, do: () => [{ type: "kick", unit: 0 }] }, { t: t + 12.4, do: (g) => { const b = g.boss!, i = [0, 1, 2][n - 1]; b.parts![i].act = n > 2 ? "tangled" : "dizzy"; const e: GameEvent[] = [{ type: "ballHit", unit: -2 - i, pos: [2, 0, -3], row: 0 }]; e.push(n > 2 ? { type: "boss", what: "tangle", pos: b.pos, stage: n } : { type: "dizzy", unit: -2 - i, pos: b.pos }); return e; } },
   { t: t + 14, do: () => [{ type: "grab", unit: 0, victim: -1 - n }] }, { t: t + 15.4, do: () => [{ type: "toss", unit: 0, victim: -1 - n, route: "jail" }] }, jailLetters(t + 16, n > 2 ? [2, 3] : [n - 1], true),
-  ...(last ? [] : [act(t + 17.6, "call"), tells(t + 18.9, "together", (b) => { b.act = "march"; b.stage++; })]),
+  ...(last ? [] : [act(t + 17.6, "call", { t: 0, dur: 2.2 }), tells(t + 19.8, "together", (b) => { b.act = "march"; b.stage++; })]),
 ];
 const pitchStage = (t: number, n: number, last: boolean): Item[] => [
   warn(t + 0.8, 900 + n, "aim", false, 1.4, "m1"), warn(t + 0.8, 905 + n, "aim", false, 1.4, "m2"), act(t + 2.2, "poke"), tells(t + 2.4, "stick"), act(t + 2.5, "tug"),

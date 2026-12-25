@@ -21,11 +21,13 @@ export const hintLine = (hint: Hint, button: Button): string | null => (hint ===
 
 export type Tip = { pic: string; line: string };
 const LAMP: Tip = { pic: "lantern-lit", line: "Kick a lantern first!" }, AWAY: Tip = { pic: "marker", line: "Leave the red ground!" }, BOMB: Tip = { pic: "bomb", line: "Bombs make them stick!" };
+const NOSE: Tip = { pic: "word-1", line: "Kick his nose!" }, WALL: Tip = { pic: "word-2", line: "Stand by a wall!" };
 /** What to try after each kind of defeat, by what turned the last hero. The next loss of the same kind shows the next one. */
 const TIPS: Record<string, Tip[]> = {
   sack: [{ pic: "crook-grabber", line: "Dodge the big sack!" }, BOMB],
   mask: [{ pic: "lamine-turned", line: "Touch friends to help!" }],
   swoop: [LAMP, AWAY], boo: [LAMP, AWAY],
+  stamp: [AWAY, NOSE], ink: [NOSE, AWAY], charge: [WALL, AWAY], whip: [AWAY, WALL],
 };
 /** A danger without a tip of its own is one to walk away from. Without a known cause the tip is one that is always true. */
 export const tipFor = (by: string | null | undefined, times: number): Tip => { const all = by ? TIPS[by] ?? [AWAY] : [BOMB]; return all[Math.max(0, times) % all.length]; };

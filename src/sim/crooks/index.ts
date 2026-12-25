@@ -6,12 +6,14 @@ import { grabber } from "./grabber.ts";
 import { shield } from "./shield.ts";
 import { sneak } from "./sneak.ts";
 import { wake } from "./state.ts";
+import { stepVisit, visits } from "./visit.ts";
 
 /** One brain for each kind. A brain sets the wish to move (steer, goTo), the act, and its own attacks. */
 export type Brain = (w: World, u: Body, slow: number) => void;
 const BRAINS: Record<CrookKind, Brain> = { sneak, shield, dasher, grabber };
 
 export function stepCrooks(w: World): void {
+  if (w.state.phase === "wave") stepVisit(w);
   for (const u of units(w)) {
     if (u.side !== "crook") continue;
     if (isLoose(u)) {
@@ -23,6 +25,7 @@ export function stepCrooks(w: World): void {
       continue;
     }
     if (!isAwake(u)) continue;
-    BRAINS[u.kind as CrookKind](w, u, heldBack(w, u) * w.tune.crookSpeed);
+    const slow = heldBack(w, u) * w.tune.crookSpeed;
+    if (!visits(w, u, slow)) BRAINS[u.kind as CrookKind](w, u, slow);
   }
 }

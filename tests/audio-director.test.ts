@@ -125,3 +125,23 @@ test("the real ghost breathes in: one cue for each breath, near the lantern or f
   }
   assert.ok(breaths > 0, "nobody breathed in");
 });
+
+test("the real Word: each thing that he does has its own cue, once, and the call ends in the word", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts");
+  const own: Record<string, string> = { rise: "word.land", sneeze: "word.sneeze", stamp: "word.stamp", shake: "word.shake", apart: "word.apart", call: "word.land", together: "letter", charge: "word.rush", crash: "word.crash", skid: "word.skid", turnback: "word.land", whip: "word.lash", tangle: "word.knot", nose: "letter", wrong: "vibes", letter: "word.sign", spelled: "trumpets" };
+  const big = ["stamp", "shake", "sneeze", "apart", "charge", "crash", "skid", "whip", "tangle"], met = new Set<string>(); let calls = 0;
+  for (const [who, seed, stage] of [["beginner", 1, 1], ["beginner", 2, 2], ["planner", 3, 3], ["beginner", 3, 1]] as const) {
+    const k = desk("comic"), l = realLevel(who, seed, 1, "comic", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(); let was = "", at = 0, whole = false;
+    for (let t = 0; t < l.seconds; t += STEP) {
+      const e = l.step(t), b = l.state.boss, from = k.hits.length; k.frame(l.state, e); const now = k.hits.slice(from).map((h) => h.name);
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
+      for (const w of l.state.warnings) if (e.some((x) => x.type === "warn" && x.id === w.id)) { const mine = b && [b.x.m0, b.x.m1, b.x.m2].includes(w.id); if (mine) assert.ok(!now.includes("warn.sack") || e.filter((x) => x.type === "warn").length > 1, `${b.act}: ${now.join()}`); }
+      if (b?.act === "call" && was !== "call") { calls++; at = t; whole = b.dur - b.t > 2.1; }
+      if (was === "call" && b?.act === "march" && whole && t - at > 2.1) { const names = k.hits.filter((h) => h.t >= at && h.t < t - 0.01).map((h) => h.name); assert.equal(names.filter((n) => n === "word.join").length, 1); assert.ok(names.filter((n) => n.startsWith("letter")).length >= b.x.free, names.join()); }
+      was = b?.act ?? "";
+    }
+    for (const what of big) assert.equal(k.named(own[what]).length, told.get(what) ?? 0, `${what}: as often as it happened`);
+    assert.deepEqual([...k.missing], []);
+  }
+  assert.ok(calls > 3, `${calls} calls`); for (const what of ["stamp", "shake", "charge", "whip", "tangle", "call", "together", "letter"]) assert.ok(met.has(what), what);
+});

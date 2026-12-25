@@ -56,6 +56,10 @@
 .team { position: absolute; top: calc(max(var(--s) * 3.5, var(--safe-t)) + var(--s) * 16); right: max(calc(var(--s) * 4), calc(var(--safe-r) + var(--s) * 1)); height: calc(var(--s) * 15); display: flex; align-items: center; gap: calc(var(--s) * 1.5); font-size: calc(var(--s) * 7); text-shadow: 0 0 calc(var(--s) * 1.4) rgba(20, 10, 35, .9), 0 calc(var(--s) * .3) calc(var(--s) * .5) rgba(20, 10, 35, .8); }
 .team img { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--s) * .8) calc(var(--s) * .9) calc(var(--s) * 1.2); border-radius: 0 0 50% 50%; height: calc(var(--s) * 11); }
 .label { position: absolute; left: 50%; bottom: max(calc(var(--s) * 4), var(--safe-b)); translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--s) * 1); animation: rise .3s var(--out) both; }
+.label .named { position: relative; }
+/* The same world again, and harder: a crook for each round, sitting on the label. */
+.rounds { position: absolute; left: calc(100% - var(--s) * 1.5); top: 50%; translate: 0 -56%; display: flex; }
+.rounds img { width: calc(var(--s) * 9.5); height: calc(var(--s) * 9.5); margin-right: calc(var(--s) * -2.5); }
 .label .plate { font-size: calc(var(--s) * 7); min-height: calc(var(--s) * 13); }
 .play-spot { right: max(calc(var(--s) * 7), calc(var(--safe-r) + var(--s) * 2)); bottom: max(calc(var(--s) * 5), var(--safe-b)); }
 div.play-spot { width: calc(var(--s) * 30); }
@@ -71,7 +75,8 @@ div.play-spot { width: calc(var(--s) * 30); }
 .goals .for { display: flex; justify-content: space-around; }
 .goals .for img { width: calc(var(--s) * 9.6); height: calc(var(--s) * 9.6); object-fit: contain; margin-bottom: calc(var(--s) * .9); }
 .joined { position: absolute; left: 0; right: 0; top: max(calc(var(--s) * 4), var(--safe-t)); display: flex; justify-content: center; align-items: center; gap: calc(var(--s) * .6); font-size: calc(var(--s) * 7); text-shadow: 0 0 calc(var(--s) * 1.4) rgba(20, 10, 35, .9); }
-.joined img { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--s) * 1) calc(var(--s) * 1) calc(var(--s) * 1.4); border-radius: 0 0 50% 50%; width: calc(var(--s) * 13); animation: pop .4s var(--settle) both; }
+.joined .over { margin-left: calc(var(--s) * 34); }
+.joined img { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--s) * 1) calc(var(--s) * 1) calc(var(--s) * 1.4); border-radius: 0 0 50% 50%; width: calc(var(--s) * 11); animation: pop .4s var(--settle) both; }
 @keyframes pop { from { transform: scale(0); } }
 
 .tip { display: grid; justify-items: center; }

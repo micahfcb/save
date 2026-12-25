@@ -16,7 +16,8 @@
  *                Else he holds his nose (x.nose is 0). Before it he does one attack, and more in a row in later stages
  *   stuck        full of sprinkles
  *   apart        the letters are on their own. `pos` is the middle of the free ones, `solid` is 0
- *   call 1.3     the free letters hop back together. Harmless
+ *   call 2.2     the free letters run to one place, 8 m before the hero as the camera looks, and spell themselves together. Harmless.
+ *                It follows each letter that goes to jail, as long as two or more are free, and `apart` when its time is over
  *   jailed 2.6   all are in: the end
  *
  * PARTS (boss.parts), always four, in this order: "b", "o", "s1", "s2". Ids in `target`, `carries`, events: -2, -3, -4, -5.
@@ -60,7 +61,7 @@ import { flip } from "../props.ts";
 import { BALL, BOMB } from "../tuning.ts";
 import { win } from "../waves.ts";
 import { active, at, say, units, type World } from "../world.ts";
-import { glide } from "./move.ts";
+import { ahead, glide } from "./move.ts";
 import { makeBulk, makeSpot, type BossRules, type Bulk, type Spot } from "./boss.ts";
 
 /** A letter, with what it remembers. a: seconds until it does something. gx, gz: where it goes. seen: the last kick that met it. */
@@ -79,8 +80,8 @@ const NOSE = 1.3;
 const STAMP = { r: 3, commit: 1, more: 0.3 };
 /** The three rings of the ink stay where they are, so whoever walks out of one does not walk into the next. */
 const INK = { r: 2.2 };
-/** Until they call each other: a whole round apart, and what is left after one of them went to jail. So each stage takes one throw. */
-const APART = { time: 17, fright: 0.9 };
+/** Until they call each other: a whole round apart, or one jump of fright after one of them went to jail. So each stage takes one throw. `wait`: so long a letter who cannot attack from his place stays there. */
+const APART = { time: 17, fright: 0.6, call: 2.2, wait: 5 };
 const CHARGE = { far: 12, speed: 13, w: 2, hit: 1.3, wedged: 4.5, skid: 1.4 };
 const ROLL = { speed: 6.2, go: 3.6, wobble: 1.2 };
 const WHIP = { far: 8.5, w: 1.7, time: 0.35 };
@@ -388,13 +389,29 @@ function apart(w: World, b: Boss): void {
   if (b.t < b.dur || busy || alone) return;
   list.forEach((_, i) => calm(w, i));
   const a = active(w);
+  const to = ahead(w, 8, 2);
+  b.pos[0] = to[0];
+  b.pos[2] = to[2];
   b.heading = headingOf(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
-  pushOut(w.ground, b.pos, 1.4);
-  go(b, "call", 1.3);
+  go(b, "call", APART.call);
   tell(w, "call");
   for (const l of list) if (!GONE.has(l.act)) go(l, "hop");
 }
 
+/** A harmless jump to another place. */
+function jump(l: Letter, x: number, z: number): void {
+  l.gx = x;
+  l.gz = z;
+  go(l, "hop", APART.fright);
+}
+/** He stood in a corner from where he could not attack: he jumps into the picture. */
+function comeOut(w: World, l: Letter): boolean {
+  if (l.a > -APART.wait || w.state.phase !== "boss") return false;
+  const to = ahead(w, 7, R);
+  jump(l, to[0], to[2]);
+  l.a = 0.8;
+  return true;
+}
 /** What a letter does when nothing is wrong with it. */
 function start(w: World, i: number): void {
   const l = letters(boss(w))[i];
@@ -453,7 +470,10 @@ function stepB(w: World, l: Letter): void {
     l.heading = turnTo(l.heading, headingOf(-x, -z), 3 * STEP);
     const h = inView(w, l) ? headingOf(x, z) : w.camera;
     walkTo(w, l, p.pos[0] + dirX(h) * 7, p.pos[2] + dirZ(h) * 7, 3);
-    if (d < 4.5 || d > 9.5 || !mayAttack(w, l)) return;
+    if (d < 4.5 || d > 9.5 || !mayAttack(w, l)) {
+      comeOut(w, l);
+      return;
+    }
     go(l, "puff", w.tune.grabberWarn + 0.3);
     b.x.m0 = warnLine(w, l.pos, p.pos[0], p.pos[2], CHARGE.w, l.dur).id;
     point(w, B, CHARGE.far);
@@ -573,7 +593,10 @@ function stepS(w: World, i: number): void {
   walkTo(w, l, x, z, 3.4);
   l.heading = turnTo(l.heading, headingOf(p.pos[0] - l.pos[0], p.pos[2] - l.pos[2]), 5 * STEP);
   const d = hyp(p.pos[0] - l.pos[0], p.pos[2] - l.pos[2]);
-  if (d > WHIP.far - 1 || d < 3 || !mayAttack(w, l)) return;
+  if (d > WHIP.far - 1 || d < 3 || !mayAttack(w, l)) {
+    comeOut(w, l);
+    return;
+  }
   go(l, "curl", w.tune.grabberWarn + 0.2);
   b.x[markOf(i)] = warnLine(w, l.pos, p.pos[0], p.pos[2], WHIP.w, l.dur).id;
   point(w, i, WHIP.far);
@@ -804,9 +827,14 @@ export const word: BossRules = {
     });
     if (id === idOf(S1)) b.x.tangled = 0;
     b.x.jailed = 1;
-    // The others get a fright, also those who lie there.
+    // The others jump up with fright, also those who lie there, and then they call each other.
     b.t = Math.max(b.t, b.dur - APART.fright);
-    if (b.x.free > 1) for (const l of letters(b)) if (loose(l)) l.dur = Math.min(l.dur, l.t + APART.fright);
+    if (b.x.free > 1 && b.act === "apart") {
+      noMarks(w);
+      // A knot that somebody holds stays one.
+      if (letters(b)[S1].act === "tangled") b.x.tangled = 0;
+      for (const l of letters(b)) if (!GONE.has(l.act)) jump(l, l.pos[0], l.pos[2]);
+    }
     if (b.x.free > 0) return;
     noMarks(w);
     if (b.x.lit === 4) {

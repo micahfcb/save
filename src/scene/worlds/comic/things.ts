@@ -26,6 +26,8 @@ void main() {
 }`;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
+// Doors and borders are flat and bright. Close to the eye one would fill a quarter of the picture.
+#define SHADE_NEAR 3., 4.4
 ${SHADE}
 ${PRINT}
 uniform sampler2D uThings; uniform vec3 uInks[13], uInk; varying vec3 vW, vN, vL, vLN; varying vec2 vUv2; varying vec4 vFlag; varying float vReady;

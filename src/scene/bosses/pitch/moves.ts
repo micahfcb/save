@@ -69,8 +69,8 @@ export const PITCH: Record<string, Clip> = {
   /** In the hands he flaps with everything that he has. */
   carried: { keys: [[0, { ...packed, high: 90, left: 150, right: 178, pupil: 0.26, lid: -0.05, brow: 0.2 }], [0.12, { ...packed, high: 176, left: 178, right: 146, pupil: 0.28, lid: -0.05, brow: 0.16 }]], loop: 0.24 },
   flying: { keys: [[0, { ...packed, high: 120, low: 150, pupil: 0.22, lid: -0.05, brow: 0.3 }], [0.1, { ...packed, high: 160, low: 170, pupil: 0.22, lid: -0.05, brow: 0.3 }]], loop: 0.2 },
-  /** He sulks: head flap down over his brow, eyes half shut, a long breath. */
-  jailed: { keys: [[0, { left: 178, right: 174, low: 176, high: -64, deep: 0.04, curl: 0, lid: 0.52, slant: 18, brow: -0.06, tilt: -8, pupil: 0.44 }], [0.9, { left: 178, right: 174, low: 176, high: -50, deep: 0.04, curl: 0, lid: 0.46, slant: 20, brow: -0.02, tilt: -8, tall: 1.03, pupil: 0.44 }], [1.2, { left: 178, right: 174, low: 176, high: -78, deep: 0.04, curl: 0, lid: 0.66, slant: 18, brow: -0.08, tilt: -9, tall: 0.96, pupil: 0.44 }]], loop: 1.9 },
+  /** He sulks: head flap hanging a little, eyes half shut, a long breath. */
+  jailed: { keys: [[0, { left: 178, right: 174, low: 176, high: -20, deep: 0.04, curl: 0, lid: 0.32, slant: 18, brow: -0.06, tilt: 12, pupil: 0.44 }], [0.9, { left: 178, right: 174, low: 176, high: -10, deep: 0.04, curl: 0, lid: 0.26, slant: 20, brow: -0.02, tilt: 12, tall: 1.03, pupil: 0.44 }], [1.2, { left: 178, right: 174, low: 176, high: -28, deep: 0.04, curl: 0, lid: 0.45, slant: 18, brow: -0.08, tilt: 13, tall: 0.96, pupil: 0.44 }]], loop: 1.9 },
   /** Through the bars and out again, unfolding with a snap at every step. */
   slip: { share: true, keys: [[0, { ...packed, wide: 0.6, tall: 1.2 }], [0.3, { ...packed, wide: 0.7, tall: 1.15, high: 60 }], [0.42, { ...packed, high: -8, lid: 0.2, slant: -20 }], [0.54, { left: 178, right: 174, low: 60, deep: 0.3, up: 0.5, slant: -24, curl: 0 }], [0.64, { left: 178, right: 174, low: -6, slant: -24, curl: 0 }], [0.74, { left: -8, right: 174, slant: -26, curl: 0 }], [0.84, { right: -8, slant: -26, tall: 1.05 }], [1, { slant: -30, lid: 0.3, brow: -0.1 }]] },
 };

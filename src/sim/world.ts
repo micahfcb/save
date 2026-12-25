@@ -105,14 +105,16 @@ export type World = {
     side: number; last: number;
     /** The very first attack of the game is still to come. */
     first: boolean;
+    /** Seconds that the hero has stood before a wall until then. */
+    wall: number;
     /** More of the five wear a mask than not. */
     bold: boolean;
   };
   door: { shut: number };
   /** Seconds in this wave since somebody was jailed. */
   lonely: number;
-  /** Seconds in this wave without a crook near the hero. */
-  empty: number;
+  /** The crook who comes to a player who sees none, how long he still tries, and for how long none was seen. See crooks/visit.ts. */
+  visit: { id: number; empty: number; left: number };
   /** Places of the cheerers, and seconds that they still clap. See crowd.ts. */
   seats: V3[];
   clap: number;

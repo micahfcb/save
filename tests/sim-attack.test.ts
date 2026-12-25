@@ -5,7 +5,7 @@ import { headingOf, wrap } from "../src/sim/math.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run as play, type Run } from "../src/sim/players/run.ts";
 import { ATTACK } from "../src/sim/tuning.ts";
-import { active, setup, units } from "./help/sim.ts";
+import { active, input, put, setup, units } from "./help/sim.ts";
 
 test("attacks of round 1 begin outside 5 m, in view, and one after the other", () => {
   const seen = { starts: 0, twice: 0, pals: 0 };
@@ -39,6 +39,31 @@ test("attacks of round 1 begin outside 5 m, in view, and one after the other", (
   }
   assert.ok(seen.starts > 60, `${seen.starts} attacks`);
   assert.ok(seen.pals / seen.starts < 0.25, `${seen.pals} of ${seen.starts} at pals`);
+});
+
+test("standing still is no shelter, also not right before the jail", () => {
+  for (const [x, z, camera] of [[0, -9.5, 0], [0, -9.5, Math.PI], [0, 14, 0]]) {
+    for (const first of [true, false]) {
+      let turned = 0;
+      let latest = 0;
+      for (let seed = 1; seed <= 10; seed++) {
+        const w = createWorld(setup({ seed, first, from: { wave: 2 } }));
+        while (w.state.phase !== "wave") step(w, input({ camera }));
+        put(active(w), x, z);
+        let hit = 60;
+        for (let i = 0; i < 60 * 60 && w.state.phase === "wave"; i++) {
+          step(w, input({ camera }));
+          for (const e of w.state.events) {
+            if (e.type === "turned") turned++;
+            if (e.type === "squashed") hit = Math.min(hit, i / 60);
+          }
+        }
+        latest = Math.max(latest, hit);
+      }
+      assert.ok(turned >= 10, `at ${x}, ${z}, camera ${camera.toFixed(1)}, first ${first}: ${turned} turned in 10 runs`);
+      assert.ok(latest < 25, `first hit after ${latest.toFixed(0)} s`);
+    }
+  }
 });
 
 test("a beginner of round 1 is seldom caught, meets one danger at a time, and his marked kicks hit", () => {

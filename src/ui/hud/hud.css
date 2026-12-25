@@ -86,17 +86,19 @@
 .boss[data-mood="dizzy"] .m-dizzy { animation: sway .6s steps(6) infinite alternate; }
 .stages { display: flex; gap: calc(var(--u) * 1.4); }
 .stages i { width: calc(var(--u) * 6.4); aspect-ratio: 1; background: var(--star-off) center / contain; position: relative; }
+/* A first play brings the stars late, so nothing asks for them before the fight. */
+.boss:not(.on) .stages i { background: none; }
 .stages i.done::after { content: ""; position: absolute; inset: 2%; background: var(--star-on) center / contain no-repeat; }
 .stages i.now { animation: breathe 1.4s ease-in-out infinite; }
 
 /* An arrow at the edge: it turns, and the picture in it stays upright. */
 .edge { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .2s; }
-.edge img { position: absolute; width: calc(var(--u) * 15); height: calc(var(--u) * 15); left: calc(var(--u) * -7.5); top: calc(var(--u) * -7.5); rotate: var(--turn, 0deg); }
+.edge img { position: absolute; width: calc(var(--u) * 24); height: calc(var(--u) * 24); left: calc(var(--u) * -12); top: calc(var(--u) * -12); rotate: var(--turn, 0deg); }
 .flying .dish { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--u) * 1); border-radius: 0 0 50% 50%; }
 .edge img.what { border-radius: 0 0 50% 50%; width: calc(var(--u) * 8.4); height: calc(var(--u) * 8.4); left: calc(var(--u) * -4.2); top: calc(var(--u) * -4.2); rotate: none; }
 .lamp-way::before { content: ""; position: absolute; width: calc(var(--u) * 30); height: calc(var(--u) * 30); left: calc(var(--u) * -15); top: calc(var(--u) * -15); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95) 45%, rgba(255, 180, 60, .45) 72%, rgba(255, 170, 50, 0)); animation: glimmer .8s ease-in-out infinite alternate; }
-.lamp-way img { width: calc(var(--u) * 21); height: calc(var(--u) * 21); left: calc(var(--u) * -10.5); top: calc(var(--u) * -10.5); }
-.lamp-way img.what { width: calc(var(--u) * 13); height: calc(var(--u) * 13); left: calc(var(--u) * -6.5); top: calc(var(--u) * -6.5); }
+.lamp-way img { width: calc(var(--u) * 28); height: calc(var(--u) * 28); left: calc(var(--u) * -14); top: calc(var(--u) * -14); }
+.lamp-way img.what { width: calc(var(--u) * 11.5); height: calc(var(--u) * 11.5); left: calc(var(--u) * -5.75); top: calc(var(--u) * -5.75); }
 .crook-way .what { opacity: 0; }
 .crook-way[data-face="sneak"] .c-sneak, .crook-way[data-face="shield"] .c-shield, .crook-way[data-face="dasher"] .c-dasher, .crook-way[data-face="grabber"] .c-grabber { opacity: 1; }
 .edge.on { opacity: 1; }
@@ -137,14 +139,17 @@
 @keyframes h-drag { 0%, 100% { transform: rotate(-18deg); } 25% { transform: translate(-46%, -34%) rotate(-22deg); } 60% { transform: translate(46%, -40%) rotate(-10deg); } }
 
 /* Two seconds at the start of the fight: the ball flies into the lantern, the light spreads, and in it he turns solid. */
-.lesson { --w: calc(var(--u) * 62); position: absolute; left: 50%; top: calc(var(--u) * 21); width: var(--w); height: calc(var(--w) * .46); margin-left: calc(var(--w) / -2); opacity: 0; visibility: hidden; }
+.lesson { --w: calc(var(--u) * 52); position: absolute; left: max(calc(var(--u) * 3.5), calc(var(--safe-l) + var(--u))); top: calc(var(--u) * 19); width: var(--w); height: calc(var(--w) * .5); opacity: 0; visibility: hidden; isolation: isolate; }
+.lesson.right { left: auto; right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); }
 .lesson.on { visibility: visible; animation: lesson 2s linear both; }
-.lesson::before { content: ""; position: absolute; inset: -16% -12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(24, 16, 48, .88) 62%, rgba(24, 16, 48, 0)); }
+/* A small picture in a brass frame, so nobody takes the ghost in it for a second one. */
+.lesson::before { content: ""; position: absolute; inset: calc(var(--u) * -2.2); z-index: -2; border: calc(var(--u) * 3.2) solid transparent; border-image: var(--plate) 46 60 fill / 1; border-image-width: calc(var(--u) * 3) calc(var(--u) * 4); }
+.lesson b { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: calc(var(--u) * 1.6); background: linear-gradient(#241a4a, #35286a 70%, #2a2050); box-shadow: inset 0 calc(var(--u) * .5) calc(var(--u) * 1.4) rgba(10, 4, 26, .8); }
 .lesson img, .lesson i { position: absolute; }
-.lesson .off, .lesson .lit { width: 36%; height: 78%; left: 20%; top: 8%; }
-.lesson .ghost { width: 36%; height: 78%; left: 58%; top: 12%; }
-.lesson .ball { width: 15%; height: 33%; left: 27%; top: 30%; }
-.lesson i { left: 0; top: -36%; width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95), rgba(255, 176, 60, .5) 60%, rgba(255, 170, 50, 0)); }
+.lesson .off, .lesson .lit { width: 36%; height: 80%; left: 17%; top: 10%; }
+.lesson .ghost { width: 34%; height: 74%; left: 58%; top: 15%; }
+.lesson .ball { width: 15%; height: 30%; left: 24%; top: 32%; }
+.lesson i { left: -3%; top: -28%; width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95), rgba(255, 176, 60, .5) 60%, rgba(255, 170, 50, 0)); }
 .lesson.on i { animation: l-light 2s ease-out both; }
 .lesson.on .lit { animation: l-lit 2s linear both; }
 .lesson.on .ball { animation: l-ball 2s linear both; }
@@ -155,6 +160,6 @@
 @keyframes l-light { 0%, 28% { opacity: 0; transform: scale(.2); } 48% { opacity: 1; transform: scale(1.25); } 100% { opacity: .9; transform: translateX(12%) scale(1.3); } }
 @keyframes l-ghost { 0%, 46% { opacity: .3; transform: none; } 54% { opacity: 1; transform: scale(1.16, .88); } 62% { transform: scale(.94, 1.07); } 70%, 100% { opacity: 1; transform: none; } }
 
-.caption.plate { --s: min(var(--u), 100vmax / 168); position: absolute; left: min(calc(50% - var(--u) * 6), calc(100% - var(--u) * 80 - var(--safe-r))); bottom: max(calc(var(--u) * 3), var(--safe-b)); translate: -50% 0; opacity: 0; transition: opacity .15s; }
+.caption.plate { --s: min(var(--u), 100vmax / 168); position: absolute; left: min(calc(50% - var(--u) * 6), calc(100% - var(--u) * 80 - var(--safe-r))); bottom: max(calc(var(--u) * 3), var(--safe-b)); translate: calc(-50% + var(--aside, 0px)) 0; opacity: 0; transition: opacity .15s; }
 .caption.plate.on { opacity: 1; }
 .flying img { position: absolute; left: 0; top: 0; width: calc(var(--u) * 14); height: calc(var(--u) * 14); will-change: transform; }

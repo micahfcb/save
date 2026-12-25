@@ -1,5 +1,5 @@
 /** Turns the state of the game into the display. It reads the state and never changes it. */
-import type { GameEvent, GameState, HeroKind, Hint, PropSpec, Unit, V3, WorldSpec } from "../../contract.ts";
+import { HERO_H, type GameEvent, type GameState, type HeroKind, type Hint, type PropSpec, type Unit, type V3, type WorldSpec } from "../../contract.ts";
 import type { Controls } from "../../game/input.ts";
 import { stageSize, stageUnit } from "../size.ts";
 import { onLost, src } from "../pic.tsx";
@@ -7,7 +7,8 @@ import { speak } from "../voice.ts";
 import { hintLine, hintNow } from "../words.ts";
 import { lampToLight } from "./lamp.ts";
 import { createLines } from "./lines.ts";
-import { centerIn, css, data, edgePoint, place, text, toggle } from "./draw.ts";
+import { beside, centerIn, css, data, edgePoint, place, text, toggle, type Box } from "./draw.ts";
+import { hidden } from "./sight.ts";
 
 export type HudParts = {
   root: HTMLElement;
@@ -15,6 +16,8 @@ export type HudParts = {
   controls(): Controls | null;
   project(p: V3): { x: number; y: number; seen: boolean } | null;
   camera(): number;
+  /** Where the camera stands. */
+  eye(): V3 | null;
   onPause(): void;
 };
 export type HudHandle = { frame(state: GameState, events: GameEvent[]): void; dispose(): void };
@@ -26,7 +29,7 @@ const LESSON = 2;
 /** Metres to a turned friend who is worth a few steps before anything else. */
 const REACH = 5;
 /** Seconds without a crook in the picture until the arrow comes, and crooks who are nobody to chase. */
-const ALONE = 2, GONE = new Set(["jailed", "sorry", "carried", "flying"]);
+const ALONE = 2, /** So long he must be seen until the arrow goes, in seconds. A head that flits past a gap is not enough. */ GLIMPSE = 0.25, GONE = new Set(["jailed", "sorry", "carried", "flying"]);
 /** The boss and his parts are not in `units`. The rules give them the ids -1, -2 and so on. */
 const ofBoss = (id: number | null | undefined): id is number => typeof id === "number" && id < 0;
 /** What the hand does for each hint, and on which control. All others are signs in the world. */
@@ -53,7 +56,7 @@ function find(root: HTMLElement) {
 
 export class HudView implements HudHandle {
   private p: HudParts; private el: ReturnType<typeof find>;
-  private game: GameState | null = null; private wave = 0; /** Shut in during this wave. */ private inside = 0; /** Seconds without a free crook in the picture. */ private alone = 0; private frames = 0; private lines = createLines(); private bossFace = ""; private last = 0; private friend = "";
+  private game: GameState | null = null; private wave = 0; /** Shut in during this wave. */ private inside = 0; /** Seconds without a free crook in the picture. */ private alone = 0; private glimpse = 0; /** Where the hero is on the screen. */ private body: Box | null = null; /** Where the caption is, and how far it stepped aside. */ private said: Box | null = null; private aside = 0; private long = 0; private frames = 0; private lines = createLines(); private bossFace = ""; private last = 0; private friend = "";
   /** The dark lantern to point at. `wasFight`, `lesson`: the picture at the start of the fight. `vain`: seconds in which a kick that went through him counts as fresh. */
   private lamp: PropSpec | null = null; private wasFight = false; private lesson = 0; private vain = 0; private beside = false; private rescue = false;
   private end = new AbortController();
@@ -82,7 +85,10 @@ export class HudView implements HudHandle {
   /** The ghost is solid only in the light. This shows it once, and finds the lantern to light. */
   private trick(s: GameState, hero: Unit | undefined, dt: number): void {
     const fight = s.phase === "boss" && s.boss?.id === "ghost";
-    if (fight && !this.wasFight) this.lesson = LESSON;
+    if (fight && !this.wasFight) {
+      // The picture goes to the side where he is not.
+      this.lesson = LESSON; const at = this.p.project(s.boss!.pos); toggle(this.el.lesson, "right", !!at?.seen && at.x < stageSize().w * 0.45);
+    }
     this.wasFight = fight; this.lesson = fight ? Math.max(0, this.lesson - dt) : 0; this.vain = Math.max(0, this.vain - dt);
     toggle(this.el.lesson, "on", this.lesson > 0);
     const friend = hero ? this.nearest(s.units.filter((u) => u.side === "hero" && u.act === "turned"), hero.pos) : null;
@@ -138,13 +144,19 @@ export class HudView implements HudHandle {
   /** Arrows at the edge to what lies outside of the picture. */
   private ways(s: GameState, hero: Unit | undefined, dt: number): void {
     const { w, h } = stageSize(), u = stageUnit();
-    const point = (el: HTMLElement, to: V3 | null): void => {
+    this.body = hero ? this.boxOf(hero) : null;
+    /** `behind`: he may be on the screen, but something hides him. Then the arrow hangs over the place. */
+    const point = (el: HTMLElement, to: V3 | null, behind = false): void => {
       const at = to && hero ? this.p.project(to) : null, out = !!at && !(at.seen && at.x > 4 * u && at.x < w - 4 * u && at.y > 4 * u && at.y < h - 4 * u);
-      toggle(el, "on", out);
-      if (!out || !to || !hero) return;
-      const way = Math.atan2(to[0] - hero.pos[0], -(to[2] - hero.pos[2])) - this.p.camera(), [x, edge] = edgePoint(way, w, h, { x: 10 * u, top: 23 * u, bottom: 20 * u });
+      toggle(el, "on", out || (behind && !!at));
+      if (!at || !to || !hero || (!out && !behind)) return;
+      let way = Math.atan2(to[0] - hero.pos[0], -(to[2] - hero.pos[2])) - this.p.camera(), x: number, y: number;
+      if (out) [x, y] = edgePoint(way, w, h, { x: 13 * u, top: 25 * u, bottom: 12.5 * u });
+      else { x = Math.max(13 * u, Math.min(w - 13 * u, at.x)); y = Math.max(25 * u, Math.min(h - 13 * u, at.y - 17 * u)); }
       // The corner of the buttons stays free, so there the arrow sits above them.
-      const y = x > w - 62 * u ? Math.min(edge, Math.max(23 * u, h - 46 * u)) : edge;
+      if (x > w - 66 * u) y = Math.min(y, Math.max(25 * u, h - 49 * u));
+      x = beside(beside(x, y, 11 * u, this.body, w), y, 11 * u, this.said, w);
+      if (!out) way = Math.atan2(at.x - x, y - at.y);
       place(el, x, y); css(el, "--turn", `${Math.round((way * 180) / Math.PI - 90)}deg`);
     };
     const jail = this.p.world().jail, busy = s.phase === "wave" || s.phase === "boss";
@@ -154,13 +166,25 @@ export class HudView implements HudHandle {
     point(this.el.friendWay, friend ? [friend.pos[0], 1.2, friend.pos[2]] : null);
     // "Where did they go?" Nobody to catch in the picture for a while: the nearest one shows his face.
     const free = s.phase === "wave" && hero ? s.units.filter((x) => x.side === "crook" && !GONE.has(x.act)) : [];
-    const inView = free.some((x) => { const at = this.p.project([x.pos[0], x.pos[1] + 0.7, x.pos[2]]); return !!at && at.seen && at.x > 0 && at.x < w && at.y > 0 && at.y < h; });
-    this.alone = !free.length || inView ? 0 : this.alone + dt;
+    const inView = free.some((x) => this.sees(x, hero!));
+    this.glimpse = inView ? this.glimpse + dt : 0;
+    this.alone = !free.length || this.glimpse > GLIMPSE || (inView && this.alone < ALONE) ? 0 : this.alone + dt;
     const first = s.button === "toss" || (friend && flat(friend.pos, hero!.pos) < REACH), crook = this.alone >= ALONE && !first ? this.nearest(free, hero!.pos) : null;
     if (crook) data(this.el.crookWay, "face", crook.kind);
-    point(this.el.crookWay, crook && [crook.pos[0], 0.9, crook.pos[2]]);
+    point(this.el.crookWay, crook && [crook.pos[0], 0.9, crook.pos[2]], true);
     const face = friend ? `${friend.kind}-turned` : "";
     if (face && face !== this.friend) { this.friend = face; this.el.friendFace.src = src(face); }
+  }
+  /** Is he in the picture, not under the large buttons, and not behind something? */
+  private sees(x: Unit, hero: Unit): boolean {
+    const { w, h } = stageSize(), u = stageUnit(), at = this.p.project([x.pos[0], x.pos[1] + 0.7, x.pos[2]]);
+    if (!at?.seen || Math.hypot(at.x - (w - 20.5 * u), at.y - (h - 20.5 * u)) < 12 * u || Math.hypot(at.x - (w - 45 * u), at.y - (h - 12.5 * u)) < 7 * u) return false;
+    const eye = this.p.eye(); return !eye || !hidden(eye, x.pos, hero.pos, this.p.world());
+  }
+  /** The place of somebody on the screen, with a little room around it. */
+  private boxOf(x: Unit): Box | null {
+    const a = this.p.project([x.pos[0], x.pos[1], x.pos[2]]), b = this.p.project([x.pos[0], x.pos[1] + HERO_H, x.pos[2]]); if (!a || !b) return null;
+    const tall = Math.abs(a.y - b.y), wide = tall * 0.45 + stageUnit(); return { left: a.x - wide, right: a.x + wide, top: Math.min(a.y, b.y) - tall * 0.1, bottom: Math.max(a.y, b.y) + tall * 0.1 };
   }
   private nearest<T extends { pos: V3 }>(all: T[], to: V3): T | null { let best: T | null = null; for (const x of all) if (!best || flat(x.pos, to) < flat(best.pos, to)) best = x; return best; }
 
@@ -187,9 +211,19 @@ export class HudView implements HudHandle {
     }
 
     const line = this.lines.next(dt, hint ? hintLine(hint, s.button) : null, hint === "letGo" || hint === "dodge" || (this.vain > 0 && hint === "lantern"));
-    if (line.text) text(this.el.words, line.text);
-    toggle(this.el.caption, "on", line.text !== null);
+    if (line.text && line.begins) { text(this.el.words, line.text); this.long = 0; }
+    toggle(this.el.caption, "on", line.text !== null); this.stepAside(line.text !== null);
     if (line.begins) speak(line.text!);
+  }
+  /** The hero is never under the caption. When he flies toward the camera it moves to his side, and stays there until it is done. */
+  private stepAside(on: boolean): void {
+    if (!on) { this.said = null; return; }
+    const el = this.el.caption, u = stageUnit(), { w } = stageSize();
+    if (!this.long) { this.long = el.offsetWidth; this.aside = 0; }
+    const half = this.long / 2, top = el.offsetTop, bottom = top + el.offsetHeight, home = el.offsetLeft, x = home + this.aside;
+    const free = beside(x, (top + bottom) / 2, half + 2 * u, this.body, w - 54 * u);
+    this.aside += free - x; css(el, "--aside", `${this.aside.toFixed(0)}px`);
+    this.said = { left: free - half, right: free + half, top, bottom };
   }
   private signAt(s: GameState, hero: Unit): V3 | null {
     if (s.hint && s.hintAt) return [s.hintAt[0], s.hintAt[1] + 0.6, s.hintAt[2]];

@@ -19,6 +19,7 @@ const rangeOf = (u: Body) => (u.kind === "pal" ? BALL.palRange : BALL.range);
 export const shielded = (u: Body, dx: number, dz: number) =>
   u.kind === "shield" && Math.abs(wrap(headingOf(-dx, -dz) - u.heading)) < SHIELD.cover;
 
+const CLOSE = 1.2;
 /**
  * Finds what a kick would hit now, a little to each side of where the hero looks.
  * The picture marks `target`, so the child sees before the kick whom it will reach.
@@ -58,8 +59,9 @@ export function aimKick(w: World, u: Body): number | null {
     const off = Math.abs(wrap(h - u.heading));
     // Near things are wide, so the help grows there.
     const help = w.tune.kick + Math.atan2(r + BALL.r * 0.5, d);
-    if (off > help) return false;
-    const value = (off / help) * 0.7 + (d / range) * 0.3 + penalty;
+    // Whoever stands right beside him is reached in any direction.
+    if (off > help && d > r + CLOSE) return false;
+    const value = Math.min(1.2, off / help) * 0.7 + (d / range) * 0.3 + penalty;
     if (value >= best) return false;
     if (cast(w.ground, u.pos[0], u.pos[2], dx / d, dz / d, d - r, BALL.r, "ball") < d - r - 0.01) return false;
     best = value;

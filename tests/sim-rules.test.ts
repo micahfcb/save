@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STEP } from "../src/contract.ts";
+import { STEP, type Input } from "../src/contract.ts";
 import { createGame, createWorld, step } from "../src/sim/index.ts";
+import { inSight } from "../src/sim/crooks/visit.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera } from "../src/sim/players/run.ts";
 import { hitHero, turnHero } from "../src/sim/caught.ts";
 import { HERO, SPIN } from "../src/sim/tuning.ts";
+import { setAct, type World } from "../src/sim/world.ts";
 import { active, crook, has, input, put, run, setup, stage, units } from "./help/sim.ts";
 
 test("the hero answers in the next step, is fast at once, and stops promptly", () => {
@@ -367,23 +369,51 @@ test("it says what turned the last hero", () => {
   assert.equal(w.state.turnedBy, "sack");
 });
 
-test("no hero goes 15 s in a wave without a crook near him, whether he plays or only stands there", () => {
-  for (const who of ["none", "beginner", "average"]) {
-    for (let seed = 1; seed <= 12; seed++) {
+/** Longest time in the waves in which the player sees no crook. */
+function longestUnseen(w: World, hand: () => Input, seconds: number): number {
+  const s = w.state;
+  let now = 0;
+  let most = 0;
+  while (s.time < seconds && s.phase !== "boss" && s.phase !== "lost") {
+    step(w, hand());
+    const a = active(w);
+    const seen = s.phase !== "wave" || a.carries !== undefined || w.flights.length > 0 || units(w).some((u) => u.side === "crook" && u.act !== "jailed" && inSight(w, u.pos[0], u.pos[2]));
+    now = seen ? 0 : now + 1 / 60;
+    most = Math.max(most, now);
+  }
+  return most;
+}
+test("whoever plays always sees a crook again within 10 s", () => {
+  for (const who of ["beginner", "average"]) {
+    for (let seed = 1; seed <= 10; seed++) {
       const w = createWorld(setup({ seed, first: true }));
-      const s = w.state;
       const play = PLAYERS[who](seed);
       const camera = createCamera();
-      let alone = 0;
-      while (s.time < 90 && s.phase !== "boss" && s.phase !== "lost") {
-        step(w, play(s, camera(s)));
-        const a = active(w);
-        const near = s.phase !== "wave" || a.carries !== undefined || w.flights.length > 0 || units(w).some((u) => u.side === "crook" && u.act !== "jailed" && Math.hypot(u.pos[0] - a.pos[0], u.pos[2] - a.pos[2]) < 10);
-        alone = near ? 0 : alone + 1 / 60;
-        assert.ok(alone < 15, `${who}, seed ${seed}, ${s.time.toFixed(0)} s`);
+      const t = longestUnseen(w, () => play(w.state, camera(w.state)), 90);
+      assert.ok(t < 10, `${who}, seed ${seed}: ${t.toFixed(1)} s`);
+    }
+  }
+});
+test("whoever only stands there sees one too, also right before the jail", () => {
+  for (const wave of [1, 2, 3]) {
+    for (const [x, z] of [[0, -9], [0, -10.5], [16, 0], [0, 14]]) {
+      for (const camera of [0, Math.PI / 2, Math.PI]) {
+        const w = createWorld(setup({ seed: 4, from: { wave } }));
+        run(w, 1.3);
+        put(active(w), x, z);
+        const t = longestUnseen(w, () => input({ camera }), 60);
+        assert.ok(t < 15, `wave ${wave}, ${x}, ${z}, camera ${camera.toFixed(1)}: ${t.toFixed(1)} s`);
       }
     }
   }
+});
+test("a grabber goes round a hero who stands in his way", () => {
+  // In the pocket between the fountain and the hero.
+  const w = stage(2.94, -2.04);
+  const g = crook(w, "grabber", 2.7, -1.3);
+  setAct(g, "hunt");
+  run(w, 4, {}, () => g.act === "windup");
+  assert.equal(g.act, "windup");
 });
 
 test("after a loss it starts at the same wave or stage, with the pals who had joined", () => {

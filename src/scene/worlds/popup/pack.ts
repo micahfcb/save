@@ -2,12 +2,13 @@
  * Loads what art/world/popup.py writes: folded card with its baked light. Every point carries
  *   aLight  x how much of the lamp reaches this sheet, y how open the place is, z how much light passes through, w a number of its strip
  *   aFold   xy the direction on the ground in which it lies down, z how late it stands up, w what moves it: above 0 people, below 0 air
+ *   aSink   only "near": how far it goes down with each of the four tall things (see tall.ts), in parts of 32 m. Strings go up
  */
 import { BufferAttribute, BufferGeometry } from "three";
 import { asset, get } from "../../../asset.ts";
 import type { V3 } from "../../../contract.ts";
 
-type Info = { name: string; verts: number; tris: number; min: V3; max: V3 };
+type Info = { name: string; verts: number; tris: number; min: V3; max: V3; sinks?: boolean };
 export type Cards = { shapes: Map<string, BufferGeometry>; /** Toward the lamp. */ key: V3; /** Half width and half depth of the pages with baked light. */ ground: [number, number]; dispose(): void };
 
 export async function loadCards(): Promise<Cards> {
@@ -21,6 +22,7 @@ export async function loadCards(): Promise<Cards> {
     for (let k = 0; k < 3; k++) { const p = wide(n), s = (m.max[k] - m.min[k]) / 65535; for (let i = 0; i < n; i++) place[i * 3 + k] = m.min[k] + p[i] * s; }
     for (let k = 0; k < 2; k++) { const p = wide(n); for (let i = 0; i < n; i++) uv[i * 2 + k] = p[i]; }
     for (let k = 0; k < 3; k++) into(normal, k, 128); for (let k = 0; k < 4; k++) into(light, k, 0); for (let k = 0; k < 4; k++) into(fold, k, 128);
+    if (m.sinks) { const sink = new Int8Array(n * 4); for (let k = 0; k < 4; k++) into(sink, k, 128); g.setAttribute("aSink", new BufferAttribute(sink, 4, true)); }
     g.setAttribute("position", new BufferAttribute(place, 3)); g.setAttribute("uv", new BufferAttribute(uv, 2, true)); g.setAttribute("normal", new BufferAttribute(normal, 4, true)); g.setAttribute("aLight", new BufferAttribute(light, 4, true)); g.setAttribute("aFold", new BufferAttribute(fold, 4, true));
     g.setIndex(new BufferAttribute(wide(m.tris * 3), 1)); g.computeBoundingSphere(); shapes.set(m.name, g);
   }

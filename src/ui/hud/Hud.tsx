@@ -18,7 +18,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
       <div className="marker"><Pic name="marker" /><span className="lamp-sign"><Pic name="bed-gold" /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ball" className="ball" /></span></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
-      <div className="lesson"><i /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></div>
+      <div className="lesson"><b><i /></b><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></div>
 
       <div className="heroes">
         <span className="hero lamine"><Pic name="lamine" /><Pic name="lamine-turned" className="turned-face" /></span>

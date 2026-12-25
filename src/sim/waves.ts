@@ -52,17 +52,16 @@ export function startWave(w: World, wave: number): void {
   s.left = crew.length;
   s.jail.inside = 0;
   w.lonely = 0;
-  w.empty = 0;
+  w.visit = { id: 0, empty: 0, left: 0 };
   w.attack.next = 0;
   w.attack.gap = 2;
   setPhase(w, "wave");
   say(w, { type: "wave", wave });
 }
 
-/** Nobody was jailed for LONELY seconds, or no crook came near for EMPTY seconds: a grabber comes to the hero. He is danger and gift at once, because a missed lunge leaves him flat. */
+/** Nobody was jailed for LONELY seconds, or no crook was seen for EMPTY seconds: a grabber comes to the hero. He is danger and gift at once, because a missed lunge leaves him flat. */
 const LONELY = 45;
 const EMPTY = 15;
-const NEAR = 10;
 function sendHunter(w: World): void {
   const a = active(w);
   if (units(w).some((u) => u.kind === "grabber" && u.act !== "jailed" && u.side === "crook")) return;
@@ -219,12 +218,9 @@ export function stepPhase(w: World): void {
     else startWave(w, s.wave);
   } else if (s.phase === "wave" && s.left > 0) {
     w.lonely = s.events.some((e) => e.type === "jailed") ? 0 : w.lonely + STEP;
-    const a = active(w);
-    const near = a.carries !== undefined || w.flights.length > 0 || units(w).some((u) => u.side === "crook" && u.act !== "jailed" && hyp(u.pos[0] - a.pos[0], u.pos[2] - a.pos[2]) < NEAR);
-    w.empty = near ? 0 : w.empty + STEP;
-    if (w.lonely >= LONELY || w.empty >= EMPTY) {
+    if (w.lonely >= LONELY || w.visit.empty >= EMPTY) {
       w.lonely = 0;
-      w.empty = 0;
+      w.visit.empty = 0;
       sendHunter(w);
     }
   } else if (s.phase === "wave" && s.left <= 0 && w.flights.length === 0) endWave(w);

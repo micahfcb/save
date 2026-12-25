@@ -18,7 +18,8 @@ export function stage(x = 0, z = 6, more: Partial<LevelSetup> = {}, trial: Parti
   put(active(w), x, z);
   active(w).heading = 0;
   w.state.left = 1;
-  w.lonely = w.empty = -999;
+  w.lonely = -999;
+  w.visit.empty = -999;
   return w;
 }
 export function put(u: Body, x: number, z: number): Body {

@@ -24,9 +24,11 @@ function inside(w: WorldSpec, free: boolean, x: number, y: number, z: number): b
 /** A piece of a boss that is not on the ground. */
 const GONE = new Set(["jailed", "carried", "flying"]), /** How high a piece is, with room above it. */ PIECE = 3;
 /** What a piece of a boss does shortly before and while it hurts. */
-const HOT = new Set(["puff", "charge", "curl", "whip"]);
+export const HOT = new Set(["puff", "charge", "curl", "whip"]);
 /** What a piece of a boss does while it can be grabbed. */
-const EASY = new Set(["dizzy", "glued", "wedged", "tangled"]);
+export const EASY = new Set(["dizzy", "glued", "wedged", "tangled"]);
+/** From how far away an attacking piece counts, in meters. */
+const NEARBY = 10;
 const STEEP = [0, 0.15, 0.3, 0.45, 0.6];
 
 export type Follow = {
@@ -49,17 +51,18 @@ export type Follow = {
 
 export function createFollow(world: () => WorldSpec | null, limit: number): Follow {
   const camera = new PerspectiveCamera(FOV, 1.6, 0.25, 160), focus = new Vector3(), goal = new Vector3(), lead = new Vector3(), aim = new Vector3(), hero = new Vector3(), boss = new Vector3(), prey = new Vector3(), threat = new Vector3(), spot = new Vector3();
-  let far = FAR, far2 = FAR, push = 9, fov = FOV, shake = 0, side = 0, time = 0, /** How much steeper than usual the camera looks down. */ steep = 0, /** The free part of a boss in pieces that the camera looks at. */ piece = "", /** The side of the picture where the jail stands while the hero carries. It keeps the jail clear of the crook over his head. */ lean = 0;
+  let far = FAR, far2 = FAR, push = 9, fov = FOV, shake = 0, side = 0, time = 0, /** How much steeper than usual the camera looks down. */ steep = 0, /** The free part of a boss in pieces that the camera looks at. */ piece = "", alarm = false, /** The side of the picture where the jail stands while the hero carries. It keeps the jail clear of the crook over his head. */ lean = 0;
   const heroOf = (s: GameState): Unit | undefined => s.units.find((u) => u.id === s.active);
   /** Where the boss is. When he fell into pieces, it is the piece the hero most likely goes for: the nearest, and a dizzy one first. It keeps to it for a while. */
   const findBoss = (b: Boss, dt: number) => {
     prey.fromArray(b.pos); let best = Infinity, next = "", danger: V3 | null = null;
     if (b.act === "apart") for (const p of b.parts ?? []) {
       if (GONE.has(p.act)) continue;
-      if (HOT.has(p.act)) danger ??= p.pos;
+      if (HOT.has(p.act) && Math.hypot(p.pos[0] - hero.x, p.pos[2] - hero.z) < NEARBY) danger ??= p.pos;
       const way = Math.hypot(p.pos[0] - hero.x, p.pos[2] - hero.z) - (EASY.has(p.act) ? 6 : 0) - (p.id === piece ? 2.5 : 0); if (way < best) { best = way; next = p.id; prey.fromArray(p.pos); }
     }
-    piece = next; boss.lerp(prey, ease(6, dt)); if (danger) threat.fromArray(danger); else threat.copy(prey); self.show.lerp(threat, ease(12, dt));
+    // A piece that is about to hurt comes first. The camera turns to it and makes room, so that nobody is hit from behind.
+    piece = next; if (danger) threat.fromArray(danger); else threat.copy(prey); alarm = !!danger; boss.lerp(threat, ease(danger ? 12 : 6, dt)); self.show.lerp(threat, ease(12, dt));
   };
   /** Where the camera stands behind the focus, or a part `k` of the way there. */
   const arm = (more: number, out: Vector3, d = far, k = 1) => {
@@ -103,8 +106,8 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
         // Straight behind, left and right are equally far. It keeps to the side it began with.
         if (Math.abs(off) > 2 && off * side < 0) off = -off;
         // A boss right before the hero may stay where he is in the picture. One between the eye and the hero may not: the camera goes round fast.
-        if (gap > (Math.cos(off) < 0.2 ? 0.6 : 2.5)) { const most = 0.95 + Math.max(0, Math.min(1, Math.abs(off) - 0.7)) * 0.95; turn = Math.max(-most, Math.min(most, off * 1.3)); }
-        far2 = FAR + Math.min(3, Math.max(0, gap - 6) * 0.25); }
+        if (gap > (Math.cos(off) < 0.2 ? 0.6 : 2.5)) { const most = 0.95 + Math.max(0, Math.min(1, Math.abs(off) - 0.7)) * (alarm ? 1.9 : 0.95); turn = Math.max(-most, Math.min(most, off * 1.3)); }
+        far2 = FAR + Math.min(3, Math.max(0, gap - 6) * 0.25) + (alarm ? WARY : 0); }
       // Turning by the sine of the difference: flying toward the camera never flips the view.
       else if (speed > 0.8 && u.act !== "toss") turn = Math.sin(turnTo(self.heading, Math.atan2(u.vel[0], -u.vel[2]))) * Math.min(1, speed / 5) * 0.95;
       // A hunter who comes from behind is seen early, because the camera makes room for him.

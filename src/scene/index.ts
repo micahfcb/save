@@ -118,6 +118,7 @@ export const createScene: CreateScene = (canvas, firstTier) => {
       } else drawMuseum(dt);
     },
     camera: () => follow.heading,
+    eye: () => follow.camera.position.toArray(),
     project(p) { v.fromArray(p).project(follow.camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height, seen: v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 }; },
     dispose() { newest++; endJump(); dropLevel(); museum?.dispose(); contact.dispose(); picture.dispose(); },
   };

@@ -54,7 +54,7 @@ export const pitchStats = { triangles: 0, calls: 0 };
 export function createPitch(): ScenePart {
   const root = new Group(), m = new Float32Array(12), world = new Matrix4(), cur = new Float32Array(N), from = new Float32Array(N), goal = new Float32Array(N), card = new Float32Array(CARD.length), lump = new Float32Array(3), flags = Array.from({ length: FLAGS }, () => new Flag());
   const uFold = new Float32Array(4), uBend = new Float32Array(4), uEar = new Float32Array(4), uLump = new Float32Array(4), uTongue = new Float32Array([0, 0, 0, 0.13]), uLook = new Float32Array(8), uMood = new Float32Array(4), uLid = new Float32Array([0.1, 0.28, 0.12]);
-  let rig: Rig | undefined, act = "", name = "", clock = 0, tick = -1, last = 0, px = 0, pz = 0, py = 0, dx = 0, dy = 0, dz = 0, yaw = 0, spun = 0, blink = 2, walked = 0, sway = 0, swayV = 0, gaze = 0, nod = 0, ballTurn = 0, puff = 0, heroX = 0, heroZ = 0, late = 9, size = 1, open = 0; const lifted: V3 = [0, 0, 0]; let liftedYaw = 0;
+  let rig: Rig | undefined, act = "", name = "", clock = 0, tick = -1, last = 0, px = 0, pz = 0, py = 0, dx = 0, dy = 0, dz = 0, yaw = 0, spun = 0, blink = 2, walked = 0, sway = 0, swayV = 0, gaze = 0, nod = 0, ballTurn = 0, puff = 0, heroX = 0, heroZ = 0, hang = 0, late = 9, size = 1, open = 0; const lifted: V3 = [0, 0, 0]; let liftedYaw = 0; let jail: { pos: V3; turn: number; d: number } | undefined;
   const p0 = [0, 0, 0], p1 = [0, 0, 0], p2 = [0, 0, 0], v = new Vector3(), w = new Vector3(), o = new Vector3(), side = new Vector3(), ahead = new Vector3();
 
   function pose(c: Ready, t: number, out: Float32Array): void {
@@ -148,7 +148,8 @@ export function createPitch(): ScenePart {
 
   return {
     root,
-    async prepare(_setup, _world, tier) {
+    async prepare(_setup, spec, tier) {
+      jail = spec.jail; hang = 0;
       const low = tier === "low", { models, color, relief } = await load(low), pick = (n: string) => { const x = models.get(n)!; return low ? x.far : x.near; }, flat = new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); flat.needsUpdate = true;
       const bone = new Float32Array(BONES * 12), uniforms = { uBone: { value: bone }, uRoot: { value: world }, uFold: { value: uFold }, uBend: { value: uBend }, uEar: { value: uEar }, uLump: { value: uLump }, uTongue: { value: uTongue }, uLook: { value: uLook }, uMood: { value: uMood }, uLid: { value: uLid }, uParts: { value: 1 } };
       const materials = (["card", "arm", "flag", "ball"] as const).map((k) => paper(k, color, relief, flat, uniforms)), body = new Mesh(pick("body"), materials[0]); body.frustumCulled = false; body.matrixAutoUpdate = false; body.name = "pitch"; body.visible = false;
@@ -160,7 +161,7 @@ export function createPitch(): ScenePart {
       const steps = Math.round((state.time - last) / STEP), back = 1 - alpha; last = state.time; clock += dt; late += dt; blink -= dt; if (blink < -0.13) blink = 2 + ((time * 7.3) % 1) * 3.4; look.uTime.value = look.uTime.value;
       if (!act) { px = b.pos[0]; py = b.pos[1]; pz = b.pos[2]; dx = dy = dz = 0; yaw = Math.PI - b.heading; puff = 9; for (let i = 0; i < N; i++) from[i] = cur[i] = REST[FIELDS[i]]; }
       if (steps > 0) { dx = (b.pos[0] - px) / steps; dy = (b.pos[1] - py) / steps; dz = (b.pos[2] - pz) / steps; if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) > 1.4) dx = dy = dz = 0; px = b.pos[0]; py = b.pos[1]; pz = b.pos[2]; walked += Math.hypot(dx, dz) * steps; }
-      const x = px - dx * back, y = py - dy * back, z = pz - dz * back; if (b.act === "flying") spun += 12 * dt; else { spun = 0; yaw += turn(Math.PI - b.heading - yaw) * (1 - Math.exp(-14 * dt)); }
+      const x = px - dx * back, y = py - dy * back, z = pz - dz * back; if (b.act === "flying") spun += 12 * dt; else { spun = 0; yaw += turn(Math.PI - (b.act === "jailed" ? jail!.turn : b.heading) - yaw) * (1 - Math.exp(-14 * dt)); }
       const next = nameOf(b); if (next !== name || b.act !== act) { if (b.act === "carried" && act !== "carried") { lifted[0] = x; lifted[1] = 0; lifted[2] = z; liftedYaw = yaw; } if (next !== name) { clock = 0; tick = -1; from.set(cur); } act = b.act; name = next; }
       for (const e of events) if (e.type === "boss") {
         const n = r.bits; if (e.what === "gulp") { puff = 0; n.burst(1, x, 0.8, z, 8, 3, 4, 0.13, 1, 2); } else if (e.what === "fall") late = 0; else if (e.what === "clang") n.burst(1, e.pos[0], 1.2, e.pos[2], 6, 3, 3, 0.11, 0.9, 2); else if (e.what === "burp") { ahead.set(Math.sin(yaw), 0, Math.cos(yaw)); for (let i = 0; i < 12; i++) n.throw(1, x + ahead.x, 1.1, z + ahead.z, ahead.x * (4 + i % 5) + (i % 3 - 1) * 1.6, 1.5 + (i % 4), ahead.z * (4 + i % 5) + (i % 2) * 1.4, 0.13, 1.3, i); } else if (e.what === "full" || e.what === "slip" || e.what === "rise") n.burst(1, x, 0.5, z, 12, 3.6, 5, 0.15, 1.4, 4);
@@ -169,12 +170,14 @@ export function createPitch(): ScenePart {
       // He meets the ground with a clap: scraps fly from all of his edges.
       if (name === "fall" && late < 5 && b.t > b.dur * 0.8) { late = 9; for (let i = -4; i <= 4; i++) r.bits.throw(1, x + Math.cos(yaw) * i - Math.sin(yaw) * 3, 0.2, z - Math.sin(yaw) * i - Math.cos(yaw) * 3, Math.cos(yaw) * i * 0.9, 3.4 + (i & 1), -Math.sin(yaw) * i * 0.9, 0.15, 1.3, i + 8); }
 
-      const p = cur, folded = clamp((p[at.low] - 20) / 150, 0, 1), rules = clamp((b.size - 0.3) / 0.7, 0, 1), holder = b.act === "carried" ? holderOf(-1) : null; size = b.act === "rise" ? 1 : name === "fold" ? 1 - (1 - SMALL) * soft((clock - 0.2) / 1.0) : SMALL + (1 - SMALL) * rules;
+      const p = cur, folded = clamp((p[at.low] - 20) / 150, 0, 1), rules = clamp((b.size - 0.3) / 0.7, 0, 1), holder = b.act === "carried" ? holderOf(-1) : null; size = b.act === "rise" ? 1 : b.act === "jailed" ? SMALL * (1 + 0.1 * hang) : name === "fold" ? 1 - (1 - SMALL) * soft((clock - 0.2) / 1.0) : SMALL + (1 - SMALL) * rules;
       const drop = -FOLD_LOW * folded, tilt = p[at.tilt] * RAD;
       if (holder) { held(m, holder, state, lifted, liftedYaw, LETTER * SMALL, 0.42 * SMALL, SMALL, time); centre(m, FOLD_LOW); }
       else if (b.act === "flying") { place(m, x, y, z, yaw + spun, Math.PI / 2 - 0.3, 0, size, size, size); centre(m, FOLD_LOW + LETTER / 2); }
       else {
-        const sin = Math.sin(yaw), cos = Math.cos(yaw), step = p[at.ahead]; place(m, x + sin * step, y + p[at.up] * size + (tilt < -1 ? GROUND : 0), z + cos * step, yaw + p[at.turn] * RAD, tilt, 0, size * p[at.wide], size * p[at.tall], size);
+        // In jail he stands on the bench beside the lock. He leans on the bars, so his eyes come through and his lower half stays behind.
+        hang += ((b.act === "jailed" ? 1 : 0) - hang) * (1 - Math.exp(-7 * dt)); const j = jail!, in_ = j.d / 2 - 0.8, aside = 1.12, hx = x + (j.pos[0] + Math.sin(j.turn) * in_ - Math.cos(j.turn) * aside - x) * hang, hz = z + (j.pos[2] - Math.cos(j.turn) * in_ - Math.sin(j.turn) * aside - z) * hang, hy = y + (1.3 - y) * hang;
+        const sin = Math.sin(yaw), cos = Math.cos(yaw), step = p[at.ahead]; place(m, hx + sin * step, hy + p[at.up] * size + (tilt < -1 ? GROUND : 0), hz + cos * step, yaw + p[at.turn] * RAD, tilt, 0, size * p[at.wide], size * p[at.tall], size);
         // He rolls over the lower corner that stays on the ground.
         const a = p[at.roll] * RAD, wideHalf = folded > 0.5 ? 1.8 : 4.4, pivot = a > 0 ? -wideHalf : wideHalf, ca = Math.cos(a), sa = Math.sin(a); for (let i = 0; i < 12; i += 4) { const X = m[i], Y = m[i + 1]; m[i + 3] += X * (pivot - pivot * ca) + Y * (-pivot * sa); m[i] = X * ca + Y * sa; m[i + 1] = -X * sa + Y * ca; m[i + 3] += m[i + 1] * drop; }
       }

@@ -113,11 +113,14 @@ float shadeHole(vec3 at, vec4 spot) {
   float off = length(at - to / far * along) / max(along / far, .08);
   return smoothstep(spot.w * .62, spot.w, off) + smoothstep(far - 1.05, far - .55, along);
 }
-/** Opens things that hide the hero or the boss. Things that are close to the eye fade away. */
+/** Opens things that hide the hero or the boss. Things that are close to the eye fade away: SHADE_NEAR is where nothing and where all of them shows. */
+#ifndef SHADE_NEAR
+#define SHADE_NEAR 1.4, 2.8
+#endif
 void shadeSee(vec3 p) {
   if (uSee.w <= 0.) return;
   vec3 at = p - cameraPosition;
-  if (min(smoothstep(1.4, 2.8, length(at)), min(shadeHole(at, uSee), shadeHole(at, uSeeBoss))) < shadeGrain(gl_FragCoord.xy) * .98 + .01) discard;
+  if (min(smoothstep(SHADE_NEAR, length(at)), min(shadeHole(at, uSee), shadeHole(at, uSeeBoss))) < shadeGrain(gl_FragCoord.xy) * .98 + .01) discard;
 }
 #endif
 #endif

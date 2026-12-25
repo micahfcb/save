@@ -229,7 +229,7 @@ export type Game = { state: GameState; step(input: Input): void };
 /** src/sim/index.ts */
 export type CreateGame = (setup: LevelSetup) => Game;
 
-export type MuseumView = { /** Position in LEVELS (src/worlds/index.ts). */ selected: number; unlocked: number; stars: number[]; pals: number };
+export type MuseumView = { /** Position in LEVELS (src/worlds/index.ts). */ selected: number; unlocked: number; /** For each level: can it be played. Without it, the first `unlocked` ones can. */ open?: boolean[]; stars: number[]; pals: number };
 
 /** src/scene/index.ts. Everything is loaded and compiled in prepare, nothing while playing. */
 export type Scene = {
@@ -248,6 +248,8 @@ export type Scene = {
   frame(dt: number, state: GameState | null, events: GameEvent[], alpha: number): void;
   /** Heading of the camera, for Input. */
   camera(): number;
+  /** Where the camera stands, so the interface knows who is hidden behind a wall. */
+  eye?(): V3;
   /** Where a point is on the screen, in CSS pixels, and if it is in view. */
   project(p: V3): { x: number; y: number; seen: boolean };
   dispose(): void;

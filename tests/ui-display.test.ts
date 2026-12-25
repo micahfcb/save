@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { CUT, LEAST, REST, createLines } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
-import { edgePoint } from "../src/ui/hud/draw.ts";
+import { beside, edgePoint } from "../src/ui/hud/draw.ts";
+import { hidden } from "../src/ui/hud/sight.ts";
+import type { V3, WorldSpec } from "../src/contract.ts";
 import { toStage, unitFor } from "../src/ui/size.ts";
 import { ALL_TIPS, BOSS_NAMES, WORLD_NAMES, hintLine, tipFor } from "../src/ui/words.ts";
 
@@ -58,4 +60,20 @@ test("in the dark the sign stands over one lantern, and it does not jump between
   s.prop = "lantern-1"; assert.equal(at(2, 14), "lantern-1", "the one that a kick lights now"); s.prop = null;
   props[3].on = 1; assert.equal(at(2, 14), null, "he comes to the hero, who stands in the light"); assert.equal(lampToLight({ ...s, boss: { id: "ghost", pos: [-15, 0, -12], solid: 0 } as never }, painting.props, [-8, 0, -14], null)?.id, "lantern-1", "a light far away helps nobody");
   props[3].on = 0; assert.equal(lampToLight({ ...s, boss: { id: "ghost", pos: [0, 0, 0], solid: 1 } as never }, painting.props, [0, 0, 5], null), null);
+});
+
+test("a crook behind a wall or a lantern is not in view", () => {
+  const eye: V3 = [0, 3.5, 7], hero: V3 = [0, 0.4, 0], lamp = (x: number, z: number) => ({ id: "l", kind: "lantern", pos: [x, 0, z] as V3, r: 4 });
+  const house = (z: number, h: number) => ({ id: "h", look: "house", pos: [0, 0, z] as V3, turn: 0.4, shape: { kind: "box", w: 4, d: 3 } as const, h });
+  const world = (solids: object[], props: object[] = []) => ({ jail: { pos: [30, 0, 0], turn: 0, w: 5, d: 3, h: 4, doorW: 2 }, solids, props }) as unknown as WorldSpec;
+  assert.equal(hidden(eye, [0, 0, -9], hero, world([])), false);
+  assert.equal(hidden(eye, [0, 0, -9], hero, world([house(-5, 5)])), true); assert.equal(hidden(eye, [4, 0, -4], hero, world([house(-5, 5)])), false);
+  assert.equal(hidden(eye, [0, 0, -12], hero, world([house(-3, 0.5)])), false, "he looks over a low thing");
+  assert.equal(hidden(eye, [3, 0, -3], hero, world([], [lamp(2.7, -2)])), false, "a thin post in front hides only a part");
+  assert.equal(hidden([0, 2.2, 7], [2, 2.0, 1], hero, world([], [lamp(1, 4)])), true, "the head of a lantern near the camera hides him");
+});
+test("an arrow or a caption steps aside for the hero", () => {
+  const hero = { left: 90, right: 110, top: 60, bottom: 90 };
+  assert.equal(beside(100, 20, 10, hero, 200), 100); assert.equal(beside(98, 80, 10, hero, 200), 80); assert.equal(beside(103, 80, 10, hero, 200), 120);
+  assert.equal(beside(103, 80, 45, hero, 160), 45, "no room on that side"); assert.equal(beside(50, 80, 10, null, 200), 50);
 });

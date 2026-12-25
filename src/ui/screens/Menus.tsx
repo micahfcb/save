@@ -30,7 +30,7 @@ export function Title({ ready, busy, onPlay, onSettings }: { /** 0 to 1. */ read
   );
 }
 
-export type Place = { name: string; stars: boolean[]; state: "open" | "locked" | "covered" };
+export type Place = { name: string; round: number; stars: boolean[]; state: "open" | "locked" | "covered" };
 export function Gallery({ place, at, count, pals, busy, onMove, onPlay, onBack, onSettings }: {
   place: Place; at: number; count: number; pals: number; busy: number | null; onMove(way: 1 | -1): void; onPlay(): void; onBack(): void; onSettings(): void;
 }) {
@@ -52,7 +52,7 @@ export function Gallery({ place, at, count, pals, busy, onMove, onPlay, onBack, 
       {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="side right" sound={null} onTap={() => move(1)} />}
       <div className="label" key={at}>
         {place.state === "open" && <Stars got={place.stars} size={13} />}
-        <Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>
+        <div className="named"><Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>{place.round > 1 && <span className="rounds" role="img" aria-label={`Round ${place.round}`}>{Array.from({ length: place.round }, (_, i) => <Pic key={i} name="hood-free" />)}</span>}</div>
       </div>
       {busy !== null ? <div className="play-spot"><Coil p={busy} /></div>
         : place.state === "open" ? <Press pic="go-play" label={`Play ${place.name}`} size={30} main className="play-spot breathes" sound="enter" onTap={onPlay} />
@@ -89,12 +89,13 @@ export function Lost({ tip: t, onAgain, onGallery }: { tip: Tip; onAgain(): void
 /** What each star is for, as a picture: everybody in jail, tricky throws, nobody turned. */
 const FOR = ["jail", "hood-free", "lamine"];
 export function Won({ goals, joined, last, onNext, onAgain, onGallery }: { goals: Goals; /** Portraits of the crooks who joined. */ joined: string[]; /** No other artwork is open: the large button plays this one again, and harder. */ last: boolean; onNext(): void; onAgain(): void; onGallery(): void }) {
-  const play = useContext(Sounds), few = joined.slice(0, 9);
+  const play = useContext(Sounds), few = joined.slice(0, 8);
   useEffect(() => { const ts = goals.map((on, i) => (on ? setTimeout(() => play("star"), 700 + i * 420) : 0)); return () => ts.forEach(clearTimeout); }, [goals, play]);
   return (
     <Screen name="won">
       <div className="joined" role="img" aria-label={`${joined.length} new friends`}>
-        {few.map((n, i) => <Pic key={i} name={n} style={{ animationDelay: `${0.25 + i * 0.07}s` }} />)}{joined.length > few.length && <b>+{joined.length - few.length}</b>}
+        {/* Two groups, so the boss behind the bars between them shows his face. */}
+        {few.map((n, i) => <Pic key={i} name={n} className={i === few.length >> 1 ? "over" : undefined} style={{ animationDelay: `${0.25 + i * 0.07}s` }} />)}{joined.length > few.length && <b>+{joined.length - few.length}</b>}
       </div>
       <Shelf>
         <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
