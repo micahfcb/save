@@ -50,7 +50,7 @@ export function stepCheek(w: World): void {
   if (s.phase !== "wave" && s.phase !== "boss") return;
   for (const e of s.events) {
     if (e.type === "toss" && e.unit === s.active && (e.route === "weak" || e.route === "miss")) c.vain += 2;
-    if (e.type === "jailed" || (e.type === "ballHit" && e.unit < 0) || (e.type === "boss" && e.what === "pull")) {
+    if (e.type === "jailed" || (e.type === "ballHit" && e.unit < 0) || (e.type === "boss" && (e.what === "pull" || e.what === "bong"))) {
       calmDown(w);
       return;
     }

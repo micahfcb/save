@@ -35,7 +35,8 @@ export const robot: BossSound = {
   warn: (b, w) => (w.id === b.x.m0 ? "warn.lava" : HIGH.some((m) => b.x[m] === w.id) ? "warn.lid" : null),
   /** The belly simmers higher and faster the fuller it is, near or far, and hands over to the kettle of the warning. When a bomb or a lump empties it, it is quiet at once. */
   air(d, b) {
-    d.bed("robot.belly", fills(b) ? 0.7 + 0.3 * b.x.lava : 0, undefined, 0.7 + 0.75 * b.x.lava, "danger");
+    if (b.act === "load") d.aside(8);
+    d.bed("robot.belly", fills(b) ? 0.85 + 0.15 * b.x.lava : 0, undefined, 0.7 + 0.75 * b.x.lava, "danger");
     d.bed("robot.walk", b.act === "stroll" ? Math.min(1, Math.hypot(b.vel[0], b.vel[2]) / 2) : 0, b.pos);
   },
   act(d, act, b, from) {

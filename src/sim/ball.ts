@@ -245,7 +245,7 @@ function fly(w: World): void {
     u.mind.kick = k.id;
     if (u.act !== "dizzy" && shielded(u, dx, dz)) {
       say(w, { type: "ballBlocked", pos: at(b.pos), why: "shield" });
-      blow(u);
+      blow(w, u);
       goBack(w);
       // The lid has just come down: ball and bomb are ready at once, so there is time to use it.
       if (rests(u)) {

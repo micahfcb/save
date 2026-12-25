@@ -55,6 +55,8 @@ export type WorldSpec = {
   heroStart: V3;
   crookStarts: V3[];
   bossStart: V3;
+  /** World 6: the partner waits on the other side, behind a crook with a lid and before the goal of the octopus. */
+  across?: boolean;
 };
 
 export type LevelSetup = {

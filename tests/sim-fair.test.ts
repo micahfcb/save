@@ -9,7 +9,7 @@ import { createCamera, run } from "../src/sim/players/run.ts";
 import type { World } from "../src/sim/world.ts";
 import { active, input, setup, units } from "./help/sim.ts";
 
-const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt"];
+const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt", "mosaic"];
 
 /** Somebody who does nothing but step out of dangers, and only `react` seconds after one has reached him. */
 function dodger(w: World, react: number) {

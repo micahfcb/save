@@ -16,7 +16,7 @@ const HINTS: Record<string, string> = {
   rescue: "Touch your friend!", lantern: "Kick a lantern!", lure: "Stay near the light!", dodge: "Fly away!",
   door: "Flip the door!", nose: "Kick his nose!", wall: "Stand by a wall!", pull: "Pull it out!", mouth: "Kick in his mouth!", tab: "Pull the tab!",
   ring: "Pull the ring!", raise: "Pull a wall up!", cover: "Hide behind the wall!", lump: "Kick the dark lump!", pepper: "Kick the red pepper!",
-  candy: "Throw sprinkles at him!", thread: "Pull the red thread!",
+  candy: "Throw sprinkles at him!", thread: "Pull the red thread!", goal: "Hit the gong!",
 };
 /** Only a ball will do: he sticks in sprinkles, his mouth is open, his own ball lies there, or a pepper has to fly. Then whoever holds the bomb has to switch. */
 const needsBall = (s: Pick<GameState, "hint" | "boss">): boolean => s.hint === "mouth" || s.hint === "lump" || s.hint === "pepper" || ((s.hint === "kick" || s.hint === "rescue") && s.boss?.act === "stuck") || (s.hint === "kick" && s.boss?.id === "pitch");
@@ -27,7 +27,7 @@ export const hintKey = (hint: Hint, s: Pick<GameState, "phase" | "setup">): stri
 export const hintLine = (hint: Hint, button: Button): string | null => (hint === "kick" && button === "bomb" ? "Throw the bomb!" : HINTS[hint] ?? null);
 
 /** What the player did, and the hints that it answers. Their line has nothing more to say then. */
-const ANSWERS: Record<string, string[]> = { kick: ["kick", "lantern", "nose", "mouth"], bombThrown: ["kick"], grab: ["grab"], propOn: ["door", "tab", "ring", "raise", "lantern"], propOff: ["door", "tab", "ring", "pepper"], stick: ["cover"], back: ["lump"], taste: ["pepper"], yum: ["candy"], thread: ["thread"], pull: ["pull", "tab"], gulp: ["mouth"], swap: ["swap"], rescued: ["rescue"], toss: ["spin", "letGo"] };
+const ANSWERS: Record<string, string[]> = { kick: ["kick", "lantern", "nose", "mouth"], bombThrown: ["kick"], grab: ["grab"], propOn: ["door", "tab", "ring", "raise", "lantern"], propOff: ["door", "tab", "ring", "pepper"], stick: ["cover"], back: ["lump"], taste: ["pepper"], yum: ["candy"], thread: ["thread"], pull: ["pull", "tab"], gulp: ["mouth"], bong: ["goal"], swap: ["swap"], rescued: ["rescue"], toss: ["spin", "letGo"] };
 export const answered = (what: string): string[] => (ANSWERS[what] ?? []).map((h) => hintLine(h as Hint, what === "bombThrown" ? "bomb" : "kick")!);
 
 export type Tip = { pic: string; line: string; /** A small story instead of the picture. */ sign?: Sign };
@@ -38,6 +38,9 @@ const HIDE: Tip = { pic: "card", line: "Hide behind the wall!", sign: "cover" },
 const FEED: Tip = { pic: "pepper", line: "Kick him a pepper!", sign: "pepper" }, HOLE: Tip = { pic: "hole", line: "Leave the shaking hole!", sign: "hole" };
 /** Two holes shake, and a ball of yarn lies at the one where he comes out. */
 const YARN: Tip = { pic: "yarn", line: "Watch the yarn ball!", sign: "yarn" };
+/** The words of the film about the goalie, and of the tip after it. */
+export const TRICK_LINE = "Switch, then shoot!";
+const TRICK: Tip = { pic: "gong", line: TRICK_LINE, sign: "trick" };
 /** What to try after each kind of defeat, by what turned the last hero. The next loss of the same kind shows the next one. */
 const TIPS: Record<string, Tip[]> = {
   sack: [{ pic: "crook-grabber", line: "Dodge the big sack!" }, BOMB],
@@ -47,6 +50,7 @@ const TIPS: Record<string, Tip[]> = {
   poke: [AWAY, PULL], ball: [BACK, AWAY],
   lava: [HIDE, LUMP], rock: [AWAY, HIDE],
   bite: [AWAY, FEED], spit: [AWAY, FEED], pop: [HOLE, FEED],
+  slap: [AWAY, TRICK], throw: [AWAY, TRICK],
 };
 /** What is new in the later rounds of a boss: from which stage on, and what turned the hero who did not know it. `film`: it has a film of its own. */
 export type Fresh = Tip & { sign: Sign; stage: number; by: string; film?: "candy" | "thread" };
@@ -64,6 +68,8 @@ export const NEWS: Record<News, Fresh> = {
 };
 /** Null as long as the boss does nothing that he did not do in the round before. */
 export const newsOf = (s: Pick<GameState, "setup" | "boss">): Fresh | null => { const n = s.boss ? NEWS[`${s.boss.id}-${s.setup.round}` as News] : undefined; return n && s.boss!.stage >= n.stage ? n : null; };
+/** Whoever has never rung the gong of the goalie has not found out how it goes. Only a slap has a nearer lesson. */
+const goalie = (by: string, s?: Pick<GameState, "setup" | "boss">): Tip[] | null => (s?.boss?.id !== "octopus" ? null : by !== "slap" && s.boss.stage === 1 && !s.boss.x?.hits ? [TRICK, AWAY] : by === "slap" || by === "throw" || by === "ink" ? [AWAY, TRICK] : null);
 /** A danger without a tip of its own is one to walk away from. Without a known cause the tip is one that is always true. */
-export const tipFor = (by: string | null | undefined, times: number, s?: Pick<GameState, "setup" | "boss">): Tip => { const n = s && newsOf(s), old = by ? [...(by === "pop" && s?.boss?.stage === 3 && s.setup.round > 1 ? [YARN] : []), ...(TIPS[by] ?? [AWAY])] : [BOMB], all = n && by && n.by.split(" ").includes(by) ? [n, ...old] : old; return all[Math.max(0, times) % all.length]; };
+export const tipFor = (by: string | null | undefined, times: number, s?: Pick<GameState, "setup" | "boss">): Tip => { const n = s && newsOf(s), old = by ? [...(by === "pop" && s?.boss?.stage === 3 && s.setup.round > 1 ? [YARN] : []), ...(goalie(by, s) ?? TIPS[by] ?? [AWAY])] : [BOMB], all = n && by && n.by.split(" ").includes(by) ? [n, ...old] : old; return all[Math.max(0, times) % all.length]; };
 export const ALL_TIPS: Tip[] = [...new Set([...Object.values(TIPS).flat(), ...Object.values(NEWS), AWAY, BOMB, YARN])];

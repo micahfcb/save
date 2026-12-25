@@ -46,6 +46,12 @@
 .swap > .face { inset: 5% 8% 11%; width: 84%; height: 84%; opacity: 0; border-radius: 12% 12% 50% 50%; }
 .swap[data-face="lamine"] > .f-lamine, .swap[data-face="sprinkle"] > .f-sprinkle, .swap[data-face="pal-1"] > .f-pal-1, .swap[data-face="pal-2"] > .f-pal-2, .swap[data-face="pal-3"] > .f-pal-3, .swap[data-face="pal-4"] > .f-pal-4 { opacity: 1; }
 .swap.down { transform: scale(1.03, .92) translateY(3%); transition-duration: .04s; }
+.swap .beads { position: absolute; inset: -11%; opacity: 0; transition: opacity .2s; } .swap .part.lock { opacity: 0; } .swap > .gold { opacity: 0; transition: opacity .12s; }
+/* Against the goalie this button is the trick itself: larger, and its beads fill while he settles on the played hero. */
+.swap.fills { transform: scale(1.14); } .swap.fills .beads { opacity: 1; } .swap.fills.down { transform: scale(1.16, 1.06) translateY(3%); }
+.swap.ready > .gold { opacity: 1; } .swap.ready { animation: swap-ready 1s ease-in-out infinite; }
+.swap.ready::after { content: ""; position: absolute; inset: -34%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 224, 130, .95) 52%, rgba(255, 190, 70, .5) 74%, rgba(255, 180, 60, 0)); }
+@keyframes swap-ready { 0%, 60%, 100% { scale: 1; } 25% { scale: 1.09; } }
 .swap.off { opacity: .4; filter: grayscale(1); }
 
 .stick { opacity: 0; transition: opacity .16s; }
@@ -152,11 +158,12 @@
 
 /* Two seconds at the start of the fight: the ball flies into the lantern, the light spreads, and in it he turns solid. */
 .lesson { --w: calc(var(--u) * 52); position: absolute; left: max(calc(var(--u) * 3.5), calc(var(--safe-l) + var(--u))); top: calc(var(--u) * 19); width: var(--w); height: calc(var(--w) * .5); opacity: 0; visibility: hidden; isolation: isolate; }
+.upright .lesson.low { top: var(--low); }
 .lesson.right { left: auto; right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); }
-.lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"], .lesson[data-kind="stand"], .lesson[data-kind="card"] { --time: 3s; } .lesson[data-kind="robot"] { --time: 6s; } .lesson[data-kind="sock"] { --time: 5s; } .lesson:is([data-kind="candy"], [data-kind="thread"]) { --time: 7s; } .lesson[data-kind="pitch"] { --time: 4.6s; }
+.lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"], .lesson[data-kind="stand"], .lesson[data-kind="card"] { --time: 3s; } .lesson[data-kind="robot"] { --time: 6s; } .lesson[data-kind="sock"] { --time: 5s; } .lesson:is([data-kind="candy"], [data-kind="thread"]) { --time: 7s; } .lesson[data-kind="octopus"] { --time: 7s; } .lesson[data-kind="lid"] { --time: 6s; } .lesson[data-kind="pitch"] { --time: 4.6s; }
 .lesson.on { visibility: visible; animation: lesson var(--time, 2s) linear both; }
 .lesson > span { position: absolute; inset: 0; display: none; }
-.lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order, .lesson[data-kind="stand"] .for-stand, .lesson[data-kind="pitch"] .for-pitch, .lesson[data-kind="card"] .for-card, .lesson[data-kind="robot"] .for-robot, .lesson[data-kind="sock"] .for-sock:not(.for-candy, .for-thread), .lesson[data-kind="candy"] .for-candy, .lesson[data-kind="thread"] .for-thread { display: block; }
+.lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order, .lesson[data-kind="stand"] .for-stand, .lesson[data-kind="pitch"] .for-pitch, .lesson[data-kind="card"] .for-card, .lesson[data-kind="robot"] .for-robot, .lesson[data-kind="sock"] .for-sock:not(.for-candy, .for-thread), .lesson[data-kind="candy"] .for-candy, .lesson[data-kind="thread"] .for-thread, .lesson[data-kind="octopus"] .for-octopus, .lesson[data-kind="lid"] .for-lid { display: block; }
 .lesson[data-kind="news"] { --time: 6s; --w: calc(var(--u) * 25); height: var(--w); font-size: calc(var(--u) * 2); } .lesson.on[data-kind="news"] .for-news { display: block; } .lesson[data-kind="news"] b, .lesson[data-kind="news"]::before { display: none; }
 .lesson:not([data-kind="ghost"]) b { background: linear-gradient(#f4e7c6, #9fd0ea); box-shadow: inset 0 0 calc(var(--u) * 1.4) rgba(60, 30, 20, .55); }
 .lesson:not([data-kind="ghost"]) b i { display: none; }
@@ -232,6 +239,44 @@
 @keyframes l-s-up { 0%, 18% { transform: none; } 32% { transform: scale(.96, 1.06); } 42% { transform: scale(1.14, .84); filter: none; } 48% { transform: scale(.94, 1.08); filter: none; } 56%, 64% { transform: rotate(-3deg); filter: none; opacity: 1; } 65%, 100% { transform: rotate(-3deg); opacity: 0; } }
 @keyframes l-s-down { 0%, 63% { opacity: 0; } 64% { transform: rotate(-3deg); opacity: 1; } 69% { transform: scale(1.1, .88); } 74% { transform: rotate(6deg); } 79% { transform: rotate(-6deg); } 86% { transform: none; } 97%, 100% { transform: translateY(-34%) scale(.92); opacity: 1; } }
 @keyframes l-s-hand { 0%, 74% { transform: translate(-20%, -90%); opacity: 0; } 77% { opacity: 1; } 83% { transform: none; } 86% { transform: scale(.84); } 97%, 100% { transform: translateY(-72%) scale(.84); opacity: 1; } }
+/* The goalie: his eye, his gloves and the light of his eye stay with the hero on the left. A tap, the ring jumps, and the one on the right rings the gong. */
+.lesson:is([data-kind="octopus"], [data-kind="lid"]) b { background: linear-gradient(#a9e4ee 44%, #7fcfd8 45%, #56b3c4); }
+.lesson :is(.for-octopus, .for-lid) { overflow: hidden; border-radius: calc(var(--u) * 1.6); }
+.lesson .for-octopus .goal { width: 48%; height: 56%; left: 26%; top: 32%; object-fit: fill; } .lesson .for-octopus .gong { width: 18%; height: 36%; left: 52%; top: 42%; transform-origin: 50% 0; }
+.lesson .for-octopus .him { width: 25%; height: 50%; left: 37.5%; top: -3%; transform-origin: 50% 90%; opacity: 0; } .lesson .for-octopus .gloves { width: 20%; height: 40%; left: 40%; top: 41%; }
+.lesson .for-octopus .beam { position: absolute; left: 4%; top: 22%; width: 46%; height: 72%; clip-path: polygon(94% 0, 100% 8%, 46% 88%, 0 88%); background: linear-gradient(215deg, rgba(200, 60, 240, .85), rgba(200, 60, 240, .35)); opacity: 0; }
+.lesson :is(.for-octopus, .for-lid) :is(.me, .she) { width: 19%; height: 38%; left: 4%; top: 56%; } .lesson :is(.for-octopus, .for-lid) .she { left: 77%; } .lesson :is(.for-octopus, .for-lid) .halo { width: 22%; height: 22%; left: 2.5%; top: 77%; }
+.lesson :is(.for-octopus, .for-lid) .button { position: absolute; width: 15%; height: 30%; left: 42.5%; top: 66%; opacity: 0; } .lesson :is(.for-octopus, .for-lid) .button img { width: 100%; height: 100%; left: 0; top: 0; } .lesson .button :is(.f-she, .f-me) { scale: .8; } .lesson .button .f-me { opacity: 0; }
+.lesson :is(.for-octopus, .for-lid) .tap { width: 18%; height: 36%; left: 46%; top: 80%; opacity: 0; } .lesson :is(.for-octopus, .for-lid) .bomb { width: 10%; height: 20%; left: 76%; top: 58%; opacity: 0; } .lesson .for-octopus .hand { width: 20%; height: 40%; left: 42%; top: -6%; opacity: 0; }
+.lesson.on .for-octopus .first { animation: l-o-first 7s linear both; } .lesson.on .for-octopus .left { animation: l-o-left 7s linear both; } .lesson.on .for-octopus .lost { animation: l-o-lost 7s linear both; } .lesson.on .for-octopus .down { animation: l-o-down 7s linear both; }
+.lesson.on .for-octopus .gloves { animation: l-o-gloves 7s linear both; } .lesson.on .for-octopus .gong { animation: l-o-gong 7s linear both; } .lesson.on .for-octopus .beam { animation: l-o-beam 7s linear both; } .lesson.on .for-octopus .goal { animation: l-o-goal 7s linear both; }
+.lesson.on .for-octopus .me { animation: l-o-me 7s linear both; } .lesson.on .for-octopus .she { animation: l-o-she 7s linear both; } .lesson.on .for-octopus .bomb { animation: l-o-bomb 7s linear both; } .lesson.on .for-octopus .hand { animation: l-o-hand 7s linear both; }
+.lesson.on .for-octopus :is(.halo, .button, .tap, .f-she, .f-me) { animation-duration: 7s; } .lesson.on .for-lid :is(.halo, .button, .tap, .f-she, .f-me) { animation-duration: 6s; } .lesson.on :is(.for-octopus, .for-lid) :is(.halo, .button, .tap, .f-she, .f-me) { animation-timing-function: linear; animation-fill-mode: both; }
+.lesson.on .halo { animation-name: l-o-halo; } .lesson.on .for-lid .halo { animation-name: l-l-halo; } .lesson.on .button { animation-name: l-o-button; } .lesson.on .for-octopus .tap, .lesson.on .for-lid .tap { animation-name: l-o-tap; } .lesson.on .f-she { animation-name: l-o-fshe; } .lesson.on .f-me { animation-name: l-o-fme; }
+@keyframes l-o-first { 0%, 11% { transform: none; opacity: 1; } 12%, 100% { opacity: 0; } }
+@keyframes l-o-left { 0%, 11% { opacity: 0; } 12% { opacity: 1; transform: scale(1.06, .95); } 16% { transform: none; } 39% { opacity: 1; } 40%, 100% { opacity: 0; } }
+@keyframes l-o-lost { 0%, 39% { opacity: 0; } 40% { transform: scale(1.08, .92); opacity: 1; } 44%, 52%, 60% { transform: rotate(-4deg); } 48%, 56% { transform: rotate(4deg); } 65% { transform: none; opacity: 1; } 66%, 100% { opacity: 0; } }
+@keyframes l-o-down { 0%, 65% { opacity: 0; } 66% { transform: scale(1.14, .84); opacity: 1; } 70% { transform: rotate(8deg); } 75% { transform: translateY(56%) rotate(-6deg); } 78% { transform: translateY(60%) scale(1.1, .88); } 82%, 88% { transform: translateY(58%); } 97%, 100% { transform: translateY(16%) scale(.92); opacity: 1; } }
+@keyframes l-o-gloves { 0%, 8% { transform: translateX(60%); } 17%, 65% { transform: translateX(-58%); opacity: 1; } 70%, 100% { transform: translate(-58%, 40%); opacity: 0; } }
+@keyframes l-o-gong { 0%, 40% { transform: none; filter: brightness(.8); } 45%, 53% { transform: scale(1.12); filter: brightness(1.3); } 49%, 58% { transform: none; filter: brightness(1.1); } 62% { transform: scale(1.22); filter: brightness(1.5); } 65% { transform: rotate(12deg); } 69% { transform: rotate(-10deg); filter: brightness(1.2); opacity: 1; } 74%, 100% { transform: rotate(4deg); opacity: 0; } }
+@keyframes l-o-goal { 0%, 69% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes l-o-beam { 0%, 11% { opacity: 0; } 15%, 62% { opacity: .75; } 66%, 100% { opacity: 0; } }
+@keyframes l-o-me { 0%, 4% { transform: translateX(120%); } 7% { transform: translate(80%, -10%); } 10% { transform: translate(30%, -10%); } 13%, 100% { transform: none; } }
+@keyframes l-l-me { 0%, 6% { transform: none; } 9% { transform: scale(1.08, .88); } 12% { transform: scale(.95, 1.08); } 16%, 100% { transform: none; } }
+@keyframes l-o-she { 0%, 38% { transform: none; } 41% { transform: translateY(-14%); } 44%, 50% { transform: none; } 53% { transform: scale(1.08, .88); } 57% { transform: scale(.95, 1.08); } 61%, 65% { transform: none; } 70%, 78% { transform: translateY(-16%); } 74%, 82%, 100% { transform: none; } }
+@keyframes l-l-halo { 0%, 35% { transform: none; } 41%, 100% { transform: translateX(332%); } }
+@keyframes l-o-halo { 0%, 4% { transform: translateX(104%); } 13%, 35% { transform: none; } 41%, 100% { transform: translateX(332%); } }
+@keyframes l-o-button { 0%, 17% { transform: scale(.4); opacity: 0; } 21% { transform: scale(1.08); opacity: 1; } 24%, 31% { transform: none; } 34% { transform: scale(1.08, .8); } 38% { transform: scale(1.1); } 42%, 48% { transform: none; opacity: 1; } 53%, 100% { transform: scale(.6); opacity: 0; } }
+@keyframes l-o-tap { 0%, 20% { transform: translateY(50%); opacity: 0; } 24% { opacity: 1; } 30% { transform: none; } 34% { transform: translateY(-10%) scale(.88); } 38% { transform: none; opacity: 1; } 46%, 100% { transform: translateY(50%); opacity: 0; } }
+@keyframes l-o-fshe { 0%, 35% { opacity: 1; } 37%, 100% { opacity: 0; } } @keyframes l-o-fme { 0%, 35% { opacity: 0; } 37%, 100% { opacity: 1; } }
+@keyframes l-o-bomb { 0%, 53% { transform: none; opacity: 0; } 54% { opacity: 1; } 58% { transform: translate(-110%, -90%) rotate(-140deg); } 62% { transform: translate(-200%, -40%) rotate(-280deg) scale(.8); opacity: 1; } 64%, 100% { transform: translate(-200%, -40%) scale(1.8); opacity: 0; } }
+@keyframes l-o-hand { 0%, 80% { transform: translateY(-80%); opacity: 0; } 83% { opacity: 1; } 87% { transform: translateY(12%); } 89% { transform: translateY(12%) scale(.84); } 97%, 100% { transform: translateY(-24%) scale(.84); opacity: 1; } }
+/* The crook with the lid: a kick from the front bounces off, and after the switch the other one hits his back. */
+.lesson .for-lid .dizzy { width: 27%; height: 54%; left: 36.5%; top: 10%; } .lesson .for-lid .ball { width: 11%; height: 22%; left: 19%; top: 66%; opacity: 0; } .lesson :is(.for-lid) :is(.me, .she) { top: 40%; } .lesson .for-lid .halo { top: 61%; }
+.lesson.on .for-lid .dizzy { animation: l-l-crook 6s linear both; } .lesson.on .for-lid .star { animation: story-star3 6s linear both; } .lesson.on .for-lid .ball { animation: l-l-ball 6s linear both; } .lesson.on .for-lid .bomb { animation: l-l-bomb 6s linear both; } .lesson.on .for-lid .me { animation: l-l-me 6s linear both; } .lesson .for-lid .dizzy > .star { width: 42%; height: 42%; left: 30%; top: -10%; } .lesson.on .for-lid .she { animation: l-o-she 6s linear both; }
+@keyframes l-l-ball { 0%, 9% { transform: none; opacity: 0; } 10% { opacity: 1; } 15% { transform: translate(160%, -100%); } 21% { transform: translate(20%, -190%) rotate(-200deg); opacity: 1; } 25%, 100% { transform: translate(-60%, -210%); opacity: 0; } }
+@keyframes l-l-crook { 0%, 14% { transform: none; } 16% { transform: translateX(4%) rotate(3deg); } 20%, 61% { transform: none; } 64% { transform: translateX(-8%) scale(1.14, .7); } 72% { transform: rotate(-12deg); } 80% { transform: rotate(11deg); } 88% { transform: rotate(-9deg); } 96%, 100% { transform: none; } }
+@keyframes l-l-bomb { 0%, 53% { transform: translateY(-60%); opacity: 0; } 54% { opacity: 1; } 58% { transform: translate(-90%, -140%) rotate(-140deg); } 62% { transform: translate(-180%, -110%) rotate(-280deg); opacity: 1; } 65%, 100% { transform: translate(-180%, -110%) scale(2); opacity: 0; } }
 /* Rounds 2 and 3 begin with the new thing, and end as round 1. */
 .lesson .for-sock .shut { width: 42%; height: 84%; left: 51%; top: 4%; transform-origin: 50% 92%; }
 .lesson .for-sock .candy { width: 50%; height: 100%; left: 44%; top: 0; opacity: 0; } .lesson .for-sock .bomb { width: 17%; height: 34%; left: 60%; top: 32%; }
@@ -282,5 +327,7 @@
 @keyframes l-ghost { 0%, 46% { opacity: .3; transform: none; } 54% { opacity: 1; transform: scale(1.16, .88); } 62% { transform: scale(.94, 1.07); } 70%, 100% { opacity: 1; transform: none; } }
 
 .caption.plate { --s: min(var(--u), 100vmax / 168); position: absolute; left: min(calc(50% - var(--u) * 6), calc(100% - var(--u) * 80 - var(--safe-r))); bottom: max(calc(var(--u) * 3), var(--safe-b)); translate: calc(-50% + var(--aside, 0px)) 0; opacity: 0; transition: opacity .15s; }
+/* It ends before the button of the other hero. */
+.upright .caption.plate { --s: calc(var(--u) * .83); }
 .caption.plate.on { opacity: 1; }
 .flying img { position: absolute; left: 0; top: 0; width: calc(var(--u) * 14); height: calc(var(--u) * 14); will-change: transform; }

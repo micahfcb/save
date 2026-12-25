@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { GameEvent, GameState } from "../src/contract.ts";
 import { STEP } from "../src/contract.ts";
 import { Director } from "../src/audio/director.ts";
-import { bossAt, JAIL, ROBOT, still, wholeLevel } from "../src/audio/lab/script.ts";
+import { bossAt, JAIL, OCTOPUS, ROBOT, still, wholeLevel } from "../src/audio/lab/script.ts";
 import { BOSSES, WORLDS } from "../src/audio/places.ts";
 import type { Recipe } from "../src/audio/render/recipe.ts";
 import { PACKS } from "../src/audio/sounds/packs.ts";
@@ -21,7 +21,7 @@ const sounds = new Map(recipes.map((r) => [r.name, { takes: Array.from({ length:
 const store = { get: (n: string) => sounds.get(n), zones: (i: string) => recipes.filter((r) => r.name.startsWith(`${i}.`)).map((r) => r.note).filter((n) => n !== undefined) } as unknown as Store;
 return { sounds, store }; };
 
-const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot", felt: "sock" } as const;
+const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot", felt: "sock", mosaic: "octopus" } as const;
 type Place = keyof typeof BOSS_OF;
 function desk(where: Place = "painting") {
   clock.t = 0;
@@ -68,7 +68,7 @@ const dangers = (k: ReturnType<typeof desk>) => k.hits.filter((h) => h.p.group =
 test("the boss says whose warning it is: by act and id, not by place", () => {
   /** A warning at `at`, made by the boss (kept under `mark`) or by somebody else, while he does `act`. */
   const cue = (where: Place, act: string, mark: string | null, ring: boolean, who?: [number, string], at: [number, number, number] = [9, 0, 9]) => {
-    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"], tin: ROBOT, felt: ["spit", "thread"] }[where];
+    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"], tin: ROBOT, felt: ["spit", "thread"], mosaic: OCTOPUS }[where];
     s.boss = bossAt(BOSS_OF[where], act, parts); k.frame(s); k.hits.length = 0;
     if (mark) s.boss.x[mark] = 7; if (who) { s.boss.parts![who[0]].act = who[1]; at = [...s.boss.parts![who[0]].pos]; }
     s.warnings = [{ id: 7, pos: at, t: 0, dur: 1.5, shape: ring ? { kind: "ring", r: 0.5 } : { kind: "line", to: p, w: 1 } }]; k.frame(s, [{ type: "warn", id: 7 }]); return dangers(k);
@@ -80,6 +80,7 @@ test("the boss says whose warning it is: by act and id, not by place", () => {
   assert.deepEqual([cue("popup", "aim", "m3", false), cue("popup", "wind", "mb", false), cue("popup", "tug", null, false)], ["warn.poke", "warn.shoot", "warn.sack"]);
   assert.deepEqual([cue("tin", "aim", "m0", false), cue("tin", "erupt", "m1", true), cue("tin", "erupt", "m3", true), cue("tin", "load", null, false)], ["warn.lava", "warn.lid", "warn.lid", "warn.sack"]);
   assert.deepEqual([cue("felt", "shake", "m1", true), cue("felt", "aim", "m0", false), cue("felt", "load", "m0", false), cue("felt", "look", null, false)], ["warn.shake", "warn.bite", "warn.spit", "warn.sack"]);
+  assert.deepEqual([cue("mosaic", "aim", "m0", false), cue("mosaic", "puff", "m0", true), cue("mosaic", "guard", null, false)], ["warn.slap", "warn.ink", "warn.sack"]);
   // Three ink drops at once are one danger.
   const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "shiver", ["b", "o", "s1", "s2"]); s.boss.x = { ...s.boss.x, m0: 1, m1: 2, m2: 3 }; s.warnings = [1, 2, 3].map((id) => ({ id, pos: [id, 0, 0], t: 0, dur: 1.6, shape: { kind: "ring", r: 2 } }));
   k.frame(s, [1, 2, 3].map((id) => ({ type: "warn", id }))); assert.equal(dangers(k), "warn.drops");
@@ -109,7 +110,7 @@ test("the spin climbs, note by note", () => {
   const notes = k.named("pizz").map((h) => h.p.note!);
   assert.ok(notes.length >= 5 && notes.every((n, i) => !i || n > notes[i - 1]), notes.join());
 });
-for (const where of ["painting", "comic", "popup", "tin", "felt"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
+for (const where of ["painting", "comic", "popup", "tin", "felt", "mosaic"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
   const k = desk(where), l = wholeLevel(where), seen = new Set<string | null>(); let most = 0, quiet = 0;
   for (let t = 0; t < l.seconds; t += STEP) { k.frame(l.state, l.step(t)); seen.add(k.d.player.playing); if (!k.d.player.playing) quiet += STEP; most = Math.max(most, k.d.voices.list.filter((v) => v.start <= clock.t && v.end > clock.t).length); }
   for (const id of [where, "release", BOSS_OF[where], "win"]) assert.ok(seen.has(id), id);
@@ -262,9 +263,38 @@ test("the real sock: each thing that he does has its own cue, once, and a pepper
   }
   assert.ok(burns > 4, `${burns} peppers`); for (const what of ["up", "bite", "spit", "taste", "burp", "sick", "pat", "down", "full", "slip", "yum", "thread", "tied", "dive", "miss"]) assert.ok(met.has(what), what);
 });
+test("the real octopus: each thing that he does has its own cue, once, the clock ticks as long as he is baffled, and the gong knows ball from bomb", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts"), met = new Set<string>(); let balls = 0, bombs = 0, nows = 0;
+  const own: Record<string, string> = { rise: "octo.rise", demo: "gong", catch: "octo.grab", baffled: "octo.whaa", found: "octo.found", throw: "octo.throw", slap: "octo.slap", ink: "octo.ink", bong: "gong", glue: "octo.glue", full: "octo.woozy", slip: "octo.slip" };
+  for (const [who, seed] of [["beginner", 1], ["planner", 2], ["masher", 3]] as const) for (const stage of [1, 2, 3]) {
+    const k = desk("mosaic"), l = realLevel(who, seed, 1, "mosaic", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(); let sure = 0;
+    for (let t = 0; t < l.seconds; t += STEP) {
+      const e = l.step(t), from = k.hits.length; k.frame(l.state, e); const b = l.state.boss, now = k.hits.slice(from).map((h) => h.name);
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
+      if (e.some((x) => x.type === "boss" && x.what === "bong")) { const ball = e.some((x) => x.type === "ballHit"); if (ball) balls++; else bombs++; assert.deepEqual([now.includes("gong.ball"), now.includes("gong.sugar")], [ball, !ball]); }
+      for (const w of l.state.warnings) if (b && b.x.m0 === w.id && e.some((x) => x.type === "warn" && x.id === w.id)) assert.ok(now.includes(b.act === "puff" ? "warn.ink" : b.x.flies ? "warn.float" : "warn.slap"), now.join());
+      if (b) assert.equal(k.d.voices.list.some((v) => v.name === "octo.tick" && v.end === Infinity) || b.act !== "baffled", true, "the clock");
+      if (b && b.x.sure >= 1 && sure < 1) nows++; sure = b?.x.sure ?? 0;
+    }
+    for (const what of ["catch", "baffled", "found", "throw", "slap", "ink", "glue", "full", "slip"]) assert.equal(k.named(own[what]).length, told.get(what) ?? 0, what);
+    assert.deepEqual([...k.missing], []);
+  }
+  assert.ok(balls > 3 && bombs > 0 && nows > 5, `${balls} balls, ${bombs} bombs, ${nows} times now`); for (const what of Object.keys(own)) if (what !== "rise" && what !== "demo") assert.ok(met.has(what), what);
+});
+test("the octopus: now! is said once, his clock stops when the gloves come back, and each gong of a stage is higher", () => {
+  const k = desk("mosaic"), s = still("boss", "mosaic"), b = s.boss = bossAt("octopus", "guard", OCTOPUS, 3); for (let i = 0; i < 20; i++) k.frame(s); k.hits.length = 0;
+  for (const sure of [0.9, 1, 1, 0.9, 1, 1]) { b.x.sure = sure; for (let i = 0; i < 6; i++) k.frame(s); } assert.equal(k.named("octo.now").length, 1);
+  const bed = k.d.voices.bed.bind(k.d.voices); let tick = 0; k.d.voices.bed = (n, g, gain, ...more) => { if (n === "octo.tick") tick = gain; return bed(n, g, gain, ...more); };
+  Object.assign(b, { act: "baffled", t: 0, dur: 5 }); k.frame(s); assert.ok(tick > 0.5); b.act = "guard"; k.frame(s, [{ type: "boss", what: "found", pos: p, stage: 3 }]); assert.equal(tick, 0);
+  const notes = [1, 2, 3].map((hits) => { b.act = "guard"; k.frame(s); k.hits.length = 0; b.act = "bong"; Object.assign(b.x, { hits, need: 3 }); k.frame(s, [{ type: "boss", what: "bong", pos: p, stage: 3 }]); return k.hits.find((h) => /^gong\.\d/.test(h.name))!.p.note!; }); assert.ok(notes[0] < notes[1] && notes[1] < notes[2], notes.join());
+});
+test("the first crook of the Glass Sea, hit from behind, rings a small gong, and nobody else does", () => {
+  const hit = (kind: "shield" | "sneak", wave: number, left: number) => { const k = desk("mosaic"), s = still("wave", "mosaic"); Object.assign(s, { wave, left }); s.units.push({ ...s.units[0], id: 10, side: "crook", kind, act: "dizzy" }); k.frame(s); k.hits.length = 0; k.frame(s, [{ type: "ballHit", unit: 10, pos: p, row: 0 }]); assert.equal(k.missing.size, 0); return k.named("gong").length; };
+  assert.deepEqual([hit("shield", 1, 1), hit("sneak", 1, 1), hit("shield", 2, 1), hit("shield", 1, 3)], [1, 0, 0, 0]);
+});
 test("after a loss the entrance is short: it is heard whole, and nothing of it is left at the first warning", async () => {
   const { realLevel } = await import("../src/audio/lab/play.ts");
-  for (const [where, own] of [["comic", "word.land"], ["popup", "pitch.up"], ["tin", "robot.land"], ["felt", "sock.rise"]] as const) {
+  for (const [where, own] of [["comic", "word.land"], ["popup", "pitch.up"], ["tin", "robot.land"], ["felt", "sock.rise"], ["mosaic", "octo.rise"]] as const) {
     const k = desk(where), l = realLevel("beginner", 2, 1, where, { losses: 1, from: { wave: 3, bossStage: 1 } }), play = k.d.voices.play.bind(k.d.voices), made: { name: string; start: number; length: number; v: { end: number } }[] = [];
     k.d.voices.play = (name, q) => { const v = play(name, q); if (v && name.startsWith(own.split(".")[0])) made.push({ name, start: v.start, length: v.end - v.start, v }); return v; };
     let begun = 0, warned = 0; for (let t = 0; t < 12 && !warned; t += STEP) { const e = l.step(t); k.frame(l.state, e); if (l.state.phase === "boss" && !begun) begun = t; if (e.some((x) => x.type === "warn")) warned = t; }

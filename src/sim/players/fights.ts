@@ -17,7 +17,7 @@ export type Kit = {
   goTo: (p: V3, near: number) => void;
   press: () => void;
   noticed: (key: string, there: boolean, after?: number) => boolean;
-  shootAt: (p: V3, ok: boolean, key: string) => void;
+  shootAt: (p: V3, ok: boolean, key: string, reach?: number) => void;
   /** Goes to a tab that would hit somebody. True while he does. */
   tab: () => boolean;
   swap: (to: "bomb" | "ball", wait?: number) => boolean;
@@ -215,4 +215,40 @@ function sock(k: Kit): void {
   if (noticed("pepper", marked && s.ball.state === "ready", style.react * 0.7)) press();
 }
 
-export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot, sock };
+/** He follows the signs: switch when the picture asks for it, and shoot at the open half. Until he has understood he tries the ball. */
+function octopus(k: Kit): void {
+  const { s, a, style, dist, goTo, go, noticed, shootAt } = k;
+  const b = s.boss!;
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  if (s.hint === "move" && s.hintAt) {
+    goTo(s.hintAt, 0.3);
+    return;
+  }
+  if (s.hint === "goal" && s.hintAt) {
+    if (noticed("open", true, style.react * 0.6)) shootAt(s.hintAt, s.target === -10, "goal", 13);
+    return;
+  }
+  noticed("open", false);
+  if (style.plan && a.kind === "sprinkle" && !b.x.glued && s.bombBack >= 1 && ["guard", "peel"].includes(b.act)) {
+    shootAt(b.pos, s.target === -1, "glue");
+    return;
+  }
+  if (noticed("swapSign", s.hint === "swap", k.knows ? style.react : style.react * 2)) {
+    k.input.swap = true;
+    noticed("swapSign", false);
+    return;
+  }
+  if (!k.knows && a.kind !== "sprinkle") {
+    shootAt(b.pos, dist(b.pos) < 11 && facing(k, b.pos) < 0.25, "vain");
+    return;
+  }
+  // Before the goal, on his own side.
+  if (dist(b.pos) > 11) goTo(b.pos, 10);
+  else if (dist(b.pos) < 4) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
+}
+
+export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot, sock, octopus };

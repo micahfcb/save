@@ -1,7 +1,7 @@
 /** What to do, played by small things of clay on a golden dish. The element around it, or itself, names the one that shows: `data-sign`. */
 import { Pic } from "./pic.tsx";
 
-export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | Exclude<News, "sock-2" | "sock-3">;
+export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | "trick" | "goal" | "lid" | Exclude<News, "sock-2" | "sock-3">;
 /** What a boss does more in his second and third round: boss and round. */
 export type News = "ghost-2" | "ghost-3" | "word-2" | "word-3" | "pitch-2" | "pitch-3" | "robot-2" | "robot-3" | "sock-2" | "sock-3";
 /** Those in the small square film. The sock has films of his own. */
@@ -29,6 +29,9 @@ const STORIES: Record<Sign, React.ReactNode> = {
   candy: <><Pic name="bed" className="dish" /><Pic name="sock-2" className="shut" /><Pic name="sock-1" className="wide" /><Pic name="candy" className="candy" /><Pic name="bomb" className="bomb" /></>,
   thread: <><Pic name="bed" className="dish" /><Pic name="sock-2" className="shut" /><Pic name="sock-1" className="wide" /><Pic name="tie" className="tie" /><Pic name="thread" className="thread" /><Pic name="hand" className="hand" /></>,
   yarn: <><Pic name="bed" className="dish" /><Pic name="hole" className="rim other" /><Pic name="hole" className="rim" /><Pic name="sock-1" className="him" /><Pic name="hole" className="rim front" /><Pic name="yarn" className="ball" /><Pic name="lamine" className="me" /></>,
+  trick: <><Pic name="bed" className="dish" /><Pic name="gong" className="gong" /><Pic name="octopus-left" className="him" /><Pic name="gloves" className="gloves" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="hand-point" className="tap" /></>,
+  goal: <><Pic name="bed-gold" className="dish" /><Pic name="gong" className="gong" /><Pic name="ball" className="ball" /><Pic name="bomb" className="ball bomb" /></>,
+  lid: <><Pic name="bed" className="dish" /><Dizzy name="crook-shield" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="bomb" className="bomb" /></>,
   pull: <><Pic name="bed" /><Pic name="flag" className="foot" /><Pic name="flag" className="flag" /><Pic name="hand" className="hand" /></>,
   mouth: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,
   back: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,

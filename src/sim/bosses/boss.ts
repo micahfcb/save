@@ -1,8 +1,8 @@
 import type { Boss, Hint, V3 } from "../../contract.ts";
-import type { World } from "../world.ts";
+import type { Body, World } from "../world.ts";
 
 /** Something that a kick or a bomb can aim at now. `sure`: it would count, so it gets the mark. A turning one has a circle: middle, and radians per second. */
-export type Spot = { id: number; x: number; z: number; vx: number; vz: number; r: number; sure: boolean; cx: number; cz: number; spin: number };
+export type Spot = { id: number; x: number; z: number; vx: number; vz: number; r: number; sure: boolean; cx: number; cz: number; spin: number; /** A bomb flies so far to it, instead of `BOMB.reach`. */ far?: number };
 export const makeSpot = (id: number): Spot => ({ id, x: 0, z: 0, vx: 0, vz: 0, r: 1, sure: true, cx: 0, cz: 0, spin: 0 });
 
 /**
@@ -36,8 +36,8 @@ export type BossRules = {
    * "through": nothing stopped it. "blocked": it comes back in vain, and the boss has said why. "swallowed": the same, and much later.
    */
   ball(w: World, x: number, z: number, tx: number, tz: number): "hit" | "pass" | "through" | "blocked" | "swallowed" | null;
-  /** A bomb burst here. True when it stuck to him. */
-  bomb(w: World, x: number, z: number, r: number): boolean;
+  /** A bomb burst here. True when it stuck to him. `aimed`: the spot that had the mark when it was thrown. */
+  bomb(w: World, x: number, z: number, r: number, aimed?: number): boolean;
   /** A thing that a hero at (x, z) can lift now. */
   grab(x: number, z: number, reach: number, w: World): number | null;
   /** Its position, for whoever carries or throws it. */
@@ -48,6 +48,8 @@ export type BossRules = {
   pull?(w: World, id: number): boolean;
   /** Places that the player has to see now, such as a lump that cools. Helpers and the partner stay beside them, as the camera looks. */
   show?(w: World): readonly V3[];
+  /** World 6: where the partner `u` waits now, on the other side of the boss's goal. null: beside the hero, as always. */
+  across?(w: World, u: Body): V3 | null;
   /** Would a pull at the tab of this stand bring him down now? With `now` it does. */
   tab?(w: World, prop: number, now: boolean): boolean;
   /** The tab of this stand cannot be pulled now. */
@@ -62,6 +64,6 @@ export type BossRules = {
   /** Thrown or dropped, and not into the jail. */
   plopped(w: World, id: number): void;
   jailed(w: World, id: number): void;
-  /** What to do now. `at` is the place that it is about. */
-  hint(w: World): { hint: Hint; at: V3 | null } | null;
+  /** What to do now. `at` is the place that it is about. `first`: it also comes before the signs for dodging and rescuing, because it is the better answer. */
+  hint(w: World): { hint: Hint; at: V3 | null; first?: boolean } | null;
 };

@@ -14,12 +14,33 @@ import { active, flatDist, isAwake, setAct, units, type Body, type World } from 
  */
 const TIRED = { blows: 4, memory: 15, rest: 2.6 };
 export const rests = (u: Body) => u.act === "rest";
-export function blow(u: Body): void {
+export function blow(w: World, u: Body): void {
   const m = u.mind;
   m.reach = TIRED.memory;
-  if (++m.prey < TIRED.blows) return;
+  if (++m.prey < (lesson(w) ? LESSON.blows : TIRED.blows)) return;
   m.prey = 0;
   setAct(u, "rest", TIRED.rest);
+}
+/**
+ * World 6 begins with one of them alone, and he teaches the switch as the boss asks for it: he stays where he is (from farther out than `edge`
+ * he walks in first, away from the pals who cheer there and from the wall, so there is room behind him), and holds the lid to the
+ * hero who is played, faster than anybody can fly round him. After a switch he goes on looking at the old one for `fooled` seconds.
+ * After `time` seconds he is like all the others, so nobody is ever stuck. mind.mark: whom he watches. mind.a: seconds that he is still fooled.
+ */
+const LESSON = { time: 60, turn: 7, fooled: 5, blows: 12, edge: 12.5, pace: 2.5 };
+export const lesson = (w: World) => !!w.spec.across && w.state.phase === "wave" && w.state.wave === 1 && w.state.phaseT < LESSON.time && w.level.waves[0].length === 1;
+function teach(w: World, u: Body): void {
+  const m = u.mind;
+  const a = active(w);
+  if (m.mark !== a.id) {
+    m.a = m.mark ? LESSON.fooled : 0;
+    m.mark = a.id;
+  }
+  m.a = Math.max(0, m.a - STEP);
+  if (m.a === 0) u.heading = turnTo(u.heading, headingOf(a.pos[0] - u.pos[0], a.pos[2] - u.pos[2]), LESSON.turn * STEP);
+  m.wx = m.wz = 0;
+  if (hyp(u.pos[0], u.pos[2]) > LESSON.edge) goTo(w, u, 0, 0, LESSON.pace);
+  u.act = m.wx || m.wz ? "hunt" : "idle";
 }
 const CLOSE = 4.5;
 const BUSY = 2.2;
@@ -34,6 +55,7 @@ export function shield(w: World, u: Body, slow: number): void {
   }
   m.reach = Math.max(0, m.reach - STEP);
   if (m.reach === 0) m.prey = 0;
+  if (lesson(w)) return teach(w, u);
   let face = a;
   if (flatDist(a.pos, u.pos) > CLOSE) {
     let near = BUSY;

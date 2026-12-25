@@ -2,6 +2,8 @@ import type { Recipe } from "../render/recipe.ts";
 import { comicSounds } from "./comic.ts";
 import { feltSounds } from "./felt.ts";
 import { clayDrums, game, screens } from "./game.ts";
+import { mosaicSounds } from "./mosaic.ts";
+import { octopusSounds } from "./octopus.ts";
 import { paintingBand, workshop } from "./orchestra.ts";
 import { ghostSounds, paintingSounds } from "./painting.ts";
 import { pitchSounds } from "./pitch.ts";
@@ -21,10 +23,12 @@ export const PACKS = {
   "world.popup": popupSounds,
   "world.tin": tinSounds,
   "world.felt": feltSounds,
+  "world.mosaic": mosaicSounds,
   "boss.ghost": ghostSounds,
   "boss.word": wordSounds,
   "boss.pitch": pitchSounds,
   "boss.robot": robotSounds,
   "boss.sock": sockSounds,
+  "boss.octopus": octopusSounds,
 } satisfies Record<string, Recipe[]>;
 export type PackId = keyof typeof PACKS;

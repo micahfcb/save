@@ -13,6 +13,8 @@ export type Desk = {
   notes(inst: string, near: number[], gap: number, more?: { gain?: number; delay?: number; length?: number; group?: Play["group"] }): void;
   /** Lowers the music and the world for a big moment. */
   hush(db: number, seconds: number): void;
+  /** For a danger that is only a bed: what the player does, wins and says steps back too. Call it in every frame, so it ends with the bed. */
+  aside(db: number): void;
 };
 export type WorldSound = {
   pack: PackId;
@@ -40,6 +42,8 @@ export type BossSound = {
   act(d: Desk, act: string, b: Boss, from: V3): void;
   /** Endless sounds, in every frame. */
   air?(d: Desk, b: Boss): void;
+  /** Now a press of the player would pay (x.sure has just reached 1). */
+  now?(d: Desk, b: Boss): void;
   /** He becomes solid (a kick counts) or not. */
   solid?(d: Desk, on: boolean, b: Boss): void;
   /** Hurt by a kick, thrown, or shut in. `id` is -1 for the boss and -2, -3 ... for his parts. */

@@ -10,7 +10,7 @@ import { active, input, put, run, setup, units } from "./help/sim.ts";
 /** Inside means: nearer to its middle than this. */
 const DEEP = 0.8;
 
-for (const world of ["painting", "comic", "popup", "tin", "felt"] as WorldId[]) test(`${world}: nobody stays inside a solid boss for longer than 0.3 seconds`, () => {
+for (const world of ["painting", "comic", "popup", "tin", "felt", "mosaic"] as WorldId[]) test(`${world}: nobody stays inside a solid boss for longer than 0.3 seconds`, () => {
   for (let seed = 1; seed <= 24; seed++) {
     const stage = ((seed % 3) + 1) as 1 | 2 | 3;
     const w = createWorld(setup({ world, seed, pals: 10, from: { wave: 3, bossStage: stage } }));

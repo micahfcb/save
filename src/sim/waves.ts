@@ -1,6 +1,7 @@
 import { MAX_HEROES, STEP, type Phase } from "../contract.ts";
 import { rescue } from "./caught.ts";
 import { calmDown } from "./cheek.ts";
+import { lesson } from "./crooks/shield.ts";
 import { giveRoles } from "./crowd.ts";
 import { isFree, pushOut } from "./ground.ts";
 import { headingOf, wrap, hyp } from "./math.ts";
@@ -67,7 +68,14 @@ const EMPTY = 15;
 /** While the crooks are cheeky (cheek.ts) grabbers come every HURRY seconds, until there are MANY. */
 const HURRY = 15;
 const MANY = 3;
-export function sendHunter(w: World, most = w.cheeky < 1 ? 1 : MANY): void {
+/**
+ * One crook alone (world 6) is no danger to somebody who only hammers. So there the grabbers come at once at that pace,
+ * and one more for every MORE seconds that they have been fully cheeky, up to four more. Whoever plays stays far below HAMMERS (4.4 at most in the tests).
+ */
+const HAMMERS = 10;
+const MORE = 30;
+const hammers = (w: World) => w.state.phase === "wave" && w.level.waves[w.state.wave - 1].length === 1 && w.cheek.vain >= HAMMERS;
+export function sendHunter(w: World, most = hammers(w) ? MANY + Math.min(4, Math.floor(w.cheek.long / MORE)) : w.cheeky === 1 ? MANY : 1): void {
   const a = active(w);
   if (units(w).filter((u) => u.kind === "grabber" && u.act !== "jailed" && u.side === "crook").length >= most) return;
   let far = 0;
@@ -224,7 +232,8 @@ export function stepPhase(w: World): void {
     else startWave(w, s.wave);
   } else if (s.phase === "wave" && s.left > 0) {
     w.lonely = s.events.some((e) => e.type === "jailed") ? 0 : w.lonely + STEP;
-    if (w.lonely >= (w.cheeky === 1 ? HURRY : LONELY) || w.visit.empty >= EMPTY) {
+    // Nobody disturbs the lesson of world 6, unless the player only hammers.
+    if (!(lesson(w) && !hammers(w)) && (w.lonely >= (w.cheeky === 1 || hammers(w) ? HURRY : LONELY) || w.visit.empty >= EMPTY)) {
       w.lonely = 0;
       w.visit.empty = 0;
       sendHunter(w);

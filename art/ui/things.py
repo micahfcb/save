@@ -453,6 +453,49 @@ def candy():
         joined(rolled([(x - .10 * math.cos(t), y - .10 * math.sin(t), .2), (x + .10 * math.cos(t), y + .10 * math.sin(t), .2)], .058), clay(hexa(colors[i % 6]), .3, 1, .5))
 
 
+def gong():
+    """The golden gong in the goal of the octopus."""
+    gold = grain(hexa("#e0a21e"), hexa("#ffd860"), 9, metal=1, rough=.32, depth=.0015)
+    edge = lambda r: [q[:2] for q in arc(r, 0, 360)][:-1]
+    handmade(joined([slab(edge(.92), .10), slab(edge(.30), .24)], gold), .012, 4, .02)
+    for r in (.92, .66, .44):
+        joined([coil([(r * math.cos(a), r * math.sin(a), .12) for a in [math.tau * k / 48 for k in range(48)]], .055, closed=True)], gold)
+
+
+def gloves():
+    """Four blue goalie gloves, two and two: his wall."""
+    blue, dark = clay(hexa("#1767e0"), .45, 1, .35), clay(hexa("#22304f"), .5, .8, .3)
+    for gx, gy in ((-.46, .48), (.46, .48), (-.46, -.50), (.46, -.50)):
+        z = .3 if gy > 0 else .55
+        fingers = [q for i in range(4) for q in rolled([(gx - .26 + i * .17, gy + .10, z), (gx - .30 + i * .20, gy + .36 + (.05 if i in (1, 2) else 0), z + .04)], .105)]
+        thumb = rolled([(gx + (.24 if gx > 0 else -.24), gy - .08, z), (gx + (.42 if gx > 0 else -.42), gy + .10, z + .04)], .10)
+        handmade(joined([ball(.36, (gx, gy - .02, z), (1, .92, .62))] + fingers + thumb, blue), .012, 5, .01)
+        joined([coil([(gx + .26 * math.cos(a), gy - .36 + .07 * math.sin(a), z + .06 * math.sin(a)) for a in [math.tau * k / 20 for k in range(20)]], .06, closed=True)], dark)
+
+
+def glass_goal():
+    """A goal of pale glass with dark joints, and a net behind it."""
+    glass, dark, net = clay(hexa("#d9f4f2"), .2, .4, .5), clay(hexa("#26345c"), .5, .8, .3), clay(hexa("#f4fbff"), .7, .4, .3)
+    w, h = 1.75, 1.0
+    for i in range(-8, 13):
+        x = i * .28
+        joined([q for a, b in [((x, -h + .06), (x + 1.0, h)), ((x + 1.0, -h + .06), (x, h))] for q in _cut(a, b, w, h)] or [ball(.001, (0, 0, 0))], net)
+    handmade(joined(rolled([(-w, -h, .2), (-w, h, .2)], .11) + rolled([(-w, h, .2), (w, h, .2)], .11) + rolled([(w, h, .2), (w, -h, .2)], .11), glass), .006, 4, .004)
+    joined([ball(.17, (x, y, .22), (1, .62, 1)) for x in (-w, w) for y in (-h, 0, h)], dark)
+
+
+def _cut(a, b, w, h):
+    """The part of a thread of the net that lies inside of the goal."""
+    pts = [(a[0] + (b[0] - a[0]) * k / 24, a[1] + (b[1] - a[1]) * k / 24) for k in range(25)]
+    inside = [(x, y, .04) for x, y in pts if abs(x) <= w - .06 and abs(y) <= h - .04]
+    return rolled([inside[0], inside[-1]], .018) if len(inside) > 2 else []
+
+
+def halo():
+    """The golden ring on the ground under the hero who is played."""
+    joined([coil([(.90 * math.cos(a), .40 * math.sin(a), .1) for a in [math.tau * k / 48 for k in range(48)]], .085, closed=True)], clay(GOLD, .4, .6, .4))
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
@@ -471,6 +514,7 @@ THINGS = {
     "nose": (nose, 2.0, 120, None, 0), "peg": (peg, 2.2, 80, None, 0), "door": (comic_door, 2.0, 140, None, 0), "door-post": (comic_post, 2.0, 100, None, 0), "flag": (corner_flag, 2.2, 110, None, 0),
     "stand": (paper_stand, 2.3, 180, None, 0), "tab": (pull_tab, 2.0, 120, None, 0), "field": (field_open, 2.05, 180, None, 0),
     "card": (card_wall, 2.2, 180, None, 0), "can-ring": (can_ring, 2.1, 120, None, 0), "lava": (lambda: lava_ball(True), 2.1, 120, None, 0), "lump": (lambda: lava_ball(False), 2.1, 120, None, 0),
+    "gong": (gong, 2.1, 160, None, 0), "gloves": (gloves, 2.15, 200, None, 0), "goal": (glass_goal, 4.0, 330, 190, 0), "halo": (halo, 2.1, 160, 80, 0),
     "yarn": (yarn, 2.3, 150, None, 8), "thread": (thread, 2.3, 150, None, 8), "tie": (tie, 2.3, 150, None, 0), "candy": (candy, 2.3, 150, None, 0),
     "pepper": (pepper, 2.1, 120, None, 0),
     "hole": (knit_hole, 2.15, 150, None, 0),

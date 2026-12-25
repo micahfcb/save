@@ -32,12 +32,12 @@ export const robotSounds: Recipe[] = [
   { name: "robot.fly", seconds: 0.95, lufs: -20, make(o, r) { talk(o, r, [0, 1, 2, 3, 4].map((i) => ({ at: i * 0.145, len: 0.13, midi: i % 2 ? 74 : 70, say: "a" })), 1.25); } },
   { name: "robot.small", seconds: 0.65, lufs: -20, make(o, r) { talk(o, r, [{ at: 0, len: 0.14, midi: 76, say: "i" }, { at: 0.2, len: 0.26, midi: 71, to: 69, say: "ie" }], 1.45); } }, // size of a can of beans
   // ------------------------------------------------ dangers
-  { name: "robot.belly", seconds: 2, lufs: -18.5, loop: true, make(o, r) { for (let i = 0; i < 17; i++) blub(o, i * 0.11 + r() * 0.03, between(r, 430, 660), between(r, 0.6, 1)); hiss(o, r, { f: 620, q: 1.4, rise: 0.001, hold: 9, gain: 0.12 }); return loop(o, 1.7); } }, // simmers. The fuller, the faster and higher it is played
+  { name: "robot.belly", seconds: 2, lufs: -16.5, loop: true, make(o, r) { for (let i = 0; i < 17; i++) blub(o, i * 0.11 + r() * 0.03, between(r, 430, 660), between(r, 0.8, 1)); hiss(o, r, { f: 620, q: 1.4, rise: 0.001, hold: 9, gain: 0.12 }); return loop(o, 1.7); } }, // simmers. The fuller, the faster and higher it is played
   { name: "warn.lava", seconds: 1.55, lufs: -13.5, make(o, r) { // boils over: bubbles that climb and hurry, and the whistle of a kettle over them, until the pot is full
     for (let t = 0; t < 1.42; ) { const k = t / 1.42; blub(o, t, 420 * 2.9 ** k, 0.75 + 0.35 * k); t += 0.125 - 0.075 * k; }
     for (const [d, g] of [[1, 0.5], [1.012, 0.35]] as const) tone(o, { at: 0.25, f: [[0, 760 * d], [0.7, 1250 * d], [1.2, 2350 * d]], vib: [17, 0.012], amp: [[0, 0], [0.25, 0.35], [1.1, 1], [1.18, 0.9], [1.21, 0]], gain: g }); drive(o, 1.7); walls(o, 0.12); } },
-  { name: "warn.lid", seconds: 2.85, lufs: -14, make(o, r) { // the lid of the volcano dances, three corks, and three whistles that come down
-    for (let t = 0, i = 0; t < 0.94; i++) { const k = t / 0.94; tin(o, r, t, i % 2 ? 620 : 780, 0.55 + 0.5 * k, 0.35); t += 0.115 - 0.055 * k; }
+  { name: "warn.lid", seconds: 2.85, lufs: -13.5, make(o, r) { // the lid of the volcano dances, three corks, and three whistles that come down
+    for (let t = 0, i = 0; t < 0.94; i++) { const k = t / 0.94; tin(o, r, t, i % 2 ? 620 : 780, 1.45, 0.4); t += 0.115 - 0.055 * k; }
     [0.99, 1.21, 1.43].forEach((t, i) => { plop(o, r, t, 380 + 60 * i, 1.5); whoosh(o, r, t, 0.3, 700, 2200, 0.5, 0.6); tone(o, { at: t + 0.3, f: [[0, 1900 + 220 * i], [1, 560 + 70 * i]], amp: [[0, 0], [0.12, 0.45], [0.85, 0.75], [1, 0]] }); }); drive(o, 1.5); walls(o, 0.14); } },
   // ------------------------------------------------ lava
   { name: "robot.shoot", seconds: 0.65, lufs: -16, takes: 2, make(o, r, n) { glorp(o, r, 0, 1.6); tone(o, { f: [[0, 620 + 40 * n], [0.16, 250]], rise: 0.002, fall: 0.3, gain: 0.8, drive: 1.6 }); whoosh(o, r, 0.03, 0.5, 420, 1300, 0.6, 0.25); drive(o, 1.7); } }, // blorp

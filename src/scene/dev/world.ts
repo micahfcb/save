@@ -65,7 +65,7 @@ async function shot(which: string, name: string, heading?: number, seconds = 1.2
   return send(name);
 }
 /** Where the photo of a world is taken, when it is not the view behind the hero: eye and aim. */
-const PHOTO: Partial<Record<WorldId, [V3, V3]>> = { tin: [[1.6, 6.2, 16.5], [1.5, 2.7, -8]], comic: [[3, 17, 22], [0.3, 0, -4]], popup: [[0, 6.2, 17.5], [0, 2.1, -4]], felt: [[-2.6, 6.8, 18.5], [0.9, 2.0, -6]] };
+const PHOTO: Partial<Record<WorldId, [V3, V3]>> = { tin: [[1.6, 6.2, 16.5], [1.5, 2.7, -8]], comic: [[3, 17, 22], [0.3, 0, -4]], popup: [[0, 6.2, 17.5], [0, 2.1, -4]], felt: [[-2.6, 6.8, 18.5], [0.9, 2.0, -6]], mosaic: [[-5, 6.4, 15.5], [0.4, 2.9, -8]] };
 /** The photo of this world for its frame in the museum. It is written as view-<world>.png. Then: `cwebp -m 6 -sharp_yuv -q 76 view-<world>.png -o public/models/world/view-<world>.webp`. */
 async function photo(): Promise<string> {
   await scene.prepareLevel(setup); const s = SCENES.photo(); last = s; bench.follow!.cut(s); bench.follow!.still = true; s.units = []; for (let i = 0; i < 30; i++) scene.frame(1 / 30, s, [], 1);

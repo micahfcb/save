@@ -6,7 +6,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "..", "public", "pictures", "ui")
-SIZE = {"title": 1000, "shelf": 1280, "plate": 620}  # width in pixels. All others: three quarters of the render
+SIZE = {"title": 1000, "shelf": 1280, "plate": 620, "goal": 380}  # width in pixels. All others: three quarters of the render
 QUALITY = {"shelf": 74, "title": 80}
 BARE = ("beads-on", "beads-off", "beads-lock", "ring", "stick-base")  # no shade: they change alone
 

@@ -97,3 +97,10 @@ test("the sock comes three times in a row, each time after a win", () => {
   assert.equal(nextLevel(p), 11); assert.equal(isOpen(p, 12), false); p = afterWin(p, 11, [true, false, false], 5);
   assert.equal(nextLevel(p), 12); assert.equal(setupFor(p, 12, 1).round, 3); assert.equal(starsOf(p, LEVELS[10]), 3);
 });
+
+test("whoever has won all thirteen levels finds the octopus open, and keeps everything", () => {
+  const before = LEVELS.slice(0, 13); assert.deepEqual(LEVELS[13], { world: "mosaic", round: 1 });
+  const p = repaired({ pals: 41, streak: 2, losses: {}, levels: Object.fromEntries(before.map((l) => [`${l.world}-${l.round}`, [true, true, false]])) });
+  assert.equal(nextLevel(p), 13); assert.ok(isOpen(p, 13)); assert.equal(p.pals, 41); assert.ok(before.every((l) => starsOf(p, l) === 2)); assert.equal(starsOf(p, LEVELS[13]), 0);
+  assert.equal(levelAfter(p, 12), 13); assert.equal(setupFor(p, 13, 1).world, "mosaic");
+});

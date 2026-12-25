@@ -6,8 +6,8 @@
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from "three";
 import { look, SHADE } from "../kit.ts";
 
-/** `lamp`: a lantern that will be blown out. `target`: whom the button would reach. `path`: a piece of the way of a throw. `shock`: a ring that runs outward. */
-export const MARK = { line: 0, ring: 1, lamp: 2, target: 3, path: 4, shock: 5 } as const;
+/** `lamp`: a lantern that will be blown out. `target`: whom the button would reach. `path`: a piece of the way of a throw. `shock`: a ring that runs outward. `played`: around the hero of the player. */
+export const MARK = { line: 0, ring: 1, lamp: 2, target: 3, path: 4, shock: 5, played: 6 } as const;
 export const TINT = { danger: 0, gold: 1, cream: 2, orange: 3, blue: 4, pink: 5 } as const;
 const MOST = 48;
 
@@ -51,6 +51,9 @@ void main() {
   } else if (kind < 4.5) {
     // The way of a throw. fill: 1 when it is locked on.
     float w = .055 + .035 * fill, in_ = 1. - smoothstep(-aa, aa, d); put(c, dark, .55 * (1. - in_) * (1. - smoothstep(.05, .12, d))); put(c, paint * mix(.35, .75, fill), in_ * mix(.30, .62, fill)); put(c, paint * 1.15 * ROLL(d + w, w), (1. - smoothstep(w - aa, w + aa, abs(d + w))) * mix(.75, 1., fill));
+  } else if (kind > 5.5) {
+    // One thick quiet roll. It lies on top of any light on the ground, so it stays gold.
+    float w = .095, x = abs(d + w); put(c, dark, .7 * (1. - smoothstep(w + .03, w + .08, x))); put(c, paint * ROLL(d + w, w), 1. - smoothstep(w - aa, w + aa, x));
   } else {
     // A ring of paint that runs outward and tears.
     float w = mix(.34, .03, fill), x = abs(far - r * (.15 + .85 * fill) + rough * 3.), tear = smoothstep(fill * .8 - .1, fill * .8 + .1, soft(vec2(atan(q.x, q.y) * 5., vState.z))); put(c, dark, .5 * tear * (1. - smoothstep(w + .03, w + .08, x))); put(c, paint, tear * (1. - smoothstep(w - aa, w + aa, x)));

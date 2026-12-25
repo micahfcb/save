@@ -2,12 +2,13 @@ import { STEP } from "../contract.ts";
 import { apart } from "./aim.ts";
 import { stepSlam } from "./carry.ts";
 import { makeWay } from "./crowd.ts";
+import { lesson } from "./crooks/shield.ts";
 import { cast, isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, turnTo, hyp } from "./math.ts";
 import { beside, jumpAside, lineTo } from "./pals.ts";
 import { goTo } from "./steer.ts";
 import { TOSS } from "./tuning.ts";
-import { active, isFit, type Body, type World } from "./world.ts";
+import { active, isAwake, isFit, units, type Body, type World } from "./world.ts";
 
 /** The hero who is not played: flies along, waits beside the door while somebody is carried, and slams. */
 
@@ -55,6 +56,47 @@ function chooseSpot(w: World): void {
   w.wait.chosen = true;
 }
 
+/** World 6. Behind a crook who holds his lid to the played hero, or on the other side of the goal. True when there is such a place, in `mind.gx`, `gz`. */
+const BACK = { near: 9, behind: 5, /** In the lesson with the first lid he is there early, and near enough for a bomb. */ early: 18, close: 4 };
+const facing = { x: 0, z: 0 };
+function opposite(w: World, u: Body, a: Body): boolean {
+  const s = w.state;
+  if (s.phase === "boss" && w.boss?.across && s.boss) {
+    const p = w.boss.across(w, u);
+    if (!p) return false;
+    u.mind.gx = p[0];
+    u.mind.gz = p[2];
+    facing.x = s.boss.pos[0];
+    facing.z = s.boss.pos[2];
+    return true;
+  }
+  if (s.phase !== "wave") return false;
+  const first = lesson(w);
+  let best = first ? BACK.early : BACK.near;
+  let lid: Body | undefined;
+  for (const c of units(w)) {
+    const d = hyp(c.pos[0] - a.pos[0], c.pos[2] - a.pos[2]);
+    if (c.kind !== "shield" || !isAwake(c) || d >= best) continue;
+    best = d;
+    lid = c;
+  }
+  if (!lid) return false;
+  const h = headingOf(lid.pos[0] - a.pos[0], lid.pos[2] - a.pos[2]);
+  const behind = first ? BACK.close : BACK.behind;
+  // Straight behind him, or a little beside that when something stands there.
+  for (const turn of [0, 0.5, -0.5, 0.9, -0.9]) {
+    const x = lid.pos[0] + dirX(h + turn) * behind;
+    const z = lid.pos[2] + dirZ(h + turn) * behind;
+    if (!isFree(w.ground, x, z, 0.6)) continue;
+    u.mind.gx = x;
+    u.mind.gz = z;
+    facing.x = lid.pos[0];
+    facing.z = lid.pos[2];
+    return true;
+  }
+  return false;
+}
+
 export function stepPartner(w: World, u: Body): void {
   if (u.act === "catchAndSlam") {
     stepSlam(w, u);
@@ -82,6 +124,8 @@ export function stepPartner(w: World, u: Body): void {
     const near = hyp(w.wait.x - a.pos[0], w.wait.z - a.pos[2]) < NEAR;
     if (!w.wait.chosen || near || !sees(w, a.pos[0], a.pos[2], w.wait.x, w.wait.z, TOSS.r)) chooseSpot(w);
     if (goTo(w, u, w.wait.x, w.wait.z, 9.5, 0.35)) u.heading = turnTo(u.heading, headingOf(a.pos[0] - u.pos[0], a.pos[2] - u.pos[2]), 8 * STEP);
+  } else if (w.spec.across && opposite(w, u, a)) {
+    if (goTo(w, u, m.gx, m.gz, 9.5, 0.5)) u.heading = turnTo(u.heading, headingOf(facing.x - u.pos[0], facing.z - u.pos[2]), 8 * STEP);
   } else {
     // Beside the hero, on the side where he already is.
     // While a boss is open: as the hero looks to him, so that the line stays free. Otherwise as the camera looks.

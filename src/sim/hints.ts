@@ -2,12 +2,13 @@ import { hyp } from "./math.ts";
 import { STEP, type GameEvent, type Hint, type V3 } from "../contract.ts";
 import { placeToThrow } from "./aim.ts";
 import { aimWorld } from "./carry.ts";
-import { rests } from "./crooks/shield.ts";
+import { canKick, shielded } from "./ball.ts";
+import { lesson, rests } from "./crooks/shield.ts";
 import { covers } from "./danger.ts";
 import { cast, isFree } from "./ground.ts";
 import { tabPays } from "./props.ts";
-import { BALL } from "./tuning.ts";
-import { active, flatDist, isTurned, units, type Skill, type World } from "./world.ts";
+import { BALL, BOMB } from "./tuning.ts";
+import { active, flatDist, isAwake, isTurned, partnerOf, units, type Skill, type World } from "./world.ts";
 
 /**
  * One hint at a time. A hint shows a control until the player has used it, and comes back only after trouble with it.
@@ -83,6 +84,14 @@ function walled(w: World, from: V3, to: V3): boolean {
   return cast(w.ground, from[0], from[2], (to[0] - from[0]) / d, (to[2] - from[2]) / d, d, 0.3, "walk") < d - 0.3;
 }
 
+/** World 6: a crook holds his lid to the played hero, and the partner stands behind him and can reach him. */
+function lidWatches(w: World, a: { pos: V3 }): boolean {
+  const p = partnerOf(w);
+  if (!p) return false;
+  const far = canKick(p) ? 8 : BOMB.reach;
+  return units(w).some((c) => c.kind === "shield" && isAwake(c) && flatDist(c.pos, a.pos) < (lesson(w) ? 18 : 9) && flatDist(c.pos, p.pos) < far && !shielded(c, c.pos[0] - p.pos[0], c.pos[2] - p.pos[2]) && shielded(c, c.pos[0] - a.pos[0], c.pos[2] - a.pos[2]));
+}
+
 function choose(w: World): Hint | null {
   const s = w.state;
   const a = active(w);
@@ -96,8 +105,16 @@ function choose(w: World): Hint | null {
     if (a.act !== "spin") return open(w, "spin") || open(w, "letGo") ? "spin" : null;
     return s.aim?.lock && open(w, "letGo") ? "letGo" : open(w, "spin") ? "spin" : null;
   }
-  if (open(w, "dodge") && s.warnings.some((d) => covers(d, a.pos[0], a.pos[2], 0.5))) return "dodge";
   const lies = s.phase === "boss" ? w.boss?.hint(w) : null;
+  if (lies?.first) {
+    s.hintAt = lies.at;
+    return lies.hint;
+  }
+  if (lesson(w) && s.button !== "grab" && lidWatches(w, a)) {
+    s.hintAt = units(w).find((c) => c.kind === "shield")!.pos;
+    return "swap";
+  }
+  if (open(w, "dodge") && s.warnings.some((d) => covers(d, a.pos[0], a.pos[2], 0.5))) return "dodge";
   // A boss who can be lifted, and nobody comes: the hint returns after a moment, however often he has done it. At once when a wall stands before him.
   w.lies = lies?.hint === "grab" ? w.lies + STEP : 0;
   if (w.lies > 0 && w.lies <= 2 && walled(w, a.pos, lies!.at!)) w.lies = 3;
@@ -146,6 +163,7 @@ function choose(w: World): Hint | null {
       return "tab";
     }
   }
+  if (w.spec.across && lidWatches(w, a)) return "swap";
   if (open(w, "grab") && units(w).some((u) => u.act === "dizzy")) return "grab";
   return null;
 }

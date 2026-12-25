@@ -42,6 +42,13 @@ export class Bits {
   clear(): void { for (const c of this.copies.values()) c.clear(); }
   /** Puts a thing into this frame only. */
   put(shape: Shape, clay: Clay, x: number, y: number, z: number, yaw = 0, lean = 0, tip = 0, sx = 1, sy = sx, sz = sx): void { const c = this.copies.get(shape)!; if (c.count >= MOST[shape]) return; place(this.m, x, y, z, yaw, lean, tip, sx, sy, sz); c.add(NAMES.indexOf(clay), this.m); }
+  /**
+   * A gold arrow that points down at a place. It turns its front to the eye, because the side that it lies on is left out of the model.
+   * A larger, thinner copy of dark clay behind it is the outline. Both are copies of one shape, so it costs no draw call.
+   */
+  pointer(x: number, y: number, z: number, size: number): void {
+    this.put("arrow", "gold", x, y, z, this.eye + Math.PI, -Math.PI / 2, 0, size, size * 2.9, size); this.put("arrow", "dark", x, y, z, this.eye + Math.PI, -Math.PI / 2, 0, size * 1.3, size * 1.2, size * 1.26);
+  }
   /** Lets a thing fly. The oldest one makes room when there are too many. */
   toss(what: Throw, x: number, y: number, z: number, vx: number, vy: number, vz: number): void {
     const f = this.flying[this.next]; this.next = (this.next + 1) % POOL; f.on = true; f.what = what; f.x = x; f.y = y; f.z = z; f.vx = vx; f.vy = vy; f.vz = vz; f.t = -(what.delay ?? 0); const s = what.spin ?? 6; f.a = what.yaw ?? Math.random() * 6.3; f.b = what.lean ?? (s ? Math.random() * 6.3 : 0); f.c = what.tip ?? 0; f.sa = (Math.random() - 0.5) * 2 * s; f.sb = (Math.random() - 0.5) * 2 * s;

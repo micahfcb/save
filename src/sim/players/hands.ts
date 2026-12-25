@@ -248,10 +248,10 @@ export function hands(style: Style, seed: number): Player {
       swapped = now;
       return true;
     }
-    function shootAt(p: V3, ok: boolean, key: string): void {
+    function shootAt(p: V3, ok: boolean, key: string, far?: number): void {
       const off = Math.abs(wrap(headingOf(p[0] - a.pos[0], p[2] - a.pos[2]) - a.heading));
       const ready = s.button === "kick" ? s.ball.state === "ready" : s.bombBack >= 1;
-      const reach = s.button === "bomb" ? 5 : a.kind === "pal" ? 8.5 : 11;
+      const reach = s.button === "bomb" ? (far ?? 5) : a.kind === "pal" ? 8.5 : 11;
       if (dist(p) > reach || off > 0.5 || !ok) goTo(p, 1.5);
       if (noticed(key, (ok || (off < style.wild && dist(p) < reach)) && ready, style.react * 0.7)) press();
     }

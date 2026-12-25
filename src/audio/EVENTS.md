@@ -141,9 +141,9 @@ The paper crowd rustles all the time and leans forward for a danger or a spin. I
 | tin card hits | success | a pull or a dasher: the card slaps on a head, one dizzy head for all, five notes up | -17.1 | -5.2 | 1.3 |
 | tin card bounce | success | the skin of the big toy drum | -19.9 | -5.3 | 0.5 |
 | warn lava | danger | he boils over: bubbles that climb and hurry, the whistle of a kettle, and the shot | -13.3 | -7.1 | 1.7 |
-| warn lid | danger | the lid of the volcano dances, three corks, three whistles that come down. One cue for three balls | -13.7 | -6.8 | 2.4 |
+| warn lid | danger | the lid of the volcano dances, three corks, three whistles that come down. One cue for three balls | -13.2 | -5.2 | 2.4 |
 | robot rise | sign | a fall, a landing in tin, a spring, two claws, four horns, "ta-daa" | -18.3 | -7.2 | 2.2 |
-| robot load | sign | a squeaky tap. Then the belly simmers (`x.lava`), higher and faster the fuller it is, in the group of the dangers | -25.9 | -9.9 | 0.3 |
+| robot load | sign | a squeaky tap. Then the belly simmers (`x.lava`), higher and faster the fuller it is, in the group of the dangers. As long as he fills up everything else is 8 dB lower | -25.9 | -9.9 | 0.3 |
 | robot shoot | counter | blorp | -22 | -7.3 | 0.5 |
 | robot rest | counter | pffff: empty | -28.2 | -13.9 | 0.8 |
 | robot stick | success | a pancake against a wall, then the crust crackles for 1.3 s, higher and harder | -20.1 | -9 | 1.4 |
@@ -214,6 +214,35 @@ A warning that is stopped, by a kick for example, falls silent at once.
 | star | pop, glass, two notes. Each next star is higher |
 | swipe | a dry brush |
 | enter | run-up, the canvas gives, wet paint, a run of bells |
+
+## World 6, the Glass Sea, and the octopus
+
+| Event | Role | Layers | LUFS | Peak dB | Seconds |
+|---|---|---|---|---|---|
+| mosaic sponge | success | it drinks him up and spits him out: a squelch, a spring, seven bubbles | -18 | -6.6 | 0.8 |
+| mosaic, the first lid from behind | success | the lone crook of wave 1: the usual hit, and on top a small gong and four glasses. A taste of the big one | -16.7 | -7 | 3.5 |
+| warn slap | danger | `aim`: wet rubber is stretched. Nyeeek, a better grip, nyik, and nyeeeek | -13.4 | -9.9 | 1.6 |
+| warn float | danger | `aim` with `x.flies`: a glass ball is tossed from glove to glove, nine times, faster and higher | -13.6 | -3.2 | 1.6 |
+| warn ink | danger | `puff`: three deep slurps, then a bottle that boils | -13.1 | -8.3 | 1.7 |
+| octopus rise | sign | two trills of a whistle, eight gloves on the glass bar, plop, three notes on the shell | -18.8 | -7.9 | 2.4 |
+| octopus show | sign | entrance: "ooh", a fish | -22.6 | -14.9 | 1.6 |
+| octopus demo | sign | entrance: the pebble. One gong, three glasses, "hm?" | -16.5 | -7.5 | 2.2 |
+| octopus, now! | sign | `x.sure` reaches 1: a click and two high glasses. Once in 2.5 s at most | -19.8 | -7.4 | 0.8 |
+| octopus stays baffled | sign | "whaaaa-a?", three glasses, and a clock of wood and glass, four in a second, faster in the last 1.4 s. It ends with the act | -19 | -7.2 | 5 |
+| octopus ball in the gong | success | leather on gold, the gong, glasses up, two shells, "oh no". The gong is a note of the chord and climbs with `hits`: the last of a stage is always the highest, with four shells and a cymbal | -16.7 to -15.5 | -4.3 | 2.4 |
+| octopus bomb in the gong | success | the same gong, but a shower of sugar on metal runs upward instead of the leather | -16.3 to -15.6 | -5.7 | 2.4 |
+| octopus catch | counter | at 0.27 s flap-flap, it sticks. At 0.4 s a proud "hm!" | -20.1 | -8.3 | 0.8 |
+| octopus found | counter | all gloves come back, "a-ha!" | -21.4 | -8.7 | 0.6 |
+| octopus slap | counter | left, right, and the tiles jump | -21.8 | -8.4 | 0.2 |
+| octopus throw | counter | a glove, and glass that turns in the air | -20.3 | -8.9 | 0.6 |
+| octopus ink | counter | a deep plop and a cloud of bubbles | -20.4 | -8.1 | 0.8 |
+| octopus peel | quiet | nine suckers come off the floor | -25.2 | -9.8 | 0.8 |
+| octopus glue | success | smack, sugar, two tries to pull, "hey!" | -19.8 | -8.6 | 0.8 |
+| octopus full | success | three notes down on the shell, "wo-o-oah" with bubbles | -19.5 | -8.5 | 1.3 |
+| octopus wake | counter | "a-ha!" | -22.6 | -12.7 | 0.5 |
+| octopus slip | counter | arm by arm between the bars, plop, "a-ha!" | -20.9 | -9.3 | 1.5 |
+
+The air is a slow tide, strings of bubbles and a few turning pieces of glass, almost nothing between 1 and 3 kHz. No filter lies over voices or kicks.
 
 ## Lines and views
 

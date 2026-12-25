@@ -208,3 +208,13 @@ test("the story of the pepper waits for a ripe one near the hero with a crook in
   assert.equal(see(s(1, [0.5, 0, -8])), "p"); assert.equal(see(s(0, [0.5, 0, -8])), null, "not ripe"); assert.equal(see(s(1, [8, 0, -2])), null, "beside its way"); assert.equal(see(s(1, [0, 0, -8]), [0, 0, 12]), null, "too far from the hero");
   assert.equal(see(s(1, [0, 0, -8]), [0, 0, 5], yarn), null, "a ball of yarn between them"); assert.equal(see(s(1, [0, 0, -8], "dizzy")), null); assert.equal(see(s(1, [0, 0, -8], "idle", "boss")), null);
 });
+
+test("the goalie: the tip after a loss is the trick until a gong has rung, and a slap has its own", () => {
+  const s = (stage: number, hits: number) => ({ setup: { world: "mosaic", round: 1 }, boss: { id: "octopus", stage, x: { hits } } }) as unknown as GameState;
+  const two = (by: string, at: GameState) => [tipFor(by, 0, at).sign, tipFor(by, 1, at).sign];
+  for (const at of [s(1, 0), s(1, 1), s(2, 0)]) assert.deepEqual(two("slap", at), ["away", "trick"]);
+  for (const by of ["throw", "ink"]) { assert.deepEqual(two(by, s(1, 0)), ["trick", "away"], by); for (const at of [s(1, 1), s(2, 0), s(3, 0)]) assert.deepEqual(two(by, at), ["away", "trick"], by); }
+  assert.equal(tipFor("ink", 0).sign, "nose", "the ink of the comic keeps its own tip");
+  assert.equal(hintLine("goal", "kick"), hintLine("goal", "bomb")); assert.deepEqual(answered("bong"), [hintLine("goal", "kick")]);
+  assert.ok(BOSS_NAMES.octopus && WORLD_NAMES.mosaic);
+});

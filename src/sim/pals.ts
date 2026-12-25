@@ -1,4 +1,5 @@
 import { STEP, type V3 } from "../contract.ts";
+import { lesson } from "./crooks/shield.ts";
 import { makeDizzy } from "./crooks/state.ts";
 import { makeWay } from "./crowd.ts";
 import { out, wayOut } from "./danger.ts";
@@ -6,7 +7,7 @@ import { isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, hyp } from "./math.ts";
 import { goTo, steer } from "./steer.ts";
 import { PAL_SPEED } from "./tuning.ts";
-import { active, flatDist, isAwake, units, type Body, type World } from "./world.ts";
+import { active, flatDist, isAwake, setAct, units, type Body, type World } from "./world.ts";
 
 /** The helpers crowd around a crook and slow him down, or fly beside the played hero. They never catch anybody. The other pals: crowd.ts. */
 
@@ -54,11 +55,83 @@ function pileUp(w: World, pals: number): void {
 
 const crowd = new Map<number, number>();
 
+/**
+ * In the lesson with the first lid all watch from a ring round him: never near him, never on a line from the hero or his partner to him,
+ * and never between him or the hero and the camera. So the player sees his free back when the switch comes.
+ */
+const WATCH = { near: 5.8, soon: 1.2, rings: [6.8, 8.2, 9.8], turns: 24, line: 1.9, hero: 2.6, view: 2.2, apart: 1.5, cross: 12, speed: PAL_SPEED * 1.5, every: 4.5 };
+/** How far a place is from the way between two others. */
+function offLine(x: number, z: number, a: V3, b: V3): number {
+  const dx = b[0] - a[0];
+  const dz = b[2] - a[2];
+  const k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1)));
+  return hyp(x - a[0] - dx * k, z - a[2] - dz * k);
+}
+/** Whether the way from a pal to a place leads across the way between two others. */
+function crosses(u: Body, x: number, z: number, a: V3, b: V3): boolean {
+  const over = (px: number, pz: number, qx: number, qz: number, rx: number, rz: number) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px) > 0;
+  const [ux, , uz] = u.pos;
+  return over(ux, uz, x, z, a[0], a[2]) !== over(ux, uz, x, z, b[0], b[2]) && over(a[0], a[2], b[0], b[2], ux, uz) !== over(a[0], a[2], b[0], b[2], x, z);
+}
+/** `slack`: a place that was good stays good a little longer, so nobody runs to and fro. */
+function goodSeat(w: World, u: Body, c: Body, x: number, z: number, slack: number): boolean {
+  if (hyp(x - c.pos[0], z - c.pos[2]) < WATCH.near - slack || !isFree(w.ground, x, z, 0.5)) return false;
+  for (const id of [w.state.active, w.state.partner]) {
+    const h = id === null ? undefined : w.byId.get(id);
+    if (h && (offLine(x, z, h.pos, c.pos) < WATCH.line - slack || hyp(x - h.pos[0], z - h.pos[2]) < WATCH.hero - slack)) return false;
+  }
+  for (const o of [c, active(w)]) {
+    const { front, side } = lookAt(w, o.pos, x, z);
+    if (front > 0 && Math.abs(side) < WATCH.view - slack) return false;
+  }
+  for (const o of units(w)) if (o !== u && o.role === "helper" && o.id !== w.state.active && o.id !== w.state.partner && hyp(o.mind.gx - x, o.mind.gz - z) < WATCH.apart - slack) return false;
+  return true;
+}
+function watch(w: World, u: Body, c: Body): void {
+  const m = u.mind;
+  const a = active(w);
+  const p = w.state.partner === null ? undefined : w.byId.get(w.state.partner);
+  if (!goodSeat(w, u, c, m.gx, m.gz, 0.4) || flatDist(c.pos, u.pos) > 13) {
+    let best = Infinity;
+    for (const r of WATCH.rings) {
+      for (let k = 0; k < WATCH.turns; k++) {
+        const h = (k / WATCH.turns) * Math.PI * 2;
+        const x = c.pos[0] + dirX(h) * r;
+        const z = c.pos[2] + dirZ(h) * r;
+        const v = hyp(x - u.pos[0], z - u.pos[2]) + (crosses(u, x, z, a.pos, c.pos) || (p && crosses(u, x, z, p.pos, c.pos)) ? WATCH.cross : 0);
+        if (v >= best || !goodSeat(w, u, c, x, z, 0)) continue;
+        best = v;
+        m.gx = x;
+        m.gz = z;
+      }
+    }
+  }
+  const x = u.pos[0] - c.pos[0];
+  const z = u.pos[2] - c.pos[2];
+  const d = hyp(x, z) || 1;
+  const gx = m.gx - u.pos[0];
+  const gz = m.gz - u.pos[2];
+  // Round him, not past him: where the way leads too near, only the part of it along the ring counts, and whoever is too near goes out as well.
+  const inward = Math.max(0, -(gx * x + gz * z) / d);
+  const l = hyp(gx, gz);
+  if (l > 0.4 && d < WATCH.near + WATCH.soon && offLine(c.pos[0], c.pos[2], u.pos, [m.gx, 0, m.gz]) < WATCH.near - 0.4) {
+    const push = Math.max(0, Math.min(2, (WATCH.near - d) * 2));
+    steer(w, u, (gx + (x / d) * inward) / l + (x / d) * push, (gz + (z / d) * inward) / l + (z / d) * push, WATCH.speed);
+  } else if (goTo(w, u, m.gx, m.gz, WATCH.speed, 0.4)) {
+    u.heading = headingOf(-x, -z);
+    if ((w.state.time + u.id * 0.9) % WATCH.every < 0.15) return setAct(u, "cheer", 0.9);
+  }
+  u.act = m.wx || m.wz ? "move" : "idle";
+}
+
 export function stepPals(w: World): void {
   const a = active(w);
   crowd.clear();
   let index = 0;
-  const fight = w.state.phase === "wave";
+  // In the lesson of world 6 they only watch, and leave the crook free to be seen until he is dizzy.
+  const learn = lesson(w);
+  const fight = w.state.phase === "wave" && !learn;
+  const alone = learn ? units(w).find((u) => u.kind === "shield" && isAwake(u)) : undefined;
   let pals = 0;
   for (const u of units(w)) if (u.kind === "pal") pals++;
   const hold = PER_CROOK + (pals >= PILE.crowd ? 1 : 0);
@@ -72,6 +145,10 @@ export function stepPals(w: World): void {
       continue;
     }
     if (jumpAside(w, u, !m.team ? CROWD_DODGE : w.attack.bold ? 0 : w.tune.palDodge, 5)) continue;
+    if (alone && !(u.act === "cheer" && u.t < u.dur && flatDist(u.pos, alone.pos) > WATCH.near)) {
+      watch(w, u, alone);
+      continue;
+    }
     if (u.act === "cheer" && u.t < u.dur) continue;
     if (makeRoom(w, u, a)) continue;
     m.think -= STEP;

@@ -18,7 +18,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
       <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling", "candy", "thread"]} /></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid"]} /></div>
       {/* A turned friend, while the large sign shows a pepper that he can kick now. */}
       <div className="marker mate"><Pic name="marker" /></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
@@ -39,6 +39,11 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
         <span className="for-sock for-candy"><Pic name="hole" className="hole" /><Pic name="sock-2" className="shut" /><Pic name="sock-1" className="up" /><Pic name="sock-dizzy" className="down" /><Pic name="hole" className="hole front" /><Pic name="candy" className="candy" /><Pic name="sprinkle" className="she" /><Pic name="bomb" className="bomb" /><Pic name="ball" className="ball" /><Pic name="lamine" className="me" /><Pic name="pepper" className="pepper" /></span>
         {/* Round 3: a hand pulls the red thread, he is tied with his mouth open, and then the pepper. */}
         <span className="for-sock for-thread"><Pic name="hole" className="hole" /><Pic name="sock-2" className="shut" /><Pic name="sock-1" className="up" /><Pic name="sock-dizzy" className="down" /><Pic name="tie" className="tie" /><Pic name="hole" className="hole front" /><Pic name="thread" className="thread" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /><Pic name="hand" className="hand" /></span>
+        {/* His eye and his gloves follow the hero who is played. A tap on the switch button, and the other one rings the gong in the open half. */}
+        <span className="for-octopus"><i className="beam" /><Pic name="goal" className="goal" /><Pic name="gong" className="gong" /><Pic name="octopus-1" className="him first" /><Pic name="octopus-left" className="him left" /><Pic name="octopus-2" className="him lost" /><Pic name="octopus-dizzy" className="him down" /><Pic name="gloves" className="gloves" />
+          <Pic name="halo" className="halo" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="bomb" className="bomb" /><span className="button"><Pic name="bed-gold" /><Pic name="sprinkle" className="f-she" /><Pic name="lamine" className="f-me" /></span><Pic name="hand-point" className="tap" /><Pic name="hand" className="hand" /></span>
+        {/* The same trick with a crook and his lid: he holds it to the hero who is played, so the other one hits him from behind. */}
+        <span className="for-lid"><Dizzy name="crook-shield" /><Pic name="halo" className="halo" /><Pic name="lamine" className="me" /><Pic name="sprinkle" className="she" /><Pic name="ball" className="ball" /><Pic name="bomb" className="bomb" /><span className="button"><Pic name="bed-gold" /><Pic name="sprinkle" className="f-she" /><Pic name="lamine" className="f-me" /></span><Pic name="hand-point" className="tap" /></span>
         {/* The second and third round of a boss: only what is new. */}
         <Story className="for-news" signs={ALL_NEWS} />
         {/* B, O, S, S go to jail in this order. */}
@@ -60,7 +65,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
 
       <div className="stick"><Pic name="stick-base" className="base" /><Pic name="stick-knob" className="knob" /></div>
       <button type="button" className="play-button swap" data-play="swap" aria-label="Switch heroes" tabIndex={-1}>
-        <Pic name="bed" />{["lamine", "sprinkle", "pal-1", "pal-2", "pal-3", "pal-4"].map((n) => <Pic key={n} name={n} className={`face f-${n}`} />)}
+        <Beads /><Pic name="bed" /><Pic name="bed-gold" className="gold" />{["lamine", "sprinkle", "pal-1", "pal-2", "pal-3", "pal-4"].map((n) => <Pic key={n} name={n} className={`face f-${n}`} />)}
       </button>
       <button type="button" className="play-button action" data-play="action" aria-label="Action" tabIndex={-1}>
         <Beads /><Pic name="bed" className="bed" /><Pic name="bed-gold" className="bed gold" />
