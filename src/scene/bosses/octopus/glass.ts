@@ -73,6 +73,11 @@ void main() {
     n = bump(n, h); base *= mix(.40, 1., smoothstep(.10, .42, ndv)); inside = .10; shine = .06;
     if (uGlue > 0.) { float run = .86 + .16 * sin(vL.x * 13.) + .10 * sin(vL.x * 29. + 1.), g = smoothstep(run - .18, run - .22 - w, 1.25 - q.y) * uGlue; vec2 s = q * 9.; vec2 k = floor(s); vec2 z = fract(s) - .5; float a = rnd(k) * 3.14, bar = box(vec2(z.x * cos(a) - z.y * sin(a), z.x * sin(a) + z.y * cos(a)), vec2(.30, .10), .1); vec3 candy = rnd(k + 3.) < .3 ? vec3(1., .85, .15) : rnd(k + 3.) < .6 ? vec3(.2, .9, .85) : vec3(1., 1., 1.); vec3 goo = mix(vec3(.95, .09, .36), candy, smoothstep(.02, -.02, bar) * step(.55, rnd(k + 6.))); base = mix(base, goo, g); inside = mix(inside, .22, g); shine = mix(shine, .8, g); soft_ = 1. - g; }
   }
+  else if (kind == 11) {
+    // Pink goo with thick rods of sugar in it, wet and bright.
+    vec2 s = vUv * 5.2 + vec2(0., vL.x), k = floor(s), z = fract(s) - .5; float a = rnd(k) * 3.14, bar = box(vec2(z.x * cos(a) - z.y * sin(a), z.x * sin(a) + z.y * cos(a)), vec2(.38, .15), .14), pick = rnd(k + 3.), w = fwidth(bar) + .01; vec3 rod = pick < .5 ? vec3(.10, .85, .80) : vec3(1.);
+    base = mix(vec3(.95, .06, .32), rod, (1. - smoothstep(-w, w, bar)) * step(.34, rnd(k + 6.))); inside = .22; shine = .9;
+  }
   else if (kind == 9) { lead = 0.; }
   else if (kind == 10) { inside = .9; base = vC * .7; shine = 1.2; streak = 1.; }
   else if (kind == 5) { lead = 1.; }

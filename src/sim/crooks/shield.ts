@@ -29,6 +29,8 @@ export function blow(w: World, u: Body): void {
  */
 const LESSON = { time: 60, turn: 7, fooled: 5, blows: 12, edge: 12.5, pace: 2.5 };
 export const lesson = (w: World) => !!w.spec.across && w.state.phase === "wave" && w.state.wave === 1 && w.state.phaseT < LESSON.time && w.level.waves[0].length === 1;
+/** The first lid crook, while he teaches and is on his feet. */
+export const teacher = (w: World) => (lesson(w) ? units(w).find((u) => u.kind === "shield" && isAwake(u)) : undefined);
 function teach(w: World, u: Body): void {
   const m = u.mind;
   const a = active(w);

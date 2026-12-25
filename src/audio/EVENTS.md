@@ -232,12 +232,15 @@ A warning that is stopped, by a kick for example, falls silent at once.
 | octopus ball in the gong | success | leather on gold, the gong, glasses up, two shells, "oh no". The gong is a note of the chord and climbs with `hits`: the last of a stage is always the highest, with four shells and a cymbal | -16.7 to -15.5 | -4.3 | 2.4 |
 | octopus bomb in the gong | success | the same gong, but a shower of sugar on metal runs upward instead of the leather | -16.3 to -15.6 | -5.7 | 2.4 |
 | octopus catch | counter | at 0.27 s flap-flap, it sticks. At 0.4 s a proud "hm!" | -20.1 | -8.3 | 0.8 |
-| octopus found | counter | all gloves come back, "a-ha!" | -21.4 | -8.7 | 0.6 |
+| octopus found | counter | all gloves come back, "a-ha!" From round 2 on a grin, "he-he-heee". In the show of round 2 he grins at the second fish too | -21.4 | -8.7 | 0.6 |
 | octopus slap | counter | left, right, and the tiles jump | -21.8 | -8.4 | 0.2 |
 | octopus throw | counter | a glove, and glass that turns in the air | -20.3 | -8.9 | 0.6 |
 | octopus ink | counter | a deep plop and a cloud of bubbles | -20.4 | -8.1 | 0.8 |
 | octopus peel | quiet | nine suckers come off the floor | -25.2 | -9.8 | 0.8 |
 | octopus glue | success | smack, sugar, two tries to pull, "hey!" | -19.8 | -8.6 | 0.8 |
+| octopus stays stuck | state | `x.glue`: three pulls at the glue and a rest, once in a second, a little faster at the end | -23 | -11 | 4 to 5 |
+| octopus free | counter | the glue gives way: rubber, eight pops, flap. The gong frees him without it | -22.3 | -12.8 | 0.6 |
+| octopus yawn | sign | a breath in, "haaaa", he pats his mouth, "wa-wa-wa", and chews on nothing. Three glasses: a half is open. Then he snores in step with his bubble (in: snore, out: a thin whistle). 0.45 s before the end the bubble pops, "hm?" | -19.3 | -10 | 6 |
 | octopus full | success | three notes down on the shell, "wo-o-oah" with bubbles | -19.5 | -8.5 | 1.3 |
 | octopus wake | counter | "a-ha!" | -22.6 | -12.7 | 0.5 |
 | octopus slip | counter | arm by arm between the bars, plop, "a-ha!" | -20.9 | -9.3 | 1.5 |

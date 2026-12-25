@@ -18,7 +18,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
       <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid"]} /></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid", "hit"]} /></div>
       {/* A turned friend, while the large sign shows a pepper that he can kick now. */}
       <div className="marker mate"><Pic name="marker" /></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}

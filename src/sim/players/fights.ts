@@ -23,6 +23,8 @@ export type Kit = {
   swap: (to: "bomb" | "ball", wait?: number) => boolean;
   /** What he keeps in mind from step to step. */
   memo: Record<string, boolean>;
+  /** When something was last so. */
+  last: Record<string, number>;
 };
 
 const facing = (k: Kit, p: V3) => Math.abs(wrap(headingOf(p[0] - k.a.pos[0], p[2] - k.a.pos[2]) - k.a.heading));
@@ -226,6 +228,12 @@ function octopus(k: Kit): void {
   noticed("bossDizzy", false);
   if (s.hint === "move" && s.hintAt) {
     goTo(s.hintAt, 0.3);
+    return;
+  }
+  // His finger was on the way already when the gap shut: he shoots all the same.
+  if (s.hint === "goal") k.last.goal = k.now;
+  else if (k.now - (k.last.goal ?? -9) < style.react && b.act === "guard" && (a.kind !== "sprinkle" || s.target === -1)) {
+    shootAt(b.pos, dist(b.pos) < 13, "goal", 13);
     return;
   }
   if (s.hint === "goal" && s.hintAt) {

@@ -3,7 +3,7 @@ import { STEP, type GameEvent, type Hint, type V3 } from "../contract.ts";
 import { placeToThrow } from "./aim.ts";
 import { aimWorld } from "./carry.ts";
 import { canKick, shielded } from "./ball.ts";
-import { lesson, rests } from "./crooks/shield.ts";
+import { lesson, rests, teacher } from "./crooks/shield.ts";
 import { covers } from "./danger.ts";
 import { cast, isFree } from "./ground.ts";
 import { tabPays } from "./props.ts";
@@ -110,9 +110,16 @@ function choose(w: World): Hint | null {
     s.hintAt = lies.at;
     return lies.hint;
   }
-  if (lesson(w) && s.button !== "grab" && lidWatches(w, a)) {
-    s.hintAt = units(w).find((c) => c.kind === "shield")!.pos;
-    return "swap";
+  // The lesson: switch when the partner has arrived behind him, and then hit him from there.
+  const lid = s.button === "grab" ? undefined : teacher(w);
+  if (lid) {
+    const p = partnerOf(w);
+    const ready = p && hyp(p.mind.gx - p.pos[0], p.mind.gz - p.pos[2]) < 1 && lidWatches(w, a);
+    const free = !shielded(lid, lid.pos[0] - a.pos[0], lid.pos[2] - a.pos[2]);
+    if (ready || free) {
+      s.hintAt = lid.pos;
+      return ready ? "swap" : s.target === lid.id ? "kick" : "move";
+    }
   }
   if (open(w, "dodge") && s.warnings.some((d) => covers(d, a.pos[0], a.pos[2], 0.5))) return "dodge";
   // A boss who can be lifted, and nobody comes: the hint returns after a moment, however often he has done it. At once when a wall stands before him.
@@ -163,7 +170,7 @@ function choose(w: World): Hint | null {
       return "tab";
     }
   }
-  if (w.spec.across && lidWatches(w, a)) return "swap";
+  if (w.spec.across && !lesson(w) && lidWatches(w, a)) return "swap";
   if (open(w, "grab") && units(w).some((u) => u.act === "dizzy")) return "grab";
   return null;
 }

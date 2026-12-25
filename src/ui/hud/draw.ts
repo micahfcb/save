@@ -47,6 +47,17 @@ export function captionSpot(x: number, half: number, b: Box | null, min: number,
   return right <= hi ? Math.max(lo, right) : b.left - min > max - b.right ? lo : hi;
 }
 
+/** Where the film of the goalie hangs on an upright screen: below his goal, or else below the hero, and above the buttons. The last place is the corner beside the buttons, above the words. It stays where it is as long as it hides neither of them. Null: no room. */
+export function lowSpot(goal: Box, hero: Box | null, last: { top: number; right: boolean } | null, w: number, h: number, u: number): { top: number; right: boolean } | null {
+  const free = (p: { top: number; right: boolean }): boolean => {
+    const box: Box = { left: p.right ? w - 48.5 * u : 0, right: p.right ? w : 48.5 * u, top: p.top - u, bottom: p.top + 23 * u };
+    return p.top >= goal.bottom + u && box.bottom <= h - (p.right ? 38 : 13) * u && !(hero && touches(box, hero));
+  };
+  if (last && free(last)) return last;
+  const sides = last?.right ? [true, false] : [false, true], tops = [goal.bottom + 4 * u, ...(hero ? [hero.bottom + 3 * u] : []), h - 37 * u];
+  return tops.flatMap((top) => sides.map((right) => ({ top, right }))).find(free) ?? null;
+}
+
 /** Where the sign of an open mouth stands: beside `box`, first on the side away from the hero at `from`. It keeps off the row of heroes and the large buttons. Null when both sides are too narrow. */
 export function besideMouth(box: Box, from: number, w: number, h: number, u: number, /** Where it stands already. */ last: boolean | null = null): { x: number; y: number; right: boolean } | null {
   const LONG = 30 * u, y = Math.max(29 * u, Math.min(h - 13 * u, (box.top + box.bottom) / 2)), wall = y > h - 48 * u ? w - 42 * u : w - 2 * u;

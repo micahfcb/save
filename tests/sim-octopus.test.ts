@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GONG_ID, SHOW } from "../src/sim/bosses/octopus.ts";
+import { GONG_ID, SHOW, SHOW2 } from "../src/sim/bosses/octopus.ts";
 import { lesson } from "../src/sim/crooks/shield.ts";
 import { createWorld, step } from "../src/sim/index.ts";
-import { hyp } from "../src/sim/math.ts";
+import { headingOf, hyp, wrap } from "../src/sim/math.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera } from "../src/sim/players/run.ts";
 import type { World } from "../src/sim/world.ts";
@@ -28,9 +28,9 @@ function fight(stage = 1, more = {}): World {
 const until = (w: World, act: string, seconds = 20, hand = {}) => run(w, seconds, hand, () => boss(w).act === act);
 const settle = (w: World) => run(w, 8, {}, () => boss(w).x.sure === 1);
 
-test("the world is known, and only its first round can be played", () => {
+test("the world is known, and only its first two rounds can be played", () => {
   assert.ok(WORLDS.mosaic);
-  assert.deepEqual(LEVELS.filter((l) => l.world === "mosaic"), [{ world: "mosaic", round: 1 }]);
+  assert.deepEqual(LEVELS.filter((l) => l.world === "mosaic"), [{ world: "mosaic", round: 1 }, { world: "mosaic", round: 2 }]);
 });
 
 test("one switch and one tap from where she waits: the bomb rings the gong, in the step in which it bursts", () => {
@@ -298,5 +298,87 @@ test("before each place of the goal the ground is free", () => {
       const side = Math.abs(x * Math.cos(p.heading) + z * Math.sin(p.heading));
       assert.ok(out < -1 || out > 10 || side > 6, s.id);
     }
+  }
+});
+
+test("in round 2 sprinkles stick the gloves from far away, and then the sign asks for the ball", () => {
+  const w = fight(1, { round: 2 });
+  settle(w);
+  run(w, 0.05, swap);
+  assert.equal(active(w).kind, "sprinkle");
+  // She waits too long: the gap shuts again.
+  const l = run(w, 6, {}, () => boss(w).act === "guard");
+  assert.ok(l.all.find((x) => x.e.type === "boss" && x.e.what === "found")!.t > 3.5);
+  const from = hyp(active(w).pos[0] - boss(w).pos[0], active(w).pos[2] - boss(w).pos[2]);
+  assert.ok(from > 8);
+  const late = run(w, 3, tap, () => boss(w).x.glue > 0);
+  assert.ok(did(late, "glue"));
+  run(w, 0.1);
+  assert.equal(w.state.hint, "swap");
+  assert.notEqual(boss(w).x.open, 0);
+  run(w, 0.05, swap);
+  assert.equal(active(w).kind, "lamine");
+  run(w, 0.3);
+  assert.equal(w.state.hint, "goal");
+  assert.ok(did(run(w, 3, (t, v) => ({ action: v.state.target === GONG_ID && t % 0.4 < 0.1, move: [0, 0.6] })), "bong"));
+});
+
+test("round 2 shows in the entrance how sprinkles hold the gloves", () => {
+  const w = createWorld(setup({ world: "mosaic", round: 2, pals: 42, from: { wave: 3, bossStage: 1 } }));
+  const seen: string[] = [];
+  while (w.state.phase !== "boss") {
+    step(w, input());
+    for (const e of w.state.events) if (e.type === "boss" && ["glue", "demo"].includes(e.what)) {
+      seen.push(e.what);
+      assert.ok(boss(w).x.glue > 0 && boss(w).x.side > 0.9);
+      assert.ok(Math.abs(boss(w).t - (e.what === "glue" ? SHOW2.glue : SHOW.bong)) < 0.05);
+      if (e.what === "demo") assert.equal(boss(w).x.open, -1);
+    }
+  }
+  assert.deepEqual(seen, ["glue", "demo"]);
+  assert.equal(boss(w).x.glue, 0);
+});
+
+test("a minute without a gong: he yawns, and the half without gloves is open for whoever is played", () => {
+  for (const kind of ["lamine", "sprinkle"]) {
+    const w = fight();
+    if (kind === "sprinkle") run(w, 0.05, swap);
+    const a = active(w);
+    assert.equal(a.kind, kind);
+    let t = 0;
+    while (boss(w).act !== "yawn" && t < 80) {
+      a.mind.safe = 1;
+      step(w, input());
+      t += 1 / 60;
+    }
+    assert.ok(t > 55 && t < 72, `${kind}: ${t.toFixed(0)} s`);
+    step(w, input());
+    assert.notEqual(boss(w).x.open, 0);
+    assert.equal(w.state.hint, "goal");
+    assert.ok(boss(w).x.sure < 1);
+    assert.equal(w.state.warnings.length, 0);
+    const l = run(w, 5.5, (s) => ({ action: s > 1 && s % 0.4 < 0.1, move: w.state.target === GONG_ID ? [0, 0] : [Math.sin(headingOf(w.state.hintAt![0] - a.pos[0], w.state.hintAt![2] - a.pos[2])), Math.cos(headingOf(w.state.hintAt![0] - a.pos[0], w.state.hintAt![2] - a.pos[2]))] }), () => boss(w).act !== "yawn");
+    assert.ok(did(l, "bong"), kind);
+  }
+});
+
+test("whoever switches while the partner is still on his way faces the lid crook, and the sign waits for the partner", () => {
+  for (const at of [0.8, 1.2, 1.4, 1.6, 1.8, 2.2]) {
+    const w = createWorld(setup({ world: "mosaic", pals: 42 }));
+    while (w.state.phase !== "wave") step(w, input());
+    const lid = units(w).find((u) => u.kind === "shield")!;
+    run(w, at, {}, () => {
+      if (w.state.hint === "swap") assert.ok(hyp(partner(w).pos[0] - lid.pos[0], partner(w).pos[2] - lid.pos[2]) < 5.2);
+      return false;
+    });
+    run(w, 0.05, swap);
+    const a = active(w);
+    const off = Math.abs(wrap(headingOf(lid.pos[0] - a.pos[0], lid.pos[2] - a.pos[2]) - a.heading));
+    assert.ok(off < 0.1, `after ${at} s he looks ${off.toFixed(2)} away`);
+    // A sign at the crook is there at once, or after a moment when nobody is behind him yet.
+    const signs = ["kick", "move", "swap"];
+    run(w, at < 1.3 ? 3 : 0.02, {}, () => signs.includes(w.state.hint!));
+    assert.ok(signs.includes(w.state.hint!), `after ${at} s: ${w.state.hint}`);
+    assert.deepEqual(w.state.hintAt, lid.pos);
   }
 });

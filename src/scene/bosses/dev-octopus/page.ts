@@ -9,7 +9,7 @@ import { octopusStats } from "../octopus.ts";
 
 const q = new URLSearchParams(location.search), canvas = document.querySelector("canvas")!, W = Number(q.get("w") ?? 844), H = Number(q.get("h") ?? 390), tier = (q.get("tier") ?? "low") as Tier; canvas.style.width = `${W}px`;
 const scene = createScene(canvas, tier); scene.resize(W, H, Number(q.get("dpr") ?? 2));
-const setup: LevelSetup = { world: "mosaic", round: 1, seed: 3, pals: 6, losses: 0, help: 0, from: { wave: 3, bossStage: Number(new URLSearchParams(location.search).get("stage") ?? 1) } } as LevelSetup;
+const setup: LevelSetup = { world: "mosaic", round: Number(q.get("round") ?? 1), seed: 3, pals: 6, losses: 0, help: 0, from: { wave: 3, bossStage: Number(new URLSearchParams(location.search).get("stage") ?? 1) } } as LevelSetup;
 type Shot = [text: string, act: string, t: number, more?: { side?: number; open?: number; dur?: number; eye?: V3; at?: V3; play?: "lamine" | "sprinkle"; heroes?: [V3, V3]; ring?: number; lane?: boolean; wait?: number; ball?: V3; glue?: number }];
 let ready = false;
 async function moment([, act, t, o = {}]: Shot): Promise<GameState> {
@@ -30,7 +30,7 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
   },
 };
 /** Runs through all acts and tells whether anything is compiled or uploaded on the way, and what he costs. */
-Object.assign(jobs, { async steady() { const i = bench.picture!.renderer.info; await moment(["", "guard", 0.1]); const n = () => ({ programs: i.programs!.length, textures: i.memory.textures, geometries: i.memory.geometries }), from = n(); let calls = 0; for (const a of ["guard", "aim", "slap", "peel", "baffled", "catch", "throw", "bong", "dizzy", "carried", "flying", "jailed", "slip", "guard"]) { await moment(["", a, 0.3, { open: a === "baffled" ? 1 : 0, wait: 30 }]); calls = Math.max(calls, octopusStats.calls); } return { tier, from, to: n(), calls, triangles: octopusStats.triangles, gl: bench.picture!.renderer.getContext().getError() }; } });
+Object.assign(jobs, { async steady() { const i = bench.picture!.renderer.info; await moment(["", "guard", 0.1]); const n = () => ({ programs: i.programs!.length, textures: i.memory.textures, geometries: i.memory.geometries }), from = n(); let calls = 0; for (const a of ["guard", "aim", "slap", "peel", "baffled", "catch", "throw", "bong", "dizzy", "carried", "flying", "jailed", "slip", "yawn", "guard"]) { await moment(["", a, 0.3, { open: a === "baffled" ? 1 : 0, wait: 30 }]); calls = Math.max(calls, octopusStats.calls); } return { tier, from, to: n(), calls, triangles: octopusStats.triangles, gl: bench.picture!.renderer.getContext().getError() }; } });
 let game: ReturnType<typeof createGame>, player: ReturnType<(typeof PLAYERS)[string]>, waiting: GameState["events"] = [];
 function one(show: boolean): void { game.step(player(game.state, scene.camera())); waiting.push(...game.state.events); if (show) { scene.frame(1 / 30, game.state, waiting, 1); waiting = []; } }
 const cost = () => { let calls = 0, triangles = 0; bench.space!()!.getObjectByName("octopus")!.traverseVisible((o) => { if (!(o instanceof Mesh)) return; const n = o.geometry instanceof InstancedBufferGeometry ? o.geometry.instanceCount : o instanceof InstancedMesh ? o.count : 1; calls++; triangles += ((o.geometry.index ?? o.geometry.getAttribute("position")).count / 3) * n; }); return { calls, triangles }; };

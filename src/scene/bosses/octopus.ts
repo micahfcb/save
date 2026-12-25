@@ -3,6 +3,8 @@
  * The eye tells everything: a cone of violet light goes from the pupil to the hero whom he watches (`x.watch`), and the pupil turns farther than it would have to, so that it reads from 20 m.
  * Four draw calls: body with goal and gong, arms with gloves, light, bits. Shapes: octopus/shapes.ts. Shader: octopus/glass.ts. Acts and names: src/sim/bosses/octopus.ts.
  * GONG. It hangs behind him under the net until a shot counts (`x.open`). Then it swings down in the open half. So gold always means: shoot here.
+ * GLUE. From round 2 on, sprinkles stick his gloves to the bar (`x.glue`): goo on the bar, strings down to the gloves, and he tears at them.
+ * YAWN. Nobody has rung the gong for a minute: he yawns, shuts his eye, and blows a bubble while the free half is open.
  * CATCH. A ball at the shut goal is fetched from where it came in (`x.caught`), before the ball is pulled to his chest.
  */
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Euler, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, Quaternion, Vector3 } from "three";
@@ -13,11 +15,15 @@ import { armShape, BAR, BONE, BONES, bodyShape, EYE, HALF } from "./octopus/shap
 import { beam, glass, type GlassUniforms } from "./octopus/glass.ts";
 import { Bits } from "./word/bits.ts";
 
-const HELD = 1 / 12, SMALL = 0.42, TALL = 3.4, STANDS = new Set(["rise", "show", "guard", "aim", "slap", "throw", "puff", "ink", "peel", "baffled", "catch", "bong"]);
+const HELD = 1 / 12, SMALL = 0.42, TALL = 3.4, STANDS = new Set(["rise", "show", "guard", "aim", "slap", "throw", "puff", "ink", "peel", "baffled", "catch", "yawn", "bong"]);
 /** These begin with a jump: no soft way into them. */
 const SNAP = new Set(["slap", "throw", "ink", "bong"]);
 /** Seconds of `show`, as in the rules. */
 const SHOW = { fish: 1, open: 4, bong: 4.9, end: 6 };
+/** From round 2 on: he finds the second fish at once, on the right, and sprinkles stick his gloves there. As in the rules. */
+const SHOW2 = { second: 2.4, glue: 3.6 };
+/** Seconds of `yawn`: his mouth is wide, he sleeps, and so long before its end he wakes up. */
+const YAWN = { wide: 0.9, sleep: 1.5, wake: 0.45 };
 /** In jail: how far behind the door, how far beside its middle, and how large. */
 const JAIL = { in: 1.45, side: -1.15, up: 1.0, size: 0.68 };
 /** Seconds until goal and goalie have come out of the sand. */
@@ -27,10 +33,10 @@ const COLORS = ["#c9f6ff", "#7b3be0", "#35c8e0", "#f07ad0", "#24104e", "#f2175c"
 const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x)), soft = (x: number) => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 
 /** Everything that a pose sets. Angles in radians. `up` and `low`: where the edges of the lids are, above and below the middle of the eye. hy, hz: where he sits. gy: height of the goal. gup: 1 the gong is hidden. */
-type Pose = { yaw: number; pitch: number; up: number; low: number; roll: number; pupil: number; dizzy: number; brow: number; browRoll: number; head: number; nod: number; lean: number; squash: number; capX: number; capY: number; capZ: number; ring: number; swing: number; gx: number; gup: number; light: number; hy: number; hz: number; gy: number; blow: number; glue: number; wide: number };
+type Pose = { yaw: number; pitch: number; up: number; low: number; roll: number; pupil: number; dizzy: number; brow: number; browRoll: number; head: number; nod: number; lean: number; squash: number; capX: number; capY: number; capZ: number; ring: number; swing: number; gx: number; gup: number; light: number; hy: number; hz: number; gy: number; blow: number; glue: number; wide: number; tug: number };
 /** These jump, all others go half of the way in each picture. */
-const HARD = new Set<string>(["swing", "ring", "blow"]);
-const REST: Pose = { yaw: 0, pitch: 0.2, up: 0.60, low: 0.74, roll: 0, pupil: 0.50, dizzy: 0, brow: 0, browRoll: 0, head: 0, nod: 0, lean: 0, squash: 1, capX: -0.12, capY: 0, capZ: -0.12, ring: 0, swing: 0, gx: 0, gup: 1, light: 1, hy: BAR, hz: 0, gy: 0, blow: 0, glue: 0, wide: 1 };
+const HARD = new Set<string>(["swing", "ring", "blow", "tug"]);
+const REST: Pose = { yaw: 0, pitch: 0.2, up: 0.60, low: 0.74, roll: 0, pupil: 0.50, dizzy: 0, brow: 0, browRoll: 0, head: 0, nod: 0, lean: 0, squash: 1, capX: -0.12, capY: 0, capZ: -0.12, ring: 0, swing: 0, gx: 0, gup: 1, light: 1, hy: BAR, hz: 0, gy: 0, blow: 0, glue: 0, wide: 1, tug: 0 };
 type Hand = { at: Vector3; spin: Quaternion; size: number };
 const hand = (): Hand => ({ at: new Vector3(), spin: new Quaternion(), size: 1 });
 
@@ -38,7 +44,7 @@ export function createOctopus(): ScenePart {
   const root = new Group(); root.name = "octopus"; let body: Mesh | null = null, arms: Mesh | null = null, light: Mesh | null = null, bits: Bits | null = null, own: GlassUniforms, ray: Record<"uFrom" | "uTo" | "uWide" | "uPower", { value: never }>, jail: WorldSpec["jail"], low = false;
   let bones: Matrix4[] = [], beatOld = -1, act = "", before = "", moving = 0, triangles = 0, since = 9, last = 0, x = 0, y = 0, z = 0, dx = 0, dy = 0, dz = 0, yaw = 0, spun = 0, liftedYaw = 0, blow = 0, popped = 0, inkAt: V3 = [0, 0, 0];
   const attr: Record<string, InstancedBufferAttribute> = {}, now: Pose = { ...REST }, goal: Pose = { ...REST }, hands = Array.from({ length: 8 }, hand), want = Array.from({ length: 8 }, hand), lifted: V3 = [0, 0, 0], rows = new Float32Array(12), fish = new Vector3(), float = new Vector3();
-  let fishOn = 0, floatOn = 0, late = 9, bomb = 9, candy = 0;
+  let fishOn = 0, floatOn = 0, late = 9, bomb = 9, candy = 0, again = false, glad = 9, stuck = 9;
   const v = new Vector3(), w = new Vector3(), e = new Euler(), q = new Quaternion(), one = new Vector3(), m = new Matrix4();
   /** A place of the world as seen from the goal. */
   const local = (b: Boss, p: readonly number[], to: Vector3) => { const a = Math.PI - b.heading, ox = p[0] - b.pos[0], oz = p[2] - b.pos[2], s = Math.sin(a), c = Math.cos(a); return to.set(ox * c - oz * s, p[1] - b.pos[1], ox * s + oz * c); };
@@ -57,6 +63,8 @@ export function createOctopus(): ScenePart {
     return false;
   });
 
+  /** No mouth, but he can grin: both lids press the eye into a thin smile, one brow goes up, and his body rocks. */
+  const grin = (g: Pose, odd: number) => { g.up = 0.36; g.low = 0.20; g.pupil = 0.44; g.brow = 0.22; g.browRoll = -0.22; g.squash = 1 + 0.05 * odd; g.lean += 0.06 * odd; g.capZ = -0.30; };
   function pose(b: Boss, s: GameState, beat: number): void {
     const seen = s.units.find((u) => u.id === b.x.watch), t = b.t, k = b.dur > 0 ? clamp(t / b.dur, 0, 1) : 0, odd = beat % 2 ? 1 : -1, g = goal, side = b.x.side ?? 0, stands = STANDS.has(b.act), open = b.x.open ?? 0, holds = !!b.x.ball;
     Object.assign(g, REST, { squash: 1 + 0.012 * odd, swing: 0.03 * odd, gup: open ? 0 : 1, gx: open ? open * 1.9 : 0, glue: (b.x.glue ?? 0) > 0 ? 1 : 0, blow }); fishOn = floatOn = 0; if (seen) gaze(g, local(b, seen.pos, v));
@@ -69,9 +77,20 @@ export function createOctopus(): ScenePart {
     if (b.act === "rise") { const up = soft((t - 0.35) / 0.8), g2 = soft(t / 0.5); g.gy = -3.7 * (1 - g2); g.hy = BAR - 6.8 * (1 - up) + 0.5 * Math.sin(clamp((t - 0.9) / 0.5, 0, 1) * Math.PI); g.light = 0; for (const h of want) h.at.y -= 5.5 * (1 - soft((t - 0.8) / 0.6)); }
     if (b.act === "show") {
       // A glass fish wiggles on the left, and all of him goes there. A pebble comes from the right.
-      g.light = 0; fishOn = t > 0.7 && t < SHOW.end + 0.4 ? 1 : 0; fish.set(-3.3 + 0.28 * Math.sin(beat * 0.5), 3.15 + 0.22 * Math.sin(beat * 0.8), 2.6); if (t > SHOW.fish) { gaze(g, fish, 1.5); if (t < SHOW.bong) { g.up = 0.95; g.low = 0.9; g.pupil = 0.62; for (const i of [4, 5]) aim(want[i], fish.x + (i - 4.5) * 0.9, fish.y - 1.75 + 0.18 * odd * (i - 4.5), fish.z - 0.45, -0.2, 0, (i - 4.5) * -0.6, 1.1); } }
-      if (t > 4.3 && t < SHOW.bong) { floatOn = 0.55; const u = (t - 4.3) / (SHOW.bong - 4.3); float.set(4.6 - 2.7 * u, 0.6 + 1.0 * u + 1.2 * Math.sin(u * Math.PI), 6 - 6.4 * u); }
-      if (t >= SHOW.bong) { const u = (t - SHOW.bong) / 1.2; g.ring = 1 - soft(u); g.swing = 0.95 * Math.exp(-u * 2.2) * Math.cos(u * 15); if (t < SHOW.end) { g.up = 1.1; g.low = 1.0; g.pupil = 0.22; g.yaw = 0.9; g.brow = 0.4; } else { g.yaw = 0; g.up = 0.3; g.low = 0.4; g.brow = -0.1; } g.capX = -0.4; }
+      const side1 = again && t > SHOW2.second - 0.3 ? 1 : -1, bell = again ? -1 : 1;
+      g.light = 0; fishOn = t > 0.7 && t < SHOW.end + 0.4 ? 1 : 0; fish.set(side1 * (side1 > 0 ? 3.55 : 3.3) + 0.28 * Math.sin(beat * 0.5), (side1 > 0 ? 4.35 : 3.15) + 0.22 * Math.sin(beat * 0.8), 2.6); if (t > SHOW.fish) { const slow = again && t > SHOW2.second - 0.3 && t < SHOW2.second; if (slow) w.set(-3.3, 3.15, 2.6); gaze(g, slow ? w : fish, 1.5); if (t < SHOW.bong) { g.up = 0.95; g.low = 0.9; g.pupil = 0.62; if (!again || t < SHOW2.second) for (const i of [4, 5]) aim(want[i], -3.3 + 0.28 * Math.sin(beat * 0.5) + (i - 4.5) * 0.9, fish.y - 1.75 + 0.18 * odd * (i - 4.5), fish.z - 0.45, -0.2, 0, (i - 4.5) * -0.6, 1.1); } }
+      if (again && t >= SHOW2.second && t < SHOW2.glue) grin(g, odd);
+      if (t > 4.3 && t < SHOW.bong) { floatOn = 0.55; const u = (t - 4.3) / (SHOW.bong - 4.3); float.set(bell * (4.6 - 2.7 * u), 0.6 + 1.0 * u + 1.2 * Math.sin(u * Math.PI), 6 - 6.4 * u); }
+      if (t >= SHOW.bong) { const u = (t - SHOW.bong) / 1.2; g.ring = 1 - soft(u); g.swing = 0.95 * Math.exp(-u * 2.2) * Math.cos(u * 15); if (t < SHOW.end) { g.up = 1.1; g.low = 1.0; g.pupil = 0.22; g.yaw = 0.9 * bell; g.brow = 0.4; } else { g.yaw = 0; g.up = 0.3; g.low = 0.4; g.brow = -0.1; } g.capX = -0.4; }
+    }
+    // From round 2 on he finds the other hero soon, and is proud of it.
+    if (again && b.act === "guard" && glad < 0.9 && !g.glue) grin(g, odd);
+    if (b.act === "yawn") {
+      // He stretches and shuts his eye. Then he hangs there, looks away from the free half, and a bubble comes and goes at his whistle.
+      const a2 = side < 0 ? -1 : 1, wide = Math.sin(clamp(t / YAWN.wide, 0, 1) * Math.PI), sleep = soft((t - YAWN.wide * 0.8) / (YAWN.sleep - YAWN.wide * 0.8)), wake = soft((t - b.dur + YAWN.wake) / 0.2), deep = sleep * (1 - wake), shut = Math.max(wide * 0.62, t > YAWN.wide / 2 ? 0.62 * (1 - wake) : 0, deep), breath = Math.sin(t * 2.6);
+      g.light = 0; g.yaw = a2 * 0.5 * sleep; g.head = a2 * 0.34 * sleep; g.pitch = 0.35 * sleep; g.lean = -a2 * (0.05 * wide + 0.16 * deep); g.nod = -0.26 * wide + (0.20 + 0.03 * breath) * deep; g.squash = 1 + 0.17 * wide + (0.05 * breath - 0.07) * deep; g.up = 0.6 - 0.72 * shut + 0.5 * wake; g.low = 0.74 - 0.62 * shut + 0.3 * wake; g.brow = 0.5 * wide - 0.1 * deep + 0.3 * wake; g.capX = -0.12 - 0.35 * wide + 0.34 * deep; g.capZ = -0.12 - a2 * 0.16 * deep;
+      for (const h of want) { h.at.y -= 0.34 * deep; h.spin.multiply(q.setFromEuler(e.set(0.45 * deep, 0, 0))); } const pat = a2 > 0 ? 7 : 4; if (sleep < 0.6) aim(want[pat], a2 * 0.55, BAR + 0.05 + 0.10 * odd * wide, 1.75, 0.1, -a2 * 0.5, a2 * 0.7, 1.15);
+      if (deep > 0.4) { floatOn = 0.35 + 0.75 * (0.5 - 0.5 * breath); const r = 0.42 * floatOn; float.set(a2 * 0.62 + a2 * r * 0.4, BAR + 0.18 - r * 0.2, 1.75 + r); }
     }
     if (b.act === "aim" || b.act === "puff") { g.up = 0.24; g.low = 0.36; g.brow = -0.16; }
     const f = b.parts?.[9], flies = f?.act === "fly";
@@ -112,7 +131,11 @@ export function createOctopus(): ScenePart {
     }
     if (b.act === "bong") { g.light = 0; g.up = 1.1; g.low = 1.0; g.pupil = 0.22; g.brow = 0.4; g.ring = 1 - soft(k * 1.05 - 0.05); g.swing = 0.95 * Math.exp(-k * 2.2) * Math.cos(k * 15); g.capX = -0.45; g.capY = 0.35 * Math.sin(Math.min(1, k * 2.5) * Math.PI); g.head += 0.05 * odd; g.gx = now.gx; g.gup = 0; for (let i = 0; i < 8; i++) want[i].at.y += 0.35 * Math.abs(Math.sin(beat + i)); }
     // Sprinkles stick: the gloves tear at the frame and cannot get away.
-    if (g.glue) { for (let i = 0; i < 8; i++) { want[i].at.x += 0.10 * ((beat + i) % 2 ? 1 : -1); want[i].at.y += 0.05 * ((beat + i * 3) % 3 - 1); } if (b.act !== "bong") { g.pitch = 0.55; g.yaw = side * 0.6; g.up = 0.9; g.low = 0.7; g.pupil = 0.34; g.brow = 0.2; g.browRoll = -0.25; g.lean = 0.07 * odd; } }
+    if (g.glue && b.act !== "bong") {
+      // Three tears, then a short rest. All gloves go down and out together, the strings get long, and they snap back.
+      const u = beat % 12, tear = u < 9 ? [0.35, 1, 0.1][u % 3] : 0; g.tug = tear; for (let i = 0; i < 8; i++) { want[i].at.x += side * -0.22 * tear + 0.07 * ((beat + i) % 2 ? 1 : -1); want[i].at.y -= (i < 4 ? 0.22 : 0.52) * tear; want[i].at.z += 0.6 * tear; }
+      if (b.act !== "baffled" && b.act !== "show" || b.act === "show" && b.t < 4.4) { g.pitch = 0.62; g.yaw = side * 0.6; g.up = 0.95; g.low = 0.8; g.pupil = 0.32; g.brow = 0.25; g.browRoll = -0.25; } g.light *= 0.15; g.lean = -side * 0.09 * tear; g.head = side * 0.12; g.squash = 1 - 0.09 * tear; g.capY = 0.12 * tear;
+    }
     if (stands && g.light > 0 && seen && crosses(b, s, seen.pos)) g.light *= 0.2;
     if (!stands) {
       // Off the goal. The arms lie around him like wet towels, and a whirl turns in the eye.
@@ -134,7 +157,11 @@ export function createOctopus(): ScenePart {
     if (b.act !== "bong" && n.gup > 0.97) candy = 0; own.uCandy.value = candy;
     if (n.gup > 0.97 || n.gy < -0.5) gone(BONE.gong); else put(BONE.gong, n.gx * (1 - n.gup * 0.6), BAR - 0.05 + n.gy, -0.35 + back, n.swing + n.gup * 1.5, 0, 0);
     if (fishOn) put(BONE.fish, fish.x, fish.y, fish.z, 0, 1.2 + 0.5 * Math.sin(beatOld * 1.6), 0.15 * Math.sin(beatOld), 1.7, 1.7, 1.7); else gone(BONE.fish); if (floatOn) put(BONE.float, float.x, float.y, float.z, beatOld * 0.7, 0, 0, floatOn, floatOn, floatOn); else gone(BONE.float);
-    own.uPupil.value = n.pupil; own.uDizzy.value = n.dizzy; own.uRing.value = n.ring; own.uGlue.value = n.glue > 0.5 ? 1 : 0; own.uTurn.value = beatOld * -0.046; own.uInside.value = 1 + 0.5 * n.ring + (b.act === "puff" ? 0.35 : 0);
+    own.uPupil.value = n.pupil; own.uDizzy.value = n.dizzy; own.uRing.value = n.ring; own.uGlue.value = n.glue > 0.5 ? 1 : 0; own.uTurn.value = beatOld * -0.046;
+    // The goo grows in a moment, and hangs over the bunch of gloves.
+    if (n.glue > 0.5) { const wide = 1 + 0.25 * Math.max(0, 1 - stuck / 0.18), gx = clamp((b.x.side ?? 0) * 1.6, -1.35, 1.35), grow = Math.min(1, 0.3 + stuck * 5); put(BONE.goo, gx, BAR + 0.05, 0.05, 0, 0, 0, wide * grow, grow, grow); put(BONE.pull, gx, BAR + 0.05, 0.05, 0, 0, 0, grow, 0.98 + 0.42 * n.tug, 1 + 1.5 * n.tug); }
+    // In the show nobody throws, so the bomb comes flying as a pink lump.
+    else if (again && b.act === "show" && b.t > SHOW2.glue - 0.55 && b.t < SHOW2.glue) { const u = (b.t - SHOW2.glue + 0.55) / 0.55; put(BONE.goo, -1.5 + 3 * u, 0.9 + 1.3 * u + 1.5 * Math.sin(u * Math.PI), 6.5 - 5.6 * u, beatOld * 1.1, 0, beatOld * 0.8, 0.16, 1.25, 1.25); gone(BONE.pull); } else { gone(BONE.goo); gone(BONE.pull); } own.uInside.value = 1 + 0.5 * n.ring + (b.act === "puff" ? 0.35 : 0);
     // Arms: from the skirt, down behind the gloves, and up into the wrists.
     for (let i = 0; i < 8; i++) {
       const d = hands[i], col = (i % 4) - 1.5, a = stands ? col * 0.48 + (i < 4 ? 0 : 0.12) : ((i - 3.5) / 3.5) * 2.0, r = stands ? 1.24 : 1.20, base = n.hy + (stands ? (i < 4 ? 0.02 : 0.24) : 0.28), ax = Math.sin(a + n.head) * r * n.wide, az = Math.cos(a + n.head) * r * 0.9 * n.wide; v.set(0, -0.04, 0).applyQuaternion(d.spin).multiplyScalar(d.size).add(d.at);
@@ -153,6 +180,7 @@ export function createOctopus(): ScenePart {
     const n = (a: number) => Math.round(a * (low ? 0.6 : 1)), at = (px: number, py: number, pz: number) => world(b, px, py, pz), t = b.t, once = (bit: number) => popped & bit ? false : ((popped |= bit), true); if (!bits) return;
     if (blow > 0 && once(1)) { const p = at(0, BAR + 0.7, 2.2); bits.burst(1, ...p, n(10), 2.2, 4, 0.12, 1.1, 1); }
     if (b.act === "show" && t > SHOW.bong && once(2)) bits.burst(1, ...at(1.9, 1.6, 0), n(12), 2.6, 3, 0.11, 1.1, 4);
+    if ((b.x.glue ?? 0) > 0 && stuck < 0.1 && once(16)) { const p = at((b.x.side ?? 0) * 1.6, 2.2, 0.9); for (let i = 0; i < (low ? 10 : 20); i++) { const a = i * 2.4, r = 0.5 + ((i * 37) % 11) / 10; bits.throw(0, ...p, Math.sin(a) * 3.2 * r, 2.4 + Math.cos(a) * 2.6 * r, 2.2 * r, 0.14, 0.8, 5 + (i % 3)); } }
     if (b.act === "slap" && once(4)) bits.burst(1, b.x.tx, 0.3, b.x.tz, n(12), 3.2, 3, 0.11, 0.9, 3);
     if (b.act === "bong" && once(8)) { const p = b.parts?.[8]?.pos ?? b.pos; bits.burst(1, p[0], 1.6, p[2], n(16), 3.4, 4, 0.12, 1.2, 4); }
     if (b.act === "catch" && once(32)) bits.burst(1, ...at((b.x.caught ?? 0) * HALF, 1.0, 1), n(6), 2, 2.5, 0.09, 0.7, 1);
@@ -174,7 +202,7 @@ export function createOctopus(): ScenePart {
       const steps = Math.round((state.time - last) / STEP), rest = 1 - alpha; last = state.time; moving += dt; since += dt; blow = Math.max(0, blow - dt); const stands = STANDS.has(b.act);
       if (!act) { x = b.pos[0]; y = b.pos[1]; z = b.pos[2]; dx = dy = dz = 0; yaw = Math.PI - b.heading; }
       if (steps > 0) { dx = (b.pos[0] - x) / steps; dy = (b.pos[1] - y) / steps; dz = (b.pos[2] - z) / steps; if (Math.abs(dx) + Math.abs(dz) > 0.9) dx = dy = dz = 0; x = b.pos[0]; y = b.pos[1]; z = b.pos[2]; }
-      const fresh = b.act !== act; late += dt; bomb += dt;
+      const fresh = b.act !== act; late += dt; bomb += dt; glad += dt; again = state.setup.round > 1; stuck = (b.x.glue ?? 0) > 0 ? stuck + dt : -dt; if (stuck < 0) popped &= ~16;
       // A bomb of sprinkles that bursts at the gong and rings it: they stick to the gold as long as it hangs there.
       for (const e of events) if (e.type === "bombBurst") { const p = b.parts?.[8]?.pos ?? b.pos; if (Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) < 3.2) bomb = 0; }
       if (b.act === "bong" && !candy && b.t < 0.2 && bomb < 0.25) { candy = 1; const p = b.parts?.[8]?.pos ?? b.pos, nx = Math.sin(yaw), nz = Math.cos(yaw); for (let i = 0; i < (low ? 9 : 18); i++) { const a = i * 2.4, s = 0.5 + ((i * 37) % 11) / 10; bits.throw(0, p[0] + nx * 0.4, 1.5, p[2] + nz * 0.4, nz * Math.sin(a) * 3 * s + nx * 2.2, 1.6 + Math.cos(a) * 3 * s, -nx * Math.sin(a) * 3 * s + nz * 2.2, 0.13, 0.7, 5 + (i % 3)); } }
@@ -182,7 +210,7 @@ export function createOctopus(): ScenePart {
       for (const e of events) if (e.type === "boss" && e.what === "ink") { inkAt = [...e.pos]; splash(); } else if (e.type === "boss" && e.what === "slap" && (b.act === "baffled" || b.act === "guard")) { late = 0; bits.burst(1, b.x.tx, 0.3, b.x.tz, low ? 7 : 12, 3.2, 3, 0.11, 0.9, 3); }
       if (fresh) {
         const did = STANDS.has(act); popped = 0; if (b.act === "carried") { lifted[0] = x; lifted[1] = 0; lifted[2] = z; liftedYaw = yaw; }
-        if (b.act === "dizzy" && did) now.hz = -2; if (stands && !did && act) { since = 0; yaw = Math.PI - b.heading; Object.assign(now, REST, { hy: BAR - 6.8, gy: -3.7 }); } if (act === "show" || (act === "rise" && b.act !== "show")) { blow = 0.8; } before = act; act = b.act; moving = 0;
+        if (b.act === "dizzy" && did) now.hz = -2; if (stands && !did && act) { since = 0; yaw = Math.PI - b.heading; Object.assign(now, REST, { hy: BAR - 6.8, gy: -3.7 }); } if (act === "show" || (act === "rise" && b.act !== "show")) { blow = 0.8; } if (act === "baffled" && b.act === "guard") glad = 0; before = act; act = b.act; moving = 0;
       }
       if (b.act === "rise" && b.t > 1.15 && b.t < 1.2) { blow = 1.0; popped &= ~1; }
       const beat = Math.floor(time / HELD); if (beat !== beatOld || fresh || late === 0) {

@@ -1,11 +1,15 @@
 import { STEP } from "../contract.ts";
 import { breathe, helpOut } from "./cheek.ts";
 import { drop } from "./carry.ts";
+import { teacher } from "./crooks/shield.ts";
+import { headingOf } from "./math.ts";
 import { CAUGHT } from "./tuning.ts";
 import { active, at, flatDist, isFit, say, setAct, units, type Body, type World } from "./world.ts";
 
 /** Being hit, the crack, playing for the bad guys, rescue, and who is played next. */
 
+/** After so many seconds of nothing but hammering, or of nobody at the glass, with the crooks fully cheeky (cheek.ts), one hit is enough. So such a run comes to its end. */
+const ENOUGH = 60;
 /** A hit that has landed. `by` names it, see `turnedBy` in the contract. True when it counted. */
 export function hitHero(w: World, u: Body, by: string): boolean {
   if (u.side !== "hero" || u.act === "turned" || u.act === "squashed" || u.mind.safe > 0) return false;
@@ -19,7 +23,7 @@ export function hitHero(w: World, u: Body, by: string): boolean {
     say(w, { type: "squashed", unit: u.id, pos: at(u.pos) });
     return true;
   }
-  if (!u.cracked) {
+  if (!u.cracked && w.cheek.long < ENOUGH) {
     u.cracked = true;
     u.mind.heal = w.tune.heal;
     u.mind.safe = CAUGHT.squash + CAUGHT.safe;
@@ -93,7 +97,13 @@ export function play(w: World, u: Body): void {
   if (old.act === "spin" || old.act === "carry") setAct(old, "carry");
   if (u.act !== "squashed" && u.act !== "catchAndSlam") setAct(u, "swapIn", 0.18);
   u.mind.safe = Math.max(u.mind.safe, 1);
-  // He keeps the speed that he had, so the change does not stop him.
+  // In the lesson of world 6 he stops and faces the crook, also when he was still on his way behind him.
+  const lid = teacher(w);
+  if (lid) {
+    u.heading = headingOf(lid.pos[0] - u.pos[0], lid.pos[2] - u.pos[2]);
+    u.mind.vx = u.mind.vz = u.mind.wx = u.mind.wz = 0;
+  }
+  // Otherwise he keeps the speed that he had, so the change does not stop him.
   s.partner = isFit(old) ? from : null;
   choosePartner(w);
   say(w, { type: "swap", from, to: u.id });

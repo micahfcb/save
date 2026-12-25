@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import { CUT, LEAST, LONGEST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
-import { beside, besideMouth, captionSpot, edgePoint, signSpot, touches } from "../src/ui/hud/draw.ts";
+import { beside, besideMouth, captionSpot, edgePoint, lowSpot, signSpot, touches } from "../src/ui/hud/draw.ts";
 import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
 import { boxAt, keepOf } from "../src/ui/hud/keep.ts";
+import { hitHim, lidNext } from "../src/ui/hud/lid.ts";
 import { plantForHim, plantToShow } from "../src/ui/hud/plant.ts";
 import { hidden } from "../src/ui/hud/sight.ts";
-import type { GameState, V3, WorldSpec } from "../src/contract.ts";
+import type { GameState, Unit, V3, WorldSpec } from "../src/contract.ts";
 import { isUpright, toStage, unitFor } from "../src/ui/size.ts";
+import { allowVoice, speak } from "../src/ui/voice.ts";
 import { ALL_TIPS, BOSS_NAMES, NEWS, WORLD_NAMES, answered, hintKey, hintLine, hintNow, newsOf, tipFor } from "../src/ui/words.ts";
 
 test("the arrow stands at the edge, on the side of its goal, and never under a thumb", () => {
@@ -217,4 +219,50 @@ test("the goalie: the tip after a loss is the trick until a gong has rung, and a
   assert.equal(tipFor("ink", 0).sign, "nose", "the ink of the comic keeps its own tip");
   assert.equal(hintLine("goal", "kick"), hintLine("goal", "bomb")); assert.deepEqual(answered("bong"), [hintLine("goal", "kick")]);
   assert.ok(BOSS_NAMES.octopus && WORLD_NAMES.mosaic);
+});
+
+test("the lesson with the lid: right after the switch the sign says hit him, and never while the lid is in the way", () => {
+  const hero = (x: number, z: number) => ({ id: 2, side: "hero", kind: "sprinkle", act: "idle", pos: [x, 0, z], heading: 0 }) as unknown as Unit;
+  const s = (more: object = {}, act = "idle") => ({ setup: { world: "mosaic", round: 1 }, phase: "wave", wave: 1, hint: null, hintAt: null, button: "bomb", units: [{ id: 9, side: "crook", kind: "shield", act, pos: [0, 0, 0], heading: 0 }], ...more }) as unknown as GameState;
+  const behind = hero(0, 5), before = hero(0, -5); // heading 0 looks to -z
+  assert.equal(lidNext(s(), behind).hint, "kick"); assert.deepEqual(lidNext(s(), behind).hintAt, [0, 0, 0]); assert.ok(hitHim(lidNext(s(), behind))); assert.equal(lidNext(s(), before).hint, null);
+  assert.equal(lidNext(s({}, "rest"), before).hint, "kick", "a lid that hangs down covers nothing");
+  for (const act of ["stuck", "dizzy", "carried", "jailed"]) assert.equal(lidNext(s({}, act), behind).hint, null, act);
+  for (const more of [{ hint: "swap" }, { hint: "dodge" }, { button: "grab" }, { wave: 2 }, { phase: "boss" }, { setup: { world: "tin", round: 1 } }]) assert.equal(lidNext(s(more), behind).hint, (more as { hint?: string }).hint ?? null, JSON.stringify(more));
+  const far = s({ hint: "move", hintAt: [0, 0, 0] }); assert.equal(lidNext(far, behind), far, "what the rules say goes first"); assert.ok(hitHim(far));
+  assert.ok(!hitHim(s({ hint: "move", hintAt: [0, 0, 0], button: "toss" })), "there the arrow shows from where to throw"); assert.ok(!hitHim(s({ hint: "move" })));
+});
+
+test("the film of the goalie on an upright screen hides neither the goal nor the hero nor the switch button", () => {
+  const w = 390, h = 844, u = w / 108, goal = { left: 90, right: 300, top: 180, bottom: 440 };
+  let last: ReturnType<typeof lowSpot> = null, seen = 0;
+  for (let x = 20; x <= 370; x += 25) for (let y = 440; y <= 700; y += 20) {
+    const hero = { left: x - 30, right: x + 30, top: y, bottom: y + 110 }; last = lowSpot(goal, hero, last, w, h, u);
+    if (!last) continue;
+    const box = { left: last.right ? w - 47.5 * u : 3.5 * u, right: last.right ? w - 3.5 * u : 47.5 * u, top: last.top, bottom: last.top + 22 * u }; seen++;
+    assert.ok(!touches(box, hero) && !touches(box, goal) && !touches(box, { left: w - 53 * u, right: w, top: h - 37 * u, bottom: h }), `${x} ${y}`);
+  }
+  assert.ok(seen > 200, `a place for ${seen} of 210`);
+  const first = lowSpot(goal, null, null, w, h, u)!; assert.deepEqual(lowSpot(goal, null, first, w, h, u), first, "it stays where it is");
+});
+
+test("when it is time to shoot, a line about the switch goes in the same frame, however new it is", () => {
+  const dt = 1 / 60, SWAP = "Switch, then shoot!", GONG = "Hit the gong!", fresh = () => { const l = createLines(); let n = l.next(dt, SWAP, false); while (!n.begins) n = l.next(dt, SWAP, false); return l; };
+  let l = fresh(); assert.deepEqual(l.next(dt, GONG, false, true), { text: GONG, begins: true }); assert.deepEqual(l.next(dt, GONG, false, true), { text: GONG, begins: false }, "it is spoken once");
+  l = fresh(); assert.equal(l.next(dt, GONG, false).text, SWAP, "any other hint waits until the line could be read");
+  // The gong line rests, because it was just there: the old one goes all the same. The yawn brings it back.
+  l = createLines(); l.next(dt, GONG, false, true); l.stop(); let n = l.next(dt, SWAP, false); while (!n.begins) n = l.next(dt, SWAP, false);
+  assert.deepEqual(l.next(dt, GONG, false, true), { text: null, begins: false }); l.again(GONG); assert.deepEqual(l.next(dt, GONG, false, true), { text: GONG, begins: true });
+  // The switch itself takes "Switch heroes!" away.
+  l = fresh(); assert.equal(l.cut(SWAP), true); assert.equal(l.next(dt, null, false).text, null); assert.equal(l.cut(SWAP), false);
+});
+
+test("the voice does not wait for the old line when the new one takes its place", () => {
+  const g = globalThis as unknown as Record<string, unknown>, said: string[] = [], old = [g.window, g.speechSynthesis, g.SpeechSynthesisUtterance];
+  const voices = { getVoices: () => [{ localService: true, lang: "en-US", default: true }], cancel: () => { said.push("-"); }, speak: (x: { text: string }) => { said.push(x.text); } };
+  g.speechSynthesis = voices; g.window = { speechSynthesis: voices }; g.SpeechSynthesisUtterance = class { text: string; constructor(text: string) { this.text = text; } };
+  try {
+    allowVoice(true); speak("Switch, then shoot!"); speak("Grab him!"); assert.deepEqual(said, ["-", "Switch, then shoot!"], "usually it does not talk over itself");
+    speak("Hit the gong!", undefined, true); assert.deepEqual(said.slice(2), ["-", "Hit the gong!"]);
+  } finally { allowVoice(false); [g.window, g.speechSynthesis, g.SpeechSynthesisUtterance] = old; if (old[0] === undefined) delete g.window; }
 });

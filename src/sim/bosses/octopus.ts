@@ -7,14 +7,15 @@
  *
  * ACTS (boss.act)
  *   rise 1.8, show 7 (intro, nobody can be hurt): `side` goes to a glass fish on the left, `open` is 1 from 4 s, event "demo" at 4.9 s when a pebble
- *                rings the gong. See SHOW
+ *                rings the gong. See SHOW. From round 2 on SHOW2: on the right, and sprinkles stick his gloves
  *   guard        eye and gloves follow the played hero at once
  *   aim -> slap 0.35     the hero is near: a warned lane, two gloves slap to its end
  *   aim -> throw         the hero is far, or he holds the ball: along the lane
  *   puff -> ink 0.4      stage 3, every second attack: a warned ring, 2.2 m around the watched hero
  *   peel 1.2     the suckers come off the floor. A gap only when nobody is left to switch to
- *   baffled      the player has switched: the far half is open for 5 s. Whoever is played now rings the gong: with a ball, or with a bomb that flies so far
+ *   baffled      the player has switched: the far half is open for 5 s (4 s in round 2). Whoever is played now rings the gong: with a ball, or with a bomb that flies so far
  *   catch 1.2    a ball that he can reach: the gloves (`side`) are at `caught` after 0.3 s. Until then the ball stays where it came in
+ *   yawn 6       nobody has rung the gong for a minute: he shuts his eye, and the half without gloves is open for whoever is played
  *   bong 1.2     a ball went past him. After the last one that he needs: dizzy, 2 m before the goal
  *   dizzy        then carried, flying, jailed, slip 1.2
  *
@@ -23,7 +24,7 @@
  * X: watch (id of the hero whom he watches), side (-1 to 1, middle of the gloves), open (-1, 0, 1), glue (seconds), ball (1: he holds it),
  *    sure (0 to 1: how far he has settled on the played hero. At 1 a switch fools him),
  *    caught (-1 to 1: where in the goal the last ball was caught, or bounced off in the other acts),
- *    hits, need (1, 2, 3: as the stage), place (0 to 2), tx, tz (end of the lane), m0 (its warning). Own memory: since, count, glued, seen, flies, inks.
+ *    hits, need (1, 2, 3: as the stage), place (0 to 2), tx, tz (end of the lane), m0 (its warning). Own memory: since, count, glued, seen, flies, inks, bored (seconds without a gong).
  */
 import { STEP, type Boss, type V3 } from "../../contract.ts";
 import { PLACES } from "../../worlds/mosaic.ts";
@@ -45,25 +46,37 @@ export const GONG_ID = -2 - GONG;
 const HALF = 3.5;
 const TIME = { rise: 1.8, show: 7, guard: 3.2, slap: 0.35, ink: 0.4, peel: 1.2, catch: 1.2, bong: 1.2, slip: 1.2 };
 /** He falls for a switch after he has watched somebody so long, and when the new one is so much further to the other side. */
-export const FOOL = { after: 1.5, apart: 3, open: 5 };
+export const FOOL = { after: 1.5, apart: 3 };
+/**
+ * By round. `open`: so long the half is open after a switch. `sticky`: a bomb flies as far to the gloves as to the gong, and while they are glued
+ * the sign asks for the hero with the ball. So a shot that comes late still helps. `glue`: so long they stick. `fans`: grabbers by stage.
+ */
+const ROUND = [
+  { open: 5, sticky: false, glue: 4, fans: [0, 0, 1] },
+  { open: 4, sticky: true, glue: 5, fans: [0, 0, 1] },
+  { open: 3, sticky: true, glue: 5, fans: [0, 1, 1] },
+];
+const rule = (w: World) => ROUND[w.state.setup.round - 1];
 /** So far a bomb flies to the gong. */
 const LOB = 14;
 const LANE = { w: 1.8, near: 9, past: 1, far: 26, speed: 15, hit: 0.9 };
 const INK = 2.2;
+/** So long without a gong, and he yawns. So nobody is ever stuck who does not find the switch, but he is much slower than with it. */
+const YAWN = { after: 60, open: 6 };
 /** So long without a finger is a break. */
 const BREAK = 2;
 /** Seconds of `show`: the gloves go to the fish, the other half is open, the pebble rings, and he looks ahead again. */
 export const SHOW = { fish: 1, open: 4, bong: 4.9, end: 6 };
+/** From round 2 on he finds the second fish at once, on the right. Then sprinkles stick his gloves there (`x.glue`, event "glue"), and the pebble rings on the left. */
+export const SHOW2 = { second: 2.4, glue: 3.6 };
 /** So fast the gloves swim to a ball, in halves of the goal per second, and until then it waits for them. */
 const SWIM = { speed: 7, time: 0.3, hug: 0.2 };
-const GLUE = 4;
 /** Where the partner waits: before the goal, and to the side. */
 const WAIT = { out: 9, side: 4 };
-const FANS = [0, 0, 1];
 
 const boss = (w: World) => w.state.boss!;
 const part = (b: Boss, i: number) => b.parts![i] as Part;
-const STANDS = new Set(["guard", "aim", "slap", "throw", "puff", "ink", "peel", "baffled", "catch", "bong"]);
+const STANDS = new Set(["guard", "aim", "slap", "throw", "puff", "ink", "peel", "baffled", "catch", "yawn", "bong"]);
 /** In these a switch can fool him. */
 const LOOKS = new Set(["guard", "aim", "puff", "peel"]);
 const stands = (b: Boss) => STANDS.has(b.act);
@@ -112,6 +125,7 @@ function stand(w: World, b: Boss, i: number): void {
 
 function look(w: World, b: Boss): void {
   const a = active(w);
+  if (b.act === "yawn") return;
   if (b.act === "baffled") {
     // The lane from before the switch ends first.
     if (b.t < b.dur || b.x.glue > 0 || b.x.m0) return;
@@ -129,7 +143,7 @@ function look(w: World, b: Boss): void {
     if (old && isFit(old) && LOOKS.has(b.act) && b.x.since >= FOOL.after && !b.x.ball && Math.abs(to - from) >= FOOL.apart) {
       if (b.x.glue <= 0) b.x.side = to > from ? -1 : 1;
       // A lane that is drawn already stays, and the slap lands where nobody is played.
-      go(b, "baffled", FOOL.open + 0.8 * Math.max(0, w.tune.ease));
+      go(b, "baffled", rule(w).open + 0.8 * Math.max(0, w.tune.ease));
       tell(w, "baffled");
       return;
     }
@@ -147,10 +161,10 @@ function look(w: World, b: Boss): void {
 }
 /** Which half is free now. */
 function free(w: World, b: Boss): number {
-  if (b.act === "show" && b.t >= SHOW.open && b.t < SHOW.end) return 1;
+  if (b.act === "show" && b.t >= SHOW.open && b.t < SHOW.end) return rule(w).sticky ? -1 : 1;
   if (!stands(b) || b.act === "bong" || b.x.ball) return 0;
   const alone = b.act === "peel" && partnerOf(w) === undefined;
-  if (b.act !== "baffled" && b.x.glue <= 0 && !alone) return 0;
+  if (b.act !== "baffled" && b.act !== "yawn" && b.x.glue <= 0 && !alone) return 0;
   return b.x.side > 0.3 ? -1 : b.x.side < -0.3 ? 1 : 0;
 }
 
@@ -163,6 +177,11 @@ function round(b: Boss, u: Body, to: V3): V3 {
 }
 /** Can this hero ring the gong now? Glued gloves are for a ball: a bomb needs a switch, so she cannot do it all alone. */
 const rings = (b: Boss, u: Body) => stands(b) && b.x.open !== 0 && (kicker(u) || b.act === "baffled" || b.x.glue <= 0);
+/** The gloves are stuck long enough for a ball, she is played, and the partner has one. */
+function calls(w: World, b: Boss): boolean {
+  const p = partnerOf(w);
+  return b.x.glue > 1 && b.x.open !== 0 && !rings(b, active(w)) && !!p && kicker(p) && !behind(b, p);
+}
 /** How far he has settled: at 1 a switch fools him. */
 function settled(w: World, b: Boss): number {
   const a = active(w);
@@ -265,7 +284,7 @@ const chest: V3 = [0, 0, 0];
 function ring(w: World, b: Boss): void {
   calm(w, b);
   b.x.hits++;
-  b.x.glue = b.x.glued = 0;
+  b.x.glue = b.x.glued = b.x.bored = 0;
   go(b, "bong", TIME.bong);
   tell(w, "bong");
 }
@@ -277,11 +296,23 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     tell(w, "show");
   },
   show(w, b) {
-    const want = b.t < SHOW.fish || b.t > SHOW.end ? 0 : -1;
+    const sticky = rule(w).sticky;
+    const want = b.t < SHOW.fish || b.t > SHOW.end ? 0 : sticky && b.t > SHOW2.second ? 1 : -1;
     b.x.side += clamp(want - b.x.side, -STEP * 3, STEP * 3);
+    if (sticky && b.t >= SHOW2.glue && b.t - STEP < SHOW2.glue) {
+      b.x.glue = SHOW.end - SHOW2.glue;
+      tell(w, "glue");
+    }
     if (b.t >= SHOW.bong && b.t - STEP < SHOW.bong) tell(w, "demo", part(b, GONG).pos);
   },
   guard(w, b) {
+    if (b.x.bored >= YAWN.after && b.x.glue <= 0) {
+      b.x.bored = 0;
+      if (Math.abs(b.x.side) < 0.6) b.x.side = b.x.side < 0 ? -0.6 : 0.6;
+      go(b, "yawn", YAWN.open + 0.8 * Math.max(0, w.tune.ease));
+      tell(w, "yawn");
+      return;
+    }
     if (b.t >= b.dur && b.x.glue <= 0 && w.state.phase === "boss" && active(w).act !== "squashed") attack(w, b);
   },
   aim(w, b) {
@@ -313,6 +344,12 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     // The lane from before the switch comes to its end without him.
     const line = findWarning(w, b.x.m0);
     if (line && line.t >= line.dur && part(b, FLOAT).act !== "fly") strike(w, b);
+  },
+  yawn(w, b) {
+    if (b.t < b.dur) return;
+    b.x.watch = w.state.active;
+    b.x.since = 0;
+    guard(w, b, 0.6);
   },
   catch(w, b) {
     if (b.t < b.dur) return;
@@ -362,7 +399,8 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     if (b.t < b.dur) return;
     stand(w, b, (b.x.place + (w.rnd() < 0.5 ? 1 : 2)) % PLACES.length);
     guard(w, b);
-    for (let i = 0; i < FANS[b.stage - 1]; i++) sendHunter(w, FANS[b.stage - 1]);
+    const fans = rule(w).fans[b.stage - 1];
+    for (let i = 0; i < fans; i++) sendHunter(w, fans);
   },
 };
 
@@ -383,7 +421,7 @@ export const octopus: BossRules = {
     const b: Boss = {
       id: "octopus", pos: [p.x, 0, p.z], vel: [0, 0, 0], heading: p.heading, stage, act: "rise", t: 0, dur: TIME.rise, size: 1, solid: 0,
       parts: [...Array.from({ length: 8 }, (_, i) => make(`glove${i + 1}`)), make("gong"), make("float")],
-      x: { watch: w.state.active, side: 0, open: 0, glue: 0, ball: 0, sure: 0, caught: 0, hits: 0, need: stage, place: 0, tx: 0, tz: 0, m0: 0, since: 0, count: 0, glued: 0, seen: 0, flies: 0, inks: 0 },
+      x: { watch: w.state.active, side: 0, open: 0, glue: 0, ball: 0, sure: 0, caught: 0, hits: 0, need: stage, place: 0, tx: 0, tz: 0, m0: 0, since: 0, count: 0, glued: 0, seen: 0, flies: 0, inks: 0, bored: 0 },
     };
     return b;
   },
@@ -397,6 +435,7 @@ export const octopus: BossRules = {
   step(w) {
     const b = boss(w);
     b.t += STEP;
+    if (stands(b)) b.x.bored += STEP;
     if (b.x.glue > 0) b.x.glue = Math.max(0, b.x.glue - STEP);
     if (stands(b) && b.act !== "bong") look(w, b);
     ACTS[b.act](w, b);
@@ -433,6 +472,7 @@ export const octopus: BossRules = {
     bunch.z = spot[2];
     bunch.r = 1.2;
     bunch.sure = !kicker(active(w)) && !b.x.glued && b.act !== "bong";
+    bunch.far = rule(w).sticky ? LOB : undefined;
     some.push(bunch);
     return some;
   },
@@ -493,7 +533,7 @@ export const octopus: BossRules = {
       calm(w, b);
       guard(w, b);
     }
-    b.x.glue = GLUE + w.tune.dizzyMore;
+    b.x.glue = rule(w).glue + w.tune.dizzyMore;
     b.x.glued = 1;
     tell(w, "glue");
     return true;
@@ -541,7 +581,7 @@ export const octopus: BossRules = {
     if (b.act === "dizzy") return { hint: "grab", at: b.pos };
     if (!stands(b)) return null;
     const a = active(w);
-    if (b.x.sure === 1) return { hint: "swap", at: b.pos, first: true };
+    if (b.x.sure === 1 || (rule(w).sticky && calls(w, b))) return { hint: "swap", at: b.pos, first: true };
     if (behind(b, a)) return { hint: "move", at: round(b, a, front), first: true };
     return rings(b, a) ? { hint: "goal", at: part(b, GONG).pos, first: true } : null;
   },

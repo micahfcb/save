@@ -6,10 +6,10 @@ import { BufferAttribute, BufferGeometry, Color, Matrix4, Vector3 } from "three"
 
 /** Height of the bar he sits on, half the width of the goal. */
 export const BAR = 3.2, HALF = 3.5;
-export const BONE = { goal: 0, head: 1, eye: 2, upper: 3, lower: 4, brow: 5, cap: 6, gong: 7, whistle: 8, fish: 9, float: 10 } as const;
-export const BONES = 11;
+export const BONE = { goal: 0, head: 1, eye: 2, upper: 3, lower: 4, brow: 5, cap: 6, gong: 7, whistle: 8, fish: 9, float: 10, goo: 11, pull: 12 } as const;
+export const BONES = 13;
 /** What a surface is made of. The shader knows them by these numbers. */
-export const STUFF = { glass: 0, eye: 1, enamel: 2, gold: 3, tiles: 4, lead: 5, glove: 6, badge: 7, net: 8, metal: 9, clear: 10 } as const;
+export const STUFF = { glass: 0, eye: 1, enamel: 2, gold: 3, tiles: 4, lead: 5, glove: 6, badge: 7, net: 8, metal: 9, clear: 10, goo: 11 } as const;
 export const EYE = { y: 1.62, z: 0.98, r: 1.08 };
 
 export class Shape {
@@ -66,6 +66,9 @@ export function bodyShape(low: boolean): Shape {
   // The glass fish and the pebble of the entrance. The pebble is the glass ball that he throws, too.
   s.use(B.fish, S.clear, "#ff6a14").at().blob(q(8), q(6), 0, 0, 0, 0.18, 0.34, 0.52, 1, [6, 4]); s.use(B.fish, S.clear, "#ff3d6e").sheet(2, 2, (a, b) => new Vector3((a - 0.5) * 0.06, (b - 0.5) * 0.75 * (0.3 + 0.7 * a) , -0.42 - a * 0.36), [2, 2]); s.use(B.fish, S.lead, "#10102a"); for (const side of [-1, 1]) s.blob(5, 3, side * 0.15, 0.08, 0.28, 0.06, 0.07, 0.06);
   s.use(B.float, S.clear, "#8df0ff").at().blob(q(12), q(8), 0, 0, 0, 0.42, 0.42, 0.42);
+  // Sprinkles of round 2 and later: pink goo on the bar above the gloves, with thick drops, and strings from it down to the gloves. `pull` stretches the strings.
+  s.use(B.goo, S.goo, "#ffffff").at().sheet(q(16), 6, (a, b) => { const x = (a - 0.5) * 4.2, t = b * Math.PI * 2, thin = Math.max(0.05, 1 - Math.abs(a * 2 - 1) ** 5), hang = 0.16 + 0.26 * Math.max(0, Math.sin(a * 21 + 0.6)) ** 2; return new Vector3(x, -0.02 + Math.cos(t) * 0.25 * thin - (Math.cos(t) < 0 ? hang * -Math.cos(t) * thin : 0), Math.sin(t) * 0.29 * thin); }, [4.7, 1.6]);
+  s.use(B.pull, S.goo, "#ffffff"); for (const [i, x] of [-1.62, -0.98, -0.30, 0.42, 1.08, 1.68].entries()) s.at(turned(x, 0, 0.10)).sheet(6, low ? 6 : 10, (a, b) => { const t = a * Math.PI * 2, r = 0.07 + 0.17 * Math.abs(b * 2 - 1) ** 2.4; return new Vector3(Math.sin(t) * r * 1.25, -b, Math.cos(t) * r + 0.34 * b); }, [0.9, 1.6 + i * 0.01]);
   return s;
 }
 

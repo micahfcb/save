@@ -32,7 +32,8 @@ export class Director {
   private wave = -1;
   private jump = "";
   private solid = false;
-  private sure = false;
+  /** What was true for the boss in the last frame, see `turns`. */
+  private readonly was = new Map<string, boolean>();
   private wound = -1;
   private lockAt = -1;
   private chatAt = 0;
@@ -63,7 +64,9 @@ export class Director {
     this.mixer = new Mixer(ctx, to);
     this.voices = new Voices(ctx, this.mixer, store);
     this.player = new Player(ctx, this.voices, this.mixer);
+    const mood = this.player.mood;
     this.desk = {
+      get round() { return mood.round; },
       say: (name, group, more) => this.say(name, group, more), notes: (inst, near, gap, more) => this.notes(inst, near, gap, more),
       hush: (db, s) => this.hush(db, s), aside: (db) => { for (const g of ["reward", "action", "crook", "voice"] as const) this.mixer.duck(g, db, 0.06); },
       bed: (name, level, from, rate = 1, group = "world", inStep = false) => { const w = from && place(this.here, from); this.voices.bed(name, group, level * (w?.gain ?? 1), rate, 12000, name, w?.pan ?? 0, inStep); },
@@ -134,7 +137,7 @@ export class Director {
 
   frame(s: GameState | null, events: GameEvent[], camera?: number) {
     if (!s) { if (this.inLevel) { this.leave(); if (!this.menus) this.player.change(null, "bar"); } return; }
-    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.sure = false; this.wound = -1; this.wave = -1; this.teaser = -1; this.lines.clear(); this.tired.clear(); }
+    if (!this.inLevel) { this.inLevel = true; this.menus = false; this.jump = ""; this.solid = false; this.was.clear(); this.wound = -1; this.wave = -1; this.teaser = -1; this.lines.clear(); this.tired.clear(); }
     this.seen = this.ctx.currentTime;
     ears(s, camera, this.here);
     this.feel(s);
@@ -216,9 +219,11 @@ export class Director {
     const b = s.boss!, solid = b.solid > 0.5;
     this.boss?.air?.(this.desk, b);
     if (solid !== this.solid) { this.solid = solid; if (b.act !== "jailed" && b.act !== "slip" && b.act !== "carried" && b.act !== "flying") this.boss?.solid?.(this.desk, solid, b); }
-    const sure = b.x.sure >= 1; // it can flicker while somebody walks along the edge, and "now!" is said once
-    if (sure && !this.sure && this.seldom("now", 2.5)) this.boss?.now?.(this.desk, b);
-    this.sure = sure;
+    for (const [name, is] of Object.entries(this.boss?.turns ?? {})) {
+      const on = is(b);
+      if (on && this.was.get(name) === false && this.seldom(name, 2.5)) this.boss!.act(this.desk, name, b, b.pos);
+      this.was.set(name, on);
+    }
     if (b.act === this.jump) return;
     this.jump = b.act;
     this.boss?.act(this.desk, b.act, b, b.pos);

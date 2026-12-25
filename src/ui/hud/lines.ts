@@ -2,11 +2,14 @@
 import type { Phase } from "../../contract.ts";
 export type Lines = {
   /** `line`: what the rules ask for now. `urgent`: worth to say at once, and sooner again. Returns the line to show, and whether it has just begun. */
-  next(dt: number, line: string | null, urgent: boolean): { text: string | null; begins: boolean };
+  /** `now`: what stood there before is wrong from this frame on, so it goes at once, and this line takes its place unless it rests. */
+  next(dt: number, line: string | null, urgent: boolean, now?: boolean): { text: string | null; begins: boolean };
   /** This line may come again at once: the player has just seen why it matters. */
   again(line: string): void;
   /** The player has done it, so this line goes. */
   done(line: string): void;
+  /** This line is wrong from now on, so it goes in this frame. Returns true when it stood there, so its voice has to end too. */
+  cut(line: string): boolean;
   /** The line ends here. Returns true when there was one, so its voice has to end too. */
   stop(): boolean;
 };
@@ -24,13 +27,14 @@ export function createLines(): Lines {
   return {
     again(line) { ended.delete(line); },
     done(line) { if (shown === line) { over = true; left = Math.min(left, SOON); } else ended.set(line, time); },
+    cut(line) { const was = shown === line; ended.set(line, time); if (was) shown = null; return was; },
     stop() { const was = shown !== null; if (was) ended.set(shown!, time); shown = asked = null; since = 0; return was; },
-    next(dt, line, urgent) {
+    next(dt, line, urgent, now = false) {
       time += dt; left -= dt; stood += dt;
       if (line !== asked) { asked = line; since = 0; } else since += dt;
       if (shown !== null && line === shown && !over && stood < LONGEST) left = Math.max(left, TAIL);
-      if (shown !== null && (left <= 0 || (urgent && line !== null && line !== shown && since >= SOON && stood >= CUT))) { ended.set(shown, time); shown = null; }
-      if (shown !== null || line === null || since < (urgent ? SOON : SETTLED) || time - (ended.get(line) ?? -Infinity) < (urgent ? REST_URGENT : REST)) return { text: shown, begins: false };
+      if (shown !== null && (left <= 0 || (now && line !== null && line !== shown) || (urgent && line !== null && line !== shown && since >= SOON && stood >= CUT))) { ended.set(shown, time); shown = null; }
+      if (shown !== null || line === null || since < (now ? 0 : urgent ? SOON : SETTLED) || time - (ended.get(line) ?? -Infinity) < (urgent ? REST_URGENT : REST)) return { text: shown, begins: false };
       shown = line; left = LEAST; stood = 0; over = false;
       return { text: shown, begins: true };
     },

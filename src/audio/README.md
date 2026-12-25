@@ -18,7 +18,7 @@ All sound is original and made by code (`render/`, `sounds/`), in a worker, whil
 
 1. Copy `bosses/ghost.ts`. `mood.stage` is -1 while he shows himself, then 1 to 3. Add layers and tempo with the stage. `mood.open` is true while he can be hit.
 2. `warn` gets each warning first. Answer with a cue when it is his (compare the id that he keeps in `boss.x`), or null: then it is a sack. Each attack needs another shape: a slide, a beat, a breath. Put its length into `sounds/cues.ts`.
-3. `act` gets each new `boss.act`, and each `what` of an event `boss`. `from` is the place of the event, `voice` is for hurt, thrown and jailed, `air` for endless sounds (`bed(..., "danger")` for one that warns, as the belly of the robot. `aside` lowers the others meanwhile), `now` when `x.sure` reaches 1: a press pays now, `over` is true at the last throw.
+3. `act` gets each new `boss.act`, and each `what` of an event `boss`. `from` is the place of the event, `voice` is for hurt, thrown and jailed, `air` for endless sounds (`bed(..., "danger")` for one that warns, as the belly of the robot. `aside` lowers the others meanwhile), `turns` names things that begin inside an act without an event, as "free" when the glue lets go, `over` is true at the last throw.
 4. Register pack and boss as above.
 
 ## Check it

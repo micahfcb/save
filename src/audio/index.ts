@@ -8,12 +8,13 @@ import { Director } from "./director.ts";
 import { BOSSES, WORLDS } from "./places.ts";
 import { orders } from "./render/order.ts";
 import type { PackId } from "./sounds/packs.ts";
+import { listener } from "./speech.ts";
 import { Store } from "./store.ts";
 
 export function createAudio(): Audio & { readonly director: Director | null; /** Milliseconds of work for each pack, for the tests. */ readonly work: Partial<Record<PackId, number>> } {
   const store = new Store(), names = new Map<PackId, string[]>(), work: Partial<Record<PackId, number>> = {}, asked = new Set<PackId>(["museum", "game"]);
   let ctx: AudioContext | null = null, director: Director | null = null, volumes: Volumes = { music: true, effects: true, voice: true };
-  let where: Parameters<Audio["place"]>[0] = "title", held = false, lastFrame = 0, turn = 0, spoken = 0;
+  let where: Parameters<Audio["place"]>[0] = "title", held = false, lastFrame = 0, turn = 0; const listen = listener();
 
   const shop = orders((made, pack) => {
     if (!asked.has(pack)) return; // the player went elsewhere in the meantime
@@ -36,8 +37,7 @@ export function createAudio(): Audio & { readonly director: Director | null; /**
   const wake = () => { if (ctx && ctx.state !== "running" && !document.hidden) void ctx.resume().catch(() => {}); };
   const beat = () => {
     if (ctx?.state !== "running" || !director) return;
-    // Spoken hints come from the browser, outside of the mixer. The music steps back for them here.
-    if (++turn % 4 === 0) { spoken = "speechSynthesis" in window && speechSynthesis.speaking ? spoken + 1 : 0; if (spoken && spoken < 80) { director.mixer.duck("music", 6, 0.3); director.mixer.duck("world", 3, 0.3); } } // some browsers forget to say that a line is over
+    if (++turn % 4 === 0) listen(director.mixer, "speechSynthesis" in window && speechSynthesis.speaking);
     // While a level loads the page may stand still for a moment, so the music plans farther ahead then.
     director.tick(performance.now() - lastFrame > 400 ? 0.4 : 0.16);
   };

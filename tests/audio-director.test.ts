@@ -4,9 +4,11 @@ import type { GameEvent, GameState } from "../src/contract.ts";
 import { STEP } from "../src/contract.ts";
 import { Director } from "../src/audio/director.ts";
 import { bossAt, JAIL, OCTOPUS, ROBOT, still, wholeLevel } from "../src/audio/lab/script.ts";
+import { Mixer } from "../src/audio/mixer.ts";
 import { BOSSES, WORLDS } from "../src/audio/places.ts";
 import type { Recipe } from "../src/audio/render/recipe.ts";
 import { PACKS } from "../src/audio/sounds/packs.ts";
+import { listener } from "../src/audio/speech.ts";
 import type { Store } from "../src/audio/store.ts";
 import type { Play } from "../src/audio/voices.ts";
 
@@ -287,6 +289,20 @@ test("the octopus: now! is said once, his clock stops when the gloves come back,
   const bed = k.d.voices.bed.bind(k.d.voices); let tick = 0; k.d.voices.bed = (n, g, gain, ...more) => { if (n === "octo.tick") tick = gain; return bed(n, g, gain, ...more); };
   Object.assign(b, { act: "baffled", t: 0, dur: 5 }); k.frame(s); assert.ok(tick > 0.5); b.act = "guard"; k.frame(s, [{ type: "boss", what: "found", pos: p, stage: 3 }]); assert.equal(tick, 0);
   const notes = [1, 2, 3].map((hits) => { b.act = "guard"; k.frame(s); k.hits.length = 0; b.act = "bong"; Object.assign(b.x, { hits, need: 3 }); k.frame(s, [{ type: "boss", what: "bong", pos: p, stage: 3 }]); return k.hits.find((h) => /^gong\.\d/.test(h.name))!.p.note!; }); assert.ok(notes[0] < notes[1] && notes[1] < notes[2], notes.join());
+});
+test("the octopus, stuck and asleep: he tugs until he is free, yawns, snores in step with his bubble, and it pops", () => {
+  const start = (round: 1 | 2) => { const k = desk("mosaic"), s = still("boss", "mosaic"); s.setup.round = round; const b = s.boss = bossAt("octopus", "guard", OCTOPUS, 1); k.frame(s); k.frame(s); k.hits.length = 0; return { k, s, b, beds: () => k.d.voices.list.filter((v) => v.end === Infinity).map((v) => v.name).filter((n) => n.startsWith("octo")).join(), run: (seconds: number) => { for (let i = 0; i < seconds / STEP; i++) { b.t += STEP; b.x.glue = Math.max(0, (b.x.glue ?? 0) - STEP); k.frame(s); } } }; };
+  const a = start(2); a.b.x.glue = 5; a.k.frame(a.s, [{ type: "boss", what: "glue", pos: p, stage: 1 }]); a.run(3); assert.equal(a.beds(), "octo.tug"); assert.equal(a.k.named("octo.free").length, 0); a.run(2.6); assert.equal(a.beds(), ""); assert.equal(a.k.named("octo.free").length, 1);
+  a.b.x.glue = 3; a.run(1); a.b.act = "bong"; a.b.x.glue = 0; a.k.frame(a.s, [{ type: "boss", what: "bong", pos: p, stage: 1 }]); a.run(1); assert.equal(a.k.named("octo.free").length, 1, "the gong frees him, without a sound of its own"); assert.equal(a.beds(), "");
+  const z = start(1); Object.assign(z.b, { act: "yawn", t: 0, dur: 6 }); z.k.frame(z.s, [{ type: "boss", what: "yawn", pos: p, stage: 1 }]); assert.equal(z.k.named("octo.yawn").length, 1); assert.ok(z.k.d.player.mood.open || (z.run(0.1), z.k.d.player.mood.open)); z.run(1); assert.equal(z.beds(), ""); z.run(2); assert.equal(z.beds(), "octo.snore"); assert.equal(z.k.named("octo.pop").length, 0); z.run(3); assert.equal(z.k.named("octo.pop").length, 1); assert.equal(z.beds(), "");
+  for (const round of [1, 2] as const) { const f = start(round); f.k.frame(f.s, [{ type: "boss", what: "found", pos: p, stage: 1 }]); assert.deepEqual([f.k.named("octo.aha").length, f.k.named("octo.grin").length], round > 1 ? [0, 1] : [1, 0]); assert.equal(f.k.missing.size + a.k.missing.size + z.k.missing.size, 0); }
+  const u = start(2); u.k.frame(u.s, [{ type: "boss", what: "nobody knows this", pos: p, stage: 1 }]); u.b.act = "nor this"; u.run(0.5); assert.equal(u.k.hits.filter((h) => !/\.\d+$/.test(h.name) && h.p.group !== "music" && h.name !== "sea").length, 0);
+});
+test("spoken hints: the music steps back, and is up again soon after the last one, also when lines cut each other off or the browser forgets the end", () => {
+  clock.t = 0; const m = new Mixer(ctx), listen = listener(), level = () => { m.update(); return (m as unknown as { now: { music: number } }).now.music; }, say = (seconds: number, speaking: boolean) => { for (let i = 0; i < seconds * 10; i++) { listen(m, speaking); m.update(); clock.t += 0.1; } };
+  say(1, false); assert.equal(level(), 1); for (let i = 0; i < 4; i++) { say(1.2, true); assert.ok(level() < 0.6); } say(0.4, false); assert.equal(level(), 1);
+  say(1, true); say(0.1, false); say(1, true); assert.ok(level() < 0.6); say(0.4, false); assert.equal(level(), 1);
+  say(9, true); assert.equal(level(), 1, "nobody speaks for so long"); say(0.1, false); say(0.3, true); assert.ok(level() < 0.6);
 });
 test("the first crook of the Glass Sea, hit from behind, rings a small gong, and nobody else does", () => {
   const hit = (kind: "shield" | "sneak", wave: number, left: number) => { const k = desk("mosaic"), s = still("wave", "mosaic"); Object.assign(s, { wave, left }); s.units.push({ ...s.units[0], id: 10, side: "crook", kind, act: "dizzy" }); k.frame(s); k.hits.length = 0; k.frame(s, [{ type: "ballHit", unit: 10, pos: p, row: 0 }]); assert.equal(k.missing.size, 0); return k.named("gong").length; };

@@ -158,7 +158,8 @@
 
 /* Two seconds at the start of the fight: the ball flies into the lantern, the light spreads, and in it he turns solid. */
 .lesson { --w: calc(var(--u) * 52); position: absolute; left: max(calc(var(--u) * 3.5), calc(var(--safe-l) + var(--u))); top: calc(var(--u) * 19); width: var(--w); height: calc(var(--w) * .5); opacity: 0; visibility: hidden; isolation: isolate; }
-.upright .lesson.low { top: var(--low); }
+.lesson.on.nowhere { visibility: hidden; }
+.upright .lesson.low { --w: calc(var(--u) * 44); top: var(--low); }
 .lesson.right { left: auto; right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); }
 .lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"], .lesson[data-kind="stand"], .lesson[data-kind="card"] { --time: 3s; } .lesson[data-kind="robot"] { --time: 6s; } .lesson[data-kind="sock"] { --time: 5s; } .lesson:is([data-kind="candy"], [data-kind="thread"]) { --time: 7s; } .lesson[data-kind="octopus"] { --time: 7s; } .lesson[data-kind="lid"] { --time: 6s; } .lesson[data-kind="pitch"] { --time: 4.6s; }
 .lesson.on { visibility: visible; animation: lesson var(--time, 2s) linear both; }
@@ -328,6 +329,6 @@
 
 .caption.plate { --s: min(var(--u), 100vmax / 168); position: absolute; left: min(calc(50% - var(--u) * 6), calc(100% - var(--u) * 80 - var(--safe-r))); bottom: max(calc(var(--u) * 3), var(--safe-b)); translate: calc(-50% + var(--aside, 0px)) 0; opacity: 0; transition: opacity .15s; }
 /* It ends before the button of the other hero. */
-.upright .caption.plate { --s: calc(var(--u) * .83); }
+.upright .caption.plate { --s: calc(var(--u) * .83 * var(--fit, 1)); }
 .caption.plate.on { opacity: 1; }
 .flying img { position: absolute; left: 0; top: 0; width: calc(var(--u) * 14); height: calc(var(--u) * 14); will-change: transform; }

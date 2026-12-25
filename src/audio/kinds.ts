@@ -11,6 +11,8 @@ export type Desk = {
   bed(name: string, level: number, from?: V3, rate?: number, group?: "world" | "danger", inStep?: boolean): void;
   /** Notes of the chord that sounds now, near these MIDI heights, `gap` seconds apart. */
   notes(inst: string, near: number[], gap: number, more?: { gain?: number; delay?: number; length?: number; group?: Play["group"] }): void;
+  /** Which visit to this place it is, 1 to 3. */
+  readonly round: number;
   /** Lowers the music and the world for a big moment. */
   hush(db: number, seconds: number): void;
   /** For a danger that is only a bed: what the player does, wins and says steps back too. Call it in every frame, so it ends with the bed. */
@@ -42,8 +44,8 @@ export type BossSound = {
   act(d: Desk, act: string, b: Boss, from: V3): void;
   /** Endless sounds, in every frame. */
   air?(d: Desk, b: Boss): void;
-  /** Now a press of the player would pay (x.sure has just reached 1). */
-  now?(d: Desk, b: Boss): void;
+  /** Things that begin in the middle of an act and have no event. When one of them becomes true, `act` gets its name, once in 2.5 s at most: some flicker while somebody walks along an edge. */
+  turns?: Record<string, (b: Boss) => boolean>;
   /** He becomes solid (a kick counts) or not. */
   solid?(d: Desk, on: boolean, b: Boss): void;
   /** Hurt by a kick, thrown, or shut in. `id` is -1 for the boss and -2, -3 ... for his parts. */
