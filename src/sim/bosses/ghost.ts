@@ -319,6 +319,7 @@ const NOWHERE: Spot[] = [];
 
 export const ghost: BossRules = {
   intro: 5.2,
+  whole: true,
   create(w, stage) {
     const p = w.spec.bossStart;
     const b: Boss = {

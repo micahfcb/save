@@ -29,8 +29,8 @@ void main() { vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; vN = vec3(0
 #else
 // Two things that were hit: place on the ground, how far they reach, and how strongly they swing now. Then which way.
 uniform vec4 uBump[2]; uniform vec2 uBumpWay[2];
-// The hole that trembles before the sock comes up: place, how far it reaches, how strongly.
-uniform vec4 uShake;
+// The holes that tremble before the sock comes up, one or two: place, how far it reaches, how strongly.
+uniform vec4 uShake[2];
 // Tall things that must vanish: place, how far they reach, and how much is gone (away.ts).
 uniform vec4 uGone[TALL]; varying float vGone;
 attribute vec2 aMeter, aKind; attribute vec4 aTint; varying vec4 vTint; varying vec2 vKind;
@@ -44,7 +44,7 @@ void main() {
   vec4 q = at * vec4(position, 1.);
   // A stuffed thing gives way, gets lower and wider, and wobbles back.
   for (int i = 0; i < 2; i++) { vec2 v = q.xz - uBump[i].xy; float k = uBump[i].w * (1. - smoothstep(uBump[i].z, uBump[i].z + .3, length(v))); q.xz += v * k * .30 + uBumpWay[i] * k * q.y * .55; q.y *= 1. - k * .42; }
-  if (uShake.w > 0.) { vec2 v = q.xz - uShake.xy; float r = length(v), k = uShake.w * (1. - smoothstep(uShake.z, uShake.z + .25, r)), beat = uTime * 34. + atan(v.y, v.x) * 7.; q.xz += v / max(r, .01) * k * .06 * sin(beat); q.y += k * .13 * (.6 + sin(beat + 1.6)) * step(0., q.y); }
+  for (int i = 0; i < 2; i++) if (uShake[i].w > 0.) { vec2 v = q.xz - uShake[i].xy; float r = length(v), k = uShake[i].w * (1. - smoothstep(uShake[i].z, uShake[i].z + .25, r)), beat = uTime * 34. + atan(v.y, v.x) * 7.; q.xz += v / max(r, .01) * k * .06 * sin(beat); q.y += k * .13 * (.6 + sin(beat + 1.6)) * step(0., q.y); }
   vGone = 0.; for (int i = 0; i < TALL; i++) if (distance(q.xz, uGone[i].xy) < uGone[i].z) vGone = uGone[i].w;
   vStar = 0.;
   #ifdef USE_INSTANCING_COLOR
@@ -145,4 +145,4 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export const wool = (fibers: Texture, defines: Record<string, string> = {}, quilt?: Texture) => new ShaderMaterial({ name: "wool", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, defines: { FUZZ: "1.", ...defines }, uniforms: { ...look, uFibers: { value: fibers }, uBump: { value: [new Vector4(), new Vector4()] }, uBumpWay: { value: [new Vector2(), new Vector2()] }, uShake: { value: new Vector4() }, uGone: { value: [] as Vector4[] }, ...(quilt ? { uQuilt: { value: quilt } } : {}) } });
+export const wool = (fibers: Texture, defines: Record<string, string> = {}, quilt?: Texture) => new ShaderMaterial({ name: "wool", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, defines: { FUZZ: "1.", ...defines }, uniforms: { ...look, uFibers: { value: fibers }, uBump: { value: [new Vector4(), new Vector4()] }, uBumpWay: { value: [new Vector2(), new Vector2()] }, uShake: { value: [new Vector4(), new Vector4()] }, uGone: { value: [] as Vector4[] }, ...(quilt ? { uQuilt: { value: quilt } } : {}) } });

@@ -2,7 +2,7 @@
  * Test page of the picture. It stages moments of the game without the rules and sends pictures to the dev server.
  * Address: ?world=painting&tier=low|mid|high&w=1280&h=800, &round=2|3 for later rounds, and &plain=1 for stand-ins, &boxes=1 for boxes in place of the parts of a boss. In the console: `await shot("hero", "name")`.
  */
-import { BoxGeometry, InstancedMesh, Mesh, MeshBasicMaterial, Raycaster, Texture, Vector3, type Object3D, type ShaderMaterial } from "three";
+import { BoxGeometry, InstancedMesh, InstancedBufferGeometry, Mesh, MeshBasicMaterial, Raycaster, Texture, Vector3, type Object3D, type ShaderMaterial } from "three";
 import { HERO_H, type GameEvent, type GameState, type LevelSetup, type MuseumView, type Tier, type Unit, type V3, type WorldId } from "../../contract.ts";
 import { createGame } from "../../sim/index.ts";
 import { EASY, HOT } from "../camera.ts";
@@ -17,7 +17,7 @@ canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
 const world = (q.get("world") ?? "painting") as WorldId; if (!LEVELS.some((l) => l.world === world)) { LEVELS.push({ world, round: 1 }); if (COMING.includes(world)) COMING.splice(COMING.indexOf(world), 1); }
 // A layout that the game does not know yet.
 if (world === "felt") WORLDS.felt ??= (await import("../../worlds/felt.ts")).felt;
-const scene = createScene(canvas, tier), mine = LEVELS.findIndex((l) => l.world === world), setup: LevelSetup = { world, round: Number(q.get("round") ?? 1) as LevelSetup["round"], seed: 1, pals: 3, losses: 0, help: 0 };
+const scene = createScene(canvas, tier), mine = LEVELS.findIndex((l) => l.world === world), setup: LevelSetup = { world, round: Number(q.get("round") ?? 1) as LevelSetup["round"], seed: 1, pals: Number(q.get("pals") ?? 3), losses: 0, help: 0 };
 scene.resize(W, H, Number(q.get("dpr") ?? 1));
 
 const unit = (id: number, side: Unit["side"], kind: Unit["kind"], pos: V3, heading: number, act: Unit["act"], more: Partial<Unit> = {}): Unit => ({ id, side, kind, pos, vel: [0, 0, 0], heading, act, t: 0.35, dur: 0, look: id, ...more });
@@ -89,7 +89,7 @@ async function leap(name: string, at = [0.3, 0.5, 0.7, 0.9, 0.97, 1, 1.2, 1.4]):
 }
 /** Notes the triangles of every mesh that is really drawn. The answer lists them, the heaviest first. */
 function watchMeshes(drawn: Record<string, number>): () => string {
-  bench.space!()!.traverse((o) => { const m = o as Mesh & { count?: number }; if (!m.isMesh) return; const before = m.onBeforeRender; m.onBeforeRender = (...a) => { before.apply(m, a); const g = a[3], own = Math.min((g.index ?? g.getAttribute("position")).count, g.drawRange.count) / 3, name = m.name || (m.geometry.name || "cast"); drawn[name] = (drawn[name] ?? 0) + own * (m.count ?? 1); }; });
+  bench.space!()!.traverse((o) => { const m = o as Mesh & { count?: number }; if (!m.isMesh) return; const before = m.onBeforeRender; m.onBeforeRender = (...a) => { before.apply(m, a); const g = a[3], own = Math.min((g.index ?? g.getAttribute("position")).count, g.drawRange.count) / 3 * ((g as InstancedBufferGeometry).isInstancedBufferGeometry ? (g as InstancedBufferGeometry).instanceCount : 1), name = m.name || (m.geometry.name || "cast"); drawn[name] = (drawn[name] ?? 0) + own * (m.count ?? 1); }; });
   return () => Object.entries(drawn).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${Math.round(n)}`).join(", ");
 }
 type Box = { pos: V3; turn: number; h: number; w: number; d: number };

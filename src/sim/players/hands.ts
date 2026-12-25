@@ -67,6 +67,7 @@ export function hands(style: Style, seed: number): Player {
   let ground!: Ground;
   let field!: Field;
   const dodges = new Map<number, boolean>();
+  const memo: Record<string, boolean> = {};
 
   const noticed = (key: string, there: boolean, after = style.react) => {
     if (!there) {
@@ -233,7 +234,7 @@ export function hands(style: Style, seed: number): Player {
 
     if (s.phase === "boss" || s.phase === "bossIntro") {
       bossTime += DT;
-      FIGHTS[spec.boss]?.({ style, s, a, input, props: spec.props, now, knows: bossTime > style.learn, dist, go, goTo, press, noticed, shootAt, swap, tab: () => tab(s) });
+      FIGHTS[spec.boss]?.({ style, s, a, input, props: spec.props, now, knows: bossTime > style.learn, dist, go, goTo, press, noticed, shootAt, swap, memo, tab: () => tab(s) });
     }
     else if (s.phase === "wave") wave(s, a);
     input.action = down;

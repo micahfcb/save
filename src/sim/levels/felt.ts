@@ -5,5 +5,5 @@ import { crew } from "./crew.ts";
 export const felt: [LevelTable, LevelTable, LevelTable] = [
   { waves: [crew([5, "sneak"]), crew([2, "sneak"], [2, "shield"], [1, "dasher"], [1, "grabber"]), crew([1, "grabber"], [2, "shield"], [1, "dasher"], [2, "sneak"], [2, "grabber"])] },
   { waves: [crew([1, "grabber"], [4, "sneak"], [1, "shield"]), crew([2, "grabber"], [2, "sneak"], [2, "shield"], [2, "dasher"]), crew([3, "grabber"], [2, "sneak"], [2, "shield"], [1, "dasher"])] },
-  { waves: [crew([2, "grabber"], [2, "sneak"], [1, "shield"], [1, "dasher"]), crew([3, "grabber"], [2, "sneak"], [2, "shield"], [1, "dasher"]), crew([4, "grabber"], [2, "sneak"], [2, "shield"], [1, "dasher"])] },
+  { waves: [crew([2, "grabber"], [2, "sneak"], [1, "shield"], [1, "dasher"]), crew([3, "grabber"], [1, "sneak"], [2, "shield"], [1, "dasher"]), crew([4, "grabber"], [1, "sneak"], [2, "shield"], [1, "dasher"])] },
 ];

@@ -10,7 +10,7 @@ const joined = (list: BufferGeometry[]): BufferGeometry => { const g = mergeGeom
 
 /** Windings in all directions around a core. */
 function yarn(low: boolean): BufferGeometry {
-  const list: BufferGeometry[] = [new IcosahedronGeometry(YARN * 0.9, 2)], rings = low ? 9 : 16;
+  const list: BufferGeometry[] = [new IcosahedronGeometry(YARN * 0.9, low ? 1 : 2)], rings = low ? 8 : 16;
   for (let i = 0; i < rings; i++) for (const side of low ? [0] : [-0.5, 0.5]) { const off = side * 0.14, g = new TorusGeometry(Math.sqrt((YARN * 0.94) ** 2 - off * off), 0.07, low ? 4 : 5, low ? 16 : 22); g.translate(0, 0, off); const a = i * 2.4; g.applyQuaternion(new Mesh().quaternion.setFromEuler(new Euler(a, i * 1.3, a * 0.6))); list.push(g); }
   return joined(list);
 }
@@ -31,6 +31,9 @@ export class Toys {
   show(what: "yarn" | "button", x: number, y: number, z: number, heading: number, size: number, fresh: boolean): void {
     const m = this[what]; if (!fresh) this.rolled += Math.hypot(x - this.was[0], z - this.was[1]) / YARN; this.was[0] = x; this.was[1] = z; m.scale.setScalar(size); m.position.set(x, y, z); m.rotation.set(Math.floor(this.rolled / 0.35) * 0.35, Math.PI - heading + (what === "button" ? 1.25 : 0), 0);
   }
-  get triangles(): number { return (this.yarn.geometry.getAttribute("position").count + this.button.geometry.getAttribute("position").count) / 3; }
+  /** Leaves out what is not there now. */
+  trim(): void { for (const m of [this.yarn, this.button]) m.visible = m.position.y > -8; }
+  get calls(): number { return (this.yarn.visible ? 1 : 0) + (this.button.visible ? 1 : 0); }
+  get triangles(): number { return [this.yarn, this.button].reduce((n, m) => n + (m.visible ? m.geometry.getAttribute("position").count / 3 : 0), 0); }
   dispose(): void { for (const m of [this.yarn, this.button]) m.geometry.dispose(); for (const m of this.mats) m.dispose(); }
 }

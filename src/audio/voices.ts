@@ -68,14 +68,14 @@ export class Voices {
     const v = this.list.reduce((a, b) => (b.end < a.end ? b : a));
     this.cutOff(v, t, 0.004); this.forget(v);
   }
-  /** Makes room. False when everything that sounds is more important. */
-  private room(rank: number, name: string, t: number, copiesLimit = COPIES): boolean {
+  /** Makes room for a sound that begins at `at`. False when everything that sounds is more important. */
+  private room(rank: number, name: string, t: number, copiesLimit = COPIES, at = t): boolean {
     this.clean(t);
     let same: Voice | null = null, copies = 0, weak: Voice | null = null, busy = 0;
     for (const v of this.list) {
       if (v.end - t < 0.03) continue; // almost over, or already pushed aside
       busy++;
-      if (v.name === name) { copies++; if (!same || v.start < same.start) same = v; }
+      if (v.name === name && v.end > at) { copies++; if (!same || v.start < same.start) same = v; }
       if (v.rank <= rank && (!weak || v.rank < weak.rank || (v.rank === weak.rank && v.end < weak.end))) weak = v;
     }
     if (copies >= copiesLimit && same) { this.cutOff(same, t); this.brim(t); return true; }
@@ -93,7 +93,7 @@ export class Voices {
     const sound = this.store.get(name);
     if (!sound) return null;
     const ctx = this.ctx, t = Math.max(ctx.currentTime, p.at ?? 0), rank = p.rank ?? RANK[p.group];
-    if (!this.room(rank, name, ctx.currentTime, p.to ? Infinity : COPIES)) return null; // a chord may use one instrument many times
+    if (!this.room(rank, name, ctx.currentTime, p.to ? Infinity : COPIES, t)) return null; // a chord may use one instrument many times
     const n = p.take ?? ((this.turn.get(name) ?? Math.floor(Math.random() * sound.takes.length)) + 1) % sound.takes.length;
     this.turn.set(name, n);
     const buffer = sound.takes[n], skip = p.skip ?? 0, seconds = buffer.duration - skip;
@@ -136,7 +136,7 @@ export class Voices {
    * It starts when it is needed, and gives its voice back after a moment at zero.
    * With `pan` from its first call on it can move from side to side.
    */
-  bed(name: string, group: Group, gain: number, rate = 1, cut = 16000, key = name, pan?: number) {
+  bed(name: string, group: Group, gain: number, rate = 1, cut = 16000, key = name, pan?: number, inStep = false) {
     const t = this.ctx.currentTime;
     let b = this.beds.get(key);
     if (b && b.voice.end < Infinity) { this.beds.delete(key); b = undefined; } // a danger sign took its voice
@@ -151,7 +151,7 @@ export class Voices {
       source.connect(filter).connect(g);
       const panner = pan === undefined ? null : pannerAt(this.ctx, pan);
       (panner ? g.connect(panner) : g).connect(this.mixer.out[group]);
-      source.start(t, Math.random() * sound.takes[0].duration);
+      source.start(t, inStep ? 0 : Math.random() * sound.takes[0].duration);
       const voice: Voice = { name: key, rank: 5, start: t, end: Infinity, gain: g, source, group };
       this.list.push(voice);
       this.beds.set(key, { sound: name, voice, filter, gain, rate, cut, idle: 0, panner, pan: pan ?? 0 });

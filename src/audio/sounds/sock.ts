@@ -1,7 +1,7 @@
 /** The Sock Monster: a giant with a mouth full of wool, and a stomach that talks more than he does. Everything that goes wrong in him is silly, and nothing is ever wet. */
 import { between, drive, filter, hiss, loop, ring, room, tone, voice, walls, type Buf, type Path, type Rng, type Vowel } from "../render/dsp.ts";
 import type { Recipe } from "../render/recipe.ts";
-import { boing, plop, sprinkles, whoosh, wood } from "./clay.ts";
+import { boing, pat, plop, sprinkles, whoosh, wood } from "./clay.ts";
 import { fump } from "./felt.ts";
 import { note } from "./orchestra.ts";
 
@@ -37,7 +37,7 @@ export const sockSounds: Recipe[] = [
   { name: "sock.down", seconds: 0.75, lufs: -21, takes: 2, make(o, r, n) { slide(o, r, 0.02, 0.36, 1250 + 80 * n, 330, 0.8); whoosh(o, r, 0, 0.36, 500, 1500, 0.6, 0.5); plop(o, r, 0.38, 330, 1.2); fump(o, r, 0.38, 0.8, 0.5); walls(o, 0.16); } }, // zip, and only the hole is left
   { name: "sock.bite", seconds: 0.7, lufs: -16, takes: 2, make(o, r, n) { whoosh(o, r, 0, 0.13, 500, 1900, 0.8, 0.8); wood(o, r, 0.12, 620 + 40 * n, 1.3); wood(o, r, 0.128, 930 + 50 * n, 0.8); fump(o, r, 0.12, 1.5, 1.1); call(o, r, { at: 0.13, f: [[0, 290], [0.12, 230], [0.36, 170]], say: "aao", gain: 1.2 }); drive(o, 2.2); walls(o, 0.16); } }, // hamm!
   { name: "sock.spit", seconds: 0.7, lufs: -16.5, takes: 2, make(o, r, n) { plop(o, r, 0, 520 + 50 * n, 1.6); hiss(o, r, { f: [[0, 2600], [0.12, 1100]], q: 0.8, rise: 0.001, fall: 0.14, gain: 1 }); tone(o, { at: 0.02, f: [[0, 1500], [0.45, 640]], vib: [24, 0.09], amp: [[0, 0], [0.04, 0.6], [0.45, 0]] }); drive(o, 1.5); walls(o, 0.14); } }, // p-too! It spins
-  { name: "sock.gulp", seconds: 1.3, lufs: -17.5, takes: 2, make(o, r, n) { tone(o, { f: [[0, 760], [0.12, 300], [0.22, 520]], rise: 0.005, fall: 0.28, gain: 1.1, drive: 1.6 }); for (let i = 0; i < 6; i++) glug(o, 0.28 + i * 0.135, (620 - 55 * i) * (n ? 1.08 : 1), 0.6 - 0.04 * i); wool(o); } }, // glp, and down it goes, stripe by stripe
+  { name: "sock.gulp", seconds: 1.15, lufs: -17.5, takes: 2, make(o, r, n) { tone(o, { f: [[0, 760], [0.12, 300], [0.22, 520]], rise: 0.005, fall: 0.28, gain: 1.1, drive: 1.6 }); for (let i = 0; i < 6; i++) glug(o, 0.27 + i * 0.125, (620 - 55 * i) * (n ? 1.08 : 1), 0.6 - 0.04 * i); wool(o); } }, // glp, and down it goes, stripe by stripe
   // The pepper is on its way down. The deeper it is, the faster and higher this is played, until he is green.
   { name: "sock.sizzle", seconds: 1.6, lufs: -17, loop: true, make(o, r) { hiss(o, r, { f: 2300, q: 0.9, rise: 0.001, hold: 9, gain: 0.55 }); for (let i = 0; i < 46; i++) { const t = i * 0.035 + r() * 0.02; ring(o, between(r, 1300, 2700), [[1, 0.8, 0.02], [2.1, 0.4, 0.01]], between(r, 0.4, 1), t); } for (const d of [1, 1.013]) tone(o, { f: 880 * d, vib: [15, 0.02], rise: 0.001, hold: 9, gain: 0.3 }); return loop(o, 1.3); } },
   { name: "sock.pat", seconds: 0.35, lufs: -21, takes: 3, make(o, r, n) { fump(o, r, 0, 0.9 + 0.1 * n, 1); drive(o, 1.4); } },
@@ -61,5 +61,15 @@ export const sockSounds: Recipe[] = [
   { name: "sock.hihi", seconds: 0.5, lufs: -23, takes: 2, make(o, r, n) { for (let i = 0; i < 4; i++) call(o, r, { at: i * 0.105, f: [[0, 400 + 25 * ((i + n) % 3)], [0.07, 330]], say: "ie", size: 1, rough: 0 }); wool(o); } }, // it tickles
   { name: "sock.fly", seconds: 1, lufs: -20, make(o, r) { call(o, r, { f: [[0, 420], [0.25, 700], [0.55, 520], [0.85, 640]], say: "uaaoa", size: 1.2, vib: [10, 0.07] }); wool(o); } },
   { name: "sock.small", seconds: 0.7, lufs: -20, make(o, r) { call(o, r, { f: [[0, 620], [0.13, 560]], say: "ou", size: 1.5, rough: 0 }); call(o, r, { at: 0.2, f: [[0, 540], [0.3, 400]], say: "ua", size: 1.5, rough: 0 }); wool(o); } },
+  // Toffee: the jaws come down, crunch, and then they do not want to come apart again: nyeeeow. It happens again and again.
+  { name: "sock.chew", seconds: 2.4, lufs: -22.5, loop: true, make(o, r) { [0.03, 1.03].forEach((t, i) => { for (let k = 0; k < 4; k++) wood(o, r, t + k * 0.035, 1000 + 210 * ((k + i) % 3), 0.4 - 0.07 * k); pat(o, r, t, 1.1, 0.5); const u = i ? 1.12 : 1;
+    tone(o, { at: t + 0.2, f: [[0, 330 * u], [0.45, 720 * u], [0.5, 380 * u]], wave: "hollow", vib: [21, 0.05], amp: [[0, 0], [0.06, 0.35], [0.44, 0.6], [0.5, 0]] }); call(o, r, { at: t + 0.2, f: [[0, 190 * u], [0.45, 300 * u], [0.55, 220 * u]], say: "eao", gain: 0.5 }); plop(o, r, t + 0.7, 520 * u, 0.7); }); wool(o); return loop(o, 2); } },
+  // ------------------------------------------------ the red thread
+  { name: "sock.thread", seconds: 1.05, lufs: -16.5, make(o, r) { for (let i = 0; i < 9; i++) { const t = 0.032 * i; hiss(o, r, { at: t, f: 1100 * 1.09 ** i, q: 1.6, rise: 0.001, fall: 0.03, gain: 0.8 }); ring(o, 480 * 1.1 ** i, [[1, 0.6, 0.04], [2.02, 0.3, 0.02]], 0.8, t); } fump(o, r, 0.31, 1, 0.9); boing(o, 0.31, 560, 0.6, 1.1); drive(o, 1.5); walls(o, 0.14); } }, // zzzip, and doing: it holds
+  { name: "sock.strain", seconds: 2.1, lufs: -23, loop: true, make(o, r) { for (const [t, f] of [[0.02, 360], [0.92, 410]] as const) { for (let i = 0; i < 13; i++) { const k = i / 12; tone(o, { at: t + 0.42 * k ** 0.8, f: [[0, f * (1 + 0.7 * k)], [0.03, f * (1.1 + 0.7 * k)]], wave: "hollow", rise: 0.002, fall: 0.04, gain: 0.35 + 0.45 * k }); hiss(o, r, { at: t + 0.42 * k ** 0.8, f: 1300 + 700 * k, q: 1.5, rise: 0.001, fall: 0.03, gain: 0.35 }); } boing(o, t + 0.5, 330, 0.2, 0.7); } return loop(o, 1.8); } }, // wool creaks, a little further, a little further, and back. One pull in 0.9 s, as he moves
+  { name: "sock.miss", seconds: 0.7, lufs: -20.5, takes: 2, make(o, r, n) { slide(o, r, 0, 0.14, 1300, 620 + 40 * n, 0.5); fump(o, r, 0.13, 1.1, 1); hiss(o, r, { at: 0.14, f: [[0, 1400], [0.3, 600]], q: 0.8, rise: 0.01, fall: 0.35, gain: 0.5 }); drive(o, 1.3); } }, // poff, into the wool behind him
+  { name: "sock.eep", seconds: 0.45, lufs: -19, takes: 2, make(o, r, n) { call(o, r, { f: [[0, 420], [0.09, 820 + 60 * n], [0.3, 700]], say: "iii", size: 1.15, rough: 0, vib: [15, 0.06] }); wool(o); } }, // oh no, a pepper!
+  { name: "sock.huh", seconds: 0.55, lufs: -20, make(o, r) { call(o, r, { f: [[0, 200], [0.2, 260], [0.38, 400]], say: "oae", rough: 0.1 }); wool(o); } },
+  { name: "sock.hnn", seconds: 1, lufs: -21, takes: 2, make(o, r, n) { call(o, r, { f: [[0, 230], [0.55, 350 + 25 * n], [0.65, 330]], say: "eee", rough: 0.6, vib: [18, 0.04] }); call(o, r, { at: 0.7, f: [[0, 300], [0.2, 190]], say: "ao" }); wool(o); } }, // hnnng ... pah
   { name: "sock.sugar", seconds: 0.7, lufs: -23, make(o, r) { sprinkles(o, r, 0, 0.5, 26, 1); for (let i = 0; i < 5; i++) wood(o, r, 0.08 + i * 0.1, 900 + 120 * (i % 2), 0.35); room(o, 0.1, 0.4, 5000); } }, // crunch
 ];

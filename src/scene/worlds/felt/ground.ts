@@ -4,26 +4,26 @@ import type { Solid, V3, WorldSpec } from "../../../contract.ts";
 import { HOLE, HOLES } from "../../../worlds/felt.ts";
 import { dice } from "../painting/plan.ts";
 import { shaded } from "../painting/ground.ts";
+import type { Quilt } from "./looks.ts";
 import { wool } from "./wool.ts";
 
 /** Side of the square that the picture covers, side of one patch, and radius of the cloth inside the hoop, all in meters. */
 const SIDE = 48, PATCH = 4.4; export const CLOTH = 23.4;
-const MINT = "#86bfab", SEA = "#68ab99", OAT = "#d8bf93", MILK = "#e6d3ae", MIST = "#97c9bb";
 
-export function paintQuilt(side: number, smooth: number, spec: WorldSpec, key: V3): DataTexture {
+export function paintQuilt(side: number, smooth: number, spec: WorldSpec, key: V3, { lane: ways, patch, leaf, flower, dots, checks }: Quilt): DataTexture {
   const canvas = document.createElement("canvas"); canvas.width = canvas.height = side; const c = canvas.getContext("2d", { willReadFrequently: true })!, r = dice(23); c.scale(side / SIDE, side / SIDE); c.translate(SIDE / 2, SIDE / 2);
   /** A felt shape that is sewn on: a soft shade below it, and a paler edge. */
   const sew = (path: () => void, color: string, edge: string) => { c.save(); c.shadowColor = "rgba(40,70,80,.45)"; c.shadowBlur = 0.16 * side / SIDE; c.shadowOffsetY = 0.05 * side / SIDE; c.fillStyle = color; c.beginPath(); path(); c.fill(); c.restore(); c.strokeStyle = edge; c.lineWidth = 0.05; c.setLineDash([0.16, 0.12]); c.stroke(); c.setLineDash([]); };
   const half = Math.ceil(SIDE / 2 / PATCH);
   for (let j = -half; j < half; j++) for (let i = -half; i <= half; i++) {
-    // The way from the start to the jail is pale, as wide as its door. The rest changes between two greens that are close to each other.
-    const lane = i === 0, way = lane ? (j & 1 ? OAT : MILK) : ((i + j) & 1 ? MINT : r() < 0.35 ? MIST : SEA), x = i * PATCH, z = (j + 0.5) * PATCH; c.fillStyle = way; c.fillRect((i - 0.5) * PATCH - 0.01, j * PATCH - 0.01, PATCH + 0.02, PATCH + 0.02);
+    // The way from the start to the jail is pale, as wide as its door. The rest changes between two dyes that are close to each other.
+    const lane = i === 0, way = lane ? ways[j & 1 ? 0 : 1] : patch[(i + j) & 1 ? 0 : r() < 0.35 ? 2 : 1], x = i * PATCH, z = (j + 0.5) * PATCH; c.fillStyle = way; c.fillRect((i - 0.5) * PATCH - 0.01, j * PATCH - 0.01, PATCH + 0.02, PATCH + 0.02);
     if (lane) continue; const kind = Math.floor(r() * 5), turn = Math.floor(r() * 4) * Math.PI / 2 + Math.PI / 4;
     c.save(); c.beginPath(); c.rect((i - 0.5) * PATCH, j * PATCH, PATCH, PATCH); c.clip(); c.translate(x, z); c.rotate(turn);
-    if (kind === 0) for (let k = 0; k < 4; k++) { c.save(); c.rotate(k * Math.PI / 2); sew(() => { c.moveTo(0.18, 0); c.quadraticCurveTo(0.8, -0.62, 1.5, 0); c.quadraticCurveTo(0.8, 0.62, 0.18, 0); }, "#a4d0bf", "#5f9d8b"); c.restore(); }
-    else if (kind === 1) sew(() => { for (let a = 0; a <= 60; a++) { const q = a / 60 * Math.PI * 2, k = 0.8 + 0.42 * Math.abs(Math.sin(q * 2.5)); c.lineTo(Math.cos(q) * k, Math.sin(q) * k); } }, "#a9d2c2", "#5f9d8b");
-    else if (kind === 2) { c.fillStyle = "rgba(240,236,220,.40)"; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { c.beginPath(); c.arc(a * 0.8, b * 0.8, 0.13, 0, 7); c.fill(); } }
-    else if (kind === 3) { c.fillStyle = "rgba(240,236,220,.15)"; for (let a = -4; a <= 4; a++) { c.fillRect(a * 0.8, -4, 0.36, 8); c.fillRect(-4, a * 0.8, 8, 0.36); } }
+    if (kind === 0) for (let k = 0; k < 4; k++) { c.save(); c.rotate(k * Math.PI / 2); sew(() => { c.moveTo(0.18, 0); c.quadraticCurveTo(0.8, -0.62, 1.5, 0); c.quadraticCurveTo(0.8, 0.62, 0.18, 0); }, ...leaf); c.restore(); }
+    else if (kind === 1) sew(() => { for (let a = 0; a <= 60; a++) { const q = a / 60 * Math.PI * 2, k = 0.8 + 0.42 * Math.abs(Math.sin(q * 2.5)); c.lineTo(Math.cos(q) * k, Math.sin(q) * k); } }, ...flower);
+    else if (kind === 2) { c.fillStyle = dots; for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) { c.beginPath(); c.arc(a * 0.8, b * 0.8, 0.13, 0, 7); c.fill(); } }
+    else if (kind === 3) { c.fillStyle = checks; for (let a = -4; a <= 4; a++) { c.fillRect(a * 0.8, -4, 0.36, 8); c.fillRect(-4, a * 0.8, 8, 0.36); } }
     c.restore();
   }
   const picture = c.getImageData(0, 0, side, side).data, out = new Uint8Array(side * side * 4);

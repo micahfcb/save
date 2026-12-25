@@ -251,17 +251,187 @@ test("whoever drops him far from a hole sees him creep away, and he comes up aga
 });
 
 test("he never keeps the ball: it is back at the foot of the hero after some seconds, whatever happens", () => {
-  for (const [who, stage] of [["masher", 1], ["beginner", 1], ["masher", 3], ["average", 2]] as const) {
+  for (const [who, stage, round] of [["masher", 1, 1], ["beginner", 1, 1], ["masher", 3, 1], ["average", 2, 1], ["beginner", 2, 2], ["beginner", 1, 3], ["average", 3, 3]] as const) {
     for (let seed = 1; seed <= 4; seed++) {
-      const w = createWorld(setup({ world: "felt", seed, pals: 42, from: { wave: 3, bossStage: stage } }));
+      const w = createWorld(setup({ world: "felt", round, seed, pals: 42, from: { wave: 3, bossStage: stage } }));
       const hand = PLAYERS[who](seed);
       const camera = createCamera();
       let away = 0;
       while (w.state.time < 120 && w.state.phase !== "won" && w.state.phase !== "lost") {
         step(w, hand(w.state, camera(w.state)));
         away = w.state.ball.state === "ready" ? 0 : away + 1 / 60;
-        assert.ok(away < 6.5, `${who} ${seed}: ${away.toFixed(1)} s in ${w.state.boss?.act}`);
+        assert.ok(away < 6.5, `${who} ${round} ${seed}: ${away.toFixed(1)} s in ${w.state.boss?.act}`);
       }
     }
+  }
+});
+
+test("round 2: he is wary, a pepper counts only while his mouth stands open, and sprinkles open it at once", () => {
+  const w = fight(1, { round: 2 });
+  const b = boss(w);
+  run(w, 0.05);
+  assert.equal(w.state.prop, "pepper-3", "he is hungry");
+  until(w, "look");
+  const i = w.spec.props.findIndex((_, k) => freeWay(w, k, b.pos[0], b.pos[2]));
+  beside(w, w.spec.props[i].id);
+  run(w, 0.05);
+  assert.equal(b.act, "look");
+  assert.equal(w.state.prop, null, "his mouth is shut");
+  assert.ok(w.boss!.bomb(w, b.pos[0], b.pos[2] + 1, 2.4));
+  run(w, 0.05);
+  assert.equal(b.act, "yum");
+  assert.equal(w.state.prop, w.spec.props[i].id);
+});
+
+test("round 2: the sign asks for the bomb hero, then for sprinkles, and stops when he has done it twice", () => {
+  const w = fight(1, { round: 2 });
+  const partner = units(w).find((u) => u.id === w.state.partner)!;
+  assert.notEqual(partner.kind, active(w).kind);
+  const at = (kind: string) => {
+    if (active(w).kind !== kind) run(w, 0.1, { swap: true });
+    run(w, 0.05);
+    w.state.warnings.length = 0;
+    return w.state.hint;
+  };
+  until(w, "look");
+  const bomb = active(w).kind === "sprinkle" ? partner.kind : active(w).kind;
+  assert.equal(at(bomb), "swap");
+  assert.equal(at("sprinkle"), "candy");
+  w.hints.candy.done = 2;
+  assert.notEqual(at("sprinkle"), "candy");
+});
+
+test("rounds 2 and 3, stage 3: two holes tremble with a ring each, and only the right one throws anybody", () => {
+  for (const round of [2, 3]) for (const right of [false, true]) {
+    const w = fight(3, { round });
+    until(w, "shake");
+    const b = boss(w);
+    assert.ok(b.x.fake >= 0 && b.x.fake !== b.x.hole);
+    assert.equal(w.state.warnings.length, 2);
+    assert.notEqual(w.state.hint, "pepper", "the arrow does not tell which one it is");
+    const [x, z] = HOLES[right ? b.x.hole : b.x.fake];
+    put(active(w), x + 0.4, z);
+    const l = run(w, 3, {}, () => b.act === "up");
+    assert.equal(hurt(w, l), right, `round ${round}`);
+    assert.equal(b.x.fake, -1);
+    assert.equal(w.state.warnings.length, 0);
+  }
+  const one = fight(3);
+  until(one, "shake");
+  assert.equal(boss(one).x.fake, -1, "in round 1 only one trembles");
+});
+
+test("round 3: he dives from the first pepper and comes up in the same hole, and the next one counts", () => {
+  const w = fight(1, { round: 3 });
+  const b = boss(w);
+  const hole = b.x.hole;
+  const l = run(w, 6, tap, () => b.act === "up");
+  assert.ok(has(l, "propOff") && did(l, "dive") && did(l, "miss") && !did(l, "taste"));
+  until(w, "hungry", 3);
+  assert.equal(b.x.hole, hole);
+  assert.equal(b.x.hits, 0);
+  const i = w.spec.props.findIndex((p, k) => p.id !== "pepper-3" && freeWay(w, k, b.pos[0], b.pos[2]));
+  beside(w, w.spec.props[i].id);
+  run(w, 3, {}, () => w.state.ball.state === "ready");
+  run(w, 0.05);
+  const more = run(w, 3, tap, () => b.act === "swallow");
+  assert.ok(did(more, "taste") && !did(more, "dive"));
+});
+
+test("round 3: Grab pulls the loose thread. He cannot dive then, and stays up until both peppers were in his mouth", () => {
+  const w = fight(2, { round: 3 });
+  const b = boss(w);
+  until(w, "under");
+  assert.equal(b.parts![1].act, "none");
+  run(w, 20, () => {
+    active(w).mind.safe = 1;
+    return {};
+  }, () => b.act === "hungry");
+  const t = b.parts![1];
+  assert.equal(t.act, "out");
+  put(active(w), t.pos[0] + 1, t.pos[2] + 0.5);
+  run(w, 0.05);
+  assert.equal(w.state.button, "grab");
+  assert.equal(w.state.target, -3);
+  const l = run(w, 0.5, tap);
+  assert.ok(did(l, "thread"));
+  assert.equal(b.act, "tied");
+  assert.equal(active(w).carries, undefined, "nobody carries a thread");
+  const near = w.spec.props.map((p, i) => ({ p, i })).filter(({ i }) => freeWay(w, i, b.pos[0], b.pos[2]));
+  beside(w, near[0].p.id);
+  const one = run(w, 4, tap, () => b.act === "sick");
+  assert.ok(did(one, "taste") && !did(one, "dive"));
+  until(w, "tied", 2);
+  assert.equal(b.x.hits, 1);
+  beside(w, near[1].p.id);
+  run(w, 3, {}, () => w.state.ball.state === "ready");
+  run(w, 0.05);
+  run(w, 2, tap);
+  until(w, "dizzy", 5);
+  assert.equal(b.act, "dizzy");
+  assert.equal(t.act, "none");
+});
+
+test("whoever pulls the thread while he still has the ball gets it back", () => {
+  const w = fight(1, { round: 3 });
+  const b = boss(w);
+  until(w, "look", 20);
+  run(w, 20, () => {
+    active(w).mind.safe = 1;
+    return {};
+  }, () => b.act === "hungry");
+  b.x.holds = 1;
+  assert.ok(w.boss!.pull!(w, -3));
+  run(w, 3, {}, () => w.state.ball.state === "ready");
+  assert.equal(w.state.ball.state, "ready");
+  assert.equal(b.x.holds, 0);
+});
+
+test("round 3: the sign for the thread comes with the first dive from anywhere, and then takes turns with the arrow to a pepper", () => {
+  const w = fight(1, { round: 3 });
+  const b = boss(w);
+  const l = run(w, 6, tap, () => b.act === "hungry" && b.x.dived === 1);
+  assert.ok(did(l, "dive"));
+  assert.ok(b.dur > 5.5, "he stays up long enough to get there");
+  const shown = () => {
+    // Far away, and not at a pepper.
+    put(active(w), b.pos[0] < 0 ? 12 : -12, 13);
+    active(w).mind.safe = 1;
+    w.state.warnings.length = 0;
+    run(w, 0.02);
+    return w.state.hint;
+  };
+  const seen: (string | null)[] = [shown()];
+  for (let i = 0; i < 3; i++) {
+    until(w, "under");
+    run(w, 20, () => {
+      put(active(w), b.pos[0] < 0 ? 12 : -12, 13);
+      // Nobody gets hurt, so nobody has to be rescued.
+      for (const u of units(w)) u.mind.safe = 1;
+      return {};
+    }, () => b.act === "hungry");
+    seen.push(shown());
+  }
+  assert.deepEqual(seen, ["pull", "pepper", "pull", "pepper"]);
+  w.hints.pull.done = 2;
+  b.x.calls = 1;
+  assert.notEqual(shown(), "pull", "whoever has done it twice knows it");
+});
+
+test("round 3: slow players and beginners who follow the sign pull the thread", () => {
+  for (const who of ["slow", "beginner"]) {
+    let pulls = 0;
+    for (let seed = 1; seed <= 8; seed++) {
+      const w = createWorld(setup({ world: "felt", round: 3, seed, pals: 42, from: { wave: 3, bossStage: 1 } }));
+      const hand = PLAYERS[who](seed);
+      const camera = createCamera();
+      let mine = 0;
+      while (w.state.time < 500 && !mine && w.state.phase !== "lost" && w.state.phase !== "won") {
+        step(w, hand(w.state, camera(w.state)));
+        if (w.state.events.some((e) => e.type === "boss" && e.what === "thread")) mine++;
+      }
+      if (mine) pulls++;
+    }
+    assert.ok(pulls >= 7, `${who}: ${pulls} of 8`);
   }
 });

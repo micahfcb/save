@@ -21,6 +21,8 @@ export type Kit = {
   /** Goes to a tab that would hit somebody. True while he does. */
   tab: () => boolean;
   swap: (to: "bomb" | "ball", wait?: number) => boolean;
+  /** What he keeps in mind from step to step. */
+  memo: Record<string, boolean>;
 };
 
 const facing = (k: Kit, p: V3) => Math.abs(wrap(headingOf(p[0] - k.a.pos[0], p[2] - k.a.pos[2]) - k.a.heading));
@@ -182,9 +184,26 @@ function sock(k: Kit): void {
     return;
   }
   noticed("bossDizzy", false);
-  if (a.kind === "sprinkle" && k.swap("ball", 0.3)) return;
-  const arrow = s.hint === "pepper" && s.hintAt ? s.hintAt : null;
   const up = !["under", "shake", "down", "slip"].includes(b.act);
+  const open = ["hungry", "yum", "tied", "swallow", "sick"].includes(b.act);
+  // Round 2: sprinkles hold him up with his mouth open. The others learn it from the signs.
+  if (style.plan && s.setup.round === 2 && up && !open && !b.x.sweet && s.bombBack >= 1 && k.swap("bomb", 3)) return;
+  if (noticed("swapSign", s.hint === "swap", style.react * 1.5) && k.swap("bomb", 3)) return;
+  if (a.kind === "sprinkle" && up && !open && !b.x.sweet && s.bombBack >= 1 && (style.plan || s.hint === "candy")) {
+    shootAt(b.pos, s.target === -1, "candy");
+    return;
+  }
+  if (a.kind === "sprinkle" && k.swap("ball", 0.3)) return;
+  // Round 3: the thread. He goes there when he sees the sign, and the planner always. Grab does the rest.
+  // Whoever has seen the sign goes on as long as the thread lies there, also when the sign has gone.
+  const end = b.parts?.[1];
+  const out = end?.act === "out";
+  k.memo.thread = out && (k.memo.thread || s.hint === "pull");
+  if (end && noticed("thread", out && (k.memo.thread || (style.plan && dist(end.pos) < 9)), style.react)) {
+    goTo(end.pos, 0.8);
+    return;
+  }
+  const arrow = s.hint === "pepper" && s.hintAt ? s.hintAt : null;
   // Until he has seen the arrow he tries the ball.
   if (!noticed("arrow", arrow !== null, k.knows ? 0 : style.react * 2)) {
     if (!k.knows && up) shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");

@@ -505,7 +505,8 @@ export const pitch: BossRules = {
   },
   begin(w) {
     const b = boss(w);
-    if (b.act !== "show") return;
+    if (b.act !== "show" && b.act !== "rise") return;
+    b.size = sizeOf(b.stage);
     calm(w, b);
     drift(w, b);
   },

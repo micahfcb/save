@@ -74,7 +74,7 @@ export const createScene: CreateScene = (canvas, firstTier) => {
 
   async function buildMuseum(progress?: (p: number) => void): Promise<void> {
     await breathe(); museum?.dispose(); museum = null;
-    const made = await createMuseum(tier, (k) => { progress?.(k); return breathe(); }); made.resize(width, height); made.frame(0, 0); made.light(); shown = "museum";
+    const made = await createMuseum(tier, (t) => renderer.initTexture(t), (k) => { progress?.(k); return breathe(); }); made.resize(width, height); made.frame(0, 0); made.light(); shown = "museum";
     await warm(made.space, made.camera); museum = made; if (wish) made.show(...wish); progress?.(1);
   }
   async function buildLevel(mine: number, setup: LevelSetup, progress?: (p: number) => void): Promise<void> {

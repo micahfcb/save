@@ -2,6 +2,7 @@
 import { BackSide, Group, Mesh, MirroredRepeatWrapping, ShaderMaterial, SphereGeometry } from "three";
 import { createHome } from "../../home/index.ts";
 import { loadHome } from "../../home/models.ts";
+import { drawSectors } from "../../home/ring.ts";
 import { SHADE, TIERS, look } from "../../kit.ts";
 import type { V3 } from "../../../contract.ts";
 import { createAway } from "../away.ts";
@@ -40,7 +41,7 @@ export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, rest
     const print = keep(printSheet(side, smooth)); await rest(0.2); const grain = keep(makeGrain(smooth)); await rest(0.3);
     const floor = keep(paintGround(side, low ? 4 : 8, spec, KEY)); floor.wrapS = floor.wrapT = MirroredRepeatWrapping; await rest(0.5);
     const { shape, streams } = buildTown(spec); keep(shape); await rest(0.7); const homeModels = await loading, home = keep(createHome(homeModels, spec, 0.3));
-    const tall = tallOf(spec), away = createAway(tall), still = keep(toy(print, grain)), town = new Mesh(shape, keep(toy(print, grain, { HOUSES: `${tall.length}` }, { uGone: { value: away.gone } }))); town.name = "town";
+    const tall = tallOf(spec), away = createAway(tall), still = keep(toy(print, grain)), town = new Mesh(shape, keep(toy(print, grain, { HOUSES: `${tall.length}` }, { uGone: { value: away.gone } }))); town.name = "town"; drawSectors(town);
     const ground = keep(createGround(floor, grain, WALL + 1)), lava = keep(createLava(streams, grain)), rings = new Mesh(keep(buildRings(spec)), still); rings.name = "rings";
     const cards = keep(createCards(spec, print, grain)); await rest(0.95);
     const dome = keep(new SphereGeometry(120, 24, 12)), room = new Mesh(dome, keep(new ShaderMaterial({ side: BackSide, depthWrite: false, uniforms: { ...look }, vertexShader: "varying vec3 vP; void main() { vP = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }", fragmentShader: ROOM }))); room.name = "room"; room.frustumCulled = false; room.renderOrder = -1;

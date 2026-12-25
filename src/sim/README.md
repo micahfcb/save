@@ -25,6 +25,7 @@
 
 - `players/` has a `slow` one too: a careful beginner with long breaks. That one must win round 1 of every world. `none`, `masher`, `tapper` and `holder` must not win.
 - A throw passes over doors and stands where it is high enough (`flightHeight` in `aim.ts`). Where no throw reaches the jail, `hint` is `move` and `hintAt` a place that works.
+- After a loss to a boss `state.brief` is set: only his act `rise` is played. The ghost keeps his show (`whole`), because he can be hit in it.
 - A dizzy boss (`act` "dizzy") is in reach `HERO.bossReach` earlier. After 2 s the hint `grab` calls, and at once when something solid stands between him and the hero. `show` in `bosses/boss.ts` names places that helpers and the partner must not cover, such as a lump that cools.
 
 ## A new world

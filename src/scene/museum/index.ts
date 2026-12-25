@@ -8,9 +8,10 @@ import { HERO_H, type GameState, type LevelSetup, type MuseumView, type ScenePar
 import { COMING, LEVELS, WORLDS } from "../../worlds/index.ts";
 import { createContact } from "../contact.ts";
 import { gilded, loadClayModels, matte } from "../home/models.ts";
-import { calm, loadPicture, look, shadeUnder } from "../kit.ts";
+import { calm, look, shadeUnder } from "../kit.ts";
 import { makeCast } from "../parts.ts";
 import { artworkOf, emptyFrame, hasFrame, lacquer, loadFrame, viewOf } from "./artworks.ts";
+import { createPhotos } from "./photos.ts";
 import { createCanvas, DEEP, HIGH, MIDDLE, WIDE, type Canvas } from "./canvas.ts";
 
 /** Metres between two artworks, and the width of one piece of wall. */
@@ -74,12 +75,15 @@ export type Museum = {
   dispose(): void;
 };
 
-export async function createMuseum(tier: Tier, rest: (done: number) => Promise<void>): Promise<Museum> {
+/** `upload` brings a picture to the graphics card now, not when it is first seen. */
+export async function createMuseum(tier: Tier, upload: (t: Texture) => void, rest: (done: number) => Promise<void>): Promise<Museum> {
   const worlds: WorldId[] = [...LEVELS.map((l) => l.world), ...COMING], count = worlds.length, open = LEVELS.length;
   const setup: LevelSetup = { world: LEVELS[0].world, round: 1, seed: 1, pals: 3, losses: 0, help: 0 }, spec = WORLDS[setup.world]!;
   const seen = [...new Set(LEVELS.map((l) => l.world))], views = [...new Set(LEVELS.map(viewOf))];
-  const photo = (name: string) => loadPicture(`models/world/view-${name}.webp`, tier, false);
-  const [{ pack, relief, bytes }, cast, first] = await Promise.all([loadClayModels("museum", tier), makeCast(), photo(views[0])]), blank = new DataTexture(new Uint8Array(4), 1, 1), photos: Texture[] = [first, blank]; blank.needsUpdate = true; await rest(0.5);
+  const blank = new DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
+  const canvases: Canvas[] = LEVELS.map((l) => createCanvas(blank, artworkOf(l.world).book)), hang = (name: string, t: Texture) => LEVELS.forEach((l, i) => { if (viewOf(l) === name) canvases[i].photo(t); }), photos = createPhotos(tier, views.length, hang, upload);
+  canvases.forEach((c, i) => { c.mesh.visible = false; c.mesh.position.set(i * SPACE, MIDDLE, DEEP); });
+  const [{ pack, relief, bytes }, cast] = await Promise.all([loadClayModels("museum", tier), makeCast(), photos.load(views[0], true)]); await rest(0.5);
   await cast.prepare(setup, spec, tier); await rest(0.7);
   const space = new Scene(), camera = new PerspectiveCamera(FOV, 1.6, 0.08, 60), contact = createContact(), materials: Material[] = [], meshes: InstancedMesh[] = [];
   const own = <T extends Material>(m: T) => { materials.push(m); return m; };
@@ -95,8 +99,7 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
   const m = new Matrix4(), v = new Vector3(), put = (mesh: InstancedMesh, i: number, x: number, y: number, z: number, turn = 0) => { mesh.setMatrixAt(i, m.makeRotationY(turn).setPosition(x, y, z)); mesh.instanceMatrix.needsUpdate = true; };
   worlds.forEach((_, i) => { put(lamps, i, i * SPACE, 0, 0); put(benches, i, (i + 0.5) * SPACE, 0, 1.0); });
   COMING.forEach((_, i) => { const x = (open + i) * SPACE; put(cloths, i, x, 0, 0); put(ropes, i, x, 0, 1.75); put(posts, i * 2, x - 1.1, 0, 1.75); put(posts, i * 2 + 1, x + 1.1, 0, 1.75); });
-  const canvases: Canvas[] = LEVELS.map((l, i) => { const c = createCanvas(viewOf(l) === views[0] ? first : blank, artworkOf(l.world).book); c.mesh.visible = viewOf(l) === views[0]; c.mesh.position.set(i * SPACE, MIDDLE, DEEP); space.add(c.mesh); return c; });
-  space.add(cast.root as Object3D, contact.root); await rest(0.8);
+  space.add(...canvases.map((c) => c.mesh), cast.root as Object3D, contact.root); await rest(0.8);
 
   // The heroes and a few pals. The cast draws them from a small state of the game.
   const unit = (id: number, kind: Unit["kind"], look_: number): Unit => ({ id, side: "hero", kind, pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, act: "idle", t: 0, dur: 0, look: look_ });
@@ -122,7 +125,7 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
     });
   }
   const self: Museum = {
-    space, camera, bytes: bytes + views.length * 960 * 600 * 4 * 4 / 3,
+    space, camera, bytes: bytes + photos.bytes,
     light() {
       look.uKey.value.set(-0.45, 0.62, 0.64).normalize(); look.uKeyColor.value.setRGB(0.40, 0.34, 0.32); look.uFillUp.value.setRGB(0.17, 0.15, 0.22); look.uFillDown.value.setRGB(0.18, 0.10, 0.07); look.uFront.value.setRGB(0.2, 0.17, 0.18); look.uRimColor.value.setRGB(0.55, 0.7, 1.1);
       look.uHazeColor.value.setRGB(0.03, 0.028, 0.05); look.uHazeKey.value.setRGB(0.03, 0.028, 0.05); look.uHaze.value.set(0.05, 9, 0.8); look.uSkyLow.value.setRGB(0.5, 0.34, 0.2); look.uSkyHigh.value.setRGB(0.16, 0.12, 0.16); look.uGrade.value.set(1.04, 1.06, 0.42, 1); look.uShadeInk.value.set(0.012, 0.018, 0.075, 0); look.uSee.value.w = 0;
@@ -134,6 +137,8 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
     },
     frame(dt, time) {
       goals(); if (jumping < 0) moveCrew(dt, time); state.time += dt;
+      // In the jump only the photo that the heroes fly into matters.
+      photos.near((jumping < 0 ? [at, at + 1, at - 1] : [at]).filter((i) => i >= 0 && i < open).map((i) => viewOf(LEVELS[i])));
       const k = fresh ? 1 : 1 - Math.exp(-3.6 * dt); if (jumping < 0) { eye.lerp(eye2, k); aim.lerp(aim2, k); camera.position.copy(eye); camera.position.x += 0.10 * Math.sin(time * 0.31); camera.position.y += 0.05 * Math.sin(time * 0.43); camera.lookAt(aim); } camera.updateMatrixWorld(); fresh = false;
       // Every few seconds something inside the picture wants out: it rattles on its nail.
       beat += dt; const p = beat % 4.6, wild = at < open ? step(0.6, 0.9, p) * (1 - step(1.5, 2.3, p)) * (calm() ? 0.15 : mode === "title" ? 1 : 0.35) : 0; shake = jumping < 0 ? wild : 0;
@@ -160,10 +165,10 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
     },
     close() { jumping = -1; fresh = true; for (const c of canvases) { c.wake(0); c.still(null, WIDE, HIGH); c.hit(0, 0, 0, -1, 0); c.hit(1, 0, 0, -1, 0); } },
     later: () => rest_ ??= Promise.all([
-      ...views.slice(1).map(async (name) => { const t = await photo(name); if (gone) { t.dispose(); return; } photos.push(t); LEVELS.forEach((l, i) => { if (viewOf(l) === name) canvases[i].photo(t); }); }),
+      ...views.slice(1).map((name) => photos.load(name)),
       ...[...special].map(async ([w, mesh]) => { const g = await loadFrame(w); if (gone) { g.dispose(); return; } mesh.geometry.dispose(); mesh.geometry = g; }),
     ]).then(() => {}).catch((e) => { rest_ = undefined; throw e; }),
-    dispose() { gone = true; cast.clear(); contact.dispose(); for (const mesh of [...special.values(), roof]) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, ...photos]) x.dispose(); relief.dispose(); pack.dispose(); },
+    dispose() { gone = true; cast.clear(); contact.dispose(); for (const mesh of [...special.values(), roof]) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, photos, blank]) x.dispose(); relief.dispose(); pack.dispose(); },
   };
   goals(); return self;
 }

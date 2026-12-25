@@ -180,7 +180,7 @@ Small clocks tick all the time and do not agree. In the rest of the music the sp
 | sock bite | counter | hamm! | -20.8 | -8.3 | 0.5 |
 | sock spit | counter | p-too, and it spins | -19.8 | -8.6 | 0.4 |
 | sock hungry | sign | "aaah?" The mouth is open, and the music brightens | -22.6 | -11.3 | 0.9 |
-| sock swallow | counter | the ball or the yarn: glp, six glugs down the sleeve, "mmm" | -22.3 | -8.7 | 2 |
+| sock swallow | counter | the ball or the yarn: glp, six glugs down the sleeve. In the entrance "mmm" after it | -22.3 | -8.7 | 2 |
 | sock burp | success | five rumbles, a wait, a long wobbling burp as the ball comes out, and a very small one after it | -18.9 | -9.3 | 1.5 |
 | sock tastes a pepper | success | three notes, glp, "uh-oh", and a sizzle that rises with `x.gulp` until he is green. It is in the group of the dangers, so nothing covers it | -16.3 | -5.2 | 2.5 |
 | sock sick | success | as on a small boat: up, down, up, down, hic! And some buttons fall out. In the entrance he shakes himself after it | -20.1 | -9.2 | 1.2 |
@@ -190,8 +190,17 @@ Small clocks tick all the time and do not agree. In the rest of the music the sp
 | sock full | success | seven notes up, "wo-o-oah" | -17.4 | -6.4 | 1.3 |
 | sock wake | counter | "ho ho ho" | -23.3 | -10.6 | 0.5 |
 | sock slip | counter | he pulls himself through a crack in the floor, "ho ho ho" | -20.6 | -11.4 | 1.6 |
+| sock stays yum | state | `yum`: toffee. The jaws come down, crunch, and do not want to come apart: nyeeeow, again and again while his mouth is held open | -20.1 | -8.3 | 4 |
+| sock thread | success | the red thread is pulled: zzzip, doing, it holds. "Huh?", and four notes up | -17.9 | -7.5 | 1 |
+| sock stays tied | state | `tied`: wool creaks, one pull in 0.9 s as he moves, a little louder each time. "Hnnng ... pah" | -23.7 | -11.1 | 7.5 |
+| sock dive | counter | "eeep!", and zip, he is gone | -22 | -12.4 | 0.3 |
+| sock miss | counter | the pepper falls into the wool: poff. When he peeps out again he giggles | -23.5 | -10 | 0.3 |
 
 A mild wind, two small birds and a sewing machine three houses away. In the rest of the music the thread is at its end, a new one goes in, and the pedal starts again.
+
+When two holes tremble there is one cue, and it comes from the side of the right one.
+
+Colors of the rounds (`mood.round`): 1 a morning in F with a whistle. 2 the candy shop, in G, thimbles ring along with every tune. 3 late in the day, in D, a clay flute and neighbors who hum. The jug band goes from D minor to E flat (thimbles between the beats) and to C (quick plucked steps), a little faster each time.
 
 A warning that is stopped, by a kick for example, falls silent at once.
 

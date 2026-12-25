@@ -6,7 +6,7 @@ import { painting } from "../src/worlds/painting.ts";
 import { beside, besideMouth, captionSpot, edgePoint, signSpot, touches } from "../src/ui/hud/draw.ts";
 import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
 import { boxAt, keepOf } from "../src/ui/hud/keep.ts";
-import { plantToShow } from "../src/ui/hud/plant.ts";
+import { plantForHim, plantToShow } from "../src/ui/hud/plant.ts";
 import { hidden } from "../src/ui/hud/sight.ts";
 import type { GameState, V3, WorldSpec } from "../src/contract.ts";
 import { isUpright, toStage, unitFor } from "../src/ui/size.ts";
@@ -34,7 +34,7 @@ test("an upright screen maps fingers to the turned stage", () => {
   assert.deepEqual(toStage(390, 0, stage), [0, 0]); assert.deepEqual(toStage(0, 844, stage), [844, 390]);
 });
 test("no line has more than four words", () => {
-  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth", "ring", "raise", "cover", "lump", "pepper"].map((h) => hintLine(h, "kick")!)];
+  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth", "ring", "raise", "cover", "lump", "pepper", "candy", "thread"].map((h) => hintLine(h, "kick")!)];
   for (const l of lines) assert.ok(l && l.split(" ").length <= 4, l);
 });
 
@@ -183,6 +183,23 @@ test("the sock: a pepper needs a ball, and each way to lose has a tip of its own
   assert.equal(hintNow({ hint: "pepper", button: "bomb", partner: 2, boss: null }), "swap"); assert.equal(hintNow({ hint: "pepper", button: "kick", partner: 2, boss: null }), "pepper");
   assert.ok(answered("propOff").includes(hintLine("pepper", "kick")!) && answered("taste").includes(hintLine("pepper", "kick")!));
   for (const by of ["bite", "spit"]) assert.deepEqual([tipFor(by, 0).sign, tipFor(by, 1).sign], ["away", "pepper"]); assert.match(tipFor("pop", 0).line, /hole/); assert.equal(tipFor("pop", 0).sign, "hole"); assert.equal(tipFor("pop", 1).sign, "pepper");
+});
+
+test("the sock in rounds 2 and 3: sprinkles, the thread, and the yarn ball at the right hole", () => {
+  const s = (round: number, stage: number) => ({ setup: { round, world: "felt" }, phase: "boss", boss: { id: "sock", stage } }) as unknown as GameState;
+  assert.equal(newsOf(s(1, 3)), null); assert.deepEqual([newsOf(s(2, 1))?.film, newsOf(s(3, 1))?.film], ["candy", "thread"]);
+  assert.equal(hintKey("pull", s(3, 1)), "thread"); assert.equal(hintKey("pull", { ...s(3, 1), setup: { world: "popup" } } as never), "pull");
+  assert.ok(answered("yum").includes(newsOf(s(2, 1))!.line) && answered("thread").includes(newsOf(s(3, 1))!.line), "the film says the same words as the hint");
+  for (const by of ["bite", "spit"]) assert.deepEqual([tipFor(by, 0, s(2, 1)).sign, tipFor(by, 1, s(2, 1)).sign, tipFor(by, 0, s(3, 1)).sign], ["candy", "away", "thread"]);
+  assert.deepEqual([tipFor("pop", 0, s(2, 3)).sign, tipFor("pop", 1, s(2, 3)).sign, tipFor("pop", 0, s(2, 2)).sign, tipFor("pop", 0, s(1, 3)).sign], ["yarn", "hole", "hole", "hole"]);
+});
+
+test("a turned friend does not hide the pepper that the sock would swallow now", () => {
+  const props = [{ id: "a", kind: "pepper", pos: [6, 0, 0], r: 1 }, { id: "b", kind: "pepper", pos: [2, 0, 6], r: 1 }] as never;
+  const see = (act: string, wide = 1, more = {}, on = 1, solids = [] as never) => plantForHim({ phase: "boss", prop: null, peppers: [], props: [{ id: "a", on: 1, left: 1 }, { id: "b", on, left: on }], boss: { id: "sock", act, pos: [0, 0, 0], x: { wide } }, ...more } as never, { props, solids }, [2, 0, 9])?.id ?? null;
+  assert.equal(see("hungry"), "b", "the nearest one"); assert.equal(see("tied", 1, {}, 0), "a", "that one is not ripe"); assert.equal(see("hungry", 0), null, "his mouth is shut"); for (const act of ["under", "dizzy", "swallow", "down"]) assert.equal(see(act), null, act);
+  assert.equal(see("hungry", 1, { peppers: [{ id: "a" }] }), null, "one is on its way"); assert.equal(see("hungry", 1, { boss: { id: "robot", act: "hungry", pos: [0, 0, 0], x: { wide: 1 } } }), null);
+  assert.equal(see("hungry", 1, {}, 1, [{ id: "y", look: "yarn", pos: [1, 0, 3], turn: 0, shape: { kind: "round", r: 1.3 }, h: 2 }] as never), "a", "a ball of yarn is in the way of the nearest one");
 });
 
 test("the story of the pepper waits for a ripe one near the hero with a crook in its way", () => {

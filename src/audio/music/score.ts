@@ -17,8 +17,10 @@ export type Mood = {
   open: boolean;
   /** Quiet moments: the title, a result. */
   rest: boolean;
+  /** 1 to 3: a place that comes back has another color. */
+  round: number;
 };
-export const calm = (): Mood => ({ wave: 0, crooks: 0, danger: 0, stage: 0, open: false, rest: false });
+export const calm = (): Mood => ({ wave: 0, crooks: 0, danger: 0, stage: 0, open: false, rest: false, round: 1 });
 
 /** beat within the bar, MIDI note, length in beats, strength */
 export type Note = { beat: number; midi: number; len: number; vel: number };

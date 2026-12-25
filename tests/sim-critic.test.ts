@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { WorldId } from "../src/contract.ts";
+import type { Boss, WorldId } from "../src/contract.ts";
 import { goalsFrom, placeToThrow, type AimWorld } from "../src/sim/aim.ts";
 import { graspable } from "../src/sim/carry.ts";
 import { createGround, isFree, pose } from "../src/sim/ground.ts";
@@ -9,6 +9,7 @@ import { hyp } from "../src/sim/math.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run as play } from "../src/sim/players/run.ts";
 import { WORLDS } from "../src/worlds/index.ts";
+import type { World } from "../src/sim/world.ts";
 import { active, input, put, run, setup, units } from "./help/sim.ts";
 
 const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt"];
@@ -234,4 +235,50 @@ for (const world of ["painting", "popup"] as const) test(`${world}: a dizzy boss
   }
   assert.ok(first > 1.8 && first < 2.3, `${first}`);
   assert.deepEqual(w.state.hintAt, b.pos);
+});
+
+test("the ghost keeps his whole entrance after a loss: a slow player gets the first chance to hit him there", () => {
+  const w = createWorld(setup({ pals: 42, losses: 1, from: { wave: 3, bossStage: 3 } }));
+  run(w, 9, {}, () => w.state.boss?.act === "startled");
+  assert.equal(w.state.boss!.act, "startled");
+  assert.equal(w.state.phase, "bossIntro");
+  assert.ok(!w.state.brief && w.lamps.some((x) => x > 0));
+});
+
+for (const world of READY.filter((x) => x !== "painting")) test(`${world}: after a loss to the boss his entrance is short, and still safe`, () => {
+  for (const round of [1, 2, 3] as const) for (const bossStage of [1, 2, 3]) {
+    const start = (losses: number) => {
+      const w = createWorld(setup({ world, round, pals: 42, losses, from: { wave: 3, bossStage } }));
+      const what: string[] = [];
+      while (w.state.phase !== "boss") {
+        step(w, input());
+        assert.equal(w.state.warnings.length, 0);
+        for (const e of w.state.events) if (e.type === "boss") what.push(e.what);
+      }
+      const time = w.state.time;
+      step(w, input());
+      return { w, what, time };
+    };
+    const first = start(0);
+    const again = start(1);
+    assert.ok(first.time > 5 && !first.w.state.brief, "the first meeting shows the trick");
+    assert.ok(again.time <= 3, `${again.time.toFixed(2)} s`);
+    assert.deepEqual(again.what, ["rise"]);
+    // He is as large, stands as firm and holds the same things as after the whole show.
+    const [a, b] = [first.w.state.boss!, again.w.state.boss!];
+    assert.ok(Math.abs(a.size - b.size) < 1e-6, `size ${a.size}, ${b.size}`);
+    assert.equal(b.act, a.act);
+    // What is not there now has no place.
+    const parts = (x: Boss) => x.parts?.map((p) => [p.act, p.act === "none" ? 0 : Math.round(p.pos[1] * 100)]);
+    assert.deepEqual(parts(b), parts(a));
+    assert.deepEqual(again.w.state.props.map((p) => [p.on, p.lava ?? 0]), first.w.state.props.map((p) => [p.on, p.lava ?? 0]));
+    // And he gives the same time before his first danger.
+    const wait = (w: World) => {
+      const from = w.state.time;
+      while (!w.state.warnings.length && w.state.time < from + 20) step(w, input());
+      return w.state.time - from;
+    };
+    const [x, y] = [wait(first.w), wait(again.w)];
+    assert.ok(y > 0.5 && y > x - 1.5, `round ${round}, stage ${bossStage}: first danger after ${y.toFixed(1)} s, before ${x.toFixed(1)} s`);
+  }
 });

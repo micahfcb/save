@@ -1,17 +1,21 @@
 import type { WorldSound } from "../kinds.ts";
 import { HERO } from "../music/motif.ts";
-import { drops, drum, figure, ground, sing, stab, tune } from "../music/score.ts";
+import { drops, drum, figure, ground, sing, stab, tune, type Layer, type Mood } from "../music/score.ts";
 import { inCrowd } from "./moment.ts";
 
 /** The beat is counted double here, so the hero tune takes two of these beats for each of its own. */
 const HERO_WIDE = HERO.map((n) => ({ ...n, beat: 2 * n.beat, len: 2 * n.len }));
 
-/** A spring morning on somebody's sofa: a ukulele, a whistle, a comb with paper, hands that clap, and the sewing machine keeps the time. An easy stroll that is counted fast, 176, so one turn of the spin is five of its beats. */
+/** Who sings the tunes: the whistle, and in round 3 somebody by the lamp, on a clay flute. */
+const day = (m: Mood) => (m.round < 3 ? 1 : 0), lamp = (m: Mood) => (m.round > 2 ? 1 : 0), waves = (m: Mood) => (m.wave ? 1 : 0);
+
+/** A spring morning on somebody's sofa: a ukulele, a whistle, a comb with paper, hands that clap, and the sewing machine keeps the time. An easy stroll that is counted fast, 176, so one turn of the spin is five of its beats.
+ * Round 2 is the candy shop: a step higher, and thimbles ring along with every tune. Round 3 is late in the day: lower, with a clay flute and neighbors who hum. */
 export const felt: WorldSound = {
   pack: "world.felt",
   band: { lead: "whistler", bell: "thimble", brass: "kazoo", low: "bumble", bass: "gut", pad: "hum" },
   music: {
-    id: "felt", bpm: 176, key: 5, minor: false, opening: [1, 0, 3, 2, 4, 0, 5],
+    id: "felt", bpm: 176, key: (m) => [5, 7, 2][m.round - 1], minor: false, opening: [1, 0, 3, 2, 4, 0, 5],
     phrases: [
       { bars: 8, chords: ["C", "C", "C", "F", "F", "G", "C", "C"], tunes: { hero: HERO_WIDE } },
       { bars: 8, chords: ["C", "C", "F", "F", "G", "G", "C", "C"], tunes: { air: tune("G4 1 C5 .5 E5 1 D5 .5 C5 1 E5 1.5 G5 1.5 - 1 A5 1 F5 .5 A5 1 G5 .5 F5 1 A5 1.5 C6 1.5 - 1 B5 1 G5 .5 D5 1 E5 .5 F5 1 G5 1.5 B5 1.5 A5 .5 B5 .5 C6 1 G5 .5 E5 1 D5 .5 E5 1 C5 2 - 2") } }, // hands in the pockets
@@ -21,7 +25,10 @@ export const felt: WorldSound = {
       { bars: 5, rest: true, chords: ["C", "F", "C", "G", "C"], tunes: { slow: tune("G4 .5 C5 .5 E5 1 G5 2 F5 .5 A5 .5 C6 3") } }, // the thread is at its end. A new one goes through the eye, and the pedal starts again
     ],
     layers: [
-      { inst: "whistler", gain: 1, lead: true, on: (m) => (m.wave ? 1 : 0), play: sing("hero") }, { inst: "whistler", gain: 0.95, lead: true, play: sing("air") }, { inst: "whistler", gain: 0.85, lead: true, on: (m) => (m.wave ? 1 : 0), play: sing("answer") },
+      { inst: "whistler", gain: 1, lead: true, on: (m) => day(m) * waves(m), play: sing("hero") }, { inst: "whistler", gain: 0.95, lead: true, on: day, play: sing("air") }, { inst: "whistler", gain: 0.85, lead: true, on: (m) => day(m) * waves(m), play: sing("answer") },
+      { inst: "ocarina", gain: 1.1, lead: true, on: (m) => lamp(m) * waves(m), play: sing("hero") }, { inst: "ocarina", gain: 1.05, lead: true, on: lamp, play: sing("air") }, { inst: "ocarina", gain: 0.95, lead: true, on: (m) => lamp(m) * waves(m), play: sing("answer") },
+      ...["hero", "air", "answer"].map((part): Layer => ({ inst: "thimble", gain: 0.55, on: (m) => (m.round === 2 ? 1 : 0) * (part === "air" ? 1 : waves(m)), play: sing(part) })),
+      { inst: "hum", gain: 0.36, on: lamp, play: (b) => (b.n % 2 ? [] : stab("6...", [60, 67], 3.6)(b)) },
       { inst: "kazoo", gain: 0.75, lead: true, on: (m) => (m.wave ? 1 : 0), play: sing("call") },
       { inst: "uke", gain: 1.15, lead: true, play: sing("pick") }, { inst: "uke", gain: 0.9, rest: true, play: sing("slow") },
       { inst: "stitch", gain: 0.8, drum: true, rest: true, play: (b) => (b.phrase.rest ? (b.n === 4 ? drum("3...4.56")(b) : []) : drum("7.4.6.4.", "7.4.6.44")(b)) },

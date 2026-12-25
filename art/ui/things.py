@@ -406,6 +406,53 @@ def knit_hole():
         joined(rolled([(c * .70, s * .70 * .46, .37), (math.cos(a + .10) * .92, math.sin(a + .10) * .92 * .46, .36)], .034), clay(hexa("#f3e6cf"), .7, .8, .3))
 
 
+def yarn():
+    """A ball of yarn, wound in all directions. It lies on the rim where the sock comes up."""
+    c = clay(hexa("#2f9c9a"), .75, 1, .3)
+    joined([ball(.72, (0, 0, .72))], c)
+    turns = []
+    # Bundles of five threads side by side, each bundle in a way of its own.
+    for lean, turn in ((.2, .3), (1.25, 1.2), (.9, -.9), (1.45, 2.3), (.5, 2.0), (1.1, .2)):
+        n = (math.sin(lean) * math.cos(turn), math.sin(lean) * math.sin(turn), math.cos(lean))
+        u = (-math.sin(turn), math.cos(turn), 0)
+        v = (n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0])
+        for off in (-.30, -.15, 0, .15, .30):
+            r = math.sqrt(.745 ** 2 - off * off)
+            turns.append(coil([tuple(n[j] * off + r * (math.cos(s) * u[j] + math.sin(s) * v[j]) + (.76 if j == 2 else 0) for j in range(3)) for s in [math.tau * k / 40 for k in range(40)]], .078, closed=True))
+    joined(turns, c)
+    joined(rolled([(.42, -.60, .30), (.62, -.82, .12), (.86, -.80, .10), (.98, -.92, .10)], .055), c)
+
+
+def thread():
+    """The loose end of a red thread: a wave, and a large loop to hold it, wound with cream."""
+    red, cream = clay(hexa("#e0261c"), .6, 1, .35), clay(hexa("#fbe9cf"), .6, 1, .3)
+    way = [(-1.02 + 1.12 * k / 60, .11 * math.sin(k * .25), .18) for k in range(61)]
+    x, y = way[-1][:2]
+    handmade(joined(rolled(way, .095) + [ball(.17, (x, y, .24))], red), .008, 5, .006)
+    ring = lambda a: (x + .42 - .38 * math.cos(a), y + .38 * math.sin(a), .24)
+    for k in range(12):
+        joined(rolled([ring(math.tau * (k + j / 6) / 12) for j in range(7)], .125 if k % 2 else .118), cream if k % 2 else red)
+
+
+def tie():
+    """The same thread, pulled tight around his neck, with a knot."""
+    c = clay(hexa("#e0261c"), .6, 1, .35)
+    wound = []
+    for h, lean in ((.34, .06), (.12, -.06), (-.10, .06), (-.32, -.03)):
+        wound += rolled([(.84 * math.cos(s), h - .24 * math.sin(s) + lean * math.cos(s), .3 + .5 * math.sin(s)) for s in [math.pi * k / 28 for k in range(29)]], .092)
+    knot = [ball(.15, (-.30, .0, 1.05)), coil([(-.30 - .24 - .22 * math.cos(a), .10 + .17 * math.sin(a), 1.05) for a in [math.tau * k / 16 for k in range(16)]], .06, closed=True), coil([(-.30 + .24 + .22 * math.cos(a), .10 + .17 * math.sin(a), 1.05) for a in [math.tau * k / 16 for k in range(16)]], .06, closed=True)]
+    handmade(joined(wound + knot, c), .008, 5, .006)
+
+
+def candy():
+    """Sprinkles that burst apart."""
+    colors = ["#ff5fa8", "#ffd23c", "#3cc7e8", "#fff3dc", "#5b6be0", "#f0382e"]
+    for i in range(30):
+        a, r = i * 2.39996, .10 + .84 * math.sqrt((i + .5) / 30)
+        x, y, t = r * math.cos(a), r * math.sin(a), a + (.6 if i % 2 else -.4)
+        joined(rolled([(x - .10 * math.cos(t), y - .10 * math.sin(t), .2), (x + .10 * math.cos(t), y + .10 * math.sin(t), .2)], .058), clay(hexa(colors[i % 6]), .3, 1, .5))
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
@@ -424,6 +471,7 @@ THINGS = {
     "nose": (nose, 2.0, 120, None, 0), "peg": (peg, 2.2, 80, None, 0), "door": (comic_door, 2.0, 140, None, 0), "door-post": (comic_post, 2.0, 100, None, 0), "flag": (corner_flag, 2.2, 110, None, 0),
     "stand": (paper_stand, 2.3, 180, None, 0), "tab": (pull_tab, 2.0, 120, None, 0), "field": (field_open, 2.05, 180, None, 0),
     "card": (card_wall, 2.2, 180, None, 0), "can-ring": (can_ring, 2.1, 120, None, 0), "lava": (lambda: lava_ball(True), 2.1, 120, None, 0), "lump": (lambda: lava_ball(False), 2.1, 120, None, 0),
+    "yarn": (yarn, 2.3, 150, None, 8), "thread": (thread, 2.3, 150, None, 8), "tie": (tie, 2.3, 150, None, 0), "candy": (candy, 2.3, 150, None, 0),
     "pepper": (pepper, 2.1, 120, None, 0),
     "hole": (knit_hole, 2.15, 150, None, 0),
     "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),

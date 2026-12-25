@@ -246,20 +246,32 @@ test("the real robot: each thing that he does has its own cue, once, and his bel
 });
 test("the real sock: each thing that he does has its own cue, once, and a pepper burns higher and higher until he turns green", async () => {
   const { realLevel } = await import("../src/audio/lab/play.ts"), met = new Set<string>(); let burns = 0;
-  const own: Record<string, string> = { rise: "sock.rise", up: "sock.up", bite: "sock.bite", spit: "sock.spit", taste: "sock.gulp", burp: "sock.burp", sick: "sock.sick", pat: "sock.pat", yum: "sock.sugar", down: "sock.down", full: "sock.woozy", slip: "sock.slip" };
-  for (const stage of [1, 2, 3]) for (const who of ["beginner", "masher"]) {
-    const k = desk("felt"), l = realLevel(who, 4 - stage, 1, "felt", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(), bed = k.d.voices.bed.bind(k.d.voices); let level = 0, rate = 0, before = 0;
+  const own: Record<string, string> = { rise: "sock.rise", up: "sock.up", bite: "sock.bite", spit: "sock.spit", taste: "sock.gulp", burp: "sock.burp", sick: "sock.sick", pat: "sock.pat", yum: "sock.sugar", down: "sock.down", full: "sock.woozy", slip: "sock.slip", thread: "sock.thread", dive: "sock.eep", miss: "sock.miss" };
+  for (const [round, who] of [[1, "beginner"], [1, "masher"], [2, "planner"], [3, "planner"], [3, "beginner"]] as const) for (const stage of [1, 2, 3]) {
+    const k = desk("felt"), l = realLevel(who, 4 - stage, round, "felt", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(), bed = k.d.voices.bed.bind(k.d.voices); let level = 0, rate = 0, before = 0;
     k.d.voices.bed = (n, g, gain, r, ...more) => { if (n === "sock.sizzle") { level = gain; rate = r ?? 1; } return bed(n, g, gain, r, ...more); };
     for (let t = 0; t < l.seconds; t += STEP) {
       const e = l.step(t), from = k.hits.length; k.frame(l.state, e); const b = l.state.boss, now = k.hits.slice(from).map((h) => h.name);
-      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(own[x.what], (told.get(own[x.what]) ?? 0) + 1); assert.ok(now.includes(own[x.what]), `${x.what}: ${now.join()}`); }
-      for (const w of l.state.warnings) if (b && e.some((x) => x.type === "warn" && x.id === w.id) && [b.x.m0, b.x.m1].includes(w.id)) assert.ok(now.includes(w.id === b.x.m1 ? "warn.shake" : b.act === "aim" ? "warn.bite" : "warn.spit"), now.join());
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(own[x.what], (told.get(own[x.what]) ?? 0) + 1); if (x.what === "dive") told.set(own.down, (told.get(own.down) ?? 0) + 1); assert.ok(now.includes(own[x.what]), `${x.what}: ${now.join()}`); }
+      for (const w of l.state.warnings) if (b && e.some((x) => x.type === "warn" && x.id === w.id) && [b.x.m0, b.x.m1, b.x.m2].includes(w.id)) assert.ok(now.filter((n) => /^warn\.(shake|bite|spit)/.test(n)).length === 1 && now.includes(w.id !== b.x.m0 ? "warn.shake" : b.act === "aim" ? "warn.bite" : "warn.spit"), now.join());
+      for (const [act, name] of [["yum", "sock.chew"], ["tied", "sock.strain"]]) if (b?.act === act) { met.add(act); assert.ok(k.d.voices.list.some((v) => v.name === name && v.end === Infinity), name); }
       if (b?.act === "swallow" && b.x.ate === 2) { assert.ok(level > 0 && rate >= before, `${level}, ${rate}`); before = rate; } else { if (before > 1.5) burns++; before = 0; if (b && b.act !== "show") assert.equal(level, 0, b.act); }
     }
-    for (const what of ["bite", "spit", "burp", "sick", "down"]) assert.equal(k.named(own[what]).length, told.get(own[what]) ?? 0, what);
+    for (const what of ["bite", "spit", "burp", "sick", "down", "thread", "dive", "miss"]) assert.equal(k.named(own[what]).length, told.get(own[what]) ?? 0, what);
     assert.deepEqual([...k.missing], []);
   }
-  assert.ok(burns > 4, `${burns} peppers`); for (const what of ["up", "bite", "spit", "taste", "burp", "sick", "pat", "down", "full", "slip"]) assert.ok(met.has(what), what);
+  assert.ok(burns > 4, `${burns} peppers`); for (const what of ["up", "bite", "spit", "taste", "burp", "sick", "pat", "down", "full", "slip", "yum", "thread", "tied", "dive", "miss"]) assert.ok(met.has(what), what);
+});
+test("after a loss the entrance is short: it is heard whole, and nothing of it is left at the first warning", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts");
+  for (const [where, own] of [["comic", "word.land"], ["popup", "pitch.up"], ["tin", "robot.land"], ["felt", "sock.rise"]] as const) {
+    const k = desk(where), l = realLevel("beginner", 2, 1, where, { losses: 1, from: { wave: 3, bossStage: 1 } }), play = k.d.voices.play.bind(k.d.voices), made: { name: string; start: number; length: number; v: { end: number } }[] = [];
+    k.d.voices.play = (name, q) => { const v = play(name, q); if (v && name.startsWith(own.split(".")[0])) made.push({ name, start: v.start, length: v.end - v.start, v }); return v; };
+    let begun = 0, warned = 0; for (let t = 0; t < 12 && !warned; t += STEP) { const e = l.step(t); k.frame(l.state, e); if (l.state.phase === "boss" && !begun) begun = t; if (e.some((x) => x.type === "warn")) warned = t; }
+    const first = made.filter((m) => m.start < begun && !/^letter/.test(m.name)); assert.ok(begun < 3 && warned > begun, where); assert.equal(first.filter((m) => m.name === own).length, where === "comic" ? 4 : 1);
+    for (const m of first) { assert.ok(m.v.end - m.start > m.length - 0.05, `${m.name} is cut off`); assert.ok(m.v.end < warned, `${m.name} sounds over the first warning`); }
+    assert.equal(k.d.player.playing, BOSS_OF[where]);
+  }
 });
 test("a kicked pepper sings once, is heard in the air, and a stem that only nods is quieter than one that is picked", () => {
   const k = desk("felt"), s = still("won", "felt"); k.frame(s); k.hits.length = 0; s.peppers = [{ id: "pepper-1", pos: p, heading: 0 }]; k.frame(s, [{ type: "propOff", id: "pepper-1", pos: p }]);

@@ -153,15 +153,15 @@
 /* Two seconds at the start of the fight: the ball flies into the lantern, the light spreads, and in it he turns solid. */
 .lesson { --w: calc(var(--u) * 52); position: absolute; left: max(calc(var(--u) * 3.5), calc(var(--safe-l) + var(--u))); top: calc(var(--u) * 19); width: var(--w); height: calc(var(--w) * .5); opacity: 0; visibility: hidden; isolation: isolate; }
 .lesson.right { left: auto; right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); }
-.lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"], .lesson[data-kind="stand"], .lesson[data-kind="card"] { --time: 3s; } .lesson[data-kind="robot"] { --time: 6s; } .lesson[data-kind="sock"] { --time: 5s; } .lesson[data-kind="pitch"] { --time: 4.6s; }
+.lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"], .lesson[data-kind="stand"], .lesson[data-kind="card"] { --time: 3s; } .lesson[data-kind="robot"] { --time: 6s; } .lesson[data-kind="sock"] { --time: 5s; } .lesson:is([data-kind="candy"], [data-kind="thread"]) { --time: 7s; } .lesson[data-kind="pitch"] { --time: 4.6s; }
 .lesson.on { visibility: visible; animation: lesson var(--time, 2s) linear both; }
 .lesson > span { position: absolute; inset: 0; display: none; }
-.lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order, .lesson[data-kind="stand"] .for-stand, .lesson[data-kind="pitch"] .for-pitch, .lesson[data-kind="card"] .for-card, .lesson[data-kind="robot"] .for-robot, .lesson[data-kind="sock"] .for-sock { display: block; }
+.lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order, .lesson[data-kind="stand"] .for-stand, .lesson[data-kind="pitch"] .for-pitch, .lesson[data-kind="card"] .for-card, .lesson[data-kind="robot"] .for-robot, .lesson[data-kind="sock"] .for-sock:not(.for-candy, .for-thread), .lesson[data-kind="candy"] .for-candy, .lesson[data-kind="thread"] .for-thread { display: block; }
 .lesson[data-kind="news"] { --time: 6s; --w: calc(var(--u) * 25); height: var(--w); font-size: calc(var(--u) * 2); } .lesson.on[data-kind="news"] .for-news { display: block; } .lesson[data-kind="news"] b, .lesson[data-kind="news"]::before { display: none; }
 .lesson:not([data-kind="ghost"]) b { background: linear-gradient(#f4e7c6, #9fd0ea); box-shadow: inset 0 0 calc(var(--u) * 1.4) rgba(60, 30, 20, .55); }
 .lesson:not([data-kind="ghost"]) b i { display: none; }
 .lesson[data-kind="card"] b, .lesson[data-kind="robot"] b { background: linear-gradient(#cdb6ea 58%, #a98fd0 59%, #8f78b8); }
-.lesson[data-kind="sock"] b { background: linear-gradient(#bfe6f2 46%, #7fd0bb 47%, #58b39f); }
+.lesson:is([data-kind="sock"], [data-kind="candy"], [data-kind="thread"]) b { background: linear-gradient(#bfe6f2 46%, #7fd0bb 47%, #58b39f); }
 .lesson[data-kind="stand"] b, .lesson[data-kind="pitch"] b { background: linear-gradient(#bfe3ea 38%, #8fcf93 39%, #5fae6d); }
 /* A small picture in a brass frame, so nobody takes the ghost in it for a second one. */
 .lesson::before { content: ""; position: absolute; inset: calc(var(--u) * -2.2); z-index: -2; border: calc(var(--u) * 3.2) solid transparent; border-image: var(--plate) 46 60 fill / 1; border-image-width: calc(var(--u) * 3) calc(var(--u) * 4); }
@@ -232,6 +232,28 @@
 @keyframes l-s-up { 0%, 18% { transform: none; } 32% { transform: scale(.96, 1.06); } 42% { transform: scale(1.14, .84); filter: none; } 48% { transform: scale(.94, 1.08); filter: none; } 56%, 64% { transform: rotate(-3deg); filter: none; opacity: 1; } 65%, 100% { transform: rotate(-3deg); opacity: 0; } }
 @keyframes l-s-down { 0%, 63% { opacity: 0; } 64% { transform: rotate(-3deg); opacity: 1; } 69% { transform: scale(1.1, .88); } 74% { transform: rotate(6deg); } 79% { transform: rotate(-6deg); } 86% { transform: none; } 97%, 100% { transform: translateY(-34%) scale(.92); opacity: 1; } }
 @keyframes l-s-hand { 0%, 74% { transform: translate(-20%, -90%); opacity: 0; } 77% { opacity: 1; } 83% { transform: none; } 86% { transform: scale(.84); } 97%, 100% { transform: translateY(-72%) scale(.84); opacity: 1; } }
+/* Rounds 2 and 3 begin with the new thing, and end as round 1. */
+.lesson .for-sock .shut { width: 42%; height: 84%; left: 51%; top: 4%; transform-origin: 50% 92%; }
+.lesson .for-sock .candy { width: 50%; height: 100%; left: 44%; top: 0; opacity: 0; } .lesson .for-sock .bomb { width: 17%; height: 34%; left: 60%; top: 32%; }
+.lesson .for-sock :is(.she, .me) { width: 21%; height: 42%; left: 3%; top: 52%; } .lesson .for-candy .ball { left: 20%; top: 60%; }
+.lesson .for-sock .tie { width: 27%; height: 54%; left: 59%; top: 51%; opacity: 0; } .lesson .for-sock .thread { width: 30%; height: 60%; left: 28%; top: 45%; scale: -1 1; } .lesson .for-thread .hand { left: 24%; top: 56%; }
+.lesson.on .for-sock .shut { animation: l-c-shut 7s linear both; } .lesson.on :is(.for-candy, .for-thread) .up { animation: l-c-up 7s linear both; } .lesson.on :is(.for-candy, .for-thread) .down { animation: l-c-down 7s linear both; }
+.lesson.on :is(.for-candy, .for-thread) .pepper { animation: l-c-pepper 7s linear both; } .lesson.on .for-thread .ball { animation: l-c-ball 7s linear both; } .lesson.on .for-candy .ball { animation: l-c-shot 7s linear both; }
+.lesson.on .for-candy .she { animation: l-c-she 7s linear both; } .lesson.on .for-candy .me { animation: l-c-me 7s linear both; } .lesson.on .for-candy .bomb { animation: l-c-bomb 7s linear both; } .lesson.on .for-candy .candy { animation: l-c-candy 7s linear both; }
+.lesson.on .for-thread .thread { animation: l-t-thread 7s linear both; } .lesson.on .for-thread .hand { animation: l-t-hand 7s linear both; } .lesson.on .for-thread .tie { animation: l-t-tie 7s linear both; }
+@keyframes l-c-shut { 0%, 8%, 16% { transform: none; } 12% { transform: rotate(3deg); } 25% { transform: none; opacity: 1; } 27%, 100% { transform: scale(1.1, .9); opacity: 0; } }
+@keyframes l-c-up { 0%, 25% { transform: scale(1.1, .9); opacity: 0; } 27% { transform: scale(.92, 1.1); opacity: 1; } 31% { transform: scale(1.06, .95); } 35%, 43%, 51% { transform: none; } 39%, 47% { transform: rotate(-4deg); } 62% { transform: scale(.96, 1.06); } 69% { transform: scale(1.14, .84); } 73% { transform: scale(.94, 1.08); } 78%, 81% { transform: rotate(-3deg); opacity: 1; } 82%, 100% { transform: rotate(-3deg); opacity: 0; } }
+@keyframes l-c-down { 0%, 80% { opacity: 0; } 81% { transform: rotate(-3deg); opacity: 1; } 85% { transform: scale(1.1, .88); } 89% { transform: rotate(6deg); } 93% { transform: rotate(-6deg); } 97%, 100% { transform: none; opacity: 1; } }
+@keyframes l-c-ball { 0%, 44% { transform: translate(-190%, 120%); opacity: 0; } 46% { opacity: 1; } 54% { transform: none; opacity: 1; } 62%, 100% { transform: translate(-170%, 130%); opacity: 0; } }
+@keyframes l-c-shot { 0%, 44% { transform: translate(-60%, 40%); opacity: 0; } 46%, 50% { transform: translate(-60%, 40%); opacity: 1; } 54% { transform: none; opacity: 1; } 63%, 100% { transform: translate(30%, 60%); opacity: 0; } }
+@keyframes l-c-pepper { 0%, 53% { transform: none; } 55% { transform: scale(1.1, .88); } 61% { transform: translate(100%, -20%) rotate(150deg) scale(.9); } 67% { transform: translate(196%, 22%) rotate(320deg) scale(.6); opacity: 1; } 69%, 100% { transform: translate(198%, 26%) rotate(350deg) scale(.2); opacity: 0; } }
+@keyframes l-c-she { 0%, 6% { transform: none; } 9% { transform: scale(1.1, .86); } 13% { transform: scale(.94, 1.1); } 17%, 38% { transform: none; opacity: 1; } 42%, 100% { transform: scale(0, 1); opacity: 0; } }
+@keyframes l-c-me { 0%, 41% { transform: scale(0, 1); opacity: 0; } 45% { transform: none; opacity: 1; } 51% { transform: scale(1.1, .88); } 55% { transform: scale(.95, 1.08); } 60%, 100% { transform: none; opacity: 1; } }
+@keyframes l-c-bomb { 0%, 9% { transform: translate(-300%, 66%) scale(.7); opacity: 0; } 11% { opacity: 1; } 18% { transform: translate(-150%, -60%) rotate(160deg); } 25% { transform: rotate(330deg); opacity: 1; } 27%, 100% { transform: rotate(330deg) scale(1.4); opacity: 0; } }
+@keyframes l-c-candy { 0%, 24% { transform: scale(.15); opacity: 0; } 26% { opacity: 1; } 32% { transform: scale(1) rotate(16deg); opacity: 1; } 43%, 100% { transform: scale(1.12) rotate(22deg) translateY(16%); opacity: 0; } }
+@keyframes l-t-hand { 0% { transform: translate(-30%, 90%); opacity: 0; } 4% { opacity: 1; } 11% { transform: none; } 14% { transform: scale(.84); } 25%, 34% { transform: translate(-84%, 0) scale(.84); opacity: 1; } 42%, 100% { transform: translate(-150%, 90%); opacity: 0; } }
+@keyframes l-t-thread { 0%, 14% { transform: none; } 25%, 81% { transform: translateX(28%) scale(1.5, .6); opacity: 1; } 86%, 100% { transform: translateX(-10%) scale(.7, .8); opacity: 0; } }
+@keyframes l-t-tie { 0%, 23% { transform: scale(1.5); opacity: 0; } 28% { transform: scale(.92); opacity: 1; } 32%, 81% { transform: none; opacity: 1; } 85%, 100% { transform: scale(1.1); opacity: 0; } }
 /* Pull the flag, he falls on his back, a ball into his mouth, and he folds up small. */
 .lesson .for-pitch .up { width: 42%; height: 84%; left: 50%; top: 2%; transform-origin: 50% 76%; }
 .lesson .for-pitch .field { width: 40%; height: 80%; left: 51%; top: 10%; transform-origin: 50% 92%; opacity: 0; }

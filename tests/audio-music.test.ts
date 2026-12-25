@@ -9,7 +9,7 @@ import { BOSSES, WORLDS } from "../src/audio/places.ts";
 
 const PLACES = Object.values(WORLDS), OF_PLACES = PLACES.map((w) => w.music), FIGHTS = Object.values(BOSSES).map((b) => b.music), COMMON = [museum, release, win, loss, after];
 const PIECES: Score[] = [...COMMON, ...OF_PLACES, ...FIGHTS];
-const MOODS: Partial<Mood>[] = [{}, { rest: true }, { wave: 1, crooks: 3 }, { wave: 1, crooks: 1 }, { wave: 3, crooks: 7, danger: 1 }, { stage: -1 }, { stage: 1 }, { stage: 3, open: true }];
+const MOODS: Partial<Mood>[] = [{}, { rest: true }, { wave: 1, crooks: 3 }, { wave: 1, crooks: 1 }, { wave: 3, crooks: 7, danger: 1 }, { stage: -1 }, { stage: 1 }, { stage: 3, open: true }].flatMap((m) => [1, 2, 3].map((round) => ({ ...m, round })));
 const recipes = Object.values(PACKS).flat() as Recipe[], names = new Set(recipes.map((r) => r.name));
 const zones = (inst: string) => recipes.filter((r) => r.note !== undefined && r.name.startsWith(`${inst}.`)).map((r) => r.note!);
 let seed = 3; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -39,8 +39,8 @@ test("long and strong notes of a tune never rub against the chord", () => {
 });
 test("the band grows with the wave and the crowd, and falls back for the last crook", () => {
   const on = (s: Score, m: Partial<Mood>) => s.layers.filter((l) => (l.on ? l.on({ ...calm(), ...m }) : 1) > 0).length;
-  const grows = (s: Score, moods: Partial<Mood>[]) => { const n = moods.map((m) => on(s, m)); assert.ok(n.every((x, i) => !i || x > n[i - 1]), `${s.id}: ${n.join()}`); };
-  for (const w of OF_PLACES) grows(w, [{}, { wave: 1, crooks: 1 }, { wave: 1, crooks: 3 }, { wave: 2, crooks: 5 }, { wave: 3, crooks: 7, danger: 1 }]);
-  for (const b of FIGHTS) grows(b, [{ stage: -1 }, { stage: 1 }, { stage: 2 }, { stage: 3 }, { stage: 3, open: true }]);
+  const grows = (s: Score, moods: Partial<Mood>[], round: number) => { const n = moods.map((m) => on(s, { ...m, round })); assert.ok(n.every((x, i) => !i || x > n[i - 1]), `${s.id}: ${n.join()}`); };
+  for (const round of [1, 2, 3]) for (const w of OF_PLACES) grows(w, [{}, { wave: 1, crooks: 1 }, { wave: 1, crooks: 3 }, { wave: 2, crooks: 5 }, { wave: 3, crooks: 7, danger: 1 }], round);
+  for (const round of [1, 2, 3]) for (const b of FIGHTS) grows(b, [{ stage: -1 }, { stage: 1 }, { stage: 2 }, { stage: 3 }, { stage: 3, open: true }], round);
 });
 test("pieces that repeat have a real rest", () => { for (const s of [museum, after, ...OF_PLACES, ...FIGHTS]) assert.ok(s.phrases.some((p) => p.rest), s.id); });

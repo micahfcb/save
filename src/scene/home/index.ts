@@ -5,6 +5,7 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, ShaderMaterial, Vector3 } from "three";
 import type { GameEvent, GameState, V3, WorldSpec } from "../../contract.ts";
 import { SHADE, look } from "../kit.ts";
+import { drawFronts } from "./fronts.ts";
 import { merged, put, type Home } from "./models.ts";
 import { around, drawArc } from "./ring.ts";
 
@@ -21,7 +22,7 @@ export function createHome(home: Home, spec: WorldSpec, gloss = 0.42): Homely {
 
   // The jail and the two halves of its door.
   const { pos, turn } = spec.jail, at = put(pos[0], pos[1], pos[2], turn), out3 = new Vector3(0, 0, 1).applyAxisAngle(new Vector3(0, 1, 0), Math.PI - turn);
-  const jail = new Mesh(keep(merged([{ geometry: home.geometry("jail"), at }])), home.clay), door = new InstancedMesh(home.geometry("leaf"), home.clay, 2); jail.name = "jail"; door.name = "door"; door.frustumCulled = false; root.add(jail, door); made.push(door);
+  const jail = new Mesh(keep(merged([{ geometry: home.geometry("jail"), at }])), home.clay), door = new InstancedMesh(home.geometry("leaf"), home.clay, 2); jail.name = "jail"; drawFronts(jail, Math.atan2(out3.x, out3.z)); door.name = "door"; door.frustumCulled = false; root.add(jail, door); made.push(door);
   const doorX = pos[0] + out3.x * 2.35, doorZ = pos[2] + out3.z * 2.35, /** Half the doorway. */ HALF = 1.78, WIDE = 2.0;
   let angle = 0, speed = 0, rattle = 9, away = 0;
   /** Both halves hang on posts beside the doorway and open toward the square. */

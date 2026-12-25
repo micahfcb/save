@@ -39,6 +39,9 @@ const bars = (s: number, sink: number): Pose => ({ ...bend(14, 0, 10 + sink, 4 *
 /** A shudder from the cuff to the tuft. */
 const shudder = (s: number): Pose => ({ ...bend(-6, 6, 2, 12 * s, -24 * s), ...gape(0.12), head: [BOW * 0.67 - 14, 26 * s, 14 * s], tuft: [0, 0, 44 * s], size: [0.97, 1.03, 0.97] });
 
+/** Away from the thread, to one side, with the mouth open. */
+const strain = (s: number): Pose => ({ ...bend(-26, 32, 34, 16 * s, -10 * s), head: [BOW * 0.67 - 42, 0, 10 * s], jaw: [36, 0, 0], snout: [-25, 0, 0], tongue1: [-3, 0, 0], tongue3: [20, 0, 16 * s], tuft: [-40, 0, 20 * s], size: [0.93, 1.10, 0.93] });
+
 export const MOVES: Record<string, Move> = {
   still: { keys: [[0, sway(1)], [0.7, { ...sway(0), size: [1.03, 0.97, 1.03] }], [1.4, sway(-1)], [2.1, { ...sway(0), size: [0.98, 1.02, 0.98] }]], loop: 2.8 },
   under: { keys: [[0, pipe(0, 0)]] },
@@ -64,9 +67,14 @@ export const MOVES: Record<string, Move> = {
   /** The pepper: first nothing, then all of him. At the end everything comes out. */
   sick: { share: true, keys: [[0, { ...sway(0), ...bend(-14, 0, 0), head: [BOW * 0.67 - 8, 0, 0], tuft: [-60, 0, 0], size: [0.9, 1.12, 0.9] }], [0.2, shudder(1)], [0.3, shudder(-1)], [0.4, shudder(1)], [0.5, shudder(-1)], [0.6, full(1.1, 0, 6)], [0.68, { ...bend(18, 34, 24), ...gape(1), head: [BOW * 0.67 - 30, 0, 0], tongue1: [-6, 0, 0], tongue3: [30, 0, 0], tuft: [-50, 0, 0] }], [0.86, { ...bend(14, 32, 26), ...gape(0.7), head: [BOW * 0.67 - 22, 0, 6], tongue3: [44, 0, 0] }], [1, sick(0.5, 0.4)]] },
   dizzy: { keys: [[0, sick(1, 0)], [0.5, sick(1, 1)], [1, sick(0.55, 0.4)], [1.5, sick(1, 0.2)]], loop: 2 },
-  yum: { keys: [[0, { ...sway(1.6), ...gape(0.55), tongue2: [0, 16, 0], tongue3: [30, 14, 8] }], [0.17, { ...sway(0), ...gape(0.8), size: [1.08, 0.92, 1.08], tongue3: [36, 0, 0] }], [0.34, { ...sway(-1.6), ...gape(0.55), tongue2: [0, -16, 0], tongue3: [30, -14, -8] }], [0.51, { ...sway(0), ...gape(0.8), size: [0.95, 1.06, 0.95], tongue3: [36, 0, 0] }]], loop: 0.68 },
-  /** The thread holds him at the cuff. He pulls upward with all his length, and springs back. */
-  tied: { keys: [[0, { ...hungry(0, 1), size: [1.1, 0.86, 1.1] }], [0.2, { ...bend(-10, 4, 6, 8, -6), ...gape(0.8), head: [BOW * 0.67 - 40, 0, 8], tongue3: [30, 0, 0], tuft: [40, 0, 0], size: [0.86, 1.2, 0.86] }], [0.42, { ...bend(-8, 4, 6, -8, 6), ...gape(0.85), head: [BOW * 0.67 - 40, 0, -8], tongue3: [30, 0, 0], tuft: [40, 0, 0], size: [0.84, 1.24, 0.84] }], [0.52, { ...hungry(1, -1), size: [1.12, 0.84, 1.12] }], [0.7, hungry(0, 0)]], loop: 0.9 },
+  /** Oh! He sees the pepper, stands up like a candle, and is gone. */
+  dive: { share: true, keys: [[0, { ...sway(0), ...bend(-20, 0, -6), ...gape(0), head: [BOW * 0.67 - 4, 0, 0], tuft: [-70, 0, 0], size: [0.86, 1.18, 0.86] }], [0.2, { ...bend(-14, 4, -4), ...gape(0), head: [BOW * 0.67 - 2, 0, 0], tuft: [-60, 0, 0], size: [0.9, 1.12, 0.9] }], [0.38, pipe(0, 0, 0.84)], [1, pipe(0, 0, 0.8)]] },
+  /** Is it over? First one side, then the other, and then he is hungry again. */
+  peek: { share: true, keys: [[0, pipe(0, 0, 0.8)], [0.35, { ...peer(0.8), size: [0.96, 1.04, 0.96] }], [0.6, { ...peer(-0.8), size: [0.96, 1.04, 0.96] }], [0.82, { ...sway(0), size: [1.06, 0.93, 1.06] }], [1, hungry(0, 0)]] },
+  /** The mouth stays open the whole time: now a pepper can go in. He licks his lips from one side to the other. */
+  yum: { keys: [[0, { ...hungry(0.2, 1.8), tongue1: [-6, 14, 0], tongue2: [-4, 26, 6], tongue3: [10, 26, 14] }], [0.17, { ...hungry(0.8, 0), tongue3: [30, 0, 0], size: [1.10, 0.90, 1.10] }], [0.34, { ...hungry(0.2, -1.8), tongue1: [-6, -14, 0], tongue2: [-4, -26, -6], tongue3: [10, -26, -14] }], [0.51, { ...hungry(0.8, 0), tongue3: [30, 0, 0], size: [0.97, 1.04, 0.97] }]], loop: 0.68 },
+  /** The thread holds him at the cuff. He pulls back with all his length and springs forward again. The mouth never shuts. */
+  tied: { keys: [[0, { ...hungry(1, 0), size: [1.12, 0.86, 1.12], tuft: [50, 0, 0] }], [0.2, strain(1)], [0.45, strain(1.25)], [0.54, { ...hungry(1, -1), size: [1.14, 0.84, 1.14], tuft: [50, 0, 0] }], [0.7, strain(-1)], [0.95, strain(-1.25)], [1.04, { ...hungry(1, 1), size: [1.14, 0.84, 1.14], tuft: [50, 0, 0] }]], loop: 1.1 },
   carried: { keys: [[0, limp(1)], [0.17, limp(0)], [0.34, limp(-1)], [0.51, limp(0)]], loop: 0.68 },
   flying: { keys: [[0, { ...limp(0.5, 0.6), ...gape(0.8), tongue2: [-20, 0, 0], tongue3: [-30, 0, 0], tuft: [60, 0, 0], size: [0.86, 1.2, 0.86] }], [0.12, { ...limp(-0.5, 0.6), ...gape(0.8), tongue2: [-20, 0, 0], tongue3: [-30, 0, 0], tuft: [60, 0, 0], size: [0.86, 1.2, 0.86] }]], loop: 0.24 },
   jailed: { keys: [[0, bars(0.2, 0)], [1.1, bars(1, 4)], [2.2, bars(1, 9)], [2.7, bars(0, 0)], [3.6, bars(-1, 4)], [4.6, bars(-1, 9)]], loop: 5.2 },

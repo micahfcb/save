@@ -239,5 +239,6 @@ export function stepPhase(w: World): void {
       sendHunter(w);
     }
   }
-  else if (s.phase === "bossIntro" && s.phaseT >= w.boss!.intro) startBoss(w);
+  // One step before `rise` would go on to the show.
+  else if (s.phase === "bossIntro" && (s.brief ? s.boss!.act === "rise" && s.boss!.t > s.boss!.dur - 1.5 * STEP : s.phaseT >= w.boss!.intro)) startBoss(w);
 }

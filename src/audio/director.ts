@@ -65,7 +65,7 @@ export class Director {
     this.desk = {
       say: (name, group, more) => this.say(name, group, more), notes: (inst, near, gap, more) => this.notes(inst, near, gap, more),
       hush: (db, s) => this.hush(db, s),
-      bed: (name, level, from, rate = 1, group = "world") => { const w = from && place(this.here, from); this.voices.bed(name, group, level * (w?.gain ?? 1), rate, 12000, name, w?.pan ?? 0); },
+      bed: (name, level, from, rate = 1, group = "world", inStep = false) => { const w = from && place(this.here, from); this.voices.bed(name, group, level * (w?.gain ?? 1), rate, 12000, name, w?.pan ?? 0, inStep); },
     };
   }
 
@@ -159,6 +159,7 @@ export class Director {
     m.wave = s.phase === "intro" ? 0 : Math.max(1, s.wave || 1, Math.min(3, Math.floor(crooks / 6) + 1)); m.crooks = crooks; m.danger = danger;
     m.stage = s.phase === "bossIntro" ? -1 : s.phase === "boss" ? s.boss?.stage ?? 1 : 0;
     m.open = !!s.boss && !!this.boss?.open(s.boss);
+    m.round = s.setup.round;
     m.rest = s.phase === "won" || s.phase === "lost";
   }
 

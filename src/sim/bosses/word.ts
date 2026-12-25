@@ -665,7 +665,7 @@ export const word: BossRules = {
   },
   begin(w) {
     const b = boss(w);
-    if (b.act === "sneeze") march(w, b);
+    if (b.act === "sneeze" || b.act === "rise") march(w, b);
   },
   step(w) {
     const b = boss(w);

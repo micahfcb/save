@@ -87,6 +87,13 @@ test("whoever has won all nine levels finds the robot open, and the covered pict
 test("whoever has won all ten levels finds the sock open, and keeps everything", () => {
   const ten = LEVELS.slice(0, 10); assert.deepEqual(LEVELS[10], { world: "felt", round: 1 });
   const p = repaired({ pals: 41, streak: 4, losses: {}, levels: Object.fromEntries(ten.map((l) => [`${l.world}-${l.round}`, [true, false, true]])) });
-  assert.equal(nextLevel(p), 10); assert.ok(LEVELS.every((_, i) => isOpen(p, i))); assert.equal(p.pals, 41); assert.ok(ten.every((l) => starsOf(p, l) === 2)); assert.equal(starsOf(p, LEVELS[10]), 0);
+  assert.equal(nextLevel(p), 10); assert.deepEqual(LEVELS.map((_, i) => isOpen(p, i)), LEVELS.map((_, i) => i <= 10)); assert.equal(p.pals, 41); assert.ok(ten.every((l) => starsOf(p, l) === 2)); assert.equal(starsOf(p, LEVELS[10]), 0);
   assert.equal(levelAfter(p, 9), 10); assert.equal(setupFor(p, 10, 1).world, "felt");
+});
+
+test("the sock comes three times in a row, each time after a win", () => {
+  assert.deepEqual(LEVELS.slice(10, 13), [1, 2, 3].map((round) => ({ world: "felt", round })));
+  let p = repaired({ pals: 41, streak: 0, losses: {}, levels: Object.fromEntries(LEVELS.slice(0, 11).map((l) => [`${l.world}-${l.round}`, [true, true, true]])) });
+  assert.equal(nextLevel(p), 11); assert.equal(isOpen(p, 12), false); p = afterWin(p, 11, [true, false, false], 5);
+  assert.equal(nextLevel(p), 12); assert.equal(setupFor(p, 12, 1).round, 3); assert.equal(starsOf(p, LEVELS[10]), 3);
 });

@@ -18,12 +18,14 @@ export const makeBulk = (half: number, front: number, back = front): Bulk => ({ 
  * Every place that names a unit (target, events, carries) may hold such an id.
  */
 export type BossRules = {
-  /** Seconds in which the boss shows his trick in safety. */
+  /** Seconds in which the boss shows his trick in safety. After a loss to him only his act `rise` is played (`state.brief`). */
   intro: number;
+  /** His show is a part of the fight, because he can be hit in it already. So it is never left out. */
+  whole?: boolean;
   create(w: World, stage: number): Boss;
   /** Moves and attacks, also during the intro. */
   step(w: World): void;
-  /** The fight begins. */
+  /** The fight begins: after the show, or at the end of `rise`. */
   begin(w: World): void;
   /** What a kick or a bomb can aim at now. The list is reused by the next call. */
   spots(w: World): readonly Spot[];

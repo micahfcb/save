@@ -15,7 +15,7 @@ import { active, flatDist, isTurned, units, type Skill, type World } from "./wor
  */
 const TEACH = new Set(["move", "kick", "grab", "spin", "letGo", "swap"]);
 /** So often the player does it before the hint is gone. */
-const ENOUGH: Record<string, number> = { move: 1, kick: 1, grab: 1, spin: 1, letGo: 2, swap: 1, rescue: 2, dodge: 2, lantern: 2, lure: 2, door: 2, pull: 2, tab: 3, nose: 2, wall: 2, mouth: 2 };
+const ENOUGH: Record<string, number> = { move: 1, kick: 1, grab: 1, spin: 1, letGo: 2, swap: 1, rescue: 2, dodge: 2, lantern: 2, lure: 2, door: 2, pull: 2, tab: 3, nose: 2, wall: 2, mouth: 2, candy: 2 };
 /** So much trouble brings it back. */
 const TROUBLE = 3;
 
@@ -68,7 +68,8 @@ function learn(w: World, e: GameEvent): void {
       else if (e.what === "crash") done(w, "wall");
       else if (e.what === "clang" || e.what === "burp") trouble(w, "mouth");
       else if (e.what === "gulp") done(w, "mouth");
-      else if (e.what === "pull") done(w, "pull");
+      else if (e.what === "pull" || e.what === "thread") done(w, "pull");
+      else if (e.what === "yum") done(w, "candy");
       break;
   }
 }
@@ -124,7 +125,7 @@ function choose(w: World): Hint | null {
     const h = b.hint;
     s.hintAt = b.at;
     // What to do now, for whoever has tried in vain or meets this boss for the first time.
-    return w.hints[h] === undefined || open(w, h) || h === "kick" ? h : null;
+    return w.hints[h] === undefined || open(w, h) || h === "kick" || h === "swap" ? h : null;
   }
   if (open(w, "move") && w.walked < 3) return "move";
   if (open(w, "swap") && s.partner !== null && s.wave >= 2 && s.phaseT > 5 && a.kind !== "sprinkle") return "swap";

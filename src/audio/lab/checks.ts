@@ -27,7 +27,7 @@ const music = (where: Place): [string, Score, Partial<Mood>][] => {
   const w = WORLDS[where]!.music, b = BOSSES[BOSS_OF[where]]!.music;
   return [
     ["title", museum, { rest: true }], ["gallery", museum, {}], ["intro", w, {}], ["wave 1", w, { wave: 1, crooks: 3 }], ["last crook", w, { wave: 1, crooks: 1 }], ["wave 2", w, { wave: 2, crooks: 5 }], ["wave 3, danger", w, { wave: 3, crooks: 7, danger: 1 }],
-    ["release", release, {}], ["boss shows himself", b, { stage: -1 }], ["boss 1", b, { stage: 1 }], ["boss 2", b, { stage: 2 }], ["boss 3", b, { stage: 3 }], ["boss 3, open", b, { stage: 3, open: true }], ["win", win, {}], ["loss", loss, {}], ["after", after, {}],
+    ["release", release, {}], ["boss shows himself", b, { stage: -1 }], ["boss 1", b, { stage: 1 }], ["boss 2", b, { stage: 2 }], ["boss 3", b, { stage: 3 }], ["boss 3, open", b, { stage: 3, open: true }], ...[2, 3].flatMap((round): [string, Score, Partial<Mood>][] => (where === "felt" ? [[`round ${round}, intro`, w, { round }], [`round ${round}, wave 3`, w, { wave: 3, crooks: 7, danger: 1, round }], [`round ${round}, boss 1`, b, { stage: 1, round }], [`round ${round}, boss 3`, b, { stage: 3, round }]] : [])), ["win", win, {}], ["loss", loss, {}], ["after", after, {}],
   ];
 };
 /** Every state of the music for itself. */
@@ -73,7 +73,8 @@ export const MOMENTS: Record<string, () => Scene> = {
   ...Object.fromEntries(["rise", "poke", "stick", "tug", "pull", "fall", "open", "shoot", "back", "gulp", "clang", "burp", "getup", "full", "wake", "slip"].map((what) => [`pitch ${what}`, tells("popup", what)])), "pitch gulps and gets up": tells("popup", "gulp", (s) => { s.boss!.act = "getup"; }),
   ...Object.fromEntries(["rise", "load", "shoot", "rest", "stick", "cool", "burn", "back", "clang", "hurt", "belly", "full", "rock", "stuck", "wake", "slip"].map((what) => [`robot ${what}`, tells("tin", what)])),
   "felt pepper swings": one([{ type: "pepperSwing", id: "1", pos: near }], undefined, "felt"),
-  ...Object.fromEntries(["rise", "show", "up", "bite", "spit", "hungry", "swallow", "burp", "sick", "pat", "yum", "down", "full", "wake", "slip"].map((what) => [`sock ${what}`, tells("felt", what)])),
+  ...Object.fromEntries(["rise", "show", "up", "bite", "spit", "hungry", "swallow", "burp", "sick", "pat", "yum", "down", "full", "wake", "slip", "thread", "dive", "miss"].map((what) => [`sock ${what}`, tells("felt", what)])),
+  ...Object.fromEntries(["yum", "tied"].map((act) => [`sock stays ${act}`, () => scene(still("won", "felt"), 4, [{ t: 0, do: (s) => { s.units = s.units.filter((u) => u.side === "hero"); on.felt(s); } }, { t: 0.5, do: (s) => { Object.assign(s.boss!, { act, t: 0, dur: 5 }); } }])])),
   "sock tastes a pepper": () => scene(still("won", "felt"), 4, [{ t: 0, do: (s) => { s.units = s.units.filter((u) => u.side === "hero"); on.felt(s); } }, { t: 0.5, do: (s) => { Object.assign(s.boss!, { act: "swallow", x: { ate: 2, gulp: 0 } }); return [{ type: "boss", what: "taste", pos: s.boss!.pos, stage: 1 }]; } }, ...Array.from({ length: 11 }, (_, i) => ({ t: 0.6 + i * 0.1, do: (s: GameState) => { s.boss!.x.gulp = (i + 1) / 12; } })), { t: 1.7, do: (s) => { s.boss!.act = "sick"; } }]),
   "robot sees it come": tells("tin", "back", (s) => { s.boss!.act = "show"; }), "robot, his own foot": tells("tin", "hurt", (s) => { s.boss!.act = "show"; }),
 };

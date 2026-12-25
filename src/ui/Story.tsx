@@ -1,10 +1,11 @@
 /** What to do, played by small things of clay on a golden dish. The element around it, or itself, names the one that shows: `data-sign`. */
 import { Pic } from "./pic.tsx";
 
-export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | News;
+export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | Exclude<News, "sock-2" | "sock-3">;
 /** What a boss does more in his second and third round: boss and round. */
-export type News = "ghost-2" | "ghost-3" | "word-2" | "word-3" | "pitch-2" | "pitch-3" | "robot-2" | "robot-3";
-export const ALL_NEWS: News[] = ["ghost-2", "ghost-3", "word-2", "word-3", "pitch-2", "pitch-3", "robot-2", "robot-3"];
+export type News = "ghost-2" | "ghost-3" | "word-2" | "word-3" | "pitch-2" | "pitch-3" | "robot-2" | "robot-3" | "sock-2" | "sock-3";
+/** Those in the small square film. The sock has films of his own. */
+export const ALL_NEWS: Sign[] = ["ghost-2", "ghost-3", "word-2", "word-3", "pitch-2", "pitch-3", "robot-2", "robot-3"];
 /** Somebody who gets dizzy: he sways, and two stars go around him. */
 export const Dizzy = ({ name, className = "" }: { name: string; className?: string }) => <span className={`dizzy ${className}`}><Pic name={name} /><Pic name="star-on" className="star" /><Pic name="star-on" className="star two" /></span>;
 const BOSS = <span className="spelled">{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} />)}</span>;
@@ -25,6 +26,9 @@ const STORIES: Record<Sign, React.ReactNode> = {
   pepper: <><Pic name="bed" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /></>,
   fling: <><Pic name="bed" /><Dizzy name="crook-sneak" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /></>,
   hole: <><Pic name="bed" className="dish" /><Pic name="hole" className="rim" /><Pic name="lamine" className="me" /></>,
+  candy: <><Pic name="bed" className="dish" /><Pic name="sock-2" className="shut" /><Pic name="sock-1" className="wide" /><Pic name="candy" className="candy" /><Pic name="bomb" className="bomb" /></>,
+  thread: <><Pic name="bed" className="dish" /><Pic name="sock-2" className="shut" /><Pic name="sock-1" className="wide" /><Pic name="tie" className="tie" /><Pic name="thread" className="thread" /><Pic name="hand" className="hand" /></>,
+  yarn: <><Pic name="bed" className="dish" /><Pic name="hole" className="rim other" /><Pic name="hole" className="rim" /><Pic name="sock-1" className="him" /><Pic name="hole" className="rim front" /><Pic name="yarn" className="ball" /><Pic name="lamine" className="me" /></>,
   pull: <><Pic name="bed" /><Pic name="flag" className="foot" /><Pic name="flag" className="flag" /><Pic name="hand" className="hand" /></>,
   mouth: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,
   back: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,

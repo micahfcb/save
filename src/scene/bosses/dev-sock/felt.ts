@@ -22,6 +22,8 @@ const jail = felt.jail.pos, small = 0.42;
 const eat = (what: number) => (b: Boss, k: number) => { b.x.gulp = k; b.x.ate = what; };
 const lane = (b: Boss, s: GameState, t: number, dur: number) => { const u = s.units[0], a = Math.atan2(u.pos[0] - b.pos[0], u.pos[2] - b.pos[2]), far = Math.min(8, Math.hypot(u.pos[0] - b.pos[0], u.pos[2] - b.pos[2]) + 0.8); b.x.tx = b.pos[0] + Math.sin(a) * far; b.x.tz = b.pos[2] + Math.cos(a) * far; s.warnings = [{ id: 1, shape: { kind: "line", to: [b.x.tx, 0, b.x.tz], w: 1.4 }, pos: [b.pos[0], 0, b.pos[2]], t, dur }]; };
 const spit = (from: number, to: number) => (b: Boss, k: number) => { const a = Math.PI - b.heading, far = 1.9 + 14 * (from + (to - from) * k); b.parts = [{ id: "spit", act: "fly", heading: b.heading, t: 0, dur: 1, pos: [b.pos[0] + Math.sin(a) * far, 0.55 + 2 * Math.exp(-(far - 1.9) * 0.5), b.pos[2] + Math.cos(a) * far] }]; };
+/** The red thread toward the hero, as the rules put it. */
+const thread = (act: string, from = 0) => (b: Boss, _k: number, s: GameState) => { const u = s.units[0], a = Math.atan2(u.pos[0] - b.pos[0], u.pos[2] - b.pos[2]) - 0.6; b.parts = [{ id: "spit", act: "none", heading: 0, t: 0, dur: 0, pos: [0, 0, 0] }, { id: "thread", act, heading: b.heading, t: from + b.t, dur: 0, pos: [b.pos[0] + Math.sin(a) * 1.9, 0.25, b.pos[2] + Math.cos(a) * 1.9] }]; };
 const SCRIPTS: Record<string, Beat[]> = {
   /** The whole cycle of round 1. */
   cycle: [["under", 1], ["shake", 1.4, (b, k, s) => { s.warnings = [{ id: 2, shape: { kind: "ring", r: 1.9 }, pos: [b.pos[0], 0, b.pos[2]], t: k * 1.4, dur: 1.4 }]; }], ["up", 0.6], ["look", 0.8], ["aim", 1.6, (b, k, s) => lane(b, s, k * 1.6, 1.6)], ["bite", 0.35, (b, _k, s) => lane(b, s, 1.6, 1.6)], ["hungry", 4.2], ["down", 0.7], ["under", 0.5]],
@@ -30,8 +32,11 @@ const SCRIPTS: Record<string, Beat[]> = {
   pepper: [["aim", 0.8, (b, k) => { b.x.mouth = soft(k * 2); }], ["swallow", 1.2, eat(2)], ["sick", 1.2], ["dizzy", 3]],
   show: [["rise", 1.8], ["show", 7, (b, _k, s) => { const t = b.t, from: V3 = [-3, 0, 3]; void s; b.parts = t < 1.1 ? [{ id: "spit", act: "fly", heading: 2.4, t, dur: 1, pos: [from[0] + (b.pos[0] - from[0]) * soft(t / 1.1) * 0.84, 0.5 + 2.2 * soft((t - 0.65) / 0.45), from[2] + (b.pos[2] - from[2]) * soft(t / 1.1) * 0.84] }] : []; b.x.gulp = t >= 1.1 && t < 2.3 ? (t - 1.1) / 1.2 : -1; b.x.ate = 1; b.x.sick = t > 4.7 && t < 5.9 ? 1 : 0; }], ["still", 0.5]],
   jail: [["jailed", 2, (b) => { b.pos = [...jail]; b.size = small; b.heading = felt.jail.turn; }], ["slip", 1.2, (b) => { b.pos = [...jail]; b.size = small; }]],
-  /** Rounds 2 and 3: sprinkles taste like candy, and the red thread holds him. */
-  later: [["hungry", 0.5], ["yum", 1.4], ["tied", 1.8]],
+  /** Rounds 2 and 3: sprinkles taste like candy, the red thread holds him, he dives from a pepper, and two holes tremble. */
+  candy: [["look", 0.8], ["aim", 0.8], ["yum", 3]],
+  thread: [["look", 0.8, thread("out")], ["hungry", 2, thread("out", 0.8)], ["tied", 3, thread("tight")]],
+  dive: [["hungry", 0.4], ["down", 0.7, (b) => { b.x.back = 1; }], ["under", 0.35, (b) => { b.x.back = 1; }], ["up", 0.6, (b) => { b.x.back = 2; }], ["hungry", 0.5, (b) => { b.x.back = 0; }]],
+  two: [["under", 0.4], ["shake", 1.4, (b, k, s) => { b.x.fake = 1; s.warnings = [0, 1].map((i) => ({ id: 2 + i, shape: { kind: "ring", r: 1.9 }, pos: [HOLES[i][0], 0, HOLES[i][1]], t: k * 1.4, dur: 1.4 })); }], ["up", 0.6, (b) => { b.x.fake = -1; }]],
   won: [["jailed", 3, (b, _k, s) => { b.pos = [...jail]; b.size = small; s.phase = "won"; }]],
   carried: [["dizzy", 0.5], ["carried", 1.6, (b, _k, s) => { const u = s.units[0]; b.size = small; u.carries = -1; if (b.t < 0.35) { u.act = "grab"; u.t = b.t; u.dur = 0.35; } else { u.act = "carry"; u.t = b.t - 0.35; } b.pos = [...u.pos]; }], ["flying", 0.7, (b, k, s) => { const u = s.units[0]; u.carries = undefined; u.act = "idle"; b.size = small; b.pos = [u.pos[0], 1.2 + 2 * k, u.pos[2] - 9 * k]; }]],
 };
@@ -69,4 +74,4 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
   },
 };
 const go = async (name: string, ...a: never[]) => { Object.assign(window, { done: null }); let done: unknown; try { done = await jobs[name](...a); } catch (e) { done = String(e instanceof Error ? e.stack : e); } Object.assign(window, { done: done ?? "ok" }); return done; };
-Object.assign(window, { go, ready: true });
+Object.assign(window, { go, bench, ready: true });

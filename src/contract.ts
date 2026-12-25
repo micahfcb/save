@@ -184,6 +184,8 @@ export type GameState = {
   warnings: Warning[];
   props: PropState[];
   boss: Boss | null;
+  /** This boss has won here before: his entrance is only `rise`, without the show, and then the fight begins. Never at the ghost. */
+  brief?: boolean;
   /** World 5: peppers in the air, at most 3, in the waves too. `id` is the plant that it came from, `pos` its middle. */
   peppers?: { id: string; pos: V3; heading: number }[];
   jail: { inside: number; /** 0 shut, 1 open. */ door: number };
