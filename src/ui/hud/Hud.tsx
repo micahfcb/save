@@ -4,7 +4,7 @@ import { Pic } from "../pic.tsx";
 import { ALL_NEWS, Dizzy, Story } from "../Story.tsx";
 import { HudView, type HudHandle, type HudParts } from "./view.ts";
 
-const HOODS = 8;
+const HOODS = 10;
 /** The energy around a portrait: whole, or half broken off with a danger sign. The next hit turns him then. */
 const Ring = () => <span className="energy"><Pic name="energy" className="whole" /><Pic name="energy-low" className="low" /><Pic name="alert" className="alert" /></span>;
 const Beads = () => <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /><Pic name="beads-lock" className="part lock" /></span>;

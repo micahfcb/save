@@ -1,7 +1,8 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { BossId } from "../src/contract.ts";
-import { JOINING, chosen, joinedOf, knownOf, mustPick, newcomers, placesFor, tapped, teamOf } from "../src/game/heroes.ts";
+import { JOIN } from "../src/scene/joining.ts";
+import { JOINING, LANDED, joinsNow, chosen, joinedOf, knownOf, leads, mustPick, newcomers, placesFor, tapped, teamOf } from "../src/game/heroes.ts";
 import { afterWin, fresh, keyOf, repaired, setupFor, type Progress } from "../src/game/progress.ts";
 import { LEVELS, WORLDS } from "../src/worlds/index.ts";
 
@@ -46,6 +47,14 @@ test("a tap on a card always does something", () => {
   let p = placesFor(["lamine", "sprinkle", "ghost", "word", "pitch"]);
   p = tapped(p, "sock"); assert.deepEqual(chosen(p), ["lamine", "sprinkle", "sock", "word", "pitch"]);
   p = tapped(p, "robot"); assert.deepEqual(chosen(p), ["lamine", "sprinkle", "sock", "robot", "pitch"], "not the one who has just come");
-  p = tapped(p, "lamine"); assert.deepEqual(p.who, [null, "sprinkle", "sock", "robot", "pitch"]);
-  p = tapped(p, "ghost"); assert.deepEqual(chosen(p), ["ghost", "sprinkle", "sock", "robot", "pitch"], "the first place is the one who is played");
+  p = tapped(p, "lamine"); assert.deepEqual(p.who, ["sprinkle", null, "sock", "robot", "pitch"], "somebody always stands in front");
+  p = tapped(p, "ghost"); assert.deepEqual(chosen(p), ["sprinkle", "ghost", "sock", "robot", "pitch"]);
+  p = leads(p, "robot"); assert.deepEqual(chosen(p), ["robot", "ghost", "sock", "sprinkle", "pitch"], "a tap below brings him to the front");
+  assert.equal(leads(p, "robot"), p); assert.equal(leads(p, "word"), p);
+});
+test("a press cannot skip the moment in which a boss joins", () => {
+  const was = JOINING.ready; assert.equal(LANDED, JOIN.land); JOINING.ready = ["ghost"];
+  const s = (more: object) => ({ boss: { id: "ghost" }, setup: { world: "painting", ...more } }) as unknown as Parameters<typeof joinsNow>[0];
+  assert.equal(joinsNow(s({})), true); assert.equal(joinsNow(s({ team: ["ghost", "lamine"] })), false); assert.equal(joinsNow(s({ team: ["lamine", "sprinkle"], joined: ["ghost"] })), false);
+  JOINING.ready = []; assert.equal(joinsNow(s({})), false); JOINING.ready = was;
 });

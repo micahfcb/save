@@ -1,7 +1,9 @@
 /**
  * The Word. Four letters, B O S S, with eyes and one big nose. Together they stamp. A kick at the nose and they fall apart.
- * Then each letter is a crook with a question of its own. One goes to jail, the others get a fright and spell
- * themselves together again from what is still free: stage 1 BOSS, stage 2 three letters, stage 3 the rest.
+ * Then each letter is a crook with a question of its own. The jail must spell his name: B, O, S, S. The sign above it shows who
+ * comes next. The right one stays in, the others get a fright and spell themselves together again from what is still free.
+ * So each letter is a round of its own, four in all: BOSS, OSS, SS, S. No throw and no power jails two in one round.
+ * stage 1 BOSS, stage 2 OSS, stage 3 SS and then S (`lit` 3). A wrong one looks out, shakes his head and jumps out again. That costs nothing.
  *
  * SIZE. A letter is 1.8 m wide, 2.6 m high, 0.8 m thick. In the word they stand side by side, 1.85 m apart, with `pos`
  * in the middle and `heading` out of the front. The nose is in the middle of the front. Size 0.6 for a carried letter.
@@ -17,7 +19,7 @@
  *   stuck        full of sprinkles
  *   apart        the letters are on their own. `pos` is the middle of the free ones, `solid` is 0
  *   call 2.2     the free letters run to one place, 8 m before the hero as the camera looks, and spell themselves together. Harmless.
- *                It follows each letter that goes to jail, as long as two or more are free, and `apart` when its time is over
+ *                It follows each letter that goes to jail, also when only one is left, and `apart` when its time is over
  *   jailed 2.6   all are in: the end
  *
  * PARTS (boss.parts), always four, in this order: "b", "o", "s1", "s2". Ids in `target`, `carries`, events: -2, -3, -4, -5.
@@ -26,6 +28,7 @@
  *       "dizzy"    can be grabbed. "glued" the same, in sprinkles. "wedged" the same: B in a wall
  *       "tangled"  only both S together: one knot. One grab lifts both, one throw jails both
  *       "carried", "flying", "jailed" (sits in the jail for the rest of the fight)
+ *       "back" 1.5 s: a wrong one. For 0.7 s he stands in his place in the jail, then he jumps out through the open door. Harmless
  *   B:  "stroll" -> "puff" (warned line, scrapes his foot) -> "charge" -> "wedged" 4 s when a wall was in the way,
  *       or "skid" 1.3 s when not. His belly bounces a kick off, except in the skid. Question: what stands behind you?
  *   O:  "roll" along a circle (x.ox, x.oz, x.or, direction x.od, drawn on the ground), "wobble" 1.1 s now and then.
@@ -34,7 +37,8 @@
  *
  * X
  *   lit      right letters in a row, 0 to 4: so many of the empty letters above the jail are lit
- *   order    1 while no letter came in the wrong order. A wrong one only ends the bonus
+ *   order    always 1: the sign always shows the next one
+ *   clean    1 while no wrong letter was thrown in. Then the whole word pays more
  *   free     letters that are not in jail
  *   nose     1 while a kick at the nose counts
  *   left     1 to 0: time until the free letters call each other together
@@ -43,17 +47,18 @@
  *   last     place in `parts` of the letter that went to jail last, -1 none
  *   m0 m1 m2 ids of his warnings, 0 none. Together: the ring of the stamp is m0, the three rings of the ink are m0 to m2.
  *            Apart: the line of B is m0, those of the two S are m1 and m2
- *   (own memory of the rules: glue, turn, again, gx, gz, fromX, fromZ, seen, caught, gap, side)
+ *   jailed   1 from the moment when one stays in until the others are together again. Nobody can be hit or lifted then
+ *   (own memory of the rules: glue, turn, again, gx, gz, fromX, fromZ, seen, caught, gap, tired, side)
  *
  * EVENTS { type: "boss", what }
  *   rise, sneeze, stamp, shake, nose (a kick met letters, not the nose: he laughs and it wiggles), apart, call, together,
  *   puff, charge, crash (B in a wall), skid, turnback (O), whip, tangle,
- *   letter (a right one, the sign lights up), wrong (the sign stays as it is), spelled (all four in order), end.
+ *   letter (a right one, the sign lights up), wrong (he comes out again, `last` says who), spelled (all four in order), end.
  *   A letter in jail gives the usual `jailed` with boss: true. Every danger gives `warn`.
  */
 import { STEP, type Boss, type V3 } from "../../contract.ts";
 import { bossPrey, inView } from "../attack.ts";
-import { hitHero } from "../caught.ts";
+import { hitHero, mendAll } from "../caught.ts";
 import { covers, endWarning, findWarning, warnLine, warnRing } from "../danger.ts";
 import { cast, isFree, met, pushOut } from "../ground.ts";
 import { TAU, clamp, dirX, dirZ, distToLine, headingOf, hyp, turnTo, wrap } from "../math.ts";
@@ -81,18 +86,20 @@ const STAMP = { r: 3, commit: 1, more: 0.3 };
 /** The three rings of the ink stay where they are, so whoever walks out of one does not walk into the next. */
 const INK = { r: 2.2 };
 /** Until they call each other: a whole round apart, or one jump of fright after one of them went to jail. So each stage takes one throw. `wait`: so long a letter who cannot attack from his place stays there. */
-const APART = { time: 17, fright: 0.6, call: 2.2, wait: 5 };
+const APART = { time: 21, fright: 0.6, call: 2.2, wait: 5 };
 const CHARGE = { far: 12, speed: 13, w: 2, hit: 1.3, wedged: 4.5, skid: 1.4 };
 const ROLL = { speed: 6.2, go: 3.6, wobble: 1.2 };
-const WHIP = { far: 8.5, w: 1.7, time: 0.35 };
+const WHIP = { far: 8.5, w: 1.7, time: 0.35, /** Whoever is not wanted yet leaves the stage to the others: so long after each whip, and at first. */ other: 8, begin: 5 };
 const TANGLED = 6.5;
 const DIZZY = 4.5;
 
 const LOOSE = new Set(["dizzy", "glued", "wedged", "tangled"]);
 const GONE = new Set(["carried", "flying", "jailed"]);
+/** Thrown in by mistake: he looks out, and then he jumps. After it there is time enough for the right one. */
+const BACK = { act: "back", look: 0.7, time: 1.5, out: 5, left: 9 };
 const letters = (b: Boss) => b.parts as Letter[];
 const loose = (l: Letter) => LOOSE.has(l.act);
-const awake = (l: Letter) => !loose(l) && !GONE.has(l.act) && l.act !== "hop" && l.act !== "word";
+const awake = (l: Letter) => !loose(l) && !GONE.has(l.act) && l.act !== "hop" && l.act !== "word" && l.act !== BACK.act;
 const together = (b: Boss) => b.act !== "apart" && b.act !== "call" && b.act !== "jailed";
 const boss = (w: World) => w.state.boss!;
 
@@ -195,14 +202,14 @@ function fall(w: World): void {
     pushOut(w.ground, spot, R);
     l.gx = spot[0];
     l.gz = spot[2];
-    l.a = 0.8 + i * 0.7;
+    l.a = 0.8 + i * 0.7 + (i < S1 || right(b, i) ? 0 : WHIP.begin);
   });
 }
 const spot: V3 = [0, 0, 0];
 
-/** What he does before he is out of breath: more with each stage, and one more stamp in the later rounds. */
-const COMBOS: ("lift" | "shiver")[][] = [["lift"], ["shiver", "lift"], ["lift", "shiver"], ["shiver", "lift", "lift"]];
-const combo = (w: World, b: Boss) => COMBOS[Math.min(3, b.stage - 1 + (w.state.setup.round > 1 && b.stage > 1 ? 1 : 0))];
+/** What he does before he is out of breath, for each letter that is in: a stamp, the ink, both, and the last one alone stamps twice. In the later rounds more. */
+const COMBOS: ("lift" | "shiver")[][] = [["lift"], ["shiver"], ["lift", "shiver"], ["lift", "lift"], ["shiver", "lift", "lift"]];
+const combo = (w: World, b: Boss) => COMBOS[b.x.lit + (w.state.setup.round > 1 && b.x.lit > 0 ? 1 : 0)];
 /** The next attack of the row, or a rest. */
 function next(w: World, b: Boss): void {
   const row = combo(w, b);
@@ -330,7 +337,9 @@ const WORD: Record<string, (w: World, b: Boss) => void> = {
     }
     if (!there) return;
     for (const l of letters(b)) if (!GONE.has(l.act)) go(l, "word");
-    if (b.x.jailed) b.stage = Math.min(3, b.stage + 1);
+    if (b.x.jailed) b.stage = Math.min(3, b.x.lit + 1);
+    // The fourth round is still stage 3, but it is a new start for the heroes too.
+    if (b.x.jailed && b.x.lit === 3) mendAll(w);
     b.x.jailed = 0;
     b.x.tired = 0;
     tell(w, "together");
@@ -356,6 +365,12 @@ function apart(w: World, b: Boss): void {
       return;
     }
     if (loose(l)) {
+      // The round is over: nobody lies there any more.
+      if (b.x.jailed) {
+        if (l.act === "tangled") b.x.tangled = 0;
+        jump(l, l.pos[0], l.pos[2]);
+        return;
+      }
       busy = true;
       if (l.t >= l.dur) wake(w, i);
     } else if (l.act === "hop") {
@@ -368,6 +383,9 @@ function apart(w: World, b: Boss): void {
         l.pos[1] = 0;
         start(w, i);
       }
+    } else if (l.act === BACK.act) {
+      busy = true;
+      stepBack(w, l, i);
     } else if (i === B) stepB(w, l);
     else if (i === O) stepO(w, l);
     else stepS(w, i);
@@ -379,14 +397,8 @@ function apart(w: World, b: Boss): void {
     b.pos[0] = x / n;
     b.pos[2] = z / n;
   }
-  // One alone cannot spell anything, so he stays as he is.
-  const alone = b.x.free < 2;
-  if (alone) {
-    b.t = 0;
-    b.stage = 3;
-  }
   b.x.left = clamp(1 - b.t / b.dur, 0, 1);
-  if (b.t < b.dur || busy || alone) return;
+  if (b.t < b.dur || busy) return;
   list.forEach((_, i) => calm(w, i));
   const a = active(w);
   const to = ahead(w, 8, 2);
@@ -398,6 +410,33 @@ function apart(w: World, b: Boss): void {
   for (const l of list) if (!GONE.has(l.act)) go(l, "hop");
 }
 
+/** The jail does not keep him. */
+function comeBack(w: World, l: Letter, i: number): void {
+  const d = w.ground.door;
+  cell(w, l, i);
+  go(l, BACK.act, BACK.time);
+  const side = i === S2 ? 1.6 : 0;
+  l.gx = d.x + d.nx * BACK.out - d.nz * side;
+  l.gz = d.z + d.nz * BACK.out + d.nx * side;
+}
+/** Out of the jail again, over the threshold and before the door. */
+function stepBack(w: World, l: Letter, i: number): void {
+  if (l.t < BACK.look) return;
+  const k = Math.min(1, (l.t - BACK.look) / (BACK.time - BACK.look));
+  const part = Math.min(1, STEP / Math.max(STEP, l.dur - l.t));
+  l.pos[0] += (l.gx - l.pos[0]) * part;
+  l.pos[2] += (l.gz - l.pos[2]) * part;
+  l.pos[1] = 5 * k * (1 - k);
+  if (k < 1) return;
+  start(w, i);
+  l.a = 1.5;
+}
+/** The one who comes next on the sign. Both S are the same. */
+function wanted(b: Boss): number {
+  if (b.x.lit < 2) return b.x.lit;
+  return letters(b)[S1].act === "jailed" ? S2 : S1;
+}
+const right = (b: Boss, i: number) => (i >= S1 ? b.x.lit >= 2 : i === b.x.lit);
 /** A harmless jump to another place. */
 function jump(l: Letter, x: number, z: number): void {
   l.gx = x;
@@ -432,7 +471,7 @@ function wake(w: World, i: number): void {
 /** One attack at a time, in round 3 two. */
 const mayAttack = (w: World, l: Letter) => {
   const b = boss(w);
-  return l.a <= 0 && b.x.gap <= 0 && w.state.phase === "boss" && w.state.warnings.length < (w.state.setup.round === 3 ? 2 : 1) && active(w).act !== "squashed" && inView(w, l);
+  return l.a <= 0 && b.x.gap <= 0 && !b.x.jailed && w.state.phase === "boss" && w.state.warnings.length < (w.state.setup.round === 3 ? 2 : 1) && active(w).act !== "squashed" && inView(w, l);
 };
 function walkTo(w: World, l: Letter, x: number, z: number, speed: number): void {
   const dx = x - l.pos[0];
@@ -576,7 +615,7 @@ function stepS(w: World, i: number): void {
     calm(w, i);
     b.x.gap = w.tune.attackGap;
     go(l, "sway");
-    l.a = 3;
+    l.a = right(b, i) ? 3 : WHIP.other;
     other.a = Math.max(other.a, 0.8);
     return;
   }
@@ -658,7 +697,7 @@ export const word: BossRules = {
     return {
       id: "word", pos: [p[0], 0, p[2]], vel: [0, 0, 0], heading: Math.PI, stage, act: "rise", t: 0, dur: 1.5, size: 1, solid: 1, parts,
       x: {
-        lit: stage - 1, order: 1, free: 5 - stage, nose: 0, left: 1, ox: 0, oz: 0, or: 5, od: 1, tangled: 0, last: -1, m0: 0, m1: 0, m2: 0,
+        lit: stage - 1, order: 1, clean: 1, free: 5 - stage, nose: 0, left: 1, ox: 0, oz: 0, or: 5, od: 1, tangled: 0, last: -1, m0: 0, m1: 0, m2: 0,
         glue: 0, turn: 0, again: 0, gx: 0, gz: 0, fromX: 0, fromZ: 0, seen: 0, caught: 0, gap: 0, jailed: 0, tired: 0, side: 1,
       },
     };
@@ -681,7 +720,7 @@ export const word: BossRules = {
   spots(w) {
     const b = boss(w);
     some.length = 0;
-    if (b.act === "call" || b.act === "jailed" || b.act === "rise" || b.act === "sneeze") return none;
+    if (b.x.jailed || b.act === "call" || b.act === "rise" || b.act === "sneeze") return none;
     const a = active(w);
     if (together(b)) {
       const s = spots[0];
@@ -719,7 +758,7 @@ export const word: BossRules = {
     solid.length = 0;
     letters(boss(w)).forEach((l, i) => {
       // In the air there is room below him.
-      if (GONE.has(l.act) || l.pos[1] > 0.8) return;
+      if (GONE.has(l.act) || l.act === BACK.act || l.pos[1] > 0.8) return;
       const s = (l.act === "word" ? walls : rounds)[i];
       s.x = l.pos[0];
       s.z = l.pos[2];
@@ -734,6 +773,7 @@ export const word: BossRules = {
     const dz = tz - z;
     const l0 = hyp(dx, dz) || 1;
     if (b.act === "apart") {
+      if (b.x.jailed) return null;
       let hit = false;
       for (let i = 0; i < 4; i++) {
         const l = letters(b)[i];
@@ -764,6 +804,7 @@ export const word: BossRules = {
   bomb(w, x, z, r) {
     const b = boss(w);
     if (b.act === "apart") {
+      if (b.x.jailed) return false;
       let any = false;
       letters(b).forEach((l, i) => {
         if (!awake(l) || hyp(l.pos[0] - x, l.pos[2] - z) > r + 0.4) return;
@@ -781,6 +822,7 @@ export const word: BossRules = {
     return true;
   },
   grab(x, z, reach, w) {
+    if (boss(w).x.jailed) return null;
     let best = reach + 0.2;
     let found: number | null = null;
     letters(boss(w)).forEach((l, i) => {
@@ -807,54 +849,59 @@ export const word: BossRules = {
       go(l, act, 2.4 + w.tune.dizzyMore);
     });
   },
+  refused(w, id) {
+    const b = boss(w);
+    // One letter for each round. Whoever comes in a moment later comes out again, and the word needs him.
+    if (!b.x.jailed && right(b, indexOf(id))) return false;
+    both(w, id, (l, i) => comeBack(w, l, i));
+    if (id === idOf(S1)) b.x.tangled = 0;
+    if (b.x.jailed) return true;
+    b.t = Math.min(b.t, Math.max(0, b.dur - BACK.left));
+    b.x.clean = 0;
+    b.x.last = indexOf(id);
+    tell(w, "wrong", letters(b)[b.x.last].pos);
+    return true;
+  },
   jailed(w, id) {
     const b = boss(w);
-    both(w, id, (l, i) => {
-      go(l, "jailed");
-      cell(w, l, i);
-      b.x.free--;
-      b.x.last = i;
-      const right = i === S2 ? "s1" : l.id;
-      const want = ["b", "o", "s1", "s1"][b.x.lit];
-      if (b.x.order && right === want) {
-        b.x.lit++;
-        w.state.score.stars++;
-        tell(w, "letter", l.pos);
-      } else {
-        b.x.order = 0;
-        tell(w, "wrong", l.pos);
-      }
-    });
-    if (id === idOf(S1)) b.x.tangled = 0;
+    const i = indexOf(id);
+    const l = letters(b)[i];
+    go(l, "jailed");
+    cell(w, l, i);
+    b.x.free--;
+    b.x.last = i;
+    b.x.lit++;
     b.x.jailed = 1;
+    w.state.score.stars++;
+    tell(w, "letter", l.pos);
+    noMarks(w);
+    if (b.x.free === 0) {
+      if (b.x.clean) w.state.score.stars += 3;
+      tell(w, "spelled");
+      go(b, "jailed", 2.6);
+      tell(w, "end");
+      return;
+    }
+    // Of the knot only one stays in. The trick pays a star more.
+    if (i === S1 && b.x.tangled) {
+      b.x.tangled = 0;
+      w.state.score.stars++;
+      comeBack(w, letters(b)[S2], S2);
+    }
     // The others jump up with fright, also those who lie there, and then they call each other.
     b.t = Math.max(b.t, b.dur - APART.fright);
-    if (b.x.free > 1 && b.act === "apart") {
-      noMarks(w);
-      // A knot that somebody holds stays one.
-      if (letters(b)[S1].act === "tangled") b.x.tangled = 0;
-      for (const l of letters(b)) if (!GONE.has(l.act)) jump(l, l.pos[0], l.pos[2]);
-    }
-    if (b.x.free > 0) return;
-    noMarks(w);
-    if (b.x.lit === 4) {
-      w.state.score.stars += 3;
-      tell(w, "spelled");
-    }
-    go(b, "jailed", 2.6);
-    tell(w, "end");
+    letters(b).forEach((o) => (awake(o) || loose(o)) && jump(o, o.pos[0], o.pos[2]));
+    if (letters(b)[S1].act !== "carried") b.x.tangled = 0;
   },
   hint(w) {
     const b = boss(w);
     if (b.act === "apart") {
-      const list = letters(b);
-      const lies = list.find(loose);
-      if (lies) return { hint: "grab", at: lies.pos };
-      if (list[B].act === "stroll" || list[B].act === "puff") {
-        if (list.every((l, i) => i === B || !awake(l))) return { hint: "wall", at: list[B].pos };
-      }
-      const other = list.find((l, i) => i !== B && awake(l));
-      return other ? { hint: "kick", at: other.pos } : null;
+      // Always about the one who comes next.
+      const i = wanted(b);
+      const l = letters(b)[i];
+      if (loose(l)) return { hint: "grab", at: l.pos };
+      if (!awake(l)) return null;
+      return { hint: i === B && l.act !== "skid" ? "wall" : "kick", at: l.pos };
     }
     return b.x.nose > 0 ? { hint: "nose", at: b.pos } : null;
   },

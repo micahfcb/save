@@ -16,6 +16,8 @@ export const HERO_NAMES: Record<StarKind, string> = {
   lamine: "Super Lamine", sprinkle: "Super Sprinkle", ghost: "Ghost", word: "Boss Word", pitch: "Soccer Field", robot: "Lava Robot", sock: "Sock Monster",
   octopus: "Octopus", vacuum: "Vacuum", dragon: "Paper Dragon", glitch: "Glitch King", scribble: "Scribble",
 };
+/** Said about the hero in the first place of the team. */
+export const STARTS = "goes first!";
 export const JOINS = "He joins your team!", ALL_JOIN = "They join your team!";
 
 const HINTS: Record<string, string> = {
@@ -48,6 +50,8 @@ const FEED: Tip = { pic: "pepper", line: "Kick him a pepper!", sign: "pepper" },
 const YARN: Tip = { pic: "yarn", line: "Watch the yarn ball!", sign: "yarn" };
 /** The first time that a hero of the team is hit. */
 export const DANGER_LINE = "Careful! One more hit!";
+/** After each letter in jail, also one that it did not keep: who comes next, by how many are in. */
+export const NEXT_LETTER = ["B goes first!", "O is next!", "S is next!", "One more S!"];
 /** The words of the film about the goalie, and of the tip after it. */
 export const TRICK_LINE = "Switch, then shoot!";
 const TRICK: Tip = { pic: "gong", line: TRICK_LINE, sign: "trick" };

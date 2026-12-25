@@ -18,6 +18,14 @@
 .card.shown { z-index: 2; }
 .places .things { gap: calc(var(--s) * 2.6); align-items: flex-end; }
 .places .place > .face { position: absolute; inset: 5% 9% 13%; width: 82%; height: 82%; object-fit: contain; border-radius: 0 0 50% 50%; animation: pop .3s var(--settle) both; }
+/* Who starts stands in front: larger, in the gold ring, with the arrow of the game above. */
+.place { transition: width .2s var(--settle); }
+.places .place::before { inset: -30% -11%; border-radius: 40%; }
+.place.starts { margin-right: calc(var(--s) * 2.6); z-index: 2; }
+.place.starts:not(.empty)::after { content: ""; position: absolute; inset: -30%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 236, 160, .95) 72%, rgba(255, 205, 90, .5) 84%, rgba(255, 190, 70, 0)); }
+.place.starts > .round { position: absolute; inset: -11%; width: 122%; height: 122%; }
+.place.starts > .mark { position: absolute; left: 27%; top: -45%; width: 46%; height: 46%; object-fit: contain; animation: hops .9s ease-in-out infinite; }
+@keyframes hops { 50% { transform: translateY(-16%); } }
 .place.empty > img:first-child { opacity: .45; }
 .place.empty { animation: wants 1.4s ease-in-out infinite; }
 @keyframes wants { 50% { transform: scale(1.07); } }

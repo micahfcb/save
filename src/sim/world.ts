@@ -4,6 +4,7 @@ import type { Aim, GameEvent, GameState, HeroKind, CrookKind, LevelSetup, Unit, 
 import type { BossRules } from "./bosses/boss.ts";
 import type { Field } from "./field.ts";
 import type { Ground } from "./ground.ts";
+import type { PowerMind } from "./powers/shared.ts";
 import type { LevelTable } from "./levels/index.ts";
 import type { Rnd } from "./rng.ts";
 import type { Tune } from "./tuning.ts";
@@ -95,11 +96,17 @@ export type World = {
   pulls: number;
   /** So long a boss lies there who could be lifted. */
   lies: number;
+  /** Seconds of the fight since the player last got on with the boss. */
+  stale: number;
   camera: number;
   kick: { id: number; range: number; gone: number; row: number; hit: boolean; t: number; dur: number; by: number; /** The marked one, or 0. */ at: number };
   aim: Aim;
+  /** Clocks and aim of the boss heroes, see powers/. */
+  power: PowerMind;
   /** Where the next kick would go. */
   shot: { heading: number; at: "crook" | "boss" | "prop" | null; /** Who was meant in the last step. See target.ts. */ key: string; /** Since when he is meant. */ since: number };
+  /** Seconds left while he bounces the ball on his foot. */
+  juggle: number;
   spin: { turned: number; /** It began by holding on after the grab. Letting go too early only ends the spin. */ soft: boolean };
   /** Where the partner waits while somebody is carried. */
   wait: { chosen: boolean; x: number; z: number };

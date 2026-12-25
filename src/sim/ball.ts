@@ -26,6 +26,7 @@ export function kick(w: World, u: Body): void {
   u.heading = h;
   setAct(u, "kick", 0.25);
   b.state = "flying";
+  w.juggle = 0;
   b.back = 0;
   b.pos[0] = u.pos[0];
   b.pos[1] = LOW;
@@ -37,12 +38,21 @@ export function kick(w: World, u: Body): void {
   say(w, { type: "kick", unit: u.id });
 }
 
+/** Up and down once on his foot. He can kick it at any moment meanwhile. */
+const JUGGLE = { time: 0.45, up: 1.5 };
+export function juggle(w: World, u: Body): void {
+  if (w.juggle > 0) return;
+  w.juggle = JUGGLE.time;
+  setAct(u, "kick", 0.25);
+  say(w, { type: "juggle", unit: u.id });
+}
+
 /** Whose foot the ball waits at. */
 function keeper(w: World): Body {
   const a = active(w);
   if (canKick(a)) return a;
   const l = units(w).find((u) => u.kind === "lamine" && isFit(u));
-  return l ?? a;
+  return l ?? (w.state.setup.team && units(w).find((u) => u.mind.team && u.kind !== "pal" && canKick(u) && isFit(u))) ?? a;
 }
 
 function goBack(w: World): void {
@@ -81,7 +91,9 @@ export function stepBall(w: World): void {
     }
   } else {
     b.pos[0] = gx;
-    b.pos[1] = LOW + (HOVER - LOW) * 0.3;
+    w.juggle = Math.max(0, w.juggle - STEP);
+    const k = w.juggle / JUGGLE.time;
+    b.pos[1] = LOW + (HOVER - LOW) * 0.3 + JUGGLE.up * 4 * k * (1 - k);
     b.pos[2] = gz;
   }
   b.vel[0] = (b.pos[0] - ox) / STEP;

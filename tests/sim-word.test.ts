@@ -3,6 +3,9 @@ import { test } from "node:test";
 import { word } from "../src/sim/bosses/word.ts";
 import { hitHero } from "../src/sim/caught.ts";
 import { createWorld, step } from "../src/sim/index.ts";
+import { putInJail } from "../src/sim/jail.ts";
+import { PLAYERS } from "../src/sim/players/index.ts";
+import { createCamera } from "../src/sim/players/run.ts";
 import type { World } from "../src/sim/world.ts";
 import { active, crook, has, input, put, run, setup, stage, units, type Log } from "./help/sim.ts";
 
@@ -115,7 +118,7 @@ test("a door: one kick shuts it, the next opens it, and it is a wall for everybo
   assert.ok(has(run(w, 0.5, tap), "propOff"));
 });
 
-test("S and S: a kick that meets them close together ties a knot, and one throw jails both", () => {
+test("S and S: a kick that meets them close together ties a knot. One of them stays in jail, and the other comes back for the last round", () => {
   const w = fight(3);
   run(w, 1, tap);
   const [, , s, z] = w.state.boss!.parts!;
@@ -135,22 +138,89 @@ test("S and S: a kick that meets them close together ties a knot, and one throw 
   word.thrown(w, -4);
   const stars = w.state.score.stars;
   word.jailed(w, -4);
-  assert.equal(w.state.boss!.x.free, 0);
+  assert.deepEqual([s.act, z.act, w.state.boss!.x.free, w.state.boss!.x.lit], ["jailed", "back", 1, 3]);
+  assert.equal(w.state.score.stars, stars + 2, "a right letter, and the trick");
+  // The last one alone: he is a word of one letter, stamps, gets out of breath, and falls off his nose.
+  assert.ok(did(run(w, 6, {}, () => w.state.boss!.act === "march"), "together"));
+  assert.equal(z.act, "word");
+  Object.assign(w.state.boss!, { act: "rest", t: 0, dur: 9, heading: Math.PI });
+  put(active(w), w.state.boss!.pos[0], w.state.boss!.pos[2] + 6);
+  run(w, 3, {}, () => w.state.ball.state === "ready");
+  assert.ok(did(run(w, 1, tap), "apart"));
+  word.jailed(w, -5);
   assert.equal(w.state.boss!.x.lit, 4);
-  assert.equal(w.state.score.stars, stars + 2 + 3, "two right letters, and the whole word");
   assert.ok(has(run(w, 4), "won"));
 });
 
-test("a letter in jail frightens the others: they spell themselves together, one stage on", () => {
+test("the right letter in jail frightens the others: they spell themselves together, one stage on", () => {
   const w = fight();
-  letter(w, 1, 0, 5, "roll");
-  word.jailed(w, -3);
-  assert.equal(w.state.boss!.x.lit, 0, "O came before B");
-  assert.equal(w.state.boss!.x.order, 0);
+  letter(w, 0, 0, 5, "stroll");
+  word.jailed(w, -2);
+  assert.equal(w.state.boss!.x.lit, 1);
   const l = run(w, 5, {}, () => w.state.boss!.stage === 2);
   assert.ok(did(l, "call") && did(l, "together"));
   assert.equal(w.state.boss!.parts!.filter((p) => p.act === "word").length, 3);
-  assert.equal(w.state.phase, "boss", "the wrong order costs nothing");
+});
+
+test("a wrong letter comes out of the jail again, and nothing is lost", () => {
+  const w = fight();
+  const o = letter(w, 1, 0, 5, "roll");
+  const { stars, caught } = w.state.score;
+  putInJail(w, -3, "jail");
+  assert.ok(w.state.events.some((e) => e.type === "boss" && e.what === "wrong"));
+  assert.ok(!w.state.events.some((e) => e.type === "jailed"));
+  run(w, 0.5);
+  assert.equal(o.act, "back");
+  assert.equal(w.state.target === -3 || w.state.grabTarget === -3, false, "nobody hits or lifts him in the door");
+  run(w, 1.2);
+  assert.ok(["roll", "wobble"].includes(o.act), "he plays on");
+  assert.ok(o.pos[2] > w.ground.door.z + 2, "before the door");
+  const b = w.state.boss!;
+  assert.deepEqual([b.stage, b.x.lit, b.x.free, w.state.score.stars, w.state.score.caught], [1, 0, 4, stars, caught]);
+  assert.ok(b.dur - b.t > 5, "time for the right one");
+});
+
+test("a wrong letter thrown while somebody holds the knot: the knot stays one", () => {
+  const w = fight();
+  for (const i of [2, 3]) letter(w, i, i, 5, "tangled");
+  w.state.boss!.x.tangled = 1;
+  word.carried(w, -4);
+  putInJail(w, -3, "jail");
+  assert.equal(w.state.boss!.x.tangled, 1);
+  putInJail(w, -4, "jail");
+  assert.deepEqual(w.state.boss!.parts!.slice(1).map((p) => p.act), ["back", "back", "back"]);
+});
+
+test("one letter for each round: a second one that is thrown in right after the first comes out again", () => {
+  const w = fight();
+  letter(w, 0, 0, 5, "stroll");
+  const o = w.state.boss!.parts![1];
+  o.act = "flying";
+  putInJail(w, -2, "jail");
+  assert.equal(w.state.boss!.x.lit, 1);
+  run(w, 0.3);
+  putInJail(w, -3, "jail");
+  assert.deepEqual([o.act, w.state.boss!.x.lit, w.state.boss!.x.free, w.state.boss!.x.clean], ["back", 1, 3, 1]);
+  run(w, 6, {}, () => w.state.boss!.act === "march");
+  assert.deepEqual(w.state.boss!.parts!.map((p) => p.act), ["jailed", "word", "word", "word"]);
+});
+
+test("whole fights: four rounds, a letter in each, in the order of the word, and nobody hangs in the air", () => {
+  for (const who of ["beginner", "slow", "holder", "planner"]) for (let seed = 1; seed <= 6; seed++) {
+    const w = createWorld(setup({ world: "comic", seed, pals: 18, from: { wave: 3, bossStage: 1 } }));
+    const hand = PLAYERS[who](seed), camera = createCamera(), order: string[] = [];
+    let rounds = 0;
+    while (w.state.time < 900 && w.state.phase !== "won" && w.state.phase !== "lost") {
+      step(w, hand(w.state, camera(w.state)));
+      for (const e of w.state.events) if (e.type === "boss" && e.what === "apart") rounds++;
+      const parts = w.state.boss?.parts ?? [];
+      for (const p of parts) if (p.act === "jailed" && !order.includes(p.id)) order.push(p.id);
+      const held = parts.filter((p) => p.act === "carried").length;
+      assert.ok(!held || units(w).some((u) => (u.carries ?? 0) < -1), `${who} ${seed}: a letter that nobody holds, at ${w.state.time.toFixed(0)} s`);
+    }
+    assert.ok(rounds >= order.length, `${who} ${seed}: ${rounds} rounds for ${order.length} letters`);
+    assert.match(order.join(""), /^(b(o(s[12]){0,2})?)?$/, `${who} ${seed}`);
+  }
 });
 
 test("nobody thrown for a while: they come together again, and the stage stays", () => {

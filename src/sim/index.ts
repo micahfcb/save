@@ -5,6 +5,9 @@ import { createAim } from "./aim.ts";
 import { stepQueue } from "./attack.ts";
 import { stepBall } from "./ball.ts";
 import { stepBombs } from "./bombs.ts";
+import { stepEscorts } from "./powers/escort.ts";
+import { POWERS, many, readPower, stepPowers } from "./powers/index.ts";
+import { createPower } from "./powers/shared.ts";
 import { BOSSES } from "./bosses/index.ts";
 import { doorWanted, stepFlights } from "./carry.ts";
 import { allTurned, choosePartner, mendAll, stepHealth } from "./caught.ts";
@@ -38,6 +41,8 @@ export const createGame: CreateGame = (setup) => {
   return { state: w.state, step: (input) => step(w, input) };
 };
 
+/** Where the heroes with a name begin, beside the start. */
+const NAMED = [[0, 0], [2.2, 0.6], [-2.2, 0.6], [4.3, 1.4], [-4.3, 1.4]];
 /** For tests and tools that look behind the state. `trial` changes tuning values for an experiment; the game never uses it. */
 export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World {
   const spec = WORLDS[setup.world];
@@ -58,20 +63,21 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
   const w: World = {
     state, spec, level, ground, field: createField(ground), tune: { ...tune(setup), ...trial }, rnd: createRnd(setup.seed), nextId: 1, looks: 0, byId: new Map(),
     boss: BOSSES[spec.boss] ?? null,
-    held: { action: false, grab: false, swap: false, took: false }, press: { left: 0 }, take: { left: 0 }, dart: { id: null, prop: -1, left: 0 }, stick: null, pulls: 0, lies: 0, camera: 0,
+    held: { action: false, grab: false, swap: false, took: false }, press: { left: 0 }, take: { left: 0 }, dart: { id: null, prop: -1, left: 0 }, stick: null, pulls: 0, lies: 0, stale: 0, camera: 0,
     kick: { id: 0, range: 0, gone: 0, row: 0, hit: false, t: 0, dur: 0, by: 0, at: 0 },
-    aim: createAim(), shot: { heading: 0, at: null, key: "", since: -9 }, spin: { turned: 0, soft: false }, wait: { chosen: false, x: 0, z: 0 },
+    aim: createAim(), power: createPower(), shot: { heading: 0, at: null, key: "", since: -9 }, juggle: 0, spin: { turned: 0, soft: false }, wait: { chosen: false, x: 0, z: 0 },
     flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), grown: spec.props.map(() => 1), swung: 0, stage: 0, hitAt: -9, hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
   };
   if (spec.props.some((p) => p.kind === "pepper")) state.peppers = [];
   if (atBoss && setup.losses > 0 && !BOSSES[spec.boss]?.whole) state.brief = true;
   if (!w.boss) throw new Error(`No rules for the boss ${spec.boss}`);
-  addUnit(w, "hero", "lamine", start[0], 0.9, start[2]);
-  addUnit(w, "hero", "sprinkle", start[0] + 2.2, 0.9, start[2] + 0.6);
+  const named = setup.team ?? ["lamine", "sprinkle"];
+  named.forEach((kind, i) => addUnit(w, "hero", kind, start[0] + NAMED[i][0], 0.9, start[2] + NAMED[i][1]));
+  if (named.some((k) => k in POWERS)) state.powers = [];
   // Whoever starts later has the pals who joined in the waves before.
-  let pals = Math.max(3, setup.pals);
+  let pals = Math.max(5 - named.length, setup.pals);
   for (let i = 0; i < wave - 1; i++) pals += level.waves[i].length;
-  pals = Math.min(pals, MAX_HEROES - 2);
+  pals = Math.min(pals, MAX_HEROES - named.length);
   for (let i = 0; i < pals; i++) {
     const side = i % 2 ? 1 : -1;
     const col = Math.floor(i / 2) % 5;
@@ -113,6 +119,7 @@ export function step(w: World, input: Input): void {
     for (const u of list) if (u.act === "catchAndSlam" && u !== partner) stepPartner(w, u);
     if (partner) stepPartner(w, partner);
     stepPals(w);
+    if (many(w)) stepEscorts(w);
     stepCheerers(w);
     stepHauls(w);
     if (s.phase === "wave" || s.phase === "boss") stepCrooks(w);
@@ -123,6 +130,7 @@ export function step(w: World, input: Input): void {
   stepWarnings(w);
   stepBall(w);
   stepBombs(w);
+  stepPowers(w);
   stepFlights(w);
   if (s.boss && w.boss) {
     w.boss.step(w);
@@ -147,6 +155,7 @@ export function step(w: World, input: Input): void {
   after(w);
   if (s.partner !== null && !w.byId.has(s.partner)) choosePartner(w);
   readButton(w);
+  readPower(w);
   stepHints(w);
 }
 

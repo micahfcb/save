@@ -44,6 +44,15 @@ export const wordSounds: Recipe[] = [
   { name: "word.lash", seconds: 0.45, lufs: -17, takes: 2, make(o, r, n) { whoosh(o, r, 0, 0.2, 900, 3300 + 200 * n, 1, 0.8); hiss(o, r, { at: 0.16, f: 2700, q: 0.8, rise: 0.0005, fall: 0.05, gain: 1.8 }); pat(o, r, 0.16, 0.6, 0.6); walls(o, 0.18); drive(o, 2); } },
   { name: "word.knot", seconds: 0.9, lufs: -16, make(o, r) { for (let i = 0; i < 7; i++) { squelch(o, r, i * 0.07, 0.06, 420 * 1.1 ** i, 1500, 0.7); tone(o, { at: i * 0.07, f: [[0, 520 * 1.13 ** i], [0.06, 640 * 1.13 ** i]], rise: 0.004, fall: 0.07, gain: 0.5 }); } pat(o, r, 0.52, 1, 1); boing(o, 0.53, 420, 0.3, 0.6); walls(o, 0.18); drive(o, 1.6); } }, // round and round, and pulled tight
   { name: "word.sign", seconds: 0.8, lufs: -18, make(o, r) { tin(o, r, 0, 620, 0.7, 1.6); wood(o, r, 0, 480, 0.6); for (let i = 0; i < 5; i++) hiss(o, r, { at: 0.03 + i * i * 0.012, f: 2600, q: 2, rise: 0.001, fall: 0.03, gain: 0.5 }); walls(o, 0.18); drive(o, 2.4); } }, // a lamp in the sign over the jail
+  // Not me! A soft bump instead of the slam, and then he shakes his head: down, up, down, between the tones of any chord. No metal and no bars: those belong to the right one.
+  ...([["b", 98, 0.78, "o"], ["o", 262, 1.02, "u"], ["s", 440, 1.3, "e"]] as const).map(([id, f, size, vowel]): Recipe => ({ name: `word.no.${id}`, seconds: 0.85, lufs: -18.5, make(o, r) {
+    pat(o, r, 0, 1, 0.7); squelch(o, r, 0.01, 0.08, 260, 700, 0.4);
+    for (const [t, len, from, to] of [[0.12, 0.11, 1, 0.93], [0.27, 0.12, 1.3, 1.36], [0.43, 0.25, 0.97, 0.72]] as const) {
+      if (id === "s") hiss(o, r, { at: t, f: 4300, q: 1.6, rise: 0.006, fall: 0.07, gain: 0.45 });
+      voice(o, r, { at: t, f: [[0, f * from], [len, f * to]], amp: [[0, 0], [0.018, 1], [len * 0.75, 0.8], [len, 0]], say: [[0, "m"], [0.035, vowel], [len, "m"]], size, breath: 0.12, rough: id === "b" ? 0.1 : 0 });
+    }
+    walls(o, 0.16); drive(o, 1.8); } })),
+  { name: "word.hop", seconds: 0.7, lufs: -21, takes: 2, make(o, r, n) { squelch(o, r, 0, 0.07, 300, 1100, 0.7); boing(o, 0.03, 250 + 30 * n, 0.4, 0.9); whoosh(o, r, 0.05, 0.45, 500, 1500, 1, 0.4); walls(o, 0.16); drive(o, 1.6); } }, // out of the open door
   { name: "word.rolls", seconds: 1.7, lufs: -27, loop: true, make(o, r) { // a wheel with one flat place
     hiss(o, r, { f: 420, q: 1, rise: 0.001, hold: 9, gain: 1 }); hiss(o, r, { f: 900, q: 1, rise: 0.001, hold: 9, gain: 0.4 }); const x = loop(o, 1.4); for (let i = 0; i < x.length; i++) x[i] *= 0.45 + 0.55 * Math.sin((Math.PI * 4 * i) / x.length) ** 2; for (let i = 0; i < 4; i++) pat(x, r, 0.03 + i * 0.35, 0.8, 0.35); return x; } },
 ];

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { GameState } from "../src/contract.ts";
 import { MOST_PALS, added, afterLoss, afterWin, erased, fresh, goalsFor, helpFor, isOpen, levelAfter, nextLevel, reached, repaired, setupFor, starsOf, tallyOf, type Progress } from "../src/game/progress.ts";
+import { createWorld } from "../src/sim/index.ts";
 import { COMING, LEVELS, type Level } from "../src/worlds/index.ts";
 
 const boss = (stage: number) => ({ wave: 4, waves: 3, boss: { stage } }) as GameState, wave = (n: number) => ({ wave: n, waves: 3, boss: null }) as GameState;
@@ -93,9 +94,21 @@ test("a save from the time of the rounds: every level that was won stays won, wi
 test("whoever has begun a sock or an octopus of a later round goes on with the next boss", () => {
   const won = (...keys: string[]) => repaired({ pals: 41, levels: Object.fromEntries(keys.map((k) => [k, [true, false, false]])) });
   const first = ["painting-1", "comic-1", "popup-1", "tin-1", "felt-1"];
-  assert.equal(nextLevel(won(...first, "felt-2")), 5); assert.equal(nextLevel(won(...first)), 5); assert.equal(nextLevel(won(...first, "felt-2", "felt-3", "mosaic-1", "mosaic-2")), LEVELS.length - 1);
+  assert.equal(nextLevel(won(...first, "felt-2")), 5); assert.equal(nextLevel(won(...first)), 5); assert.equal(nextLevel(won(...first, "felt-2", "felt-3", "mosaic-1", "mosaic-2")), Math.min(6, LEVELS.length - 1));
 });
 
 test("what was learned about the grab button and the broken ring is kept, and anything else there is dropped", () => {
   const p = repaired({ grab: true, danger: "yes" }); assert.equal(p.grab, true); assert.equal("danger" in p, false); assert.equal(repaired({ danger: true }).danger, true);
+});
+
+test("a save from the time of three waves starts at the same wave, and at the same stage of the boss, also where there are more waves now", () => {
+  LEVELS.forEach((l, i) => {
+    const old = (begun: object) => createWorld(setupFor(repaired({ levels: {}, pals: 41, begun: { key: `${l.world}-${l.round}`, tricks: 0, turned: 0, ...begun } }), i, 1)).state;
+    for (const n of [1, 2, 3]) { const s = old({ wave: n }); assert.equal(s.wave, n, l.world); assert.equal(s.waves >= 3, true); assert.ok(s.units.length <= 44); }
+    // He was at the boss: wave 4 of 3, with a stage.
+    for (const stage of [1, 2, 3]) { const s = old({ wave: 4, bossStage: stage }); assert.equal(s.wave, s.waves, l.world); assert.ok(s.units.length <= 44); }
+    assert.equal(old({ wave: 99 }).wave, old({ wave: 1 }).waves, "never past the last wave");
+  });
+  const p = afterWin(reached(fresh(), 5, { wave: 5, waves: 5, boss: null }, { tricks: 0, turned: 0 }), 5, [true, true, true], 71);
+  assert.equal(p.pals, MOST_PALS); assert.equal(p.begun, undefined);
 });

@@ -24,7 +24,7 @@
  * He comes to a stand while a hero waits at its tab. The second way works once in stage 1 and once in stage 2, then he is wise to it.
  *
  * STAGES. 1: two flags, one ball in the mouth. 2: four flags in two pairs, big balls, two balls. 3: two flags, faster, big
- * balls, a wrong kick is swallowed, two balls, and in round 3 one more for a player whom nobody has caught: he gets up in between. Round 2: big balls from stage 1 on. Round 3: four flags from stage 1 on, and a stand that catches a flag folds down.
+ * balls, a wrong kick is swallowed, two balls, and one more for a player whom nobody has caught in this level: he gets up in between. Round 2: big balls from stage 1 on. Round 3: four flags from stage 1 on, and a stand that catches a flag folds down.
  *
  * PARTS (boss.parts), always five: "flag1" (left low), "flag2" (right low), "flag3" (left high), "flag4" (right high), "ball".
  * Ids in `target`, events: -2, -3, -4, -5, -6.
@@ -42,7 +42,7 @@
  *   upright  1 while he stands in "gulp", 0 when he swallows on his back
  *   down     seconds that he still lies there
  *   m1 m2 m3 m4   ids of the warnings of the flags, 0 none. mb: the one of the big ball
- *   (own memory of the rules: glue, turn, pair, seen, gx, gz, fromX, fromZ, side, caught, wise)
+ *   (own memory of the rules: glue, turn, pair, seen, gx, gz, fromX, fromZ, side, caught, fed, wise)
  *
  * EVENTS { type: "boss", what }
  *   rise, show, poke, stick (a flag sits fast), pull (a hero has pulled it out), fall, open, shoot, back (the big ball was
@@ -75,8 +75,8 @@ const SHOT = { w: 2.4, r: 1.2, past: 5, speed: 13, back: 17, lies: 3.2 };
 const DOWN = 6.5;
 const SMALL = 0.3;
 const sizeOf = (stage: number) => 1 - 0.08 * (stage - 1);
-/** Balls until he is full. The very last time it is one more, for a player whom nobody has caught in this level. */
-const needOf = (w: World, stage: number) => (stage === 1 ? 1 : stage === 3 && w.state.setup.round === 3 && !w.mercy && !w.state.setup.losses ? 3 : 2);
+/** Balls until he is full. The very last time it is one more, and for that he has to go down once more: only for a player whom nobody has caught in this level. */
+const needOf = (w: World, stage: number) => (stage === 1 ? 1 : stage === 3 && !w.mercy && !w.state.setup.losses ? 3 : 2);
 
 const boss = (w: World) => w.state.boss!;
 const parts = (b: Boss) => b.parts as Part[];
@@ -152,6 +152,7 @@ function point(w: World, b: Boss, i: number): void {
 }
 /** One flag at the hero, and one beside him, so that the other side is always free. */
 function aim(w: World, b: Boss, pair: number): void {
+  b.x.fed = 0;
   b.x.pair = pair;
   const quick = b.stage === 3 ? 0.35 : pair ? 0.2 : 0;
   go(b, "aim", Math.max(1.3, w.tune.bossWarn - quick));
@@ -427,7 +428,10 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     else go(b, "lying");
   },
   burp(w, b) {
-    if (b.t >= b.dur) drift(w, b);
+    if (b.t < b.dur) return;
+    // Whoever feeds him on and on does not keep him from his next poke. Without it nobody could pull him down.
+    if (++b.x.fed < 2 || w.state.phase !== "boss" || w.state.warnings.length) return drift(w, b);
+    aim(w, b, 0);
   },
   getup(w, b) {
     if (b.t >= b.dur) drift(w, b);
@@ -499,7 +503,7 @@ export const pitch: BossRules = {
       id: "pitch", pos: [p[0], 0, p[2]], vel: [0, 0, 0], heading: Math.PI, stage, act: "rise", t: 0, dur: 1.8, size: 0, solid: 0, parts: list,
       x: {
         mouth: 0, gulps: 0, need: needOf(w, stage), down: 0, m1: 0, m2: 0, m3: 0, m4: 0, mb: 0,
-        glue: 0, turn: 0, pair: 0, seen: 0, fromX: 0, fromZ: 0, gx: 0, gz: 0, side: 1, caught: 0, upright: 0, wise: stage === 3 ? 1 : 0,
+        glue: 0, turn: 0, pair: 0, seen: 0, fromX: 0, fromZ: 0, gx: 0, gz: 0, side: 1, caught: 0, fed: 0, upright: 0, wise: stage === 3 ? 1 : 0,
       },
     };
   },

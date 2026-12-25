@@ -90,8 +90,16 @@ export function Lost({ tip: t, first, onAgain, onGallery }: { tip: Tip; /** A he
   );
 }
 
-/** What each star is for, as a picture: everybody in jail, tricky throws, nobody turned. */
-const FOR = ["jail", "hood-free"];
+/** What each star is for, as a picture: everybody in jail, throws that go round a corner, and a hero with his ring still whole. It lights up with its star. Whoever was turned shows his mask instead. */
+const For = ({ got, first }: { got: Goals; first: StarKind }) => (
+  <div className="for">
+    {got.map((on, i) => (
+      <span key={i} className={on ? "earned" : ""} style={{ animationDelay: `${0.8 + i * 0.42}s` }}>
+        {i === 0 ? <Pic name="jail" /> : i === 1 ? <><Pic name="hood-free" className="thrown" /><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 35 17 15 25 27 36 9M27 9l9-1 1 10" /></svg></> : <><Pic name={portrait(first, !on)} className="who" />{on && <Pic name="energy" />}</>}
+      </span>
+    ))}
+  </div>
+);
 export function Won({ goals, first, joined, last, onNext, onAgain, onGallery }: { goals: Goals; /** A hero of the team that played. */ first: StarKind; /** Portraits of the crooks who joined. */ joined: string[]; /** No other artwork is open: the large button plays this one again, and harder. */ last: boolean; onNext(): void; onAgain(): void; onGallery(): void }) {
   const play = useContext(Sounds), few = joined.slice(0, 8);
   useEffect(() => { const ts = goals.map((on, i) => (on ? setTimeout(() => play("star"), 700 + i * 420) : 0)); return () => ts.forEach(clearTimeout); }, [goals, play]);
@@ -104,7 +112,7 @@ export function Won({ goals, first, joined, last, onNext, onAgain, onGallery }: 
       <Shelf>
         <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
         {!last && <Press pic="b-again" label="Again" size={18} onTap={onAgain} />}
-        <div className="goals"><Stars got={goals} size={20} late={0.7} /><div className="for">{[...FOR, portrait(first)].map((n) => <Pic key={n} name={n} />)}</div></div>
+        <div className="goals"><Stars got={goals} size={20} late={0.7} /><For got={goals} first={first} /></div>
         <Press pic={last ? "go-again" : "go-next"} label={last ? "Play again" : "Next picture"} size={34} main className="breathes" sound="enter" onTap={last ? onAgain : onNext} />
       </Shelf>
     </Screen>

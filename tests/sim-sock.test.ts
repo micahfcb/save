@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { covers } from "../src/sim/danger.ts";
 import { createWorld, step } from "../src/sim/index.ts";
-import { hyp } from "../src/sim/math.ts";
+import { kick } from "../src/sim/ball.ts";
+import { headingOf, hyp } from "../src/sim/math.ts";
 import { freeWay } from "../src/sim/peppers.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera } from "../src/sim/players/run.ts";
@@ -90,7 +91,12 @@ test("while he is under the ground a pepper has no mark, and a kick only makes i
   run(w, 0.02);
   assert.equal(boss(w).act, "under");
   assert.equal(w.state.prop, null);
-  const l = run(w, 0.6, tap);
+  assert.ok(has(run(w, 0.3, tap), "juggle"), "the button keeps the ball");
+  // Another ball that comes by.
+  const p = w.spec.props[plant(w, "pepper-3")].pos;
+  w.shot.heading = headingOf(p[0] - active(w).pos[0], p[2] - active(w).pos[2]);
+  kick(w, active(w));
+  const l = run(w, 0.6);
   assert.equal(l.pepperSwing, 1, "it swings once for one kick");
   assert.ok(!has(l, "propOff"));
   assert.equal(w.state.props[plant(w, "pepper-3")].on, 1, "it is not wasted");

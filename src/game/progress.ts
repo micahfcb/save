@@ -30,6 +30,8 @@ export type Progress = {
   danger?: true;
   /** Has tapped a portrait to play that hero. */
   pick?: true;
+  /** Has used the power of a boss who became a hero. */
+  power?: true;
   /** The heroes who were chosen for the team, the played one first. Not there: nobody has chosen yet. */
   team?: StarKind[];
   /** Bosses who have joined, and whose welcome was shown. */
@@ -56,7 +58,7 @@ export function repaired(raw: unknown): Progress {
     levels, losses, pals: count(s.pals, FIRST_PALS, MOST_PALS, FIRST_PALS), streak: count(s.streak, -99, 99, 0),
     volumes: { music: on("music"), effects: on("effects"), voice: on("voice") },
     ...begunOf(things(s.begun)),
-    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }),
+    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }), ...(s.power === true && { power: true as const }),
     ...heroesOf(s),
   };
 }

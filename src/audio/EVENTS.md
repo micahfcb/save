@@ -95,8 +95,8 @@ Each letter has a throat that is an instrument: B barks (near B2), O is a round 
 | word shake | counter | ink comes down | -19 | -9 | 0.5 |
 | word nose | sign | hee-hee-hee-hee, letter by letter | -18.4 | -8.1 | 0.6 |
 | word apart | success | four pops, four yelps | -17.3 | -6.2 | 0.8 |
-| word call | sign | 2.2 s: a step for each hop, always higher. In the last hops each free letter says its name, then they rush together | -19.2 | -8.7 | 2.2 |
-| word together | counter | the chord: the word is said | -16.5 | -6.6 | 0.8 |
+| word call | sign | 2.2 s: a step for each hop, always higher. In the last hops each free letter says its name, then they rush together. The last S asks three times, and nobody answers | -19.2 | -8.7 | 2.2 |
+| word together | counter | what is left of the word. BOSS is one chord, OSS long-short-short, SS hisses twice, S first timid and then brave | -16.5 | -6.6 | 0.8 |
 | word belly | neutral | a kick against the belly of B: rubber, and "bo-bo" | -19.3 | -7.3 | 0.7 |
 | word charge | counter | running feet and air | -21.3 | -9.5 | 0.5 |
 | word crash | success | his head in the wall, B yelps | -17.8 | -7.5 | 0.7 |
@@ -106,7 +106,7 @@ Each letter has a throat that is an instrument: B barks (near B2), O is a round 
 | word tangle | success | round and round, pulled tight, both S squeak | -18.5 | -8.3 | 1 |
 | word stuck | success | all yelp. The sprinkles bring their own sound | -18.1 | -6.9 | 0.5 |
 | word letter | success | a lamp in the sign, then the word as far as it is right | -18.2 | -8.2 | 1.3 |
-| word wrong | neutral | two soft bars down. Not a mistake | -23.3 | -12.6 | 1.3 |
+| word wrong | neutral | he comes out again: a soft bump and "not me!" in his own voice (B, O, or S), then a hop at 0.7 s and a landing at 1.5 s (from his act `back`). No slam, no lamp | -18.8 | -7.1 | 0.8 |
 | word spelled | peak | all four throats, trumpets, a run of bars | -15.3 | -5.7 | 2.7 |
 
 ## World 3, pop-up book, and the pitch

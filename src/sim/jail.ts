@@ -14,6 +14,7 @@ export const worth = (w: World, trick: boolean) => (trick ? pay((w.state.score.s
 /** `helped`: a pal brought him, and he pays so much. */
 export function putInJail(w: World, id: number, route: "jail" | "bounce" | "partner", helped = 0): void {
   const s = w.state;
+  if (id < 0 && w.boss!.refused?.(w, id)) return;
   const d = w.ground.door;
   const trick = route !== "jail";
   // A pal who brings somebody neither adds to a row of tricks nor ends it.

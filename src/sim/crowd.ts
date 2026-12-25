@@ -9,6 +9,11 @@ import { active, setAct, units, type Body, type World } from "./world.ts";
  * and every danger can be seen. All others stand in rows at the edge on both sides of the jail, face the hero, and clap.
  */
 export const HELPERS = 6;
+/** Every hero with a name, beyond the two, takes the place of a pal. With five of them all pals cheer. */
+const helpersIn = (w: World) => {
+  const named = units(w).filter((u) => u.mind.team && u.kind !== "pal").length;
+  return named >= 5 ? 0 : HELPERS - (named - 2);
+};
 const SEAT = { from: 24, to: 100, wide: 1.4, rows: [20.7, 19.3, 17.9] };
 
 /** The places, from the jail outwards, left and right in turn. */
@@ -35,10 +40,11 @@ export function seats(spec: WorldSpec, g: Ground): V3[] {
 export function giveRoles(w: World, now = false): void {
   const pals = units(w).filter((u) => u.kind === "pal");
   let helpers = pals.filter((u) => u.mind.team || u.role === "helper").length;
+  const most = helpersIn(w);
   const taken = new Set(pals.map((u) => u.mind.seat));
   for (const u of pals) {
     if (u.role) continue;
-    if (u.mind.team || helpers < HELPERS) {
+    if (u.mind.team || helpers < most) {
       if (!u.mind.team) helpers++;
       u.role = "helper";
       continue;

@@ -1,11 +1,15 @@
 /** What the player has to reach, and may not see: the arrow at the edge shows the way to it. The rules of each boss name his parts. */
-import type { GameState, V3 } from "../../contract.ts";
+import type { Boss, GameState, V3 } from "../../contract.ts";
 
 export type Goal = { key: string; /** The picture in the arrow. */ face: string; at: V3; /** Metres from the hero. */ far: number; /** Seconds out of sight until the arrow comes. */ after: number; /** It attacks now. */ hot?: boolean };
 
-const ATTACKS = new Set(["puff", "charge", "curl", "whip"]), ROBOT = new Set(["load", "aim", "shoot", "erupt"]), LOOSE = new Set(["dizzy", "glued", "wedged", "tangled"]), GONE = new Set(["carried", "flying", "jailed", "hop", "word"]);
+const ATTACKS = new Set(["puff", "charge", "curl", "whip"]), ROBOT = new Set(["load", "aim", "shoot", "erupt"]), LOOSE = new Set(["dizzy", "glued", "wedged", "tangled"]), GONE = new Set(["carried", "flying", "jailed", "back", "hop", "word"]);
 /** One picture for each letter of the word, in the order of his parts. */
 export const LETTERS = ["letter-b", "letter-o", "letter-s", "letter-s"];
+/** The jail takes the letters of the word in their order. Either S will do for each S. */
+export const isDue = (b: Boss, i: number): boolean => { const lit = b.x?.lit ?? 0; return i >= 2 ? lit >= 2 : i === lit; };
+/** The four places of the sign, from left to right: whose letter it shows. An S who went in first has the first place of the two. */
+export const placesOf = (b: Boss): number[] => (b.parts?.[3]?.act === "jailed" && b.parts[2].act !== "jailed" ? [0, 1, 3, 2] : [0, 1, 2, 3]);
 
 /** The things of the boss that count right now, the most important ones first. */
 export function goalsOf(s: GameState, hero: V3): Goal[] {
@@ -15,7 +19,8 @@ export function goalsOf(s: GameState, hero: V3): Goal[] {
   if (b.act === "dizzy") add(1, b.id, `${b.id}-dizzy`, b.pos, 0.4);
   else if (b.id === "word" && b.act === "apart") b.parts?.forEach((p, i) => {
     if (GONE.has(p.act) || (p.act === "tangled" && i === 3)) return;
-    if (ATTACKS.has(p.act)) add(0, p.id, LETTERS[i], p.pos, 0.1, true); else if (LOOSE.has(p.act)) add(1, p.id, LETTERS[i], p.pos, 0.4); else add(2, p.id, LETTERS[i], p.pos, 2);
+    // Who attacks is always shown. Of the others only those who come next: any other one would come out of the jail again.
+    if (ATTACKS.has(p.act)) add(0, p.id, LETTERS[i], p.pos, 0.1, true); else if (!isDue(b, i)) return; else if (LOOSE.has(p.act)) add(1, p.id, LETTERS[i], p.pos, 0.4); else add(2, p.id, LETTERS[i], p.pos, 1);
   });
   else if (b.id === "pitch" && (b.x?.mouth ?? 0) > 0.5) add(0, "mouth", "field", b.pos, 0.4);
   else if (b.id === "pitch") for (const p of b.parts ?? []) if (p.act === "stuck") add(1, p.id, "flag", p.pos, 0.4); else if (p.act === "lies") add(0, p.id, "ball", p.pos, 0.4);

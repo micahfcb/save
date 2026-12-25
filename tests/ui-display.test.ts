@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { CUT, LEAST, LONGEST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
-import { beside, besideMouth, captionSpot, edgePoint, lowSpot, offButtons, signSpot, touches } from "../src/ui/hud/draw.ts";
-import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
+import { beside, besideMouth, captionSpot, clearSide, edgePoint, lowSpot, offButtons, signSpot, touches } from "../src/ui/hud/draw.ts";
+import { HOLD, createHold, goalsOf, placesOf } from "../src/ui/hud/goal.ts";
 import { boxAt, keepOf } from "../src/ui/hud/keep.ts";
 import { hitHim, lidNext } from "../src/ui/hud/lid.ts";
 import { plantForHim, plantToShow } from "../src/ui/hud/plant.ts";
@@ -12,7 +12,7 @@ import { hidden } from "../src/ui/hud/sight.ts";
 import type { GameState, Unit, V3, WorldSpec } from "../src/contract.ts";
 import { BUTTONS, fromButton, isUpright, toStage, unitFor } from "../src/ui/size.ts";
 import { allowVoice, speak } from "../src/ui/voice.ts";
-import { ALL_TIPS, BOSS_NAMES, NEWS, WORLD_NAMES, answered, hintKey, hintLine, hintNow, newsOf, tipFor } from "../src/ui/words.ts";
+import { ALL_TIPS, BOSS_NAMES, NEWS, NEXT_LETTER, WORLD_NAMES, answered, hintKey, hintLine, hintNow, newsOf, tipFor } from "../src/ui/words.ts";
 
 test("the arrow stands at the edge, on the side of its goal, and never under a thumb", () => {
   const inset = { x: 60, top: 130, bottom: 240 };
@@ -36,7 +36,7 @@ test("an upright screen maps fingers to the turned stage", () => {
   assert.deepEqual(toStage(390, 0, stage), [0, 0]); assert.deepEqual(toStage(0, 844, stage), [844, 390]);
 });
 test("no line has more than four words", () => {
-  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth", "ring", "raise", "cover", "lump", "pepper", "candy", "thread"].map((h) => hintLine(h, "kick")!)];
+  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...NEXT_LETTER, ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth", "ring", "raise", "cover", "lump", "pepper", "candy", "thread"].map((h) => hintLine(h, "kick")!)];
   for (const l of lines) assert.ok(l && l.split(" ").length <= 4, l);
 });
 
@@ -99,7 +99,10 @@ test("the arrow knows what counts in each fight", () => {
   const part = (id: string, act: string, x: number) => ({ id, act, pos: [x, 0, 0] as V3, heading: 0, t: 0, dur: 0 });
   const state = (id: string, act: string, parts: object[], grabs = "none") => ({ phase: "boss", button: "kick", grabs, boss: { id, act, pos: [0, 0, 0], parts } }) as unknown as GameState;
   const word = state("word", "apart", [part("b", "charge", 9), part("o", "roll", 2), part("s1", "tangled", 5), part("s2", "tangled", 5.7)]);
-  assert.deepEqual(goalsOf(word, [0, 0, 0]).map((g) => [g.key, g.face, !!g.hot]), [["b", "letter-b", true], ["s1", "letter-s", false], ["o", "letter-o", false]]);
+  assert.deepEqual(goalsOf(word, [0, 0, 0]).map((g) => [g.key, g.face, !!g.hot]), [["b", "letter-b", true]], "only who comes next, and he attacks");
+  word.boss!.x = { lit: 1 }; assert.deepEqual(goalsOf(word, [0, 0, 0]).map((g) => g.key), ["b", "o"]); word.boss!.x = { lit: 2 }; assert.deepEqual(goalsOf(word, [0, 0, 0]).map((g) => g.key), ["b", "s1"]);
+  const in_ = (s1: string, s2: string) => placesOf(state("word", "apart", [part("b", "jailed", 0), part("o", "jailed", 0), part("s1", s1, 0), part("s2", s2, 0)]).boss!);
+  assert.deepEqual([in_("sway", "jailed"), in_("jailed", "sway"), in_("jailed", "jailed")], [[0, 1, 3, 2], [0, 1, 2, 3], [0, 1, 2, 3]], "the S who went in first has the first place");
   assert.deepEqual(goalsOf(state("word", "march", [part("b", "word", 1)]), [0, 0, 0]), []);
   assert.deepEqual(goalsOf(state("word", "apart", [part("b", "dizzy", 1)], "toss"), [0, 0, 0]), [], "his hands are full");
   assert.deepEqual(goalsOf(state("pitch", "tug", [part("flag1", "held", 1), part("flag2", "stuck", 4), part("ball", "none", 0)]), [0, 0, 0]).map((g) => g.face), ["flag"]);
@@ -276,5 +279,17 @@ test("the two large buttons stand on a slant close together, clear of the pause 
       const [ex, ey] = edgePoint((i / 200) * Math.PI * 2, w, h, { x: 13 * u, top: 25 * u, bottom: 12.5 * u }), [x, y] = offButtons(ex, ey, 9, w, h, u);
       for (const b of ["action", "grab", "swap"] as const) assert.ok(fromButton(b, x, y, w, h, u) > 4.2, `${w} x ${h}: ${b} is free at step ${i}`);
     }
+  }
+});
+
+test("the picture of a sign never lies below one of the three buttons: it goes to the left, or an arrow shows the place", () => {
+  for (const [w, h, fine] of [[1180, 820, true], [844, 390, true], [390, 844, false]] as const) {
+    const u = unitFor(w, h, fine), seen = new Set<string | null>();
+    for (let x = 0; x <= w; x += 2 * u) for (let y = 33 * u; y <= h; y += 2 * u) for (const wanted of ["up", "right", "left"] as const) {
+      const side = clearSide(x, y, wanted, w, h, u); seen.add(side); if (!side) continue;
+      const [dx, dy] = side === "up" ? [0, -18.5] : [side === "right" ? 13.5 : -13.5, -6.5];
+      for (const b of ["action", "grab", "swap"] as const) assert.ok(fromButton(b, x + dx * u, y + dy * u, w, h, u) >= 8 && fromButton(b, x, y - 6 * u, w, h, u) >= 4);
+    }
+    assert.equal(seen.size, 4); assert.equal(clearSide(w * 0.3, h * 0.6, "up", w, h, u), "up", "away from the buttons nothing changes");
   }
 });

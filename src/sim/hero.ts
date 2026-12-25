@@ -9,7 +9,7 @@ import { miss, stepDart, take, takes } from "./reach.ts";
 import { HERO } from "./tuning.ts";
 import { walk } from "./units.ts";
 import { skipRelease } from "./waves.ts";
-import { active, partnerOf, say, setAct, type Body, type World } from "./world.ts";
+import { active, isFit, partnerOf, say, setAct, type Body, type World } from "./world.ts";
 
 /** The played hero: the stick, the attack button (moves.ts, target.ts) and the grab button (reach.ts, carry.ts). A button never changes its job. */
 
@@ -30,6 +30,7 @@ export function stepHero(w: World, input: Input): void {
     return;
   }
   if (swap) trySwap(w);
+  if (input.pick != null) tryPick(w, input.pick);
   const u = active(w);
   // Each button remembers its own early press.
   if (attack) w.press.left = HERO.buffer;
@@ -131,6 +132,15 @@ function trySwap(w: World): void {
   const p = partnerOf(w);
   if (active(w).carries !== undefined) say(w, { type: "refused", why: "hands" });
   else if (!p || p.act === "catchAndSlam") say(w, { type: "refused", why: "partner" });
+  else play(w, p);
+}
+
+/** A tap on a portrait. */
+function tryPick(w: World, id: number): void {
+  const p = w.byId.get(id);
+  if (id === w.state.active) return;
+  if (active(w).carries !== undefined) say(w, { type: "refused", why: "hands" });
+  else if (!p || !isFit(p) || p.act === "catchAndSlam") say(w, { type: "refused", why: "partner" });
   else play(w, p);
 }
 

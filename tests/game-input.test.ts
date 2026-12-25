@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Latch, STICK, Stick, createControls, type Host } from "../src/game/input.ts";
+import { step } from "../src/sim/index.ts";
+import { crook, stage } from "./help/sim.ts";
 
 test("the fastest tap still gives one press and one release", () => {
   const l = new Latch();
@@ -107,6 +109,27 @@ test("a gamepad steers, and pulling its plug lets go", () => {
   pad([{ connected: true, axes: [0.05, -1], buttons }]);
   const i = c.read(0); assert.ok(i.action && i.move[1] > 0.99);
   pad([]); const j = c.read(0); assert.ok(!j.action && j.move[1] === 0);
+});
+
+test("with a gamepad alone a dizzy crook is grabbed, spun and tossed, with each of the grab buttons", () => {
+  for (const n of [1, 2, 6]) for (const pressed of [true, false]) {
+    if (!pressed && n !== 6) continue; // some triggers only say how far they are pulled
+    const { c, pad } = page(), w = stage(), id = crook(w, "sneak", 0, 4.6, "dizzy").id, seen: string[] = [];
+    const frames = (count: number, down: boolean) => { for (let i = 0; i < count; i++) {
+      pad([null, { connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: down && pressed && k === n, value: down && k === n ? 1 : 0 })) }]);
+      step(w, c.read(0)); for (const e of w.state.events) if (["grab", "spin", "toss"].includes(e.type) && !("victim" in e && e.victim !== id)) seen.push(e.type);
+    } };
+    frames(5, false); assert.equal(w.state.grabs, "grab"); frames(4, true); frames(60, false);
+    assert.ok(seen.includes("grab"), `button ${n}, pressed ${pressed}`); assert.equal(w.state.grabs, "toss");
+    frames(60, true); frames(3, false); assert.ok(seen.includes("toss"), `toss with button ${n}: ${seen}`);
+  }
+});
+
+test("a gamepad says once that a button went down, also outside of play", () => {
+  const { c, pad } = page(), hold = (n: number) => pad([{ connected: true, axes: [0, 0], buttons: Array.from({ length: 17 }, (_, k) => ({ pressed: k === n, value: 0 })) }]);
+  c.live = false; assert.equal(c.padPress(), -1); hold(-1); assert.equal(c.padPress(), -1);
+  hold(3); assert.deepEqual([c.padPress(), c.padPress()], [3, -1]); hold(-1); c.padPress(); hold(0); assert.equal(c.padPress(), 0);
+  pad([]); assert.equal(c.padPress(), -1);
 });
 
 test("a thumb that landed before play steers as soon as play begins, from where it is", () => {

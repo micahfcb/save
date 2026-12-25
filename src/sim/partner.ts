@@ -71,7 +71,7 @@ function opposite(w: World, u: Body, a: Body): boolean {
     facing.z = s.boss.pos[2];
     return true;
   }
-  if (s.phase !== "wave") return false;
+  if (s.phase !== "wave" || !w.spec.across) return false;
   const first = lesson(w);
   let best = first ? BACK.early : BACK.near;
   let lid: Body | undefined;
@@ -125,7 +125,7 @@ export function stepPartner(w: World, u: Body): void {
     const near = hyp(w.wait.x - a.pos[0], w.wait.z - a.pos[2]) < NEAR;
     if (!w.wait.chosen || near || !sees(w, a.pos[0], a.pos[2], w.wait.x, w.wait.z, TOSS.r)) chooseSpot(w);
     if (goTo(w, u, w.wait.x, w.wait.z, 9.5, 0.35)) u.heading = turnTo(u.heading, headingOf(a.pos[0] - u.pos[0], a.pos[2] - u.pos[2]), 8 * STEP);
-  } else if (w.spec.across && opposite(w, u, a)) {
+  } else if ((w.spec.across || w.boss?.across) && opposite(w, u, a)) {
     if (goTo(w, u, m.gx, m.gz, 9.5, 0.5)) u.heading = turnTo(u.heading, headingOf(facing.x - u.pos[0], facing.z - u.pos[2]), 8 * STEP);
   } else {
     // Beside the hero, on the side where he already is.

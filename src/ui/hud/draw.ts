@@ -1,3 +1,5 @@
+import { fromButton } from "../size.ts";
+
 /** Small helpers for a display that changes sixty times a second: the page is touched only when something is really new. */
 type Seen = Record<string, string | number | boolean>;
 const seen = new WeakMap<Element, Seen>();
@@ -70,6 +72,14 @@ export function besideMouth(box: Box, from: number, w: number, h: number, u: num
   const side = (right: boolean) => ({ x: right ? box.right + 2 * u : box.left - 2 * u, y, right }), fits = (right: boolean) => (right ? box.right + 2 * u + LONG <= wall : box.left - 2 * u - LONG >= 2 * u);
   const first = last ?? from <= (box.left + box.right) / 2;
   return fits(first) ? side(first) : fits(!first) ? side(!first) : null;
+}
+
+/** The side on which the picture of a sign stays clear of the three buttons: the wanted one, or else the left. The buttons lie above it and would hide it. Null: its point is below a button, so an arrow has to show the place. */
+export function clearSide(x: number, y: number, wanted: Spot["mode"], w: number, h: number, u: number, /** It was hidden a moment ago. */ was = false): Spot["mode"] | null {
+  const free = (dx: number, dy: number, r: number): boolean => (["action", "grab", "swap"] as const).every((b) => fromButton(b, x + dx * u, y + dy * u, w, h, u) >= r);
+  if (!free(0, -6, was ? 5 : 4)) return null;
+  const at = { up: [0, -18.5], right: [13.5, -6.5], left: [-13.5, -6.5] } as const;
+  return ([wanted, "left"] as const).find((m) => free(at[m][0], at[m][1], 8)) ?? null;
 }
 
 export const touches = (a: Box, b: Box): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;

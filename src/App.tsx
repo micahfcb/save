@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Audio, BossId, Game, GameEvent, Scene, StarKind, Tier } from "./contract.ts";
 import { STEP } from "./contract.ts";
 import { createBack } from "./game/back.ts";
-import { knownOf, joinedOf, mustPick, newcomers, teamOf } from "./game/heroes.ts";
+import { LANDED, joinsNow, knownOf, joinedOf, mustPick, newcomers, teamOf } from "./game/heroes.ts";
 import { createControls, type Controls } from "./game/input.ts";
 import { createLoop, type Loop } from "./game/loop.ts";
 import { added, afterLoss, afterWin, erased, goalsFor, isOpen, keyOf, levelAfter, loadProgress, nextLevel, places, reached, saveProgress, setupFor, starsOf, tallyOf, type Goals, type Progress, type Tally } from "./game/progress.ts";
@@ -29,6 +29,8 @@ type View = { at: "team"; index: number } | { at: "joined"; who: BossId[]; then:
 const SHOW_WIN = 3.2, SHOW_LOSS = 1.5;
 /** So early no press skips a view, because it may still belong to the last throw. */
 const NO_SKIP = 0.6;
+/** The button of a gamepad that pauses. */
+const START = 9;
 /** A graphics card that has not come back by then does not come back. */
 const CARD = 7000;
 
@@ -123,13 +125,14 @@ export function App({ makeScene, makeAudio }: AppProps) {
     } catch (e) { if (gone()) return; console.warn("This level could not be built", e); g.building = -1; setBusy(null); setView({ at: "broken" }); return; }
     if (gone()) return;
     g.game = game;
-    const pace = createPace(), controls = g.controls!;
+    const pace = createPace(), controls = g.controls!, anyPress = () => { const p = game.state.phase; if (p === "release" || p === "won") g.press = true; };
     if (how.jump) { setView({ at: "enter" }); await scene.enter(); if (gone()) return; }
     setBusy(null); g.building = -1;
     g.loop = createLoop({
       game, onEvent,
       read: () => {
-        const input = controls.read(scene.camera()), place = controls.takePick();
+        const input = controls.read(scene.camera()), place = controls.takePick(), pad = controls.padPress();
+        if (pad >= 0 && pad !== START) anyPress();
         if (place !== null) input.pick = game.state.team?.[place] ?? null;
         if (input.pick != null && input.pick !== game.state.active && !now.current.pick) keep({ ...now.current, pick: true });
         // The buttons are hidden at the end of a wave, so a press anywhere is the press of the button that ends it.
@@ -141,7 +144,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
         const hero = s.units.find((u) => u.id === s.active);
         controls.carrying = hero?.act === "spin";
         if (s.phase !== "won" && s.phase !== "lost") return;
-        const was = g.over; g.over = g.press && s.phase === "won" && was > NO_SKIP ? Math.max(was, SHOW_WIN) + STEP : was + STEP; g.press = false;
+        const was = g.over; g.over = g.press && s.phase === "won" && was > (joinsNow(s) ? LANDED : NO_SKIP) ? Math.max(was, SHOW_WIN) + STEP : was + STEP; g.press = false;
         const show = s.phase === "won" ? SHOW_WIN : SHOW_LOSS;
         if (was < show && g.over >= show) greet(s.phase === "won" ? { at: "won", first: s.setup.team?.[0] ?? "lamine", goals: goalsFor(added(g.base, s.score)), joined: g.joined.slice() } : { at: "lost", first: s.setup.team?.[0] ?? "lamine", tip: tipFor(s.turnedBy, (now.current.losses[keyOf(LEVELS[index])] ?? 1) - 1, s) });
       },
@@ -196,6 +199,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
       id = requestAnimationFrame(tick);
       const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)); last = t;
       if (g.dark) return;
+      if ((g.controls?.padPress() ?? -1) >= 0 && viewNow.current.at === "enter") g.scene?.skip();
       const state = viewNow.current.at === "enter" ? g.game?.state ?? null : null;
       g.scene?.frame(dt, state, [], 1); g.audio?.frame(dt, null, []);
     };

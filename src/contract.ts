@@ -251,7 +251,8 @@ export type GameState = {
 };
 
 export type GameEvent =
-  | { type: "kick"; unit: number } | { type: "ballHit"; unit: number; pos: V3; row: number }
+  /** `juggle`: nobody is in reach, so he keeps the ball and bounces it once on his foot (0.45 s, `ball.pos` goes up and down). The ball stays ready. */
+  | { type: "kick"; unit: number } | { type: "juggle"; unit: number } | { type: "ballHit"; unit: number; pos: V3; row: number }
   | { type: "ballBlocked"; pos: V3; why: "shield" | "ghost" | "wall" } | { type: "ballBounce"; pos: V3 } | { type: "ballBack" }
   | { type: "bombThrown"; unit: number } | { type: "bombBurst"; pos: V3; caught: number }
   | { type: "dizzy"; unit: number; pos: V3 } | { type: "wokeUp"; unit: number }

@@ -94,4 +94,6 @@ export const S: Moves = {
   carried: { keys: [[0, { hip: [0, 0, 20], c1: [0, 0, -18], c2: [0, 0, -14], head: [10, 0, 16], footL: [60, 0, 0], "footL at": [0, 0.1, -0.2] }], [0.13, { hip: [0, 0, -20], c1: [0, 0, 14], c2: [0, 0, 10], head: [10, 0, -16], footR: [60, 0, 0], "footR at": [0, 0.1, -0.2] }]], loop: 0.26 },
   jailed: { keys: [[0, { hip: [6, 0, 4], c1: [4, 0, -10], c2: [4, 0, -10], c3: [8, 0, -8], head: [24, 0, 0] }], [0.8, { hip: [6, 0, 4], c1: [4, 0, -12], c2: [4, 0, -12], c3: [10, 0, -10], head: [30, 0, 0], size: [1.04, 0.95, 1.04] }], [1.1, { hip: [6, 0, -2], c1: [4, 0, -10], c2: [4, 0, -10], c3: [8, 0, -8], head: [14, 24, 0], size: [0.98, 1.03, 0.98] }]], loop: 2.1 },
 };
-for (const m of [B, O, S]) { m.glued = m.stuck; m.flying = m.carried; }
+/** The jail does not keep him: he lands on the bench, shakes his head (word.ts turns him), ducks, and jumps out over the threshold. */
+const back: Move = { keys: [[0, { size: [1.28, 0.68, 1.28] }], [0.1, { size: [0.92, 1.12, 0.92] }], [0.2, {}], [0.5, {}], [0.64, { size: [1.24, 0.7, 1.24] }], [0.72, { size: [0.8, 1.3, 0.8], feet: [50, 20, 0] }], [1.1, { size: [1.04, 0.97, 1.04], feet: [60, 30, 0] }], [1.42, { size: [0.88, 1.18, 0.88], feet: [10, 0, 0] }]] };
+for (const m of [B, O, S]) { m.glued = m.stuck; m.flying = m.carried; m.back = back; }

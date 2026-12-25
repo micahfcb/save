@@ -24,7 +24,7 @@
  * X: watch (id of the hero whom he watches), side (-1 to 1, middle of the gloves), open (-1, 0, 1), glue (seconds), ball (1: he holds it),
  *    sure (0 to 1: how far he has settled on the played hero. At 1 a switch fools him),
  *    caught (-1 to 1: where in the goal the last ball was caught, or bounced off in the other acts),
- *    hits, need (1, 2, 3: as the stage), place (0 to 2), tx, tz (end of the lane), m0 (its warning). Own memory: since, count, glued, seen, flies, inks, bored (seconds without a gong).
+ *    hits, need (1, 2, 3: as the stage), place (0 to 2), tx, tz (end of the lane), m0 (its warning). Own memory: since, count, glued, seen, flies, inks, bored (seconds without a gong), lazy (seconds until he catches a ball again).
  */
 import { STEP, type Boss, type V3 } from "../../contract.ts";
 import { PLACES } from "../../worlds/mosaic.ts";
@@ -60,6 +60,8 @@ const ROUND = [
 const rule = (w: World) => ROUND[w.state.setup.round - 1];
 /** So far a bomb flies to the gong. */
 const LOB = 14;
+/** So long after a catch every other ball only bounces off his gloves. */
+const LAZY = 60;
 const LANE = { w: 1.8, near: 9, past: 1, far: 26, speed: 15, hit: 0.9 };
 const INK = 2.2;
 /** So long without a gong, and he yawns. So nobody is ever stuck who does not find the switch, but he is much slower than with it. */
@@ -422,7 +424,7 @@ export const octopus: BossRules = {
     const b: Boss = {
       id: "octopus", pos: [p.x, 0, p.z], vel: [0, 0, 0], heading: p.heading, stage, act: "rise", t: 0, dur: TIME.rise, size: 1, solid: 0,
       parts: [...Array.from({ length: 8 }, (_, i) => make(`glove${i + 1}`)), make("gong"), make("float")],
-      x: { watch: w.state.active, side: 0, open: 0, glue: 0, ball: 0, sure: 0, caught: 0, hits: 0, need: stage, place: 0, tx: 0, tz: 0, m0: 0, since: 0, count: 0, glued: 0, seen: 0, flies: 0, inks: 0, bored: 0 },
+      x: { watch: w.state.active, side: 0, open: 0, glue: 0, ball: 0, sure: 0, caught: 0, hits: 0, need: stage, place: 0, tx: 0, tz: 0, m0: 0, since: 0, count: 0, glued: 0, seen: 0, flies: 0, inks: 0, bored: 0, lazy: 0 },
     };
     return b;
   },
@@ -437,6 +439,7 @@ export const octopus: BossRules = {
     const b = boss(w);
     b.t += STEP;
     if (stands(b)) b.x.bored += STEP;
+    if (b.x.lazy > 0) b.x.lazy -= STEP;
     if (b.x.glue > 0) b.x.glue = Math.max(0, b.x.glue - STEP);
     if (stands(b) && b.act !== "bong") look(w, b);
     ACTS[b.act](w, b);
@@ -510,11 +513,13 @@ export const octopus: BossRules = {
       return "hit";
     }
     if (!b.x.ball) b.x.caught = side / HALF;
-    if ((b.act !== "guard" && b.act !== "peel") || b.x.ball) {
+    // Soon after the last one he does not bother to catch it. So a finger that taps on and on neither feeds him nor keeps him from looking at the hero.
+    if ((b.act !== "guard" && b.act !== "peel") || b.x.ball || b.x.lazy > 0) {
       say(w, { type: "ballBlocked", pos: [tx, 0.45, tz], why: "wall" });
       return "blocked";
     }
     b.x.ball = 1;
+    b.x.lazy = LAZY;
     go(b, "catch", TIME.catch);
     tell(w, "catch");
     return "swallowed";

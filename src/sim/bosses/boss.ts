@@ -64,6 +64,8 @@ export type BossRules = {
   /** Thrown or dropped, and not into the jail. */
   plopped(w: World, id: number): void;
   jailed(w: World, id: number): void;
+  /** He flew into the jail, but it does not keep him: he comes out again by himself, and the boss has said so. No stars, no `jailed`. */
+  refused?(w: World, id: number): boolean;
   /** What to do now. `at` is the place that it is about. `first`: it also comes before the signs for dodging and rescuing, because it is the better answer. */
   hint(w: World): { hint: Hint; at: V3 | null; first?: boolean } | null;
 };

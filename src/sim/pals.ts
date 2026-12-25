@@ -269,7 +269,7 @@ export function lineTo(w: World, a: Body, open = false): [number, number] | null
   }
   return best < Infinity ? goalOf : null;
 }
-function makeRoom(w: World, u: Body, a: Body): boolean {
+export function makeRoom(w: World, u: Body, a: Body): boolean {
   const x = u.pos[0] - a.pos[0];
   const z = u.pos[2] - a.pos[2];
   let ax = 0;

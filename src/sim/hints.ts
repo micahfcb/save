@@ -8,7 +8,7 @@ import { covers } from "./danger.ts";
 import { cast, isFree } from "./ground.ts";
 import { tabPays } from "./props.ts";
 import { BALL, BOMB } from "./tuning.ts";
-import { active, flatDist, isAwake, isTurned, partnerOf, units, type Skill, type World } from "./world.ts";
+import { BOSS, active, flatDist, isAwake, isLoose, isTurned, partnerOf, units, type Body, type Skill, type World } from "./world.ts";
 
 /**
  * One hint at a time. A hint shows a control until the player has used it, and comes back only after trouble with it.
@@ -80,6 +80,16 @@ const BALL_ONLY = new Set(["nose", "mouth", "lump", "pepper"]);
 function needsKicker(w: World, h: string): boolean {
   const p = partnerOf(w);
   return BALL_ONLY.has(h) && !!p && !canKick(active(w)) && canKick(p);
+}
+
+/** A sign about the boss that he has learned comes back when he gets no further for so long, and stays until he does. */
+const STALE = 40;
+/** Getting on: a hit that counts, a letter in jail, a flag pulled out, a lump or a pepper on its way, the boss in somebody's hands. */
+const PROGRESS = new Set(["apart", "letter", "pull", "gulp", "back", "hurt", "taste", "yum", "thread", "bong"]);
+function stepStale(w: World): void {
+  const s = w.state;
+  const on = s.events.some((e) => (e.type === "ballHit" && e.unit === BOSS) || (e.type === "grab" && e.victim === BOSS) || (e.type === "jailed" && e.boss) || (e.type === "boss" && PROGRESS.has(e.what)));
+  w.stale = s.phase !== "boss" || on ? 0 : w.stale + STEP;
 }
 
 const open = (w: World, h: string) => w.hints[h].done < ENOUGH[h];
@@ -155,7 +165,7 @@ function choose(w: World): Hint | null {
     const h = b.hint;
     s.hintAt = b.at;
     // What to do now, for whoever has tried in vain or meets this boss for the first time.
-    return w.hints[h] === undefined || open(w, h) || h === "kick" || h === "swap" || needsKicker(w, h) ? h : null;
+    return w.hints[h] === undefined || open(w, h) || h === "kick" || h === "swap" || needsKicker(w, h) || w.stale > STALE ? h : null;
   }
   if (open(w, "move") && w.walked < 3) return "move";
   if (open(w, "swap") && s.partner !== null && s.wave >= 2 && s.phaseT > 5 && a.kind !== "sprinkle") return "swap";
@@ -177,7 +187,15 @@ function choose(w: World): Hint | null {
     }
   }
   if (w.spec.across && !lesson(w) && lidWatches(w, a)) return "swap";
-  if (open(w, "grab") && units(w).some((u) => u.act === "dizzy")) return "grab";
+  // Somebody lies there, and he is too far away for the button: the stick, and the way to him.
+  if (open(w, "grab")) {
+    let near: Body | undefined;
+    for (const u of units(w)) if (isLoose(u) && (!near || flatDist(u.pos, a.pos) < flatDist(near.pos, a.pos))) near = u;
+    if (near) {
+      s.hintAt = near.pos;
+      return "move";
+    }
+  }
   return null;
 }
 
@@ -210,6 +228,7 @@ export function stepHints(w: World): void {
   for (const e of s.events) learn(w, e);
   s.hintAt = null;
   stepLead(w);
+  stepStale(w);
   s.hint = choose(w);
   if (s.hint === null) s.hintAt = null;
 }

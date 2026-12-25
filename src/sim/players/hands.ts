@@ -1,10 +1,11 @@
-import type { GameState, Input, Unit, V3 } from "../../contract.ts";
+import type { BossId, GameState, Input, Unit, V3 } from "../../contract.ts";
 import { out, wayOut } from "../danger.ts";
 import { DEG, headingOf, wrap } from "../math.ts";
 import { createField, type Field } from "../field.ts";
 import { cast, createGround, pose, type Ground } from "../ground.ts";
 import { createRnd } from "../rng.ts";
-import { FIGHTS } from "./fights.ts";
+import { POWERS } from "../powers/index.ts";
+import { FIGHTS, nextLetter } from "./fights.ts";
 import { WORLDS } from "../../worlds/index.ts";
 
 /** A scripted player. He sees only the state that the picture shows, and moves the same stick and buttons as a child. */
@@ -149,7 +150,8 @@ export function hands(style: Style, seed: number): Player {
       down = false;
       since = 0;
     }
-    if (grip && gripped > 0.12 && a.act !== "spin" && a.act !== "carry") {
+    // The sock may have put somebody in his hands while the finger was down for another one: then he presses anew.
+    if (grip && gripped > 0.12 && a.act !== "spin" && (a.act !== "carry" || (a.kind === "sock" && gripped > 0.5))) {
       grip = false;
       gripped = 0;
     }
@@ -219,7 +221,11 @@ export function hands(style: Style, seed: number): Player {
       return input;
     }
 
-    if (noticed("grab", s.grabs === "grab", style.react * 0.5)) {
+    // A wrong letter came out of the jail again. The planner reads the sign before, the slow one needs to see it twice.
+    if (s.events.some((e) => e.type === "boss" && e.what === "wrong")) last.wrong = (last.wrong ?? 0) + 1;
+    memo.order = style.plan || (last.wrong ?? 0) >= (style.react > 0.8 ? 2 : 1);
+    const wrong = memo.order && (s.grabTarget ?? 0) < -1 && !!s.boss && !nextLetter(s.boss, -2 - s.grabTarget!);
+    if (noticed("grab", s.grabs === "grab" && !wrong, style.react * 0.5)) {
       take();
       input.grab = grip;
       return input;
@@ -240,7 +246,7 @@ export function hands(style: Style, seed: number): Player {
     }
 
     const lies = (u: { act: string }) => LIES.has(u.act);
-    const loose = [...s.units.filter(lies), ...(s.boss?.parts ?? []).filter(lies)].sort((p, q) => dist(p.pos) - dist(q.pos))[0];
+    const loose = [...s.units.filter(lies), ...(s.boss?.parts ?? []).filter((p, i) => lies(p) && (!memo.order || nextLetter(s.boss!, i)))].sort((p, q) => dist(p.pos) - dist(q.pos))[0];
     if (loose && dist(loose.pos) < 16 && noticed("loose", true, style.react * 0.5)) {
       goTo(loose.pos, 0.6);
       return input;
@@ -264,8 +270,8 @@ export function hands(style: Style, seed: number): Player {
       return true;
     }
     function shootAt(p: V3, ok: boolean, key: string, far?: number): void {
-      const ready = s.button === "kick" ? s.ball.state === "ready" : s.bombBack >= 1;
-      const reach = s.button === "bomb" ? (far ?? 5) : a.kind === "pal" ? 8.5 : 11;
+      const ready = s.button === "kick" ? s.ball.state === "ready" : s.button === "power" ? s.powerBack! >= 1 : s.bombBack >= 1;
+      const reach = s.button === "power" ? POWERS[a.kind as BossId]!.reach.range : s.button === "bomb" ? (far ?? 5) : a.kind === "pal" ? 8.5 : 11;
       // He does not turn to anybody. The kick does.
       if (dist(p) > reach || !ok) goTo(p, 1.5);
       if (noticed(key, (ok || (style.wild > 0 && dist(p) < reach)) && ready, style.react * 0.7) && (ok || rnd() < style.wild)) press();
@@ -307,7 +313,7 @@ export function hands(style: Style, seed: number): Player {
         c = awake.find((u) => u.id === wish)!;
       }
       // The picture of the swap button came up: he tries it.
-      if (!style.plan && noticed("swapHint", s.hint === "swap", style.react * 3) && now - swapped > 3) {
+      if ((!style.plan || (a.kind !== "sprinkle" && !s.units.some((u) => u.id === s.partner && u.kind === "sprinkle"))) && noticed("swapHint", s.hint === "swap", style.react * 3) && now - swapped > 3) {
         input.swap = true;
         swapped = now;
         return;
@@ -322,7 +328,7 @@ export function hands(style: Style, seed: number): Player {
           return;
         }
       }
-      if (c.kind === "shield" && s.button === "kick" && style.react < 0.6) {
+      if (c.kind === "shield" && (s.button === "kick" || s.button === "power") && style.react < 0.6) {
         // Round him. He turns slowly.
         const x = a.pos[0] - c.pos[0];
         const z = a.pos[2] - c.pos[2];
@@ -330,7 +336,7 @@ export function hands(style: Style, seed: number): Player {
         const facing = Math.abs(wrap(headingOf(x, z) - c.heading));
         if (facing < 85 * DEG && d < 7) go(-z / d - (x / d) * (d - 3) * 0.4, x / d - (z / d) * (d - 3) * 0.4);
         else goTo(c.pos, 0.5);
-        if (noticed("shield", facing > 85 * DEG && s.target === c.id && s.ball.state === "ready", 0.1)) press();
+        if (noticed("shield", facing > 85 * DEG && s.target === c.id && (s.button === "kick" ? s.ball.state === "ready" : s.powerBack! >= 1), 0.1)) press();
         return;
       }
       shootAt(c.pos, s.target !== null, "target");

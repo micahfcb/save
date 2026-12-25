@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { covers } from "../src/sim/danger.ts";
 import { createWorld, step } from "../src/sim/index.ts";
+import { kick } from "../src/sim/ball.ts";
 import { flip } from "../src/sim/props.ts";
 import type { World } from "../src/sim/world.ts";
 import { active, crook, has, input, put, run, setup, stage, units, type Log } from "./help/sim.ts";
@@ -142,13 +143,13 @@ test("a kick at the lump in his entrance changes nothing: it comes back to him o
     const l = lump(w, 0);
     put(active(w), l.pos[0], l.pos[2] + 3);
     active(w).heading = 0;
-    let kicked = false;
+    // He has no mark in the show, so the button would only juggle. Any other ball that comes by must not count either.
+    w.shot.heading = 0;
+    kick(w, active(w));
     for (let i = 0; i < 60 * 5; i++) {
-      step(w, input({ action: i < 6 }));
+      step(w, input());
       listen();
-      kicked ||= w.state.events.some((e) => e.type === "kick");
     }
-    assert.ok(kicked, "the test did kick");
     assert.equal(events.filter((e) => e === "back").length, 1, `kick at ${wait} s: ${events.join()}`);
     assert.equal(events.filter((e) => e === "hurt").length, 1);
   }

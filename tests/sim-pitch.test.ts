@@ -253,11 +253,11 @@ test("he comes to a stand while a hero waits at its tab, and falls for it once i
 });
 
 test("the very last time he shuts the mouth on the second ball and gets up, but not for whoever was caught or has lost", () => {
-  for (const [more, need] of [[{ round: 3 }, 3], [{ round: 3, losses: 1 }, 2], [{ round: 2 }, 2], [{ round: 1 }, 2]] as const) {
+  for (const [more, need] of [[{ round: 1 }, 3], [{ round: 1, losses: 1 }, 2], [{ round: 3 }, 3], [{ round: 3, losses: 1 }, 2]] as const) {
     const w = fight(3, more);
     assert.equal(boss(w).x.need, need, JSON.stringify(more));
   }
-  const w = lies(fight(3, { round: 3 }));
+  const w = lies(fight(3));
   assert.equal(boss(w).act, "lying");
   assert.ok(did(run(w, 0.8, tap), "gulp"));
   run(w, 3, {}, () => w.state.ball.state === "ready" && boss(w).act === "lying");
@@ -287,4 +287,27 @@ test("his mouth is open and a bomb hero is played: the sign stays, however often
   run(w, 0.05);
   assert.equal(w.state.hint, "mouth");
   assert.equal(w.state.button, "bomb");
+});
+
+/** 75 s in stage 3 with every sign learned. The pokes, and the seconds at which a sign for his flag or a tab shows. */
+function learned(press: boolean): { l: Log; pokes: number; signs: number[] } {
+  const w = fight(3);
+  for (const h of Object.values(w.hints)) h.done = 9;
+  const signs: number[] = [];
+  let pokes = 0;
+  const l = run(w, 75, (t) => {
+    for (const u of units(w)) if (u.side === "hero") u.mind.safe = 9;
+    if (w.state.events.some((e) => e.type === "boss" && e.what === "poke")) pokes++;
+    if (w.state.hint === "pull" || w.state.hint === "tab") signs.push(t);
+    return { action: press && t % 0.5 < 0.1 };
+  });
+  return { l, pokes, signs };
+}
+test("whoever feeds his shut mouth on and on: he pokes all the same", () => {
+  const { l, pokes } = learned(true);
+  assert.ok(did(l, "burp") && pokes >= 3, `${pokes} pokes`);
+});
+test("a learned sign comes back after 40 s without getting on", () => {
+  const { signs } = learned(false);
+  assert.ok(signs.length > 0 && signs[0] >= 40, `first sign at ${signs[0]} s`);
 });

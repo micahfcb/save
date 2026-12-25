@@ -147,9 +147,18 @@ test("several heroes who crack in one moment are one squash", () => {
     for (const u of hit) u.t = 1; const late = s.units.at(-1)!; Object.assign(late, { act: "squashed", t: 0 }); k.frame(s, [{ type: "squashed", unit: late.id, pos: p }]); assert.equal(k.named("squash").length, 2, where);
   }
 });
-test("a letter in the wrong order says hm, but not when it was the last one", () => {
-  const hm = (free: number) => { const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "apart", ["b", "o", "s1", "s2"]); k.frame(s); k.hits.length = 0; Object.assign(s.boss.x, { free, last: 1 }); k.frame(s, [{ type: "boss", what: "wrong", pos: [...s.boss.parts![1].pos], stage: 3 }]); return k.named("vibes").length; };
-  assert.equal(hm(1), 2); assert.equal(hm(0), 0);
+test("a letter in the wrong order says not me in his own voice, hops out and lands, and nothing of it sounds like a right one", () => {
+  for (const [last, name] of [[0, "word.no.b"], [1, "word.no.o"], [2, "word.no.s"], [3, "word.no.s"]] as const) {
+    const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "apart", ["b", "o", "s1", "s2"]); k.frame(s); k.hits.length = 0;
+    const l = s.boss.parts![last]; s.boss.x.last = last; Object.assign(l, { act: "back", t: 0, dur: 1.5 }); k.frame(s, [{ type: "boss", what: "wrong", pos: [...l.pos], stage: 1 }]);
+    assert.deepEqual(k.hits.map((h) => h.name), [name]);
+    for (l.t = STEP; l.t < 1.5; l.t += STEP) k.frame(s); l.act = "sway"; k.frame(s);
+    assert.deepEqual(k.hits.map((h) => h.name), [name, "word.hop", "word.land"]); assert.deepEqual([...k.missing], []);
+  }
+});
+test("the letters who are left say what is left of the word", () => {
+  const said = (jailed: number) => { const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); s.boss.parts!.forEach((p, i) => { if (i < jailed) p.act = "jailed"; }); k.frame(s); k.hits.length = 0; k.frame(s, [{ type: "boss", what: "together", pos: s.boss.pos, stage: 1 }]); return k.hits.map((h) => h.name.split(".")[0]).join(" "); };
+  assert.deepEqual([0, 1, 2, 3].map(said), ["letterB letterO letterS letterS", "letterO letterS letterS", "letterS letterS letterS letterS", "letterS letterS"]);
 });
 test("a danger that is stopped falls silent, one that goes on does not", () => {
   const k = desk(), s = still("won"); k.frame(s); s.warnings = [1, 2].map((id) => ({ id, pos: p, t: 0, dur: 1.3, shape: { kind: "line", to: JAIL, w: 1 } })); k.frame(s, [{ type: "warn", id: 1 }, { type: "warn", id: 2 }]);
@@ -198,16 +207,16 @@ test("the real ghost breathes in: one cue for each breath, near the lantern or f
 
 test("the real Word: each thing that he does has its own cue, once, and the call ends in the word", async () => {
   const { realLevel } = await import("../src/audio/lab/play.ts");
-  const own: Record<string, string> = { rise: "word.land", sneeze: "word.sneeze", stamp: "word.stamp", shake: "word.shake", apart: "word.apart", call: "word.land", together: "letter", charge: "word.rush", crash: "word.crash", skid: "word.skid", turnback: "word.land", whip: "word.lash", tangle: "word.knot", nose: "letter", wrong: "vibes", letter: "word.sign", spelled: "trumpets" };
+  const own: Record<string, string> = { rise: "word.land", sneeze: "word.sneeze", stamp: "word.stamp", shake: "word.shake", apart: "word.apart", call: "word.land", together: "letter", charge: "word.rush", crash: "word.crash", skid: "word.skid", turnback: "word.land", whip: "word.lash", tangle: "word.knot", nose: "letter", wrong: "word.no.", letter: "word.sign", spelled: "trumpets" };
   const big = ["stamp", "shake", "sneeze", "apart", "charge", "crash", "skid", "whip", "tangle"], met = new Set<string>(); let calls = 0;
   for (const [who, seed, stage] of [["beginner", 1, 1], ["beginner", 2, 2], ["planner", 3, 3], ["slow", 3, 1]] as const) {
     const k = desk("comic"), l = realLevel(who, seed, 1, "comic", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(); let was = "", at = 0, whole = false;
     for (let t = 0; t < l.seconds; t += STEP) {
       const e = l.step(t), b = l.state.boss, from = k.hits.length; k.frame(l.state, e); const now = k.hits.slice(from).map((h) => h.name);
-      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); if (x.what === "wrong" && b!.x.free <= 0) assert.ok(k.d.boss!.over(b!)); /* the last letter: only the slam */ else assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
       for (const w of l.state.warnings) if (e.some((x) => x.type === "warn" && x.id === w.id)) { const mine = b && [b.x.m0, b.x.m1, b.x.m2].includes(w.id); if (mine) assert.ok(!now.includes("warn.sack") || e.filter((x) => x.type === "warn").length > 1, `${b.act}: ${now.join()}`); }
       if (b?.act === "call" && was !== "call") { calls++; at = t; whole = b.dur - b.t > 2.1; }
-      if (was === "call" && b?.act === "march" && whole && t - at > 2.1) { const names = k.hits.filter((h) => h.t >= at && h.t < t - 0.01).map((h) => h.name); assert.equal(names.filter((n) => n === "word.join").length, 1); assert.ok(names.filter((n) => n.startsWith("letter")).length >= b.x.free, names.join()); }
+      if (was === "call" && b?.act === "march" && whole && t - at > 2.1) { const names = k.hits.filter((h) => h.t >= at && h.t < t - 0.01).map((h) => h.name); assert.equal(names.filter((n) => n === "word.join").length, b.x.free > 1 ? 1 : 0); assert.ok(names.filter((n) => n.startsWith("letter")).length >= b.x.free, names.join()); }
       was = b?.act ?? "";
     }
     for (const what of big) assert.equal(k.named(own[what]).length, told.get(what) ?? 0, `${what}: as often as it happened`);

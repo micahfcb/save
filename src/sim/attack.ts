@@ -5,6 +5,7 @@ import { cast, isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, wrap, hyp } from "./math.ts";
 import { goTo, steer } from "./steer.ts";
 import { ATTACK } from "./tuning.ts";
+import { many } from "./powers/index.ts";
 import { active, flatDist, isFit, partnerOf, units, type Body, type World } from "./world.ts";
 
 /**
@@ -92,7 +93,7 @@ function choosePrey(w: World): Body | undefined {
     !!u && isFit(u) && u.mind.safe <= 0 && u.act !== "squashed" && u.act !== "catchAndSlam" && !w.state.warnings.some((d) => covers(d, u.pos[0], u.pos[2], 1.5));
   // At a boss the others leave a hero alone who was hit just now.
   const mercy = w.state.phase === "boss" && a.mind.spared > 0;
-  const pals = units(w).filter((u) => u.mind.team && u.kind === "pal" && u !== a && u !== p && ok(u));
+  const pals = units(w).filter((u) => u.mind.team && (u.kind === "pal" || many(w)) && u !== a && u !== p && ok(u));
   if (pals.length && w.rnd() < ATTACK.pals) return w.rnd.pick(pals);
   const list = mercy ? [p] : w.attack.last === a.id ? [p, a] : [a, p];
   return list.find(ok);
@@ -187,9 +188,14 @@ export function inView(w: World, u: { pos: V3 }): boolean {
   return hyp(x, z) > 4 && Math.abs(wrap(headingOf(x, z) - w.camera)) < 0.55;
 }
 
-/** Whom a boss goes for: the played hero, or the partner for some time after the hero was hit. */
+/**
+ * Whom a boss goes for: the played hero, or the partner for some time after the hero was hit. When the partner is in danger too,
+ * he goes for another one of the five who is not: two attacks in a row do not turn a friend whom nobody can help in that time.
+ */
 export function bossPrey(w: World): Body {
   const a = active(w);
+  if (a.mind.spared <= 0) return a;
   const p = partnerOf(w);
-  return a.mind.spared > 0 && p && isFit(p) ? p : a;
+  if (p && isFit(p) && !p.cracked) return p;
+  return units(w).find((u) => u !== a && isFit(u) && !u.cracked) ?? (p && isFit(p) ? p : a);
 }

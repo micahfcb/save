@@ -52,8 +52,30 @@ test("a kick makes a crook dizzy, and the ball comes back sooner than after a mi
   assert.equal(c.act, "dizzy");
   const back = (l: typeof hit) => l.all.find((x) => x.e.type === "ballBack")!.t - l.all.find((x) => x.e.type === "kick")!.t;
   const m = stage(0, 8);
-  const miss = run(m, 4, (t) => ({ action: t < 0.1, camera: 0 }));
+  const gone = crook(m, "sneak", 0, 2);
+  const miss = run(m, 4, (t) => {
+    // He is not there any more when the ball comes.
+    if (t > 0.05) put(gone, 16, -13);
+    return { action: t < 0.1, camera: 0 };
+  });
   assert.ok(back(hit) + 0.5 < back(miss));
+});
+
+test("a press with nobody in reach keeps the ball at his foot, so it is ready at once for the one who comes", () => {
+  const w = stage(0, 8);
+  let top = 0;
+  const l = run(w, 2, (t) => {
+    top = Math.max(top, w.state.ball.pos[1]);
+    assert.equal(w.state.ball.state, "ready");
+    return { action: t % 0.4 < 0.1 };
+  });
+  assert.ok(!has(l, "kick") && (l.juggle ?? 0) >= 3);
+  assert.ok(top > 1.5, "it goes up and down");
+  assert.ok(w.cheek.vain > 1.5, "and it counts as a vain press");
+  const c = crook(w, "sneak", 0, 3);
+  run(w, 0.05);
+  assert.ok(has(run(w, 1, (t) => ({ action: t < 0.1 })), "kick"));
+  assert.equal(c.act, "dizzy");
 });
 
 test("the marked target is the one whom the kick hits", () => {
@@ -249,8 +271,7 @@ test("a button never changes its job: attack never grabs, and grab never kicks",
   const w = stage(-4, 12);
   const c = crook(w, "sneak", -4, 11, "dizzy");
   const l = run(w, 1.5, (t) => ({ action: t % 0.3 < 0.1 }));
-  assert.ok(!has(l, "grab") && has(l, "kick"));
-  run(w, 3, {}, () => w.state.ball.state === "ready");
+  assert.ok(!has(l, "grab") && has(l, "juggle"), "nobody to kick: he keeps the ball");
   put(c, 16, -13);
   const awake = crook(w, "shield", -4, 9);
   run(w, 0.05);
@@ -340,6 +361,7 @@ test("an early press is remembered for 150 ms, and a refused one says why", () =
   w.state.ball.state = "returning";
   w.kick.dur = 1;
   w.kick.t = 0.9;
+  crook(w, "sneak", -4, 5);
   assert.ok(has(run(w, 0.3, (t) => ({ action: t < 0.03 })), "kick"));
   const l = run(w, 0.4, (t) => ({ action: t < 0.03 }));
   assert.ok(l.all.some((x) => x.e.type === "refused" && x.e.why === "ball"));
@@ -616,8 +638,16 @@ test("hints of the first level: one control after the other, each gone once it w
   run(w, 0.02);
   assert.equal(w.state.hint, "kick");
   run(w, 0.5, (t) => ({ action: t < 0.1 }));
+  // He lies too far away for the button: the stick, and the way to him.
+  const d = units(w).find((u) => u.act === "dizzy")!;
+  put(active(w), d.pos[0], d.pos[2] + 9);
+  run(w, 0.02);
+  assert.equal(w.state.grabs, "none");
+  assert.equal(w.state.hint, "move");
+  assert.equal(w.state.hintAt, d.pos);
+  put(active(w), d.pos[0], d.pos[2] + 1);
+  run(w, 0.02);
   assert.equal(w.state.hint, "grab");
-  put(active(w), c.pos[0], c.pos[2] + 1);
   run(w, 0.4, (t) => ({ grab: t > 0.02 && t < 0.1 }));
   assert.equal(w.state.hint, "spin");
   run(w, 5, { grab: true }, () => !!w.state.aim?.lock);

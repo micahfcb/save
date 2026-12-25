@@ -42,9 +42,12 @@ export function readFinger(w: World, input: Input): void {
   c.sinceGrab += STEP;
   c.idle = input.action || input.grab || input.swap || hyp(input.move[0], input.move[1]) > HERO.deadZone ? 0 : c.idle + STEP;
   if (input.action && !c.held) {
-    const empty = (s.button === "kick" && s.ball.state !== "ready") || (s.button === "bomb" && s.bombBack < 1);
-    if (s.button === "none" || empty || (s.target === null && s.prop === null) || c.sinceHit < CHEEK.again) c.vain++;
-    c.sinceHit = 0;
+    // Pressing while a power fills up again is waiting, not hammering.
+    if (s.button !== "power" || s.powerBack! >= 1) {
+      const empty = (s.button === "kick" && s.ball.state !== "ready") || (s.button === "bomb" && s.bombBack < 1);
+      if (s.button === "none" || empty || (s.target === null && s.prop === null) || c.sinceHit < CHEEK.again) c.vain++;
+      c.sinceHit = 0;
+    }
   }
   if (input.grab && !c.grabs) {
     if (s.grabs === "none" || c.sinceGrab < CHEEK.again) c.vain++;

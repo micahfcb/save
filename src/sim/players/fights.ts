@@ -1,4 +1,4 @@
-import type { BossId, GameState, Input, PropSpec, Unit, V3 } from "../../contract.ts";
+import type { Boss, BossId, GameState, Input, PropSpec, Unit, V3 } from "../../contract.ts";
 import type { Style } from "./hands.ts";
 
 /** What the scripted players know about each boss. Stepping out of dangers, grabbing, throwing and rescue are in hands.ts. */
@@ -66,14 +66,18 @@ function ghost(k: Kit): void {
   if (noticed("lamp", marked && s.ball.state === "ready", style.react * 0.6)) press();
 }
 
+/** The sign above the jail wants this letter now. */
+export const nextLetter = (b: Boss, i: number) => b.id !== "word" || (i >= 2 ? b.x.lit >= 2 : i === b.x.lit);
+
 function word(k: Kit): void {
   const { s, a, style, dist, goTo, go, shootAt } = k;
   const b = s.boss!;
   if (b.act === "apart") {
     const free = b.parts!.map((p, i) => ({ p, id: -2 - i })).filter((l) => ["stroll", "puff", "skid", "roll", "wobble", "sway", "curl"].includes(l.p.act));
     if (!free.length) return;
-    // The planner takes them in the right order, the others whoever is near.
-    const l = style.plan && b.x.order ? free[0] : free.sort((p, q) => dist(p.p.pos) - dist(q.p.pos))[0];
+    // Whoever has understood the sign takes the next one, the others whoever is near.
+    const l = k.memo.order ? free.find((q) => nextLetter(b, -2 - q.id)) : free.sort((p, q) => dist(p.p.pos) - dist(q.p.pos))[0];
+    if (!l) return;
     if (l.id === -2) {
       if (style.plan && dist(l.p.pos) < 6 && s.bombBack >= 1 && k.swap("bomb", 2)) return;
       if (a.kind === "sprinkle") {

@@ -73,6 +73,8 @@ export type Controls = {
   takePick(): number | null;
   /** The portrait that was tapped last, and when. */
   tapped: { place: number; at: number };
+  /** The button of a gamepad that went down since the last call, or -1. For the moments when a press anywhere counts. Ask in every frame. */
+  padPress(): number;
   /** Lets go of everything. In a spin the grab button stays held until the player presses again, so a pause never tosses anybody away. */
   release(): void;
   dispose(): void;
@@ -85,7 +87,7 @@ export function createControls(host: Host): Controls {
   const waiting = new Map<number, [number, number]>();
   /** The finger that took over the stick and has not moved since. A new thumb may take the stick from it. */
   let still: number | null = null;
-  let picked: number | null = null, kept = false, pad = { action: false, grab: false, swap: false, pause: false }, padMove: [number, number] = [0, 0];
+  let picked: number | null = null, kept = false, pad = { action: false, grab: false, swap: false, pause: false }, padMove: [number, number] = [0, 0], padWas = -1;
 
   const held = (job: Job) => { for (const j of fingers.values()) if (j === job) return true; return false; };
   const keyed = (set: Set<string>) => { for (const k of keys) if (set.has(k)) return true; return false; };
@@ -152,10 +154,13 @@ export function createControls(host: Host): Controls {
     // A direction that is still held from before counts again. A button needs a new press.
     if (!e.repeat || KEYS[e.code]) { keys.add(e.code); if (GRAB.has(e.code)) kept = false; settle(); }
   };
+  const gamepad = () => (typeof navigator.getGamepads === "function" ? [...navigator.getGamepads()].find((g) => g?.connected) : null);
+  // Some triggers only say how far they are pulled.
+  const isDown = (b: GamepadButton | undefined) => !!b && (b.pressed || b.value > 0.5);
   const readPad = () => {
-    const p = typeof navigator.getGamepads === "function" ? [...navigator.getGamepads()].find((g) => g?.connected) : null;
+    const p = gamepad();
     if (!p) { if (pad.action || pad.grab || pad.swap || padMove[0] || padMove[1]) { pad = { action: false, grab: false, swap: false, pause: false }; padMove = [0, 0]; settle(); } return; }
-    const on = (...n: number[]) => n.some((i) => p.buttons[i]?.pressed), x = (p.axes[0] ?? 0) + (on(15) ? 1 : 0) - (on(14) ? 1 : 0), y = -(p.axes[1] ?? 0) + (on(12) ? 1 : 0) - (on(13) ? 1 : 0), d = Math.hypot(x, y);
+    const on = (...n: number[]) => n.some((i) => isDown(p.buttons[i])), x = (p.axes[0] ?? 0) + (on(15) ? 1 : 0) - (on(14) ? 1 : 0), y = -(p.axes[1] ?? 0) + (on(12) ? 1 : 0) - (on(13) ? 1 : 0), d = Math.hypot(x, y);
     padMove = d < 0.2 ? [0, 0] : [x / Math.max(1, d), y / Math.max(1, d)];
     const next = { action: on(0, 7), grab: on(1, 2, 6), swap: on(3, 4, 5), pause: on(9) };
     if (next.grab && !pad.grab) kept = false;
@@ -186,6 +191,7 @@ export function createControls(host: Host): Controls {
     },
     tapped: { place: -1, at: -1e9 },
     takePick() { const p = picked; picked = null; if (p !== null) c.tapped = { place: p, at: performance.now() }; return p; },
+    padPress() { const now = gamepad()?.buttons.findIndex(isDown) ?? -1, fresh = padWas < 0 ? now : -1; padWas = now; return fresh; },
     release() {
       picked = null;
       const was = grab.down;

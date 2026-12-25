@@ -52,7 +52,9 @@ export function createHome(home: Home, spec: WorldSpec, gloss = 0.42): Homely {
     hideJail(k) { away = k; home.clay.uniforms.uAway.value = k; jail.visible = door.visible = k < 0.99; },
     frame(dt, state, events, time, eye) {
       // The door swings open softly. It shuts with its whole weight, jumps back a little, and rattles.
-      const goal = state.jail.door * WIDE; rattle += dt; if (events.some((e) => e.type === "jailed")) angle = Math.max(angle, 1.2);
+      // A letter of the Word who comes out again: the door lets him through. After a right one it slams first (`x.jailed`).
+      const b = state.boss, out = b?.parts?.some((l) => l.act === "back" && l.t < 1.25 && (l.t > 0.35 || !b.x.jailed)) ? 1 : 0;
+      const goal = Math.max(state.jail.door, out) * WIDE; rattle += dt; if (events.some((e) => e.type === "jailed")) angle = Math.max(angle, 1.2);
       if (goal < angle - 0.01 && goal < WIDE * 0.98) { speed -= 90 * dt; angle += speed * dt; if (angle <= goal) { angle = goal; if (speed < -4) { speed *= -0.24; angle += 0.012; rattle = 0; dust.burst(doorX, 0.15, doorZ, out3, spec.jail.doorW); } else speed = 0; } }
       else { speed = 0; angle += (goal - angle) * (1 - Math.exp(-9 * dt)); }
       // In the poster of a win, letters look through the bars. The padlock would hide one of them, so it hangs before the plate below.
