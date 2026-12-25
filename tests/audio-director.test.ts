@@ -1,0 +1,127 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { GameEvent, GameState } from "../src/contract.ts";
+import { STEP } from "../src/contract.ts";
+import { Director } from "../src/audio/director.ts";
+import { bossAt, JAIL, still, wholeLevel } from "../src/audio/lab/script.ts";
+import { BOSSES, WORLDS } from "../src/audio/places.ts";
+import type { Recipe } from "../src/audio/render/recipe.ts";
+import { PACKS } from "../src/audio/sounds/packs.ts";
+import type { Store } from "../src/audio/store.ts";
+import type { Play } from "../src/audio/voices.ts";
+
+/** A sound engine that only counts. */
+const clock = { t: 0 };
+const param = () => ({ value: 1, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {} });
+const node = (): unknown => ({ gain: param(), frequency: param(), Q: param(), pan: param(), playbackRate: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n, start() {}, stop() {} });
+const ctx = { get currentTime() { return clock.t; }, destination: {}, createGain: node, createWaveShaper: node, createDynamicsCompressor: node, createBufferSource: node, createBiquadFilter: node, createStereoPanner: node } as unknown as BaseAudioContext;
+/** Only what a player has in this world: the title, the game, this place and its boss. */
+const stock = (where: Place) => { const recipes = ([...PACKS.museum, ...PACKS.game, ...PACKS[`world.${where}`], ...PACKS[`boss.${BOSS_OF[where]}`]]) as Recipe[];
+const sounds = new Map(recipes.map((r) => [r.name, { takes: Array.from({ length: r.takes ?? 1 }, () => ({ duration: r.seconds })), gains: Array(r.takes ?? 1).fill(1), note: r.note, loop: r.loop }]));
+const store = { get: (n: string) => sounds.get(n), zones: (i: string) => recipes.filter((r) => r.name.startsWith(`${i}.`)).map((r) => r.note).filter((n) => n !== undefined) } as unknown as Store;
+return { sounds, store }; };
+
+const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch" } as const;
+type Place = keyof typeof BOSS_OF;
+function desk(where: Place = "painting") {
+  clock.t = 0;
+  const { sounds, store } = stock(where), d = new Director(ctx, store), hits: { t: number; name: string; p: Play }[] = [], missing = new Set<string>(), play = d.voices.play.bind(d.voices);
+  d.world = WORLDS[where]!; d.boss = BOSSES[BOSS_OF[where]]!;
+  d.voices.play = (name, p) => { if (!sounds.has(name)) missing.add(name); hits.push({ t: clock.t, name, p }); return play(name, p); };
+  const frame = (s: GameState | null, e: GameEvent[] = []) => { d.frame(s, e, 0); d.tick(0.1); clock.t += STEP; };
+  return { d, hits, missing, frame, named: (n: string) => hits.filter((h) => h.name.startsWith(n)) };
+}
+/** What one event sounds like, in a level without any music. */
+function hear(e: GameEvent, change?: (s: GameState) => void) {
+  const k = desk(), s = still("won"); s.units.push({ ...s.units[0], id: 10, side: "crook", kind: "sneak", act: "jailed" }, { ...s.units[0], id: 13, side: "crook", kind: "grabber", act: "windup" });
+  k.frame(s); change?.(s); k.hits.length = 0; k.frame(s, [e]); return k;
+}
+const p: [number, number, number] = [0, 0, 5];
+const ALL: GameEvent[] = [
+  { type: "kick", unit: 0 }, { type: "ballHit", unit: 10, pos: p, row: 0 }, { type: "ballBlocked", pos: p, why: "shield" }, { type: "ballBlocked", pos: p, why: "ghost" }, { type: "ballBlocked", pos: p, why: "wall" }, { type: "ballBounce", pos: p }, { type: "ballBack" }, { type: "bombThrown", unit: 1 }, { type: "bombBurst", pos: p, caught: 0 }, { type: "bombBurst", pos: p, caught: 3 },
+  { type: "dizzy", unit: 10, pos: p }, { type: "wokeUp", unit: 10 }, { type: "grab", unit: 0, victim: 10 }, { type: "spinTurn", turns: 1 }, { type: "lock", on: "jail" }, { type: "lock", on: "bounce" }, { type: "lock", on: "partner" }, ...(["jail", "bounce", "partner", "miss", "weak"] as const).map((route) => ({ type: "toss" as const, unit: 0, victim: 10, route })), { type: "bounce", pos: p }, { type: "partnerCatch", unit: 1, pos: p },
+  ...(["jail", "bounce", "partner"] as const).map((route) => ({ type: "jailed" as const, pos: JAIL, route, boss: false, left: 1 })), { type: "jailed", pos: JAIL, route: "jail", boss: true, left: 0 }, { type: "plop", unit: 10, pos: p }, { type: "swap", from: 0, to: 1 }, { type: "lunge", unit: 13 }, { type: "lungeMissed", unit: 13 }, { type: "squashed", unit: 0, pos: p }, { type: "turned", unit: 0, pos: p }, { type: "rescued", unit: 0, pos: p },
+  ...(["ball", "bomb", "partner", "hands"] as const).map((why) => ({ type: "refused" as const, why })),
+  { type: "sorry", unit: 10, pos: p }, { type: "joined", unit: 2, total: 5 }, { type: "wave", wave: 1 }, { type: "waveDone", wave: 1 }, { type: "propOn", id: "lantern-1", pos: p }, { type: "propOff", id: "lantern-1", pos: p },
+];
+test("every event is heard in the same frame, and every sound exists", () => {
+  for (const e of ALL) { const k = hear(e); assert.ok(k.hits.length > 0, JSON.stringify(e)); assert.deepEqual([...k.missing], [], JSON.stringify(e)); }
+  for (const s of ["tap", "back", "open", "locked", "star", "enter", "swipe"] as const) { const k = desk(); k.d.ui(s); assert.ok(k.named(`ui.${s}`).length === 1 && !k.missing.size, s); }
+});
+test("silence is a decision only for a lost lock", () => assert.equal(hear({ type: "lock", on: null }).hits.length, 0));
+test("a clever way into the jail adds its own sparkle", () => {
+  const parts = (route: "jail" | "bounce" | "partner") => hear({ type: "jailed", pos: JAIL, route, boss: false, left: 1 });
+  const [a, b, c] = [parts("jail"), parts("bounce"), parts("partner")];
+  assert.equal(a.named("slam").length, 1);
+  assert.ok(b.named("celesta").length > a.named("celesta").length + 2);
+  assert.ok(c.named("horn").length > a.named("horn").length);
+});
+test("each further trick in a row is richer and higher", () => {
+  const row = [1, 2, 3].map((streak) => { const k = hear({ type: "jailed", pos: JAIL, route: "bounce", boss: false, left: 1, stars: streak + 1 }, (s) => { s.score.streak = streak; }); return { all: k.hits.length, top: Math.max(...k.named("celesta").map((h) => h.p.note!)) }; });
+  assert.ok(row[0].all < row[1].all && row[1].all < row[2].all && row[0].top < row[1].top && row[1].top < row[2].top, JSON.stringify(row));
+});
+test("a button that says no is soft, different for each reason, and never a stutter", () => {
+  const names = (["ball", "bomb", "partner", "hands"] as const).map((why) => hear({ type: "refused", why }).hits[0].name); assert.equal(new Set(names).size, 4);
+  const k = desk(), s = still("won"); k.frame(s); k.hits.length = 0; for (let i = 0; i < 40; i++) k.frame(s, [{ type: "refused", why: "ball" }]); assert.ok(k.named("no.").length <= 2, `${k.named("no.").length}`);
+});
+const dangers = (k: ReturnType<typeof desk>) => k.hits.filter((h) => h.p.group === "danger").map((h) => h.name).join();
+test("the boss says whose warning it is: by act and id, not by place", () => {
+  /** A warning at `at`, made by the boss (kept under `mark`) or by somebody else, while he does `act`. */
+  const cue = (where: Place, act: string, mark: string | null, ring: boolean, who?: [number, string], at: [number, number, number] = [9, 0, 9]) => {
+    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"] }[where];
+    s.boss = bossAt(BOSS_OF[where], act, parts); k.frame(s); k.hits.length = 0;
+    if (mark) s.boss.x[mark] = 7; if (who) { s.boss.parts![who[0]].act = who[1]; at = [...s.boss.parts![who[0]].pos]; }
+    s.warnings = [{ id: 7, pos: at, t: 0, dur: 1.5, shape: ring ? { kind: "ring", r: 0.5 } : { kind: "line", to: p, w: 1 } }]; k.frame(s, [{ type: "warn", id: 7 }]); return dangers(k);
+  };
+  assert.deepEqual([cue("painting", "aim", "mark", false), cue("painting", "draw", "mark", true), cue("painting", "inhale", "mark", true), cue("painting", "inhale", "mark", true, undefined, [0, 0, -6])], ["warn.swoop", "warn.boo", "warn.inhale", "warn.inhale"]);
+  // A turned hero jumps from inside the ghost: still the sack, whatever the ghost does.
+  for (const act of ["drift", "aim", "draw", "inhale"]) assert.equal(cue("painting", act, null, false, undefined, [0, 0, -6]), "warn.sack", act);
+  assert.deepEqual([cue("comic", "lift", "m0", true), cue("comic", "shiver", "m2", true), cue("comic", "apart", "m1", false, [0, "puff"]), cue("comic", "apart", "m0", false, [3, "curl"]), cue("comic", "apart", null, false)], ["warn.stamp", "warn.drops", "warn.charge", "warn.whip", "warn.sack"]);
+  assert.deepEqual([cue("popup", "aim", "m3", false), cue("popup", "wind", "mb", false), cue("popup", "tug", null, false)], ["warn.poke", "warn.shoot", "warn.sack"]);
+  // Three ink drops at once are one danger.
+  const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "shiver", ["b", "o", "s1", "s2"]); s.boss.x = { ...s.boss.x, m0: 1, m1: 2, m2: 3 }; s.warnings = [1, 2, 3].map((id) => ({ id, pos: [id, 0, 0], t: 0, dur: 1.6, shape: { kind: "ring", r: 2 } }));
+  k.frame(s, [1, 2, 3].map((id) => ({ type: "warn", id }))); assert.equal(dangers(k), "warn.drops");
+});
+test("a danger that is stopped falls silent, one that goes on does not", () => {
+  const k = desk(), s = still("won"); k.frame(s); s.warnings = [1, 2].map((id) => ({ id, pos: p, t: 0, dur: 1.3, shape: { kind: "line", to: JAIL, w: 1 } })); k.frame(s, [{ type: "warn", id: 1 }, { type: "warn", id: 2 }]);
+  const cue = k.d.voices.list.find((v) => v.name === "warn.sack")!; s.warnings.shift(); k.frame(s); assert.ok(cue.end - clock.t > 1); s.warnings = []; k.frame(s); assert.ok(cue.end - clock.t < 0.15);
+});
+test("a grabber growls with his sack, and only he", () => {
+  const k = hear({ type: "warn", id: 7 }, (s) => { s.warnings = [{ id: 7, pos: [...s.units.at(-1)!.pos], t: 0, dur: 1.3, shape: { kind: "line", to: p, w: 1 } }]; }); assert.equal(dangers(k), "warn.sack,grabber.growl");
+});
+test("the spin climbs, note by note", () => {
+  const k = desk(), s = still("won"); s.units[0].act = "spin"; s.aim = { heading: 0, power: 0, path: [], lock: null }; k.frame(s); k.hits.length = 0;
+  for (let i = 0; i < 60; i++) { s.aim.power = Math.min(1, i / 48); k.frame(s); }
+  const notes = k.named("pizz").map((h) => h.p.note!);
+  assert.ok(notes.length >= 5 && notes.every((n, i) => !i || n > notes[i - 1]), notes.join());
+});
+for (const where of ["painting", "comic", "popup"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
+  const k = desk(where), l = wholeLevel(where), seen = new Set<string | null>(); let most = 0, quiet = 0;
+  for (let t = 0; t < l.seconds; t += STEP) { k.frame(l.state, l.step(t)); seen.add(k.d.player.playing); if (!k.d.player.playing) quiet += STEP; most = Math.max(most, k.d.voices.list.filter((v) => v.start <= clock.t && v.end > clock.t).length); }
+  for (const id of [where, "release", BOSS_OF[where], "win"]) assert.ok(seen.has(id), id);
+  assert.ok(quiet > 5, `${quiet.toFixed(1)} s of silence`); assert.ok(most <= 24, `${most} voices`); assert.deepEqual([...k.missing], []);
+});
+test("the museum plays without a level, and a level that ends gives its beds back", () => {
+  const k = desk(); k.d.place("gallery"); for (let i = 0; i < 60; i++) k.frame(null); assert.equal(k.d.player.playing, "museum");
+  k.d.place("painting"); const s = still("wave"); for (let i = 0; i < 120; i++) k.frame(s); assert.equal(k.d.player.playing, "painting");
+  k.d.place("title"); for (let i = 0; i < 240; i++) k.frame(null); assert.equal(k.d.player.playing, "museum"); assert.ok(!k.d.voices.list.some((v) => v.end === Infinity && v.group === "world"));
+});
+test("a level by the real rules: nothing missing, never more than 24 voices", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts"), k = desk(), l = realLevel(); let most = 0;
+  for (let t = 0; t < l.seconds; t += STEP) { k.frame(l.state, l.step(t)); most = Math.max(most, k.d.voices.list.filter((v) => v.start <= clock.t && v.end > clock.t).length); }
+  assert.deepEqual([...k.missing], []); assert.ok(most <= 24, `${most} voices`); assert.ok(k.named("slam").length >= 5, `${k.named("slam").length} slams in ${l.seconds.toFixed(0)} s`);
+});
+
+test("the real ghost breathes in: one cue for each breath, near the lantern or far", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts"); let breaths = 0;
+  for (let seed = 1; seed < 7; seed++) {
+    const k = desk(), l = realLevel("planner", seed, 1, "painting", { from: { wave: 3, bossStage: 3 } }); let heard = 0, own = 0, before = "";
+    for (let t = 0; t < l.seconds; t += STEP) {
+      const e = l.step(t), b = l.state.boss, from = k.hits.length; k.frame(l.state, e); const now = k.hits.slice(from).filter((h) => h.p.group === "danger" && h.name !== "grabber.growl").map((h) => h.name);
+      if (b?.act === "inhale" && before !== "inhale") { breaths++; own++; const others = e.filter((x) => x.type === "warn").length - 1; assert.equal(now.filter((n) => n === "warn.inhale").length, 1); assert.ok(now.length <= 1 + others, now.join()); }
+      heard += now.filter((n) => n === "warn.inhale").length; before = b?.act ?? "";
+    }
+    assert.equal(heard, own);
+  }
+  assert.ok(breaths > 0, "nobody breathed in");
+});

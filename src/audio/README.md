@@ -1,0 +1,28 @@
+# Sound and music
+
+All sound is original and made by code (`render/`, `sounds/`), in a worker, while the game loads. No files, no samples. The music plays note by note (`music/player.ts`), so layers enter on a beat and phrases change their order. `EVENTS.md` lists what every event sounds like.
+
+`createAudio()` starts the work. `unlock()` on the first tap. `place(world)` before `prepareLevel`, so that the sounds of the world are ready. `frame(dt, state, events, scene.camera())` in every frame. `pause`, `ui` and `setVolumes` do what they say.
+
+## Add the music of a world
+
+1. Copy `worlds/painting.ts` to `worlds/<id>.ts`. Choose a tempo: near 106, one turn of the spin is three beats.
+2. Write the phrases in C, with `tune("C5 .5 E5 1 - 2")`: note, beats, `-` is a rest. `key` moves them. One phrase is `HERO` from `music/motif.ts`, and one has `rest: true`.
+3. Each layer has an instrument, a gain, a way to play and `on`: when it joins, by `mood.wave`, `crooks` (still free) and `danger`. Two or three layers for one crook, all of them for wave 3.
+4. Own sounds and instruments go to `sounds/<id>.ts`. An instrument is one recipe per note, named `name.midi`, at most an octave from any note that it plays.
+5. `air` has the endless sounds of the place. `tell` takes the events of its props and returns true.
+6. `band` names who plays lead, bell, brass, low, bass and pad here. The successes and the pieces of the whole game (release, win) use these names, so they change their sound with the place.
+7. Add the pack to `sounds/packs.ts` (`"world.<id>"`) and the world to `WORLDS` in `places.ts`. Only the packs of the present world and boss are made, so a world brings its whole band: keep it under 25 ms in Node on a fast computer.
+
+## Add a boss
+
+1. Copy `bosses/ghost.ts`. `mood.stage` is -1 while he shows himself, then 1 to 3. Add layers and tempo with the stage. `mood.open` is true while he can be hit.
+2. `warn` gets each warning first. Answer with a cue when it is his (compare the id that he keeps in `boss.x`), or null: then it is a sack. Each attack needs another shape: a slide, a beat, a breath. Put its length into `sounds/cues.ts`.
+3. `act` gets each new `boss.act`, and each `what` of an event `boss`. `from` is the place of the event, `voice` is for hurt, thrown and jailed, `air` for endless sounds, `over` is true at the last throw.
+4. Register pack and boss as above.
+
+## Check it
+
+- `node src/audio/lab/measure.ts --write` after any change to a recipe: it prints all numbers and renews `render/levels.ts`.
+- `node --test tests/audio*.test.ts`
+- `npx vite`, then `/src/audio/lab/index.html`: a button for each sound. In the console, `await lab.session()`, `lab.session(["planner", 4, 1])` (player, seed and round by the real rules), `lab.tunes("comic")` and `lab.events()` measure the real mix. Goals: near -18 LUFS, peak under -1 dB, a warning 6 dB over the rest, at most 24 voices.

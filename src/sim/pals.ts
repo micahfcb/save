@@ -1,0 +1,177 @@
+import { STEP } from "../contract.ts";
+import { makeDizzy } from "./crooks/state.ts";
+import { makeWay } from "./crowd.ts";
+import { out, wayOut } from "./danger.ts";
+import { isFree } from "./ground.ts";
+import { dirX, dirZ, headingOf, hyp } from "./math.ts";
+import { goTo, steer } from "./steer.ts";
+import { PAL_SPEED } from "./tuning.ts";
+import { active, flatDist, isAwake, units, type Body, type World } from "./world.ts";
+
+/** The helpers crowd around a crook and slow him down, or fly beside the played hero. They never catch anybody. The other pals: crowd.ts. */
+
+/** So many pals can hold on to one crook, one more in a large team, and this much slower he gets for each. */
+const PER_CROOK = 2;
+const SLOWER = 0.16;
+/** The crowd is not at stake, so most of them jump aside. One flat pal now and then is funny, twenty are a mess. */
+const CROWD_DODGE = 0.8;
+/** The rest keeps to both sides of the hero, so nobody stands between him and the camera. */
+function slot(w: World, u: Body, index: number): void {
+  const a = active(w);
+  const side = index % 2 ? 1 : -1;
+  const col = Math.floor(index / 2) % 4;
+  const row = Math.floor(index / 8);
+  const c = w.camera;
+  const right = side * (2.6 + col * 1.3);
+  const ahead = -0.6 - row * 1.3 + (col % 2) * 0.7;
+  u.mind.gx = a.pos[0] + Math.cos(c) * right + dirX(c) * ahead;
+  u.mind.gz = a.pos[2] + Math.sin(c) * right + dirZ(c) * ahead;
+}
+
+/**
+ * A large team is strong: three helpers who hold on to a crook pull him down after a moment. Then he lies there dizzy,
+ * and somebody still has to throw. The more pals in the team, cheerers too, the sooner the next one falls. A small team cannot do it.
+ */
+const PILE = { hands: 3, crowd: 10, near: 14, pull: 0.8, strong: 2, work: 24, soonest: 0.5 };
+function pileUp(w: World, pals: number): void {
+  const p = w.pile;
+  if (p.gap > 0) p.gap -= STEP;
+  if (pals < PILE.crowd || p.gap > 0) return;
+  const a = active(w);
+  let c = w.byId.get(p.crook);
+  if (!c || !isAwake(c) || holders(w, c) < PILE.hands) {
+    c = units(w).find((u) => isAwake(u) && u.act !== "windup" && u.act !== "lunge" && flatDist(u.pos, a.pos) < PILE.near && holders(w, u) >= PILE.hands);
+    p.crook = c?.id ?? 0;
+    p.t = 0;
+    if (!c) return;
+  }
+  p.t += STEP;
+  if (p.t < PILE.pull * (c.kind === "grabber" ? PILE.strong : 1)) return;
+  p.crook = 0;
+  p.gap = Math.max(PILE.soonest, PILE.work / pals);
+  makeDizzy(w, c);
+}
+
+const crowd = new Map<number, number>();
+
+export function stepPals(w: World): void {
+  const a = active(w);
+  crowd.clear();
+  let index = 0;
+  const fight = w.state.phase === "wave";
+  let pals = 0;
+  for (const u of units(w)) if (u.kind === "pal") pals++;
+  const hold = PER_CROOK + (pals >= PILE.crowd ? 1 : 0);
+  for (const u of units(w)) {
+    if (u.role !== "helper" || u.id === a.id || u.id === w.state.partner || u.act === "turned" || u.act === "squashed" || u.act === "catchAndSlam" || w.hauls.some((h) => h.pal === u.id)) continue;
+    const mine = index++;
+    const m = u.mind;
+    if (w.state.phase === "release") {
+      makeWay(w, u);
+      if (u.act !== "cheer" || u.t >= u.dur) u.act = m.wx || m.wz ? "move" : "idle";
+      continue;
+    }
+    if (jumpAside(w, u, !m.team ? CROWD_DODGE : w.attack.bold ? 0 : w.tune.palDodge, 5)) continue;
+    if (u.act === "cheer" && u.t < u.dur) continue;
+    if (makeRoom(w, u, a)) continue;
+    m.think -= STEP;
+    if (m.think > 0) continue;
+    m.think = 0.12;
+    let goal: Body | undefined;
+    if (fight) {
+      let best = 11;
+      for (const c of units(w)) {
+        if (!isAwake(c) || (crowd.get(c.id) ?? 0) >= hold) continue;
+        const d = flatDist(c.pos, a.pos) + flatDist(c.pos, u.pos) * 0.5;
+        if (d < best) {
+          best = d;
+          goal = c;
+        }
+      }
+    }
+    if (goal) {
+      const n = crowd.get(goal.id) ?? 0;
+      crowd.set(goal.id, n + 1);
+      // From behind and beside him, so the hero sees his mark.
+      const h = headingOf(goal.pos[0] - a.pos[0], goal.pos[2] - a.pos[2]) + (u.id % 2 ? 0.9 : -0.9);
+      m.gx = goal.pos[0] + dirX(h) * 1.1;
+      m.gz = goal.pos[2] + dirZ(h) * 1.1;
+      if (goTo(w, u, m.gx, m.gz, PAL_SPEED, 0.4)) u.heading = headingOf(goal.pos[0] - u.pos[0], goal.pos[2] - u.pos[2]);
+    } else {
+      slot(w, u, mine);
+      if (goTo(w, u, m.gx, m.gz, PAL_SPEED + 1, 0.7)) u.heading = a.heading;
+    }
+    u.act = m.wx || m.wz ? "move" : "idle";
+  }
+  if (fight) pileUp(w, pals);
+}
+
+/** Nobody stands in the picture: not close to the played hero, not on his line to the target, not beside one who winds up. */
+const ROOM = { hero: 2, line: 1.1, windup: 2.4 };
+function makeRoom(w: World, u: Body, a: Body): boolean {
+  const x = u.pos[0] - a.pos[0];
+  const z = u.pos[2] - a.pos[2];
+  let ax = 0;
+  let az = 0;
+  const d = hyp(x, z) || 1;
+  if (d < ROOM.hero) {
+    ax = x / d;
+    az = z / d;
+  } else if (w.state.target !== null && w.state.target > 0) {
+    const c = w.byId.get(w.state.target);
+    if (c) {
+      const lx = c.pos[0] - a.pos[0];
+      const lz = c.pos[2] - a.pos[2];
+      const l = hyp(lx, lz) || 1;
+      const along = (x * lx + z * lz) / l;
+      const side = (x * -lz + z * lx) / l;
+      if (along > 0 && along < l - 0.6 && Math.abs(side) < ROOM.line) {
+        const s = side >= 0 ? 1 : -1;
+        ax = (-lz / l) * s;
+        az = (lx / l) * s;
+      }
+    }
+  }
+  if (!ax && !az) {
+    for (const c of units(w)) {
+      if (c.act !== "windup") continue;
+      const l = flatDist(c.pos, u.pos) || 1;
+      if (l > ROOM.windup) continue;
+      ax = (u.pos[0] - c.pos[0]) / l;
+      az = (u.pos[2] - c.pos[2]) / l;
+      break;
+    }
+  }
+  if (!ax && !az) return false;
+  steer(w, u, ax, az, PAL_SPEED * 1.4);
+  u.act = "move";
+  return true;
+}
+
+function holders(w: World, c: Body): number {
+  let n = 0;
+  for (const u of units(w)) {
+    if (u.kind === "pal" && u.act !== "turned" && u.act !== "squashed" && u.id !== w.state.active && flatDist(u.pos, c.pos) < 1.7) n++;
+  }
+  return n;
+}
+/** How much slower a crook runs because of the pals who hold on to him. */
+export const heldBack = (w: World, c: Body) => 1 - SLOWER * Math.min(PER_CROOK, holders(w, c));
+
+/** Leaves a danger zone, if this unit decides to. It decides once for each danger. */
+export function jumpAside(w: World, u: Body, chance: number, speed: number): boolean {
+  if (w.state.warnings.length === 0 || !wayOut(w.state.warnings, u.pos[0], u.pos[2])) return false;
+  const m = u.mind;
+  if (m.seen !== out.id) {
+    m.seen = out.id;
+    m.dodge = w.rnd() < chance;
+  }
+  if (!m.dodge) return false;
+  if (!isFree(w.ground, u.pos[0] + out.x, u.pos[2] + out.z, 0.4)) {
+    out.x = -out.x;
+    out.z = -out.z;
+  }
+  steer(w, u, out.x, out.z, speed);
+  u.act = "move";
+  return true;
+}

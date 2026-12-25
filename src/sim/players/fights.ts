@@ -1,0 +1,136 @@
+import type { BossId, GameState, Input, PropSpec, Unit, V3 } from "../../contract.ts";
+import { headingOf, wrap } from "../math.ts";
+import type { Style } from "./hands.ts";
+
+/** What the scripted players know about each boss. Stepping out of dangers, grabbing, throwing and rescue are in hands.ts. */
+export type Kit = {
+  style: Style;
+  s: GameState;
+  a: Unit;
+  input: Input;
+  props: PropSpec[];
+  now: number;
+  /** He has understood the trick. */
+  knows: boolean;
+  dist: (p: V3) => number;
+  go: (x: number, z: number, speed?: number) => void;
+  goTo: (p: V3, near: number) => void;
+  press: () => void;
+  noticed: (key: string, there: boolean, after?: number) => boolean;
+  shootAt: (p: V3, ok: boolean, key: string) => void;
+  swap: (to: "bomb" | "ball", wait?: number) => boolean;
+};
+
+const facing = (k: Kit, p: V3) => Math.abs(wrap(headingOf(p[0] - k.a.pos[0], p[2] - k.a.pos[2]) - k.a.heading));
+
+function ghost(k: Kit): void {
+  const { s, a, style, dist, goTo, go, press, noticed, shootAt } = k;
+  const b = s.boss!;
+  if (b.solid > 0.5 && k.swap("ball", 0.3)) return;
+  if (b.solid > 0.5 && ["drift", "aim", "swoop", "rest", "draw", "boo", "inhale", "blow", "stuck", "startled"].includes(b.act)) {
+    if (a.kind !== "sprinkle") shootAt(b.pos, s.target === -1, "solid");
+    return;
+  }
+  noticed("solid", false);
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  if (!k.knows) {
+    shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.25, "vain");
+    return;
+  }
+  if (style.plan && dist(b.pos) < 6 && s.bombBack >= 1 && k.swap("bomb", 4)) return;
+  if (a.kind === "sprinkle") {
+    if (s.bombBack >= 1) shootAt(b.pos, s.target === -1, "bombBoss");
+    else k.swap("ball");
+    return;
+  }
+  const lamps = k.props.map((p, i) => ({ p, left: s.props[i].left, d: dist(p.pos) })).sort((p, q) => p.d - q.d);
+  const lit = lamps.find((l) => l.left > 0.12);
+  if (lit) {
+    // Stand in the light, on the side away from him, and wait for the swoop.
+    const x = lit.p.pos[0] - b.pos[0];
+    const z = lit.p.pos[2] - b.pos[2];
+    const d = Math.hypot(x, z) || 1;
+    goTo([lit.p.pos[0] - (x / d) * 0.9, 0, lit.p.pos[2] - (z / d) * 0.9], 0.7);
+    return;
+  }
+  const l = lamps[0];
+  const off = facing(k, l.p.pos);
+  if (l.d < 1.6) go(a.pos[0] - l.p.pos[0], a.pos[2] - l.p.pos[2]);
+  else if (l.d > 7 || off > 0.2) goTo(l.p.pos, 1.5);
+  if (noticed("lamp", l.d < 8 && off < 0.2 && s.ball.state === "ready", style.react * 0.6)) press();
+}
+
+function word(k: Kit): void {
+  const { s, a, style, dist, goTo, go, shootAt } = k;
+  const b = s.boss!;
+  if (b.act === "apart") {
+    const free = b.parts!.map((p, i) => ({ p, id: -2 - i })).filter((l) => ["stroll", "puff", "skid", "roll", "wobble", "sway", "curl"].includes(l.p.act));
+    if (!free.length) return;
+    // The planner takes them in the right order, the others whoever is near.
+    const l = style.plan && b.x.order ? free[0] : free.sort((p, q) => dist(p.p.pos) - dist(q.p.pos))[0];
+    if (l.id === -2) {
+      if (style.plan && dist(l.p.pos) < 6 && s.bombBack >= 1 && k.swap("bomb", 2)) return;
+      if (a.kind === "sprinkle") {
+        if (s.bombBack >= 1) shootAt(l.p.pos, s.target === l.id, "bombB");
+        else k.swap("ball");
+        return;
+      }
+      // He waits for the charge at a distance, and meanwhile shoots at another one who comes along.
+      if (l.p.act === "skid") shootAt(l.p.pos, s.target === l.id, "skid");
+      else if (s.target !== null && s.target !== -2) shootAt(b.parts![-2 - s.target].pos, true, "other");
+      else if (dist(l.p.pos) < 6) go(a.pos[0] - l.p.pos[0], a.pos[2] - l.p.pos[2]);
+      else if (dist(l.p.pos) > 8.5) goTo(l.p.pos, 7);
+      return;
+    }
+    if (a.kind === "sprinkle" && k.swap("ball")) return;
+    const pair = l.id <= -4 && b.parts![2].act !== "jailed" && b.parts![3].act !== "jailed";
+    const close = Math.hypot(b.parts![2].pos[0] - b.parts![3].pos[0], b.parts![2].pos[2] - b.parts![3].pos[2]) < 2;
+    if (pair && style.plan && !close) goTo(l.p.pos, 6);
+    else shootAt(l.p.pos, s.target === l.id, "letter");
+    return;
+  }
+  if (a.kind === "sprinkle" && k.swap("ball")) return;
+  if (b.x.nose > 0.5 || !k.knows) shootAt(b.pos, s.target === -1 || (!k.knows && dist(b.pos) < 9 && facing(k, b.pos) < 0.2), "nose");
+  else if (dist(b.pos) < 6) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
+}
+
+function pitch(k: Kit): void {
+  const { s, a, style, dist, goTo, go, shootAt, noticed } = k;
+  const b = s.boss!;
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  if (b.x.mouth > 0.5) {
+    if (a.kind === "sprinkle" && k.swap("ball", 0.3)) return;
+    shootAt(b.pos, s.target === -1, "mouth");
+    return;
+  }
+  noticed("mouth", false);
+  const ball = b.parts![4];
+  if ((ball.act === "lies" || ball.act === "fly") && a.kind !== "sprinkle") {
+    shootAt(ball.pos, s.target === -6, "big");
+    return;
+  }
+  if (!k.knows) {
+    shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");
+    return;
+  }
+  // Sprinkles keep his mouth open.
+  if (style.plan && dist(b.pos) < 6.5 && s.bombBack >= 1 && k.swap("bomb", 4)) return;
+  if (a.kind === "sprinkle") {
+    if (s.bombBack >= 1) shootAt(b.pos, s.target === -1, "bombPitch");
+    else k.swap("ball");
+    return;
+  }
+  // Wait for a poke at some distance.
+  if (dist(b.pos) > 10) goTo(b.pos, 8);
+  else if (dist(b.pos) < 6) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
+}
+
+export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch };

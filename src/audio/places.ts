@@ -1,0 +1,12 @@
+import type { BossId, WorldId } from "../contract.ts";
+import { ghost } from "./bosses/ghost.ts";
+import { pitch } from "./bosses/pitch.ts";
+import { word } from "./bosses/word.ts";
+import type { BossSound, WorldSound } from "./kinds.ts";
+import { comic } from "./worlds/comic.ts";
+import { painting } from "./worlds/painting.ts";
+import { popup } from "./worlds/popup.ts";
+
+/** A finished world or boss is one line here. */
+export const WORLDS: Partial<Record<WorldId, WorldSound>> = { painting, comic, popup };
+export const BOSSES: Partial<Record<BossId, BossSound>> = { ghost, word, pitch };

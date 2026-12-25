@@ -1,0 +1,277 @@
+import type { GameState, Input, Unit, V3 } from "../../contract.ts";
+import { out, wayOut } from "../danger.ts";
+import { DEG, headingOf, wrap } from "../math.ts";
+import { createField, type Field } from "../field.ts";
+import { cast, createGround, pose, type Ground } from "../ground.ts";
+import { createRnd } from "../rng.ts";
+import { FIGHTS } from "./fights.ts";
+import { WORLDS } from "../../worlds/index.ts";
+
+/** A scripted player. He sees only the state that the picture shows, and moves the same stick and buttons as a child. */
+export type Player = (s: GameState, camera: number) => Input;
+
+export type Style = {
+  /** Seconds from seeing something to answering it. */
+  react: number;
+  /** Error of the way he walks, in radians to each side. */
+  wobble: number;
+  /** Seconds that he lets go too late after he wants to: from, to. */
+  late: [number, number];
+  /** How often he taps the throw instead of holding it. */
+  early: number;
+  /** He kicks although nobody is marked, when the crook is within this angle. 0: never. */
+  wild: number;
+  /** Seconds that he stands and looks after each thing he has done: up to this. */
+  dawdle: number;
+  /** How often he notices a sign in time to step aside. */
+  dodge: number;
+  /** Seconds until he helps a turned hero, and how near that one must be. */
+  rescue: number;
+  rescueNear: number;
+  /** Seconds until he understands the lantern. */
+  learn: number;
+  /** Uses the partner and the walls, swaps for the right hero, and does the best thing first. */
+  plan: boolean;
+};
+
+const DT = 1 / 60;
+/** Somebody, or something of a boss, that can be grabbed. */
+const LIES = new Set(["dizzy", "stuck", "flat", "glued", "wedged", "tangled"]);
+
+export function hands(style: Style, seed: number): Player {
+  const rnd = createRnd(seed * 7 + 3);
+  /** When something was first seen. A thing that goes away is forgotten. */
+  const seen = new Map<string, number>();
+  let now = 0;
+  let down = false;
+  let since = 0;
+  let wobble = 0;
+  let wobbleAt = 0;
+  let stuck = 0;
+  let aside = 0;
+  let side = 1;
+  let letGo = -1;
+  let spun = 0;
+  let bossTime = 0;
+  let swapped = -9;
+  let look = 0;
+  let tap = false;
+  let wish = -1;
+  let wishAt = 0;
+  let ground!: Ground;
+  let field!: Field;
+  const dodges = new Map<number, boolean>();
+
+  const noticed = (key: string, there: boolean, after = style.react) => {
+    if (!there) {
+      seen.delete(key);
+      return false;
+    }
+    if (!seen.has(key)) seen.set(key, now + after * rnd.range(0.8, 1.25));
+    return now >= seen.get(key)!;
+  };
+
+  return (s, camera) => {
+    now += DT;
+    since += DT;
+    const a = s.units.find((u) => u.id === s.active)!;
+    const spec = WORLDS[s.setup.world]!;
+    ground ??= createGround(spec);
+    field ??= createField(ground);
+    const jail = spec.jail.pos;
+    const input: Input = { move: [0, 0], action: false, swap: false, camera };
+    if (now > wobbleAt) {
+      wobbleAt = now + rnd.range(0.4, 0.9);
+      wobble = rnd.range(-1, 1) * style.wobble;
+    }
+    const go = (x: number, z: number, speed = 1) => {
+      // He sees the walls and goes round them.
+      for (const b of ground.blocks) {
+        const solid = b.prop < 0 ? undefined : spec.props[b.prop].solid;
+        const at = solid && (s.props[b.prop].on > 0.5 ? solid.on : solid.off);
+        if (!solid || (at === null ? b.off : !b.off && b.x === at!.pos[0] && b.z === at!.pos[2])) continue;
+        pose(b, at!);
+        field.changed();
+      }
+      field.fill(a.pos[0] + x, a.pos[2] + z);
+      const d = Math.hypot(x, z) || 1;
+      const clear = d < 1.5 || cast(ground, a.pos[0], a.pos[2], x / d, z / d, d, 0.55, "walk") >= d - 0.7;
+      const way = !clear && field.way(a.pos[0], a.pos[2]) ? field.out : { x, z };
+      let h = headingOf(way.x, way.z) - camera + wobble;
+      // A wall in the way: slide along it for a moment.
+      if (Math.hypot(a.vel[0], a.vel[2]) < 1.2 && a.act !== "squashed") stuck += DT;
+      else stuck = 0;
+      if (stuck > 0.35) {
+        aside = 0.7;
+        side = -side;
+        stuck = 0;
+      }
+      if (aside > 0) {
+        aside -= DT;
+        h += 1.3 * side;
+      }
+      input.move = [Math.sin(h) * speed, Math.cos(h) * speed];
+    };
+    const goTo = (p: V3, near: number) => {
+      const x = p[0] - a.pos[0];
+      const z = p[2] - a.pos[2];
+      if (Math.hypot(x, z) > near) go(x, z);
+    };
+    const press = () => {
+      // A finger needs a moment between two presses.
+      if (!down && since > 0.18) {
+        down = true;
+        since = 0;
+      }
+    };
+    const dist = (p: V3) => Math.hypot(p[0] - a.pos[0], p[2] - a.pos[2]);
+
+    // The finger comes up again by itself, except while he spins.
+    if (down && since > 0.12 && a.act !== "spin" && !(s.button === "toss" && a.act === "carry")) {
+      down = false;
+      since = 0;
+    }
+
+    if (s.events.some((e) => (e.type === "toss" || e.type === "ballBack" || e.type === "bombBurst" || e.type === "swap") && style.dawdle > 0)) look = now + rnd() * style.dawdle;
+
+    const threat = wayOut(s.warnings, a.pos[0], a.pos[2]);
+    if (threat && !dodges.has(out.id)) dodges.set(out.id, rnd() < style.dodge);
+    if (noticed("threat", threat) && dodges.get(out.id)) {
+      go(out.x, out.z);
+      if (a.act === "spin") {
+        // He keeps spinning and steps away as well as he can.
+        input.action = down;
+        return input;
+      }
+      return input;
+    }
+
+    if (s.button === "toss") {
+      if (a.act !== "spin") {
+        letGo = -1;
+        spun = 0;
+        const door = Math.hypot(a.pos[0] - jail[0], a.pos[2] - (jail[2] + spec.jail.d / 2));
+        const badPlace = a.pos[2] < jail[2] + spec.jail.d / 2 + 2.5 || door > 26 || Math.abs(a.pos[0]) > 14;
+        if (badPlace) goTo([a.pos[0] * 0.3, 0, jail[2] + 14], 1);
+        else if (noticed("carry", true, style.react * 0.6)) {
+          if (!down) tap = rnd() < style.early;
+          press();
+        }
+        if (down && since > 0.12 && a.act !== "carry") down = false;
+        input.action = down;
+        return input;
+      }
+      seen.delete("carry");
+      spun += DT;
+      const lock = s.aim!.lock;
+      // No goal from here: he walks to the middle while he spins.
+      if (lock === null && spun > 3.5) go(-a.pos[0], 2 - a.pos[2]);
+      const wanted = lock !== null && (!style.plan || lock !== "jail" || spun > 3.6);
+      if (letGo < 0 && tap && spun > 0.25) letGo = now;
+      if (letGo < 0 && wanted) letGo = now + rnd.range(style.late[0], style.late[1]);
+      // The light went out before he let go. A quick hand waits for the next turn, a slow one is already moving.
+      if (letGo >= 0 && !wanted && !tap && letGo - now > 0.12) letGo = -1;
+      if (letGo >= 0 && now >= letGo) {
+        down = false;
+        since = 0;
+        letGo = -1;
+      }
+      input.action = down;
+      return input;
+    }
+
+    if (noticed("grab", s.button === "grab", style.react * 0.5)) {
+      press();
+      input.action = down;
+      return input;
+    }
+
+    if (now < look) {
+      input.action = down;
+      return input;
+    }
+
+    const turned = s.units.filter((u) => u.side === "hero" && u.act === "turned").sort((p, q) => dist(p.pos) - dist(q.pos))[0];
+    const near = turned !== undefined && dist(turned.pos) < style.rescueNear;
+    if (noticed("turned", near, style.rescue)) {
+      goTo(turned.pos, 0.3);
+      return input;
+    }
+
+    const lies = (u: { act: string }) => LIES.has(u.act);
+    const loose = [...s.units.filter(lies), ...(s.boss?.parts ?? []).filter(lies)].sort((p, q) => dist(p.pos) - dist(q.pos))[0];
+    if (loose && dist(loose.pos) < 16 && noticed("loose", true, style.react * 0.5)) {
+      goTo(loose.pos, 0.6);
+      return input;
+    }
+    if (!loose) seen.delete("loose");
+
+    if (s.phase === "boss" || s.phase === "bossIntro") {
+      bossTime += DT;
+      FIGHTS[spec.boss]?.({ style, s, a, input, props: spec.props, now, knows: bossTime > style.learn, dist, go, goTo, press, noticed, shootAt, swap });
+    }
+    else if (s.phase === "wave") wave(s, a);
+    input.action = down;
+    return input;
+
+    /** The other hero, when he is the right one for this. True while that is under way. */
+    function swap(to: "bomb" | "ball", wait = 0.6): boolean {
+      const other = s.units.find((u) => u.id === s.partner);
+      if (!other || (a.kind === "sprinkle") === (to === "bomb") || (other.kind === "sprinkle") !== (to === "bomb") || now - swapped < wait) return false;
+      input.swap = true;
+      swapped = now;
+      return true;
+    }
+    function shootAt(p: V3, ok: boolean, key: string): void {
+      const off = Math.abs(wrap(headingOf(p[0] - a.pos[0], p[2] - a.pos[2]) - a.heading));
+      const ready = s.button === "kick" ? s.ball.state === "ready" : s.bombBack >= 1;
+      const reach = s.button === "bomb" ? 5 : a.kind === "pal" ? 8.5 : 11;
+      if (dist(p) > reach || off > 0.5 || !ok) goTo(p, 1.5);
+      if (noticed(key, (ok || (off < style.wild && dist(p) < reach)) && ready, style.react * 0.7)) press();
+    }
+
+    function wave(s: GameState, a: Unit): void {
+      const awake = s.units.filter((u) => u.side === "crook" && ["idle", "flee", "hide", "hunt", "windup", "cheer"].includes(u.act));
+      if (!awake.length) return;
+      const value = (u: Unit) => dist(u.pos) + (u.kind === "shield" ? (style.plan ? 3 : 5) : 0) - (style.plan && u.kind === "grabber" ? 3 : 0);
+      awake.sort((p, q) => value(p) - value(q));
+      let c = awake[0];
+      if (style.dawdle > 0) {
+        // He runs after one for a while, then after another. It is not always the nearest.
+        if (now > wishAt || !awake.some((u) => u.id === wish)) {
+          wish = awake[Math.floor(rnd() * Math.min(3, awake.length))].id;
+          wishAt = now + rnd.range(3, 7);
+        }
+        c = awake.find((u) => u.id === wish)!;
+      }
+      // The picture of the swap button came up: he tries it.
+      if (!style.plan && noticed("swapHint", s.hint === "swap", style.react * 3) && now - swapped > 3) {
+        input.swap = true;
+        swapped = now;
+        return;
+      }
+      // The right hero for this crook.
+      if (style.plan && s.partner !== null && now - swapped > 2.5) {
+        const other = s.units.find((u) => u.id === s.partner)!;
+        const wantBomb = c.kind === "shield" || (awake.filter((u) => Math.hypot(u.pos[0] - c.pos[0], u.pos[2] - c.pos[2]) < 2.4).length > 1 && dist(c.pos) < 7);
+        if ((wantBomb && a.kind !== "sprinkle" && other.kind === "sprinkle") || (!wantBomb && a.kind === "sprinkle" && other.kind !== "sprinkle")) {
+          input.swap = true;
+          swapped = now;
+          return;
+        }
+      }
+      if (c.kind === "shield" && s.button === "kick" && style.react < 0.6) {
+        // Round him. He turns slowly.
+        const x = a.pos[0] - c.pos[0];
+        const z = a.pos[2] - c.pos[2];
+        const d = Math.hypot(x, z) || 1;
+        const facing = Math.abs(wrap(headingOf(x, z) - c.heading));
+        if (facing < 85 * DEG && d < 7) go(-z / d - (x / d) * (d - 3) * 0.4, x / d - (z / d) * (d - 3) * 0.4);
+        else goTo(c.pos, 0.5);
+        if (noticed("shield", facing > 85 * DEG && s.target === c.id && s.ball.state === "ready", 0.1)) press();
+        return;
+      }
+      shootAt(c.pos, s.target !== null, "target");
+    }
+  };
+}

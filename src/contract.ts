@@ -1,0 +1,280 @@
+/**
+ * The one interface between the rules (src/sim), the picture (src/scene), the sound (src/audio)
+ * and the screens (src/ui, src/game). Only types and tiny constants live here.
+ *
+ * Units: metres, seconds, radians. Right-handed, y up. The arena's middle is the origin and the ground is y = 0.
+ * The jail stands at the far end (negative z) and its door faces the middle. The hero starts at positive z.
+ * Heading 0 looks along -z, and it grows clockwise seen from above: direction = (sin h, 0, -cos h).
+ * The rules run in fixed steps of STEP. The picture may run at any rate and never changes the rules.
+ */
+export const STEP = 1 / 60;
+export const HERO_H = 1.6;
+export const HOVER = 0.9;
+export const MAX_HEROES = 44;
+export const MAX_CROOKS = 34;
+
+export type V3 = [number, number, number];
+export type Tier = "low" | "mid" | "high";
+
+export type WorldId = "painting" | "comic" | "popup" | "tin" | "felt" | "mosaic" | "chalk" | "origami" | "stitch" | "crayon";
+export type BossId = "ghost" | "word" | "pitch" | "robot" | "sock" | "octopus" | "vacuum" | "dragon" | "glitch" | "scribble";
+
+/** The layout of a world. Rules, picture and map read the same one. */
+export type Solid = {
+  id: string;
+  /** Names the model, such as "house-tall". The picture decides how it looks. */
+  look: string;
+  pos: V3;
+  /** Turn around y, as a heading. */
+  turn: number;
+  shape: { kind: "round"; r: number } | { kind: "box"; w: number; d: number };
+  h: number;
+  /** A thrown crook or a ball bounces off cleanly. These are visibly springy. */
+  bouncy?: boolean;
+};
+/** Something in the world that can change, such as a lantern. */
+export type Pose = { pos: V3; turn: number };
+export type PropSpec = {
+  id: string;
+  /** "lantern": a kick lights it. "door": a kick flips it. "tab": Grab pulls it (button "grab", see GameState.prop). */
+  kind: string;
+  pos: V3;
+  r: number;
+  /** A wall that this thing moves. `off` and `on` are its two places, null where it lies flat and stops nobody. */
+  solid?: { look: string; w: number; d: number; h: number; bouncy?: boolean; off: Pose | null; on: Pose | null };
+  /** It begins as on. */
+  start?: boolean;
+};
+export type WorldSpec = {
+  id: WorldId;
+  boss: BossId;
+  radius: number;
+  jail: { pos: V3; turn: number; w: number; d: number; h: number; doorW: number };
+  solids: Solid[];
+  props: PropSpec[];
+  heroStart: V3;
+  crookStarts: V3[];
+  bossStart: V3;
+};
+
+export type LevelSetup = {
+  world: WorldId;
+  /** 1 to 3. The same world comes back harder. */
+  round: 1 | 2 | 3;
+  seed: number;
+  /** Pals who joined in earlier levels. At least 3. */
+  pals: number;
+  /** Losses in a row here. The rules help quietly. */
+  losses: number;
+  /** -1 gentler, 0 normal, 1 harder. */
+  help: number;
+  /** Start at this wave, or at the boss, after a loss. */
+  from?: { wave: number; bossStage?: number };
+  /** The very first level: hints show one control after the other. */
+  first?: boolean;
+};
+
+/** Move is relative to the camera: x right, y away from the camera, length 0 to 1. The rules find the edges of the buttons. */
+export type Input = { move: [number, number]; action: boolean; swap: boolean; /** Heading of the camera. */ camera: number };
+
+export type HeroKind = "lamine" | "sprinkle" | "pal";
+export type CrookKind = "sneak" | "shield" | "dasher" | "grabber";
+export type Act =
+  | "idle" | "move" | "kick" | "throwBomb" | "grab" | "carry" | "spin" | "toss" | "swapIn"
+  | "catchAndSlam" | "cheer" | "squashed" | "turned"
+  | "flee" | "hide" | "hunt" | "windup" | "lunge" | "flat" | "dizzy" | "stuck" | "carried" | "flying" | "plop"
+  | "jailed" | "sorry" | "boss";
+
+export type Unit = {
+  id: number;
+  side: "hero" | "crook";
+  kind: HeroKind | CrookKind;
+  pos: V3;
+  vel: V3;
+  heading: number;
+  act: Act;
+  /** Seconds in this act, and its whole length (0 when open-ended). */
+  t: number;
+  dur: number;
+  /** Unit that this one holds overhead, or that holds it. */
+  carries?: number;
+  carriedBy?: number;
+  /** A hero with a crack turns at the next hit. */
+  cracked?: boolean;
+  /** Fixed for a unit's life. Picks color, size and voice. */
+  look: number;
+  /** Pals only. At most 6 helpers fly with the hero and fight. The cheerers stand at the edge beside the jail, out of the lanes, and act "cheer" when somebody is jailed. */
+  role?: "helper" | "cheerer";
+};
+
+export type Ball = { pos: V3; vel: V3; state: "ready" | "flying" | "returning"; /** 0 to 1 until it is ready. */ back: number };
+export type Bomb = { id: number; pos: V3; vel: V3 };
+export type Patch = { id: number; pos: V3; r: number; t: number; dur: number };
+
+/** Where a carried crook would go now. */
+export type Aim = {
+  heading: number;
+  /** 0 to 1. Below 1 he only plops down. */
+  power: number;
+  /** Corners of the path on the ground, from the hero on. */
+  path: V3[];
+  lock: "jail" | "bounce" | "partner" | null;
+};
+
+/** A danger that is announced. It hurts only after t reaches dur. */
+export type Warning = { id: number; shape: { kind: "line"; to: V3; w: number } | { kind: "ring"; r: number }; pos: V3; t: number; dur: number };
+
+export type Boss = {
+  id: BossId;
+  pos: V3;
+  vel: V3;
+  heading: number;
+  /** 1 to 3. */
+  stage: number;
+  /** Named by each boss, such as "drift", "swoop", "boo", "inhale", "dizzy", "carried", "flying", "slip", "jailed". */
+  act: string;
+  t: number;
+  dur: number;
+  /** 1 full size. Small enough to carry near 0.3. */
+  size: number;
+  /** 0 a ball flies through, 1 a kick counts. */
+  solid: number;
+  /** Extra numbers and parts of one boss. Each boss file documents its own. */
+  x: Record<string, number>;
+  parts?: { id: string; pos: V3; heading: number; act: string; t: number; dur: number }[];
+};
+
+export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. */ on: number; /** Seconds left, 0 to 1. */ left: number };
+
+export type Phase = "intro" | "wave" | "release" | "bossIntro" | "boss" | "won" | "lost";
+export type Button = "kick" | "bomb" | "grab" | "toss" | "none";
+export type Hint = "move" | "kick" | "grab" | "spin" | "letGo" | "swap" | "rescue" | "lantern" | "lure" | "dodge"
+  /** World 2: flip a door, kick the nose, make B run into a wall. World 3: pull a tab or a flag, kick into the mouth. */
+  | "door" | "nose" | "wall" | "pull" | "mouth" | string;
+
+export type GameState = {
+  setup: LevelSetup;
+  phase: Phase;
+  time: number;
+  phaseT: number;
+  wave: number;
+  waves: number;
+  units: Unit[];
+  /**
+   * Ids of the five who can be played: both heroes and three pals. Only they can be turned, and the level is lost when
+   * all five wear a mask. Everybody else in the crowd is squashed flat for a moment and pops back.
+   */
+  team?: number[];
+  /** The played hero, and who comes with swap (null when nobody can). */
+  active: number;
+  partner: number | null;
+  ball: Ball;
+  bombs: Bomb[];
+  patches: Patch[];
+  /** 0 to 1 until the next bomb. */
+  bombBack: number;
+  aim: Aim | null;
+  button: Button;
+  /** The crook that Grab would take, or Kick would hit now. */
+  target: number | null;
+  /** The door that Kick would flip now, the lantern that it would light, or the tab that Grab would pull. `target` is null then. */
+  prop?: string | null;
+  warnings: Warning[];
+  props: PropState[];
+  boss: Boss | null;
+  jail: { inside: number; /** 0 shut, 1 open. */ door: number };
+  /**
+   * The end of a wave (phase "release", about 2 s): the last one is shut in, then all run out of the door together (act "move"), stand in rows and say sorry (act "sorry"), and join.
+   * Nobody can be hurt, the stick does nothing, and a press of any button ends it. `at` is the middle of the rows on the ground,
+   * `heading` is where they look, `w` is how wide they stand. null in every other phase.
+   */
+  sorry?: { at: V3; heading: number; w: number; t: number; dur: number; units: number[] } | null;
+  /**
+   * What turned the last hero, for the tip after a loss: "sack" (a grabber), "mask" (a turned hero), and from the bosses
+   * "swoop", "boo" (ghost), "stamp", "ink", "charge", "whip" (word), "poke", "ball" (pitch). null while nobody was turned.
+   */
+  turnedBy?: string | null;
+  /** Crooks still free in this wave. */
+  left: number;
+  score: { stars: number; tricks: number; turned: number; caught: number; /** Trick throws in a row. Each pays one star more than the last, up to 4. */ streak?: number };
+  hint: Hint | null;
+  /** The place in the world that the hint is about, when it is about one. */
+  hintAt?: V3 | null;
+  /** What happened in the last step. */
+  events: GameEvent[];
+};
+
+export type GameEvent =
+  | { type: "kick"; unit: number } | { type: "ballHit"; unit: number; pos: V3; row: number }
+  | { type: "ballBlocked"; pos: V3; why: "shield" | "ghost" | "wall" } | { type: "ballBounce"; pos: V3 } | { type: "ballBack" }
+  | { type: "bombThrown"; unit: number } | { type: "bombBurst"; pos: V3; caught: number }
+  | { type: "dizzy"; unit: number; pos: V3 } | { type: "wokeUp"; unit: number }
+  | { type: "grab"; unit: number; victim: number } | { type: "spinTurn"; turns: number } | { type: "lock"; on: Aim["lock"] }
+  | { type: "toss"; unit: number; victim: number; route: "jail" | "bounce" | "partner" | "miss" | "weak" }
+  | { type: "bounce"; pos: V3 } | { type: "partnerCatch"; unit: number; pos: V3 }
+  | { type: "jailed"; pos: V3; route: "jail" | "bounce" | "partner"; boss: boolean; left: number; /** What it paid. */ stars?: number }
+  | { type: "plop"; unit: number; pos: V3 }
+  | { type: "swap"; from: number; to: number } | { type: "warn"; id: number }
+  | { type: "lunge"; unit: number } | { type: "lungeMissed"; unit: number }
+  | { type: "squashed"; unit: number; pos: V3 } | { type: "turned"; unit: number; pos: V3 } | { type: "rescued"; unit: number; pos: V3 }
+  | { type: "sorry"; unit: number; pos: V3 } | { type: "joined"; unit: number; total: number }
+  | { type: "wave"; wave: number } | { type: "waveDone"; wave: number }
+  | { type: "propOn"; id: string; pos: V3 } | { type: "propOff"; id: string; pos: V3 }
+  | { type: "boss"; what: string; pos: V3; stage: number }
+  /** A button did nothing, and why: the ball or the bomb is away, nobody can swap in, or the hands are full. */
+  | { type: "refused"; why: "ball" | "bomb" | "partner" | "hands" }
+  | { type: "won" } | { type: "lost" };
+
+export type Game = { state: GameState; step(input: Input): void };
+/** src/sim/index.ts */
+export type CreateGame = (setup: LevelSetup) => Game;
+
+export type MuseumView = { /** Position in LEVELS (src/worlds/index.ts). */ selected: number; unlocked: number; stars: number[]; pals: number };
+
+/** src/scene/index.ts. Everything is loaded and compiled in prepare, nothing while playing. */
+export type Scene = {
+  resize(w: number, h: number, dpr: number): void;
+  setTier(t: Tier): void;
+  /** The museum: title and choosing an artwork. */
+  showMuseum(v: MuseumView, mode: "title" | "gallery"): void;
+  prepareMuseum(progress?: (p: number) => void): Promise<void>;
+  prepareLevel(setup: LevelSetup, progress?: (p: number) => void): Promise<void>;
+  /** Loads what prepareMuseum and prepareLevel left out because the first seconds do not need it: the boss, and other artworks. It may run during play. */
+  later?(): Promise<void>;
+  /** The jump through the canvas, about 1.6 s. Resolves at its end. A tap skips it. */
+  enter(): Promise<void>;
+  skip(): void;
+  /** One frame. In a level `state` is given. `events` has everything since the last frame. alpha blends the last two steps. */
+  frame(dt: number, state: GameState | null, events: GameEvent[], alpha: number): void;
+  /** Heading of the camera, for Input. */
+  camera(): number;
+  /** Where a point is on the screen, in CSS pixels, and if it is in view. */
+  project(p: V3): { x: number; y: number; seen: boolean };
+  dispose(): void;
+};
+export type CreateScene = (canvas: HTMLCanvasElement, tier: Tier) => Scene;
+
+/** A part of the picture with its own files: src/scene/cast, src/scene/fx, src/scene/bosses/<id>. The scene mounts it. */
+export type ScenePart = {
+  /** A THREE.Object3D. */
+  root: unknown;
+  prepare(setup: LevelSetup, world: WorldSpec, tier: Tier): Promise<void>;
+  /** Brings large files that prepare() left out. prepare() has then drawn an empty shape with the same materials, so nothing is compiled in play. */
+  late?(): Promise<void>;
+  frame(dt: number, state: GameState, events: GameEvent[], alpha: number, time: number): void;
+  clear(): void;
+};
+
+export type Volumes = { music: boolean; effects: boolean; voice: boolean };
+export type UiSound = "tap" | "back" | "open" | "locked" | "star" | "enter" | "swipe";
+/** src/audio/index.ts */
+export type Audio = {
+  unlock(): void;
+  setVolumes(v: Volumes): void;
+  place(where: "title" | "gallery" | WorldId | null): void;
+  /** `camera` is Scene.camera(), so that left and right are right. */
+  frame(dt: number, state: GameState | null, events: GameEvent[], camera?: number): void;
+  ui(s: UiSound): void;
+  pause(on: boolean): void;
+};
+export type CreateAudio = () => Audio;

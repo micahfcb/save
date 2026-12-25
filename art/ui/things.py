@@ -1,0 +1,269 @@
+"""Everything of the interface that is not a round button: stars, plates, boards, the shelf, the stick, the hand, small things for signs.
+    python art/ui/things.py <work folder> [name ...] [--draft]"""
+import math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+from kit import *
+from pieces import SIGNS, flat, line, round_poly
+
+
+def star_outline(r=1.0, inner=.52):
+    return round_poly([((r if i % 2 == 0 else r * inner) * math.sin(math.pi * i / 5), (r if i % 2 == 0 else r * inner) * math.cos(math.pi * i / 5)) for i in range(10)], .13)
+
+
+def star_on():
+    """A fat star, pinched into a soft ridge from the middle to each tip."""
+    o = star_outline(1.0, .56)
+    k = len(o)
+    ridge = [(x * .60, y * .60, .15 + .17 * min(1, (math.hypot(x, y) - .5) / .4)) for x, y in o]
+    verts = [(x, y, 0) for x, y in o] + [(x, y, .15) for x, y in o] + ridge + [(0, 0, .46), (0, 0, 0)]
+    faces = [(j * k + i, j * k + (i + 1) % k, (j + 1) * k + (i + 1) % k, (j + 1) * k + i) for j in (0, 1) for i in range(k)]
+    faces += [(2 * k + i, 2 * k + (i + 1) % k, 3 * k) for i in range(k)] + [((i + 1) % k, i, 3 * k + 1) for i in range(k)]
+    handmade(mesh("star", verts, faces, clay(GOLD, .44, .9, .36)), .018, 7, .014)
+
+
+def star_off():
+    """The hollow that waits for a star, pressed into a pat of raw clay."""
+    c = clay(hexa("#8d7f8f"), .6, .8, .32)
+    hole = list(reversed(star_outline(.86, .56)))
+    edge = [q[:2] for q in arc(1.08, 0, 360)][:-1]
+    handmade(joined([slab(edge, .34, holes=(hole,)), slab(edge, .10)], c), .016, 5, .012)
+
+
+def beads(color, r=.105):
+    """Sixteen pellets around a button. The page shows as many as are ready. At a lock-on they swell and turn hot, to stand out from the golden glow."""
+    for i in range(16):
+        a = math.tau * (i + .5) / 16
+        b = ball(r, (math.sin(a) * 1.0, math.cos(a) * 1.0, .1), (1, 1, .82))
+        m = clay(color, .5, .5, .5 + .01 * (i % 5))
+        handmade(joined([b], m), .012, 2, .012, .2, .004)
+
+
+def bed(color):
+    pat(clay(color, scale=.30, relief=1.0), hollow=.16, lip=.10, h=.36)
+
+
+def stick_base():
+    ring = [p for p in arc(.86, 0, 360, .10, 90)][:-1]
+    handmade(joined([coil(ring, .115, closed=True)], clay(CREAM, .55, 1, .4)), .018, 3, .014)
+    for a in range(4):  # four small notches show the ways
+        t = math.pi / 2 * a
+        m = handmade(joined([ball(.06, (math.cos(t) * .62, math.sin(t) * .62, .06), (1, 1, .7))], clay(CREAM, .55, 1, .4)), .012, 2, .006)
+
+
+def stick_knob():
+    pat(clay(GOLD, scale=.36, relief=1.2), r=1.0, h=.55, hollow=.22, lip=.10)
+
+
+def plate():
+    """A brass label, as it hangs under a picture. Its middle can be stretched."""
+    brass = grain(hexa("#c79a4c"), hexa("#e6c27a"), 9, metal=1, rough=.36, depth=.0015)
+    body = slab(box(0, 0, 4.0, 1.0, .16), .10)
+    m = body.modifiers.new("b", "BEVEL"); m.width, m.segments = .035, 4
+    body.data.materials.append(brass)
+    rim = coil([(*p, .10) for p in box(0, 0, 3.80, .80, .10)], .022, brass, closed=True)
+    for s in (-1, 1):
+        ball(.052, (s * 1.80, 0, .10), (1, 1, .6), brass)
+
+
+def shelf():
+    """The shelf of the workshop, on which every menu stands. Its middle can be stretched, so knots and dents stay near the ends."""
+    wood = grain(hexa("#7a4a2a"), hexa("#c08e5a"), .55, rough=.58, depth=.03)
+    b = slab(box(0, 0, 9.0, .46, .10), 1.30, -.65)
+    m = b.modifiers.new("b", "BEVEL")
+    m.width, m.segments = .07, 5
+    b.data.materials.append(wood)
+    for s in (-1, 1):  # dabs of clay that stayed there
+        for x, y, r, c in ((4.05, .02, .12, RED), (3.80, -.10, .06, TEAL), (4.28, .10, .05, GOLD)):
+            handmade(joined([ball(r, (x * s, y * s, .66), (1.25, .9, .5))], clay(c if s > 0 else CREAM, .55, .7, .5)), .012, 3, .01)
+
+
+def pointer():
+    """A drop of clay that points to the right: the jail or a friend is over there."""
+    o = round_poly([(-.62, .62), (.10, .62), (.98, 0), (.10, -.62), (-.62, -.62)], .36, 10)
+    handmade(joined([slab(o, .30)], clay(CREAM, .55, 1, .34)), .018, 12, .018)
+
+
+def marker():
+    """Hangs over the thing to go to, and points down."""
+    handmade(joined(flat([(-.72, .62), (.72, .62), (0, -.72)], 0, .34, .22), clay(GOLD, .5, 1, .36)), .018, 12, .018)
+
+
+def hand(pose):
+    """A plain glove of clay. "point" shows one finger, "open" grabs."""
+    m = clay(WHITE, .55, 1, .4, .05)
+    z = .28
+    if pose == "point":  # the first finger, right beside the thumb, and three that are rolled in
+        parts = [ball(.46, (.04, -.36, z), (1.04, .95, .62))] + rolled([(-.24, -.10, z), (-.30, .48, z + .02), (-.31, .82, z)], .165)
+        for x, top in ((.06, .10), (.29, .05), (.49, -.06)):
+            parts += rolled([(x, top - .20, z + .04), (x, top, z + .12), (x - .01, top - .08, z + .25), (x - .02, top - .26, z + .27)], .135)
+        parts += rolled([(-.36, -.46, z + .10), (-.26, -.26, z + .30), (-.02, -.18, z + .40)], .13)
+    else:
+        parts = [ball(.46, (0, -.30, z), (1, .95, .55))]
+        for x, y, t in ((-.40, .50, .28), (-.13, .68, .08), (.15, .66, -.10), (.42, .46, -.30)):
+            parts += rolled([(x * .75, -.05, z), (x, y * .72, z + .05), (x + (-.04 if x < 0 else .04), y, z + .16)], .135)
+        parts += rolled([(-.38, -.36, z), (-.70, -.12, z + .06), (-.78, .06, z + .14)], .14)
+    handmade(joined(parts, m), .017, 9, .012)
+    cuff = [p for p in arc(.34, 0, 360, 0)][:-1]
+    c = joined([coil(cuff, .13, closed=True)], clay(RED, .55, 1, .4))
+    handmade(move(c, (0, -.80, z - .02), (math.radians(80), 0, 0), (1.05, 1, 1)), .017, 3, .010)
+
+
+def hood(state):
+    """A crook, small: the pointed hood, the mask, two worried eyes. "in": behind bars."""
+    c = clay(HOOD, .56, 1, .42)
+    body = [ball(.62, (0, -.22, .30), (1.08, .98, .75))] + rolled([(0, .10, .34), (.10, .48, .36), (.34, .78, .34), (.62, .70, .32)], .30, [1.5, 1.05, .55, .32])
+    handmade(joined(body, c), .018, 10, .016)
+    handmade(joined([ball(.44, (0, -.24, .60), (1.16, .64, .55))], clay(hexa("#2b1833"), .5, .6, .4)), .016, 5, .008)
+    for s in (-1, 1):
+        ball(.185, (.20 * s, -.22, .84), (1, 1.08, .55), glaze(hexa("#fbf6ea")))
+        ball(.082, (.20 * s + .03, -.24, .945), (1, 1, .4), glaze(hexa("#1b1420")))
+    if state == "in":
+        steel = clay(hexa("#77808f"), .42, .7, .4)
+        for x in (-.62, -.21, .21, .62):
+            handmade(joined(rolled([(x, -.86, 1.0), (x, .80, 1.0)], .075), steel), .016, 3, .008)
+        for y in (-.80, .74):
+            handmade(joined(rolled([(-.80, y, 1.04), (.80, y, 1.04)], .085), steel), .016, 3, .008)
+
+
+def ghost(mood):
+    """The first boss, until the portraits of the real model are there."""
+    m = clay(GHOST, .5, .8, .36, .05)
+    pts = [(-.62, -.80)] + [p[:2] for p in arc(.62, 180, 0, center=(0, .30))] + [(.62, -.80), (.38, -.60), (.18, -.84), (-.04, -.62), (-.26, -.84), (-.42, -.62)]
+    handmade(joined([slab(round_poly(pts, .10), .42), ball(.55, (0, .25, .28), (1, 1.05, .8))], m), .02, 14, .018)
+    dark, brow = clay(hexa("#2b1c38"), .45, .5, .4), {1: -.05, 2: .28, 3: .5, "dizzy": 0}[mood]
+    for s in (-1, 1):
+        if mood == "dizzy":
+            sp = [(.24 * s + math.cos(t * .5) * .022 * t * .5, .30 + math.sin(t * .5) * .022 * t * .5, .80) for t in range(16)]
+            joined([coil(sp, .028)], dark)
+            continue
+        ball(.15, (.24 * s, .28, .72), (.85, 1.25, .45), glaze(hexa("#20142b")))
+        joined(rolled([(.10 * s, .52 - brow * .22, .76), (.38 * s, .52 + brow * .16, .70)], .042), dark)
+    w = {1: (.20, .10), 2: (.17, .13), 3: (.25, .19), "dizzy": (.12, .12)}[mood]
+    handmade(joined([ball(1, (0, -.10, .66), (*w, .10))], clay(hexa("#4a1f55"), .45, .5, .4)), .012, 2, .003)
+
+
+def thing_ball():
+    """Black patches lie on the ball where the corners of the old solid are."""
+    handmade(joined([ball(.88, (0, 0, .5))], clay(WHITE, .52, 1, .34, .04)), .022, 3, .012)
+    dark = clay(BLACK, .5, .8, .4)
+    g = (1 + 5 ** .5) / 2
+    turn = Matrix.Rotation(.50, 3, "X") @ Matrix.Rotation(.36, 3, "Y")
+    for v in [Vector(c) for a in (-1, 1) for b in (-g, g) for c in ((0, a, b), (a, b, 0), (b, 0, a))]:
+        v = turn @ v.normalized()
+        if v.z < -.1:
+            continue
+        o = slab([(.30 * math.cos(math.tau * i / 5), .30 * math.sin(math.tau * i / 5)) for i in range(5)], .05)
+        o.matrix_world = Matrix.Translation(v * .862 + Vector((0, 0, .5))) @ v.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        handmade(joined([o], dark), .012, 3, .003)
+
+
+def thing_bomb():
+    handmade(joined([ball(.76, (0, -.10, .45))], clay(PINK, .52, 1, .36)), .022, 3, .014)
+    handmade(joined([lathe("cap", [(0, .22), (.24, .20), (.27, 0), (0, 0)], None)], clay(CREAM, .5, .8, .4)), .014, 4, .006)
+    cap = bpy.context.scene.collection.objects[-1]
+    move(cap, (.30, .56, .72), (math.radians(-46), math.radians(24), 0))
+    joined(rolled([(.40, .70, .86), (.50, .86, .92), (.70, .90, .90)], .045), clay(GOLD, .5, .5, .4))
+    import random
+    r = random.Random(5)
+    for i in range(26):
+        v = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(.15, 1))).normalized()
+        a = Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1))).cross(v).normalized() * .085
+        p = v * .775 + Vector((0, -.10, .45))
+        joined(rolled([tuple(p - a), tuple(p + a)], .036), clay((TEAL, GOLD, RED, WHITE, BLUE)[i % 5], .45, .3, .5))
+
+
+def lantern(lit):
+    """The head of a street lantern, as it stands in the first world. Its light is what makes the ghost solid."""
+    post, brass = clay(hexa("#2f6f78"), .52, 1, .4), clay(hexa("#f09a00"), .48, .9, .4)
+    up = (math.radians(-90), 0, 0)
+    handmade(move(lathe("post", [(0, -1.0), (.17, -1.0), (.15, -.72), (.24, -.60), (.17, -.48), (.46, -.36), (.50, -.24), (0, -.22)], post), rot=up), .018, 5, .014)
+    glass = plain("glass", hexa("#ff9d1c"), .5, glow=1.5) if lit else clay(hexa("#5d7196"), .38, .5, .4)
+    handmade(move(lathe("glass", [(0, -.24), (.27, -.22), (.42, .0), (.42, .22), (.27, .44), (0, .46)], glass), rot=up), .016, 4, .008)
+    for a in (35, 145, 90, 215, 325):
+        c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+        handmade(joined(rolled([(c * .38, -.24, s * .38), (c * .50, .10, s * .50), (c * .37, .46, s * .37)], .055), post), .014, 3, .006)
+    handmade(move(lathe("cap", [(0, .44), (.58, .42), (.64, .52), (.36, .74), (.15, .86), (.20, .96), (.12, 1.06), (0, 1.08)], brass), rot=up), .018, 5, .012)
+
+
+def thing_jail():
+    stone, dark, steel = clay(hexa("#a9a3b4"), .6, 1, .3), clay(hexa("#2a2233"), .6, .4, .4), clay(hexa("#6f7a8c"), .42, .7, .4)
+    handmade(joined([slab(box(0, -.05, 1.60, 1.36, .10), .5), *[slab(box(x, .70, .30, .34, .05), .56) for x in (-.65, -.215, .215, .65)]], stone), .02, 5, .016)
+    handmade(joined([slab(box(0, -.22, .96, .92, .08), .1, .46)], dark), .016, 3, .003)
+    for x in (-.36, -.12, .12, .36):
+        handmade(joined(rolled([(x, -.64, .62), (x, .20, .62)], .055), steel), .014, 3, .006)
+    handmade(joined([slab(box(0, .42, 1.16, .26, .06), .12, .50)], clay(RED, .5, .8, .4)), .014, 4, .006)
+
+
+def tablet():
+    """The device, held upright, with a small picture that lies on its side."""
+    handmade(joined([slab(box(0, 0, 1.10, 1.76, .16), .16)], clay(hexa("#3c3547"), .5, .9, .36)), .016, 6, .010)
+    handmade(joined([slab(box(0, 0, .90, 1.52, .06), .05, .14)], clay(hexa("#4d8fc4"), .5, .7, .4)), .014, 3, .005)
+    handmade(joined([ball(.17, (.12, .38, .20), (1, 1, .5))], clay(GOLD, .5, .7, .4)), .012, 3, .004)
+    handmade(joined(flat([(-.42, -.70), (.02, -.36), (-.20, -.02), (.10, .34), (-.42, .70)], .17, .08, .1), clay(hexa("#5c9a4a"), .5, .7, .4)), .012, 4, .004)
+
+
+def bend():
+    """The way to turn it."""
+    ring = [p[:2] for p in arc(.86, 150, 40)]
+    handmade(joined(line(ring, 0, .085) + flat([(.52, .80), (.98, .70), (.82, .24)], 0, .18, .06), clay(GOLD, .5, .8, .4)), .016, 5, .006)
+
+
+def plug():
+    """The lamp of the workshop went out: a plug beside its socket."""
+    c, d = clay(CREAM, .55, 1, .36), clay(PLUM, .5, .8, .4)
+    handmade(joined([slab(box(-.40, 0, .56, .70, .14), .34)] + rolled([(-.70, 0, .17), (-1.0, .02, .17), (-1.2, -.18, .17)], .09), d), .018, 7, .01)
+    for y in (-.17, .17):
+        joined(rolled([(-.12, y, .17), (.14, y, .17)], .05), clay(hexa("#c9a24c"), .35, .3, .4))
+    handmade(joined([slab(box(.66, 0, .60, .90, .16), .36)], c), .018, 7, .01)
+    for y in (-.17, .17):
+        joined([ball(.075, (.40, y, .33), (1, 1, .6))], clay(hexa("#2a2233"), .6, .3, .4))
+
+
+def cape(color):
+    """A pal in one sign: the small cape that a crook gets when he joins."""
+    o = [(-.24, .66), (.24, .66), (.46, .10), (.74, -.60), (.30, -.72), (.02, -.58), (-.30, -.74), (-.70, -.56), (-.44, .10)]
+    handmade(joined([slab(round_poly(o, .14), .24)] + [coil([(x * .30, .58, .22), (x * .62, -.52, .26)], .07) for x in (-1, 0, 1)], clay(color, .52, .9, .38)), .018, 12, .02)
+    handmade(joined(rolled([(-.26, .66, .24), (0, .74, .30), (.26, .66, .24)], .10), clay(GOLD, .5, .7, .4)), .014, 4, .006)
+
+
+def ring():
+    """The coil that is laid around while a world is built."""
+    pts = [p for p in arc(.86, 90, -270, .14, 120)][:-1]
+    handmade(joined([coil(pts, .12, closed=True)], clay(GOLD, .5, 1, .4)), .016, 3, .016)
+
+
+def ring_bed():
+    o, i = [p[:2] for p in arc(1.06, 0, 360, steps=90)][:-1], [p[:2] for p in arc(.66, 360, 0, steps=90)][:-1]
+    handmade(joined([slab(o, .14, holes=(i,))], clay(hexa("#7a6b80"), .6, 1, .34)), .016, 6, .012)
+
+
+# name: (maker, width of the view, width on the page, height or None, tilt)
+THINGS = {
+    "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
+    "beads-on": (lambda: beads(GOLD), 2.3, 200, None, 0), "beads-off": (lambda: beads(hexa("#5b5168")), 2.3, 200, None, 0), "beads-lock": (lambda: beads(hexa("#ff4a12"), .135), 2.3, 200, None, 0),
+    "bed": (lambda: bed(CREAM), 2.26, 200, None, 12), "bed-gold": (lambda: bed(GOLD), 2.26, 200, None, 12),
+    "stick-base": (stick_base, 2.1, 220, None, 0), "stick-knob": (stick_knob, 2.2, 110, None, 8),
+    "plate": (plate, 4.1, 360, 100, 0), "shelf": (shelf, 9.2, 640, 96, 24),
+    "pointer": (pointer, 2.1, 110, None, 0), "marker": (marker, 1.9, 100, None, 12),
+    "hand-point": (lambda: hand("point"), 2.4, 130, None, 14), "hand-open": (lambda: hand("open"), 2.4, 150, None, 14),
+    "hood-free": (lambda: hood("free"), 2.05, 90, None, 10), "hood-in": (lambda: hood("in"), 2.05, 90, None, 0),
+    **{f"ghost-{m}": ((lambda m=m: ghost(m)), 2.0, 120, None, 8) for m in (1, 2, 3, "dizzy")},
+    "ball": (thing_ball, 2.0, 160, None, 0), "bomb": (thing_bomb, 2.2, 160, None, 0), "jail": (thing_jail, 2.0, 160, None, 10),
+    "lantern": (lambda: lantern(False), 2.3, 160, None, 0), "lantern-lit": (lambda: lantern(True), 2.3, 160, None, 0),
+    "tablet": (tablet, 2.0, 220, None, 8), "bend": (bend, 2.1, 200, None, 0), "plug": (plug, 2.6, 220, None, 10),
+    "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),
+    "ring": (ring, 2.2, 240, None, 0), "ring-bed": (ring_bed, 2.2, 240, None, 0),
+}
+SHIFT = {"hand-point": (0, .0, .2), "hood-free": (0, .02, .3), "hood-in": (0, -.02, .3), "plug": (-.1, 0, 0)}
+
+
+if __name__ == "__main__":
+    folder, rest = args()
+    for n in [a for a in rest if not a.startswith("--")] or list(THINGS):
+        make, view, width, height, tilt = THINGS[n]
+        start(width, height, samples=32 if "--draft" in rest else 128)
+        make()
+        camera(view, tilt, SHIFT.get(n, (0, 0, .1)))
+        lights(scale=max(1, view / 2.4))
+        render(folder, n)

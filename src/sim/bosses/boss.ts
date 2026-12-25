@@ -1,0 +1,54 @@
+import type { Boss, Hint, V3 } from "../../contract.ts";
+import type { World } from "../world.ts";
+
+/** Something that a kick or a bomb can aim at now. `sure`: it would count, so it gets the mark. A turning one has a circle: middle, and radians per second. */
+export type Spot = { id: number; x: number; z: number; vx: number; vz: number; r: number; sure: boolean; cx: number; cz: number; spin: number };
+export const makeSpot = (id: number): Spot => ({ id, x: 0, z: 0, vx: 0, vz: 0, r: 1, sure: true, cx: 0, cz: 0, spin: 0 });
+
+/**
+ * A solid part of a boss that nobody may stand in. half > 0: a wall, so wide to each side, and people leave by the front or the back.
+ * half 0: a round one, and `front` is its radius.
+ */
+export type Bulk = { x: number; z: number; heading: number; half: number; front: number; back: number };
+export const makeBulk = (half: number, front: number, back = front): Bulk => ({ x: 0, z: 0, heading: 0, half, front, back });
+
+/**
+ * What a boss file provides. The rest of the rules knows bosses only through this.
+ * Things of a boss that can be lifted have negative ids: -1 is the boss, and parts are -2, -3 and so on.
+ * Every place that names a unit (target, events, carries) may hold such an id.
+ */
+export type BossRules = {
+  /** Seconds in which the boss shows his trick in safety. */
+  intro: number;
+  create(w: World, stage: number): Boss;
+  /** Moves and attacks, also during the intro. */
+  step(w: World): void;
+  /** The fight begins. */
+  begin(w: World): void;
+  /** What a kick or a bomb can aim at now. The list is reused by the next call. */
+  spots(w: World): readonly Spot[];
+  /** Where he is solid now. The list is reused by the next call. */
+  bulks(w: World): readonly Bulk[];
+  /**
+   * The ball flew from (x, z) to (tx, tz). "hit": it counted and comes back. "pass": it counted and flies on, for a row.
+   * "through": nothing stopped it. "blocked": it comes back in vain, and the boss has said why. "swallowed": the same, and much later.
+   */
+  ball(w: World, x: number, z: number, tx: number, tz: number): "hit" | "pass" | "through" | "blocked" | "swallowed" | null;
+  /** A bomb burst here. True when it stuck to him. */
+  bomb(w: World, x: number, z: number, r: number): boolean;
+  /** A thing that a hero at (x, z) can lift now. */
+  grab(x: number, z: number, reach: number, w: World): number | null;
+  /** Its position, for whoever carries or throws it. */
+  posOf(w: World, id: number): V3;
+  /** Turns it, while somebody holds it. */
+  turn(w: World, id: number, heading: number): void;
+  /** For things that Grab pulls and nobody carries away. True when this was one. */
+  pull?(w: World, id: number): boolean;
+  carried(w: World, id: number): void;
+  thrown(w: World, id: number): void;
+  /** Thrown or dropped, and not into the jail. */
+  plopped(w: World, id: number): void;
+  jailed(w: World, id: number): void;
+  /** What to do now. `at` is the place that it is about. */
+  hint(w: World): { hint: Hint; at: V3 | null } | null;
+};

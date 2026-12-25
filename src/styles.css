@@ -1,0 +1,42 @@
+/* The interface comes from the clay workshop: pats of clay, a wooden shelf, brass labels. The pieces are renders (art/ui).
+   Lengths: --u is one millimetre on the 8 inch tablet that the game is made for, for the controls of play.
+   --s is the same for the full-size views, and smaller where they would not fit (src/ui/size.ts sets both). */
+@import "./ui/menus.css";
+@import "./ui/hud/hud.css";
+
+@font-face { font-family: "Lexend"; src: url("./ui/font/lexend.woff2") format("woff2"); font-weight: 500 800; font-display: block; }
+:root {
+  color-scheme: dark;
+  --dusk: #1d2340;
+  --ink: #3a1b44;          /* engraved letters and signs */
+  --paper: #fbeed6;        /* letters on the picture */
+  --settle: cubic-bezier(.3, 1.6, .5, 1);
+  --out: cubic-bezier(.2, .8, .2, 1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--dusk); overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+body {
+  color: var(--paper); font-family: "Lexend", system-ui, sans-serif; font-weight: 700;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+h1, p { margin: 0; font: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: none; }
+img { display: block; pointer-events: none; -webkit-user-drag: none; }
+#root { position: fixed; inset: 0; }
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.stage {
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  position: absolute; left: 0; top: 0; overflow: hidden; touch-action: none; background: radial-gradient(120% 100% at 50% 20%, #3b4670, #1d2340 75%);
+}
+/* On an upright screen the landscape game is turned by a quarter, and so are the edges that a notch covers. */
+.stage.turned {
+  --safe-l: env(safe-area-inset-top, 0px); --safe-t: env(safe-area-inset-right, 0px); --safe-r: env(safe-area-inset-bottom, 0px); --safe-b: env(safe-area-inset-left, 0px);
+  left: 100%; transform-origin: 0 0; transform: rotate(90deg);
+}
+.stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .5s; }
+.stage > canvas.dark { opacity: 0; transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

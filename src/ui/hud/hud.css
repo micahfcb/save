@@ -1,0 +1,160 @@
+/* Everything of play stays at the edges, and is quiet until something changes. */
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.hud img { width: 100%; height: 100%; object-fit: contain; }
+.hud.resting, .hud.away { opacity: 0; transition: opacity .3s; }
+.hud.away * { pointer-events: none; }
+/* Until the first frame has filled the buttons and dishes, none of them shows. They appear at once with their pictures. */
+.hud.blank { opacity: 0; }
+.hud.blank * { transition: none !important; }
+/* The end of a wave is a view to watch: the jail opens, and they say sorry. */
+.hud.watch > .stick, .hud.watch > .play-button.action, .hud.watch > .play-button.swap, .hud.watch > .edge, .hud.watch > .marker, .hud.watch > .hint, .hud.watch > .caption, .hud.watch > .lesson { opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+
+.play-button { position: absolute; pointer-events: auto; border-radius: 50%; }
+.play-button::before { content: ""; position: absolute; inset: -11%; border-radius: 50%; }
+.play-button > img { position: absolute; inset: 0; }
+.play-button:focus { outline: none; }
+.keys .play-button:focus { box-shadow: 0 0 0 calc(var(--u) * .7) #fff3cf; }
+
+.pause-button { width: calc(var(--u) * 13); height: calc(var(--u) * 13); top: max(calc(var(--u) * 3), var(--safe-t)); right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); opacity: .86; }
+.pause-button::before { inset: -22%; }
+
+/* The large button: beads around it fill while the ball comes back, or while a spin gathers power. */
+.action { width: calc(var(--u) * 25); height: calc(var(--u) * 25); right: max(calc(var(--u) * 8), calc(var(--safe-r) + var(--u) * 4)); bottom: max(calc(var(--u) * 8), calc(var(--safe-b) + var(--u) * 3)); transition: transform .2s var(--settle); }
+.action .beads { position: absolute; inset: -9%; }
+.action .part.lock { opacity: 0; }
+.action > .gold { opacity: 0; transition: opacity .12s; }
+.action > .thing { inset: 17%; width: 66%; height: 66%; opacity: 0; transform: scale(.7); transition: opacity .1s, transform .2s var(--settle); }
+.action[data-show="kick"] > .kick, .action[data-show="bomb"] > .bomb, .action[data-show="grab"] > .grab, .action[data-show="toss"] > .toss, .action[data-show="toss-boss"] > .toss-boss,
+.action[data-show="to-jail"] > .to-jail, .action[data-show="to-lamine"] > .to-lamine, .action[data-show="to-sprinkle"] > .to-sprinkle, .action[data-show="to-pal"] > .to-pal { opacity: 1; transform: none; }
+.action[data-show="none"] > .kick { opacity: .35; }
+.action.down { transform: scale(1.02, .93) translateY(2.5%); transition-duration: .04s; }
+.action.waits > .thing { filter: grayscale(.6) brightness(.72); }
+.action.waits[data-show="kick"] > .kick { opacity: .5; transform: scale(.82); }
+.action.aims > .gold, .action.lit > .gold { opacity: 1; }
+.action[data-show="grab"] > .grab { animation: clutch .55s ease-in-out infinite alternate; }
+@keyframes clutch { to { transform: scale(.86) rotate(-6deg); } }
+/* Stop motion: he goes round in held poses, twelve in a second. */
+.action.spins[data-show="toss"] > .toss, .action.spins[data-show="toss-boss"] > .toss-boss { animation: whirl 1s steps(12) infinite; }
+@keyframes whirl { to { transform: rotate(360deg); } }
+.action.lit { transform: scale(1.12); }
+.action.lit .part.lock { opacity: 1; }
+.action.lit .part.on { opacity: 0; }
+.action.lit::after { content: ""; position: absolute; inset: -42%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 224, 130, .95) 50%, rgba(255, 190, 70, .5) 72%, rgba(255, 180, 60, 0)); }
+.action.lit.down { transform: scale(1.12); }
+
+.swap { width: calc(var(--u) * 16); height: calc(var(--u) * 16); right: max(calc(var(--u) * 37), calc(var(--safe-r) + var(--u) * 33)); bottom: max(calc(var(--u) * 4.5), calc(var(--safe-b) + var(--u) * 1.5)); transition: transform .2s var(--settle), opacity .2s; }
+.swap > .face { inset: 5% 8% 11%; width: 84%; height: 84%; opacity: 0; border-radius: 12% 12% 50% 50%; }
+.swap[data-face="lamine"] > .f-lamine, .swap[data-face="sprinkle"] > .f-sprinkle, .swap[data-face="pal-1"] > .f-pal-1, .swap[data-face="pal-2"] > .f-pal-2, .swap[data-face="pal-3"] > .f-pal-3, .swap[data-face="pal-4"] > .f-pal-4 { opacity: 1; }
+.swap.down { transform: scale(1.03, .92) translateY(3%); transition-duration: .04s; }
+.swap.off { opacity: .4; filter: grayscale(1); }
+
+.stick { opacity: 0; transition: opacity .16s; }
+.stick.on { opacity: 1; transition-duration: .04s; }
+.stick img { position: absolute; left: 0; top: 0; }
+.stick .base { width: calc(var(--u) * 30); height: calc(var(--u) * 30); margin: calc(var(--u) * -15); opacity: .62; }
+.stick .knob { width: calc(var(--u) * 14); height: calc(var(--u) * 14); margin: calc(var(--u) * -7); opacity: .94; }
+
+.heroes { position: absolute; left: max(calc(var(--u) * 3.5), calc(var(--safe-l) + var(--u))); top: max(calc(var(--u) * 2.5), var(--safe-t)); display: flex; align-items: center; gap: calc(var(--u) * 1); }
+.hero { position: relative; display: block; width: calc(var(--u) * 10); height: calc(var(--u) * 10); opacity: .78; transition: opacity .2s; }
+.hero.pal { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); }
+.hero.away { display: none; }
+/* Each portrait sits in a small dish of clay, which also hides where the bust ends. */
+.hero { background: var(--bed) center / 100% 100% no-repeat; }
+.hero img { position: absolute; inset: 5% 9% 13%; width: 82%; height: 82%; border-radius: 0 0 50% 50%; transition: opacity .15s; }
+.hero .face, .hero .turned-face, .hero.turned img { opacity: 0; }
+.hero[data-face="pal-1"] > .f-pal-1, .hero[data-face="pal-2"] > .f-pal-2, .hero[data-face="pal-3"] > .f-pal-3, .hero[data-face="pal-4"] > .f-pal-4 { opacity: 1; }
+.hero.turned[data-face] > .face { opacity: 0; }
+.hero.turned > .turned-face { opacity: 1; animation: sway 1s steps(6) infinite alternate; }
+.hero.played, .hero.turned { opacity: 1; }
+.hero.played { transform: scale(1.18); z-index: 1; }
+.hero.cracked { animation: sway .7s steps(5) infinite alternate; }
+@keyframes sway { from { rotate: -7deg; } to { rotate: 7deg; } }
+.hud b { font-size: calc(var(--u) * 6); font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: 0 0 calc(var(--u) * 1.2) rgba(20, 10, 35, .95), 0 calc(var(--u) * .3) calc(var(--u) * .5) rgba(20, 10, 35, .9); }
+
+.crooks, .boss { --hood: min(var(--u) * 9, (100vmax - var(--u) * 68) / 8); position: absolute; left: max(50%, var(--u) * 85); top: max(calc(var(--u) * 2.5), var(--safe-t)); translate: -50% 0; opacity: 0; transition: opacity .25s; }
+.crooks.on, .boss.on { opacity: 1; }
+.crooks { display: flex; align-items: center; gap: calc(var(--u) * .5); }
+.hood { position: relative; width: var(--hood); height: var(--hood); display: none; }
+.hood.there { display: block; }
+.hood img { position: absolute; inset: 0; }
+.hood .in, .hood.caught .free { opacity: 0; }
+.hood.caught .in { opacity: .9; }
+.hood.caught { opacity: .72; }
+.boss { display: flex; align-items: center; gap: calc(var(--u) * 2); height: calc(var(--u) * 14); padding-left: calc(var(--u) * 14); }
+.boss .mood { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--u) * .9) calc(var(--u) * 1.1) calc(var(--u) * 1.5); border-radius: 0 0 50% 50%; position: absolute; left: 0; top: 0; width: calc(var(--u) * 14); height: calc(var(--u) * 14); opacity: 0; }
+.boss[data-mood="1"] .m-1, .boss[data-mood="2"] .m-2, .boss[data-mood="3"] .m-3, .boss[data-mood="dizzy"] .m-dizzy { opacity: 1; }
+.boss[data-mood="dizzy"] .m-dizzy { animation: sway .6s steps(6) infinite alternate; }
+.stages { display: flex; gap: calc(var(--u) * 1.4); }
+.stages i { width: calc(var(--u) * 6.4); aspect-ratio: 1; background: var(--star-off) center / contain; position: relative; }
+.stages i.done::after { content: ""; position: absolute; inset: 2%; background: var(--star-on) center / contain no-repeat; }
+.stages i.now { animation: breathe 1.4s ease-in-out infinite; }
+
+/* An arrow at the edge: it turns, and the picture in it stays upright. */
+.edge { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity .2s; }
+.edge img { position: absolute; width: calc(var(--u) * 15); height: calc(var(--u) * 15); left: calc(var(--u) * -7.5); top: calc(var(--u) * -7.5); rotate: var(--turn, 0deg); }
+.flying .dish { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--u) * 1); border-radius: 0 0 50% 50%; }
+.edge img.what { border-radius: 0 0 50% 50%; width: calc(var(--u) * 8.4); height: calc(var(--u) * 8.4); left: calc(var(--u) * -4.2); top: calc(var(--u) * -4.2); rotate: none; }
+.lamp-way::before { content: ""; position: absolute; width: calc(var(--u) * 30); height: calc(var(--u) * 30); left: calc(var(--u) * -15); top: calc(var(--u) * -15); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95) 45%, rgba(255, 180, 60, .45) 72%, rgba(255, 170, 50, 0)); animation: glimmer .8s ease-in-out infinite alternate; }
+.lamp-way img { width: calc(var(--u) * 21); height: calc(var(--u) * 21); left: calc(var(--u) * -10.5); top: calc(var(--u) * -10.5); }
+.lamp-way img.what { width: calc(var(--u) * 13); height: calc(var(--u) * 13); left: calc(var(--u) * -6.5); top: calc(var(--u) * -6.5); }
+.crook-way .what { opacity: 0; }
+.crook-way[data-face="sneak"] .c-sneak, .crook-way[data-face="shield"] .c-shield, .crook-way[data-face="dasher"] .c-dasher, .crook-way[data-face="grabber"] .c-grabber { opacity: 1; }
+.edge.on { opacity: 1; }
+.edge.on img { animation: breathe .8s ease-in-out infinite; }
+
+.marker { position: absolute; left: 0; top: 0; opacity: 0; }
+.marker.on { opacity: 1; }
+.marker img { position: absolute; width: calc(var(--u) * 10); height: calc(var(--u) * 10); left: calc(var(--u) * -5); top: calc(var(--u) * -10); animation: bob .5s ease-in-out infinite alternate; }
+/* The sign over a dark lantern: twice as large as other signs, and it plays its own small story: ball, light. */
+.marker .lamp-sign { display: none; }
+.marker.lamp .lamp-sign { display: block; position: absolute; width: calc(var(--u) * 17); height: calc(var(--u) * 17); left: calc(var(--u) * -8.5); top: calc(var(--u) * -27); animation: bob .5s ease-in-out infinite alternate; }
+.marker.lamp.right .lamp-sign { left: calc(var(--u) * 5); top: calc(var(--u) * -15); }
+.marker.lamp.left .lamp-sign { left: calc(var(--u) * -22); top: calc(var(--u) * -15); }
+.marker.lamp .lamp-sign::before { content: ""; position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95) 55%, rgba(255, 180, 60, .45) 75%, rgba(255, 170, 50, 0)); animation: glimmer .8s ease-in-out infinite alternate; }
+.marker.lamp .lamp-sign img { position: absolute; inset: 0; width: 100%; height: 100%; left: 0; top: 0; animation: none; }
+.marker.lamp .lamp-sign .off, .marker.lamp .lamp-sign .lit { inset: 12% 0 16% 24%; width: 72%; height: 72%; left: 22%; top: 12%; }
+.marker.lamp .lamp-sign .lit { animation: story-lit 1.6s linear infinite; }
+.marker.lamp .lamp-sign .ball { width: 36%; height: 36%; left: 4%; top: 46%; animation: story-ball 1.6s linear infinite; }
+.marker.lamp > img { width: calc(var(--u) * 12); height: calc(var(--u) * 12); left: calc(var(--u) * -6); top: calc(var(--u) * -12); }
+@keyframes glimmer { from { opacity: .45; } }
+@keyframes story-lit { 0%, 40% { opacity: 0; } 46%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes story-ball { 0% { transform: translate(-45%, 40%); opacity: 1; } 40% { transform: translate(62%, -30%); opacity: 1; } 54% { transform: translate(-10%, 30%); opacity: 0; } 100% { transform: translate(-45%, 40%); opacity: 0; } }
+@keyframes bob { to { transform: translateY(-24%); } }
+
+/* The finger tip is the point that is shown, so the hand hangs below it. */
+.hint { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .15s; z-index: 2; }
+.hint.on { opacity: 1; }
+.hint img { position: absolute; width: calc(var(--u) * 21); height: calc(var(--u) * 21); left: calc(var(--u) * -7); top: calc(var(--u) * -1); transform-origin: 34% 5%; filter: drop-shadow(0 calc(var(--u) * .6) calc(var(--u) * .9) rgba(20, 10, 35, .55)); }
+/* The swap button lies at the lower edge, so the hand comes from above. */
+.hint.above img { rotate: 165deg; }
+.hint[data-move="tap"] img { animation: h-tap .85s ease-in-out infinite; }
+.hint[data-move="hold"] img { animation: h-hold 2.2s ease-in-out infinite; }
+.hint[data-move="lift"] img { animation: h-lift .7s ease-out infinite; }
+.hint[data-move="drag"] img { animation: h-drag 2.4s ease-in-out infinite; }
+@keyframes h-tap { 0%, 100% { transform: translate(18%, 22%) rotate(-24deg); } 45%, 60% { transform: rotate(-24deg) scale(.93); } }
+@keyframes h-hold { 0%, 100% { transform: translate(18%, 22%) rotate(-24deg); } 18%, 86% { transform: rotate(-24deg) scale(.9); } }
+@keyframes h-lift { 0% { transform: rotate(-24deg) scale(.9); } 60%, 100% { transform: translate(24%, 30%) rotate(-24deg) scale(1.1); } }
+@keyframes h-drag { 0%, 100% { transform: rotate(-18deg); } 25% { transform: translate(-46%, -34%) rotate(-22deg); } 60% { transform: translate(46%, -40%) rotate(-10deg); } }
+
+/* Two seconds at the start of the fight: the ball flies into the lantern, the light spreads, and in it he turns solid. */
+.lesson { --w: calc(var(--u) * 62); position: absolute; left: 50%; top: calc(var(--u) * 21); width: var(--w); height: calc(var(--w) * .46); margin-left: calc(var(--w) / -2); opacity: 0; visibility: hidden; }
+.lesson.on { visibility: visible; animation: lesson 2s linear both; }
+.lesson::before { content: ""; position: absolute; inset: -16% -12%; border-radius: 50%; background: radial-gradient(closest-side, rgba(24, 16, 48, .88) 62%, rgba(24, 16, 48, 0)); }
+.lesson img, .lesson i { position: absolute; }
+.lesson .off, .lesson .lit { width: 36%; height: 78%; left: 20%; top: 8%; }
+.lesson .ghost { width: 36%; height: 78%; left: 58%; top: 12%; }
+.lesson .ball { width: 15%; height: 33%; left: 27%; top: 30%; }
+.lesson i { left: 0; top: -36%; width: 78%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 110, .95), rgba(255, 176, 60, .5) 60%, rgba(255, 170, 50, 0)); }
+.lesson.on i { animation: l-light 2s ease-out both; }
+.lesson.on .lit { animation: l-lit 2s linear both; }
+.lesson.on .ball { animation: l-ball 2s linear both; }
+.lesson.on .ghost { animation: l-ghost 2s linear both; }
+@keyframes lesson { 0% { opacity: 0; } 6%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes l-ball { 0%, 6% { transform: translate(-260%, 110%); } 28% { transform: none; } 42% { transform: translate(-90%, 120%); opacity: 1; } 50%, 100% { transform: translate(-130%, 210%); opacity: 0; } }
+@keyframes l-lit { 0%, 27% { opacity: 0; } 30%, 100% { opacity: 1; } }
+@keyframes l-light { 0%, 28% { opacity: 0; transform: scale(.2); } 48% { opacity: 1; transform: scale(1.25); } 100% { opacity: .9; transform: translateX(12%) scale(1.3); } }
+@keyframes l-ghost { 0%, 46% { opacity: .3; transform: none; } 54% { opacity: 1; transform: scale(1.16, .88); } 62% { transform: scale(.94, 1.07); } 70%, 100% { opacity: 1; transform: none; } }
+
+.caption.plate { --s: min(var(--u), 100vmax / 168); position: absolute; left: min(calc(50% - var(--u) * 6), calc(100% - var(--u) * 80 - var(--safe-r))); bottom: max(calc(var(--u) * 3), var(--safe-b)); translate: -50% 0; opacity: 0; transition: opacity .15s; }
+.caption.plate.on { opacity: 1; }
+.flying img { position: absolute; left: 0; top: 0; width: calc(var(--u) * 14); height: calc(var(--u) * 14); will-change: transform; }

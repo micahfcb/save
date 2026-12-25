@@ -1,0 +1,165 @@
+/** All full-size views beside play. Each asks one question, and its large golden button is the answer that most players want. */
+import { useContext, useEffect, useRef, useState } from "react";
+import type { Volumes } from "../../contract.ts";
+import type { Goals } from "../../game/progress.ts";
+import { buildId } from "../../shell.js";
+import { Pic } from "../pic.tsx";
+import { Plate, Press, Screen, Shelf, Sounds, Stars, useSwipe } from "../parts.tsx";
+import type { Tip } from "../words.ts";
+
+/** The coil that is laid while a place is built. `p` 0 to 1. */
+export const Coil = ({ p }: { p: number }) => (
+  <span className="coil" role="progressbar" aria-label="Loading" aria-valuenow={Math.round(p * 100)}>
+    <Pic name="ring-bed" /><Pic name="ring" className="laid" style={{ "--p": `${Math.round(p * 48) / 48}` } as React.CSSProperties} /><Pic name="ball" className="hop" />
+  </span>
+);
+
+/** The name of the game stands from the first moment on. Until the museum is built, the coil has the place of the button. */
+export function Title({ ready, busy, onPlay, onSettings }: { /** 0 to 1. */ ready: number; busy: number | null; onPlay(): void; onSettings(): void }) {
+  const waits = ready < 1 || busy !== null;
+  return (
+    <Screen name="title" shade={ready < 1}>
+      <h1 className="lettering"><Pic name="title" /><span className="heard">Save</span></h1>
+      {waits ? <div className="big-spot"><Coil p={busy ?? ready} /></div> : (
+        <>
+          <Press pic="go-play" label="Play" size={34} main className="big-spot breathes" sound="enter" onTap={onPlay} />
+          <Press pic="b-settings" label="Settings" size={15} className="corner right" sound="open" onTap={onSettings} />
+        </>
+      )}
+    </Screen>
+  );
+}
+
+export type Place = { name: string; stars: boolean[]; state: "open" | "locked" | "covered" };
+export function Gallery({ place, at, count, pals, busy, onMove, onPlay, onBack, onSettings }: {
+  place: Place; at: number; count: number; pals: number; busy: number | null; onMove(way: 1 | -1): void; onPlay(): void; onBack(): void; onSettings(): void;
+}) {
+  const play = useContext(Sounds), move = (way: 1 | -1) => { if (at + way >= 0 && at + way < count) { play("swipe"); onMove(way); } }, go = useRef(move);
+  go.current = move;
+  const swipe = useSwipe(move);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { const way = e.code === "ArrowRight" || e.code === "KeyD" ? 1 : e.code === "ArrowLeft" || e.code === "KeyA" ? -1 : 0; if (way && !e.repeat) { e.preventDefault(); go.current(way); } };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, []);
+  return (
+    <Screen name="gallery" shade={false}>
+      <div className="swipe" {...swipe} />
+      <Press pic="b-back" label="Back" size={15} className="corner left" sound="back" onTap={onBack} />
+      <Press pic="b-settings" label="Settings" size={15} className="corner right" sound="open" onTap={onSettings} />
+      <div className="team" role="img" aria-label={`${pals} friends in the team`}><Pic name="pal-1" /><b>{pals}</b></div>
+      {at > 0 && <Press pic="b-left" label="Picture before" size={18} className="side left" sound={null} onTap={() => move(-1)} />}
+      {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="side right" sound={null} onTap={() => move(1)} />}
+      <div className="label" key={at}>
+        {place.state === "open" && <Stars got={place.stars} size={13} />}
+        <Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>
+      </div>
+      {busy !== null ? <div className="play-spot"><Coil p={busy} /></div>
+        : place.state === "open" ? <Press pic="go-play" label={`Play ${place.name}`} size={30} main className="play-spot breathes" sound="enter" onTap={onPlay} />
+        : <Press pic="b-lock" label="Locked" size={22} off className="play-spot" onTap={() => {}} />}
+    </Screen>
+  );
+}
+
+export function Pause({ dark, onContinue, onAgain, onGallery, onSettings }: { /** The graphics card has lost the picture. */ dark: boolean; onContinue(): void; onAgain(): void; onGallery(): void; onSettings(): void }) {
+  return (
+    <Screen name="pause">
+      <Shelf>
+        <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
+        <Press pic="b-again" label="Start again" size={18} onTap={onAgain} />
+        <Press pic="b-settings" label="Settings" size={18} sound="open" onTap={onSettings} />
+        <Press pic="go-play" label="Go on" size={32} main off={dark} className={dark ? "" : "breathes"} onTap={onContinue} />
+      </Shelf>
+    </Screen>
+  );
+}
+
+export function Lost({ tip: t, onAgain, onGallery }: { tip: Tip; onAgain(): void; onGallery(): void }) {
+  return (
+    <Screen name="lost">
+      <Shelf>
+        <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
+        <div className="tip"><Pic name={t.pic} /><Plate>{t.line}</Plate></div>
+        <Press pic="go-again" label="Again" size={34} main className="breathes" sound="enter" onTap={onAgain} />
+      </Shelf>
+    </Screen>
+  );
+}
+
+/** What each star is for, as a picture: everybody in jail, tricky throws, nobody turned. */
+const FOR = ["jail", "hood-free", "lamine"];
+export function Won({ goals, joined, last, onNext, onAgain, onGallery }: { goals: Goals; /** Portraits of the crooks who joined. */ joined: string[]; /** No other artwork is open: the large button plays this one again, and harder. */ last: boolean; onNext(): void; onAgain(): void; onGallery(): void }) {
+  const play = useContext(Sounds), few = joined.slice(0, 9);
+  useEffect(() => { const ts = goals.map((on, i) => (on ? setTimeout(() => play("star"), 700 + i * 420) : 0)); return () => ts.forEach(clearTimeout); }, [goals, play]);
+  return (
+    <Screen name="won">
+      <div className="joined" role="img" aria-label={`${joined.length} new friends`}>
+        {few.map((n, i) => <Pic key={i} name={n} style={{ animationDelay: `${0.25 + i * 0.07}s` }} />)}{joined.length > few.length && <b>+{joined.length - few.length}</b>}
+      </div>
+      <Shelf>
+        <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
+        {!last && <Press pic="b-again" label="Again" size={18} onTap={onAgain} />}
+        <div className="goals"><Stars got={goals} size={20} late={0.7} /><div className="for">{FOR.map((n) => <Pic key={n} name={n} />)}</div></div>
+        <Press pic={last ? "go-again" : "go-next"} label={last ? "Play again" : "Next picture"} size={34} main className="breathes" sound="enter" onTap={last ? onAgain : onNext} />
+      </Shelf>
+    </Screen>
+  );
+}
+
+const SWITCHES: { id: keyof Volumes; name: string }[] = [{ id: "music", name: "Music" }, { id: "effects", name: "Sounds" }, { id: "voice", name: "Voices" }];
+export function Settings({ volumes, onVolumes, onErase, onBack }: { volumes: Volumes; onVolumes(v: Volumes): void; onErase(): void; onBack(): void }) {
+  return (
+    <Screen name="settings">
+      <Press pic="b-back" label="Back" size={15} main className="corner left" sound="back" onTap={onBack} />
+      <Shelf>
+        {SWITCHES.map(({ id, name }) => (
+          <div className="switch" key={id}>
+            <Press pic={`${volumes[id] ? "on" : "off"}-${id}`} label={`${name} ${volumes[id] ? "on" : "off"}`} size={26} onTap={() => onVolumes({ ...volumes, [id]: !volumes[id] })} />
+            <Plate>{name}</Plate>
+          </div>
+        ))}
+        <Erase onErase={onErase} />
+      </Shelf>
+      <p className="build">Build {buildId()}</p>
+    </Screen>
+  );
+}
+
+/** Two seconds of holding, so that no quick finger wipes everything out. */
+const HOLD = 2000, BEADS = 16;
+function Erase({ onErase }: { onErase(): void }) {
+  const play = useContext(Sounds), [beads, setBeads] = useState(0), [done, setDone] = useState(false), [short, setShort] = useState(false), clock = useRef(0), finger = useRef(-1);
+  const stop = () => { if (clock.current && !done) setShort(true); clearInterval(clock.current); clock.current = 0; finger.current = -1; setBeads(0); };
+  const start = () => {
+    if (clock.current || done) return;
+    const from = performance.now();
+    clock.current = window.setInterval(() => {
+      const n = Math.floor(((performance.now() - from) / HOLD) * BEADS);
+      if (n < BEADS) { setBeads(n); return; }
+      stop(); setShort(false); setDone(true); play("star"); onErase();
+    }, 50);
+  };
+  useEffect(() => () => clearInterval(clock.current), []);
+  return (
+    <div className="switch erase">
+      <button type="button" className={`press ${beads ? "down" : ""}`} aria-label="Hold to start over" style={{ "--size": 17 } as React.CSSProperties}
+        onPointerDown={(e) => { if (finger.current !== -1) return; finger.current = e.pointerId; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone */ } start(); }}
+        onPointerUp={(e) => { if (e.pointerId === finger.current) stop(); }} onPointerCancel={(e) => { if (e.pointerId === finger.current) stop(); }}
+        onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) start(); }} onKeyUp={stop} onBlur={stop}>
+        <Pic name={done ? "b-check" : "b-erase"} />
+        {beads > 0 && <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part" style={{ "--p": beads / BEADS } as React.CSSProperties} /></span>}
+      </button>
+      <Plate>{done ? "All new!" : short ? "Hold it down!" : "Start over"}</Plate>
+    </div>
+  );
+}
+
+/** A level that cannot be built, or a graphics card that does not come back. */
+export function Broken({ onAgain }: { onAgain(): void }) {
+  return (
+    <Screen name="broken">
+      <Pic name="plug" className="plug" />
+      <Shelf><Press pic="go-again" label="Try again" size={32} main className="breathes" onTap={onAgain} /></Shelf>
+    </Screen>
+  );
+}

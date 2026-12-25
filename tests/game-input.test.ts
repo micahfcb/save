@@ -1,0 +1,127 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { Latch, STICK, Stick, createControls, type Host } from "../src/game/input.ts";
+
+test("the fastest tap still gives one press and one release", () => {
+  const l = new Latch();
+  l.set(true); l.set(false);
+  assert.deepEqual([l.read(), l.read(), l.read()], [true, false, false]);
+  l.set(true); l.set(false); l.set(true);
+  assert.deepEqual([l.read(), l.read(), l.read(), l.read()], [true, false, true, true]);
+});
+test("hammering between two steps never piles up more than a moment, and ends as the finger ends", () => {
+  const l = new Latch();
+  for (let i = 0; i < 40; i++) l.set(i % 2 === 0);
+  for (let i = 0; i < 4; i++) l.read();
+  assert.equal(l.read(), false);
+});
+
+test("the stick: dead zone, full strength, and a base that follows", () => {
+  const s = new Stick(() => 5), r = STICK.radius * 5;
+  s.start(100, 100);
+  s.drag(103, 100); assert.deepEqual(s.move(), [0, 0]);
+  s.drag(100 + r, 100); assert.ok(Math.abs(s.move()[0] - 1) < 1e-9);
+  s.drag(100, 100 - r / 2); const up = s.move(); assert.ok(up[1] > 0.3 && up[1] < 0.7 && Math.abs(up[0]) < 1e-9, "up on the glass is away from the camera");
+  s.drag(100 + 5 * r, 100); assert.ok(Math.abs(s.baseX - (100 + 4 * r)) < 1e-9);
+  s.drag(100 + 4 * r - 10, 100); assert.ok(s.move()[0] < 0, "turning back works at once after a long drag");
+  s.stop(); assert.deepEqual(s.move(), [0, 0]);
+});
+
+/** A page with just enough of a page: events, and pieces that know their job. */
+function page() {
+  const heard = new Map<string, ((e: unknown) => void)[]>(), keys = new Map<string, ((e: unknown) => void)[]>();
+  const on = (m: typeof heard) => (t: string, f: (e: unknown) => void) => m.set(t, [...(m.get(t) ?? []), f]);
+  Object.assign(globalThis, { addEventListener: on(keys), removeEventListener() {} });
+  let pads: unknown[] = [];
+  Object.defineProperty(globalThis, "navigator", { value: { getGamepads: () => pads }, configurable: true });
+  let paused = 0;
+  const area = { addEventListener: on(heard), removeEventListener() {}, setPointerCapture() {}, releasePointerCapture() {} };
+  const c = createControls({ area: area as unknown as HTMLElement, unit: () => 7, toStage: (x, y) => [x, y], size: () => ({ w: 1280, h: 800 }), onPause: () => { paused++; } } as Host);
+  c.live = true;
+  const target = (job?: string) => ({ closest: () => (job ? { getAttribute: () => job } : null) });
+  const send = (type: string, id: number, x: number, y: number, job?: string, buttons = 1) => { for (const m of [heard, keys]) for (const f of m.get(type) ?? []) f({ type, pointerId: id, clientX: x, clientY: y, button: 0, buttons, target: target(job), preventDefault() {} }); };
+  const key = (type: string, code: string, repeat = false) => { for (const f of keys.get(type) ?? []) f({ type, code, repeat, preventDefault() {} }); };
+  return { c, send, key, pad: (p: unknown[]) => { pads = p; }, get paused() { return paused; } };
+}
+
+test("both thumbs work together, and a third finger takes nothing away", () => {
+  const { c, send } = page();
+  send("pointerdown", 1, 200, 500); send("pointermove", 1, 200, 300);
+  send("pointerdown", 2, 1150, 700, "action");
+  let i = c.read(0); assert.ok(i.move[1] > 0.99 && i.action);
+  send("pointerdown", 3, 300, 600); send("pointermove", 3, 600, 600); // a palm on the left
+  send("pointerdown", 4, 1100, 690, "action"); send("pointerup", 4, 1100, 690);
+  i = c.read(0); assert.ok(i.move[1] > 0.99 && Math.abs(i.move[0]) < 0.01 && i.action);
+  send("pointerup", 2, 1150, 700); i = c.read(0); assert.ok(!i.action && i.move[1] > 0.99);
+  send("pointerup", 1, 0, 0); assert.deepEqual(c.read(0).move, [0, 0]);
+});
+test("a finger that starts on the stick never presses a button, wherever it goes", () => {
+  const { c, send } = page();
+  send("pointerdown", 1, 300, 500); send("pointermove", 1, 1200, 700);
+  assert.equal(c.read(0).action, false);
+});
+test("a thumb beside the large button still hits it, and the top edge is no stick", () => {
+  const { c, send } = page();
+  send("pointerdown", 1, 1010, 560); assert.equal(c.read(0).action, true);
+  send("pointerdown", 2, 200, 40); assert.equal(c.stick.on, false);
+});
+test("a pause or a canceled touch in the middle of a spin does not let go", () => {
+  const { c, send } = page();
+  send("pointerdown", 1, 1150, 700, "action"); c.read(0); c.carrying = true;
+  c.release(); assert.equal(c.read(0).action, true);
+  send("pointerdown", 2, 1150, 700, "action"); assert.equal(c.read(0).action, true);
+  send("pointercancel", 2, 1150, 700); assert.equal(c.read(0).action, true);
+  send("pointerdown", 3, 1150, 700, "action"); send("pointerup", 3, 1150, 700); assert.equal(c.read(0).action, false);
+});
+test("without a spin a pause lets go of everything", () => {
+  const { c, send } = page();
+  send("pointerdown", 1, 1150, 700, "action"); send("pointerdown", 2, 200, 500); send("pointermove", 2, 400, 500);
+  c.release(); const i = c.read(0); assert.deepEqual([i.action, i.move[0], i.move[1]], [false, 0, 0]);
+});
+test("keys: diagonal is not faster, space acts, shift swaps, escape pauses, and nothing works in a menu", () => {
+  const p = page(), { c, key } = p;
+  key("keydown", "KeyW"); key("keydown", "ArrowRight"); key("keydown", "Space"); key("keydown", "ShiftLeft");
+  let i = c.read(1.5); assert.ok(Math.abs(Math.hypot(...i.move) - 1) < 1e-9 && i.action && i.swap && i.camera === 1.5);
+  key("keyup", "Space"); assert.equal(c.read(0).action, false);
+  key("keydown", "Escape"); assert.equal(p.paused, 1);
+  c.release(); c.live = false; key("keydown", "Space"); i = c.read(0); assert.equal(i.action, false);
+});
+test("a gamepad steers, and pulling its plug lets go", () => {
+  const { c, pad } = page(), buttons = Array.from({ length: 16 }, () => ({ pressed: false }));
+  buttons[0] = { pressed: true };
+  pad([{ connected: true, axes: [0.05, -1], buttons }]);
+  const i = c.read(0); assert.ok(i.action && i.move[1] > 0.99);
+  pad([]); const j = c.read(0); assert.ok(!j.action && j.move[1] === 0);
+});
+
+test("a thumb that landed before play steers as soon as play begins, from where it is", () => {
+  const { c, send } = page(); c.live = false;
+  send("pointerdown", 1, 200, 500); send("pointermove", 1, 260, 480); assert.equal(c.stick.on, false);
+  c.live = true; assert.deepEqual(c.read(0).move, [0, 0]); assert.ok(c.stick.on, "at the first step, also without a move");
+  send("pointermove", 1, 260, 300); assert.ok(c.read(0).move[1] > 0.99);
+  send("pointerup", 1, 260, 300); assert.equal(c.stick.on, false);
+});
+test("a thumb that stays down through a pause steers again, and the large button waits for a new press", () => {
+  const { c, send } = page();
+  send("pointerdown", 1, 200, 500); send("pointermove", 1, 200, 300); send("pointerdown", 2, 1150, 700, "action"); c.read(0);
+  c.release(); c.live = false; send("lostpointercapture", 1, 200, 300); send("lostpointercapture", 2, 1150, 700);
+  assert.deepEqual(c.read(0).move, [0, 0], "nothing moves in the pause");
+  c.live = true; let i = c.read(0); assert.deepEqual([i.action, ...i.move], [false, 0, 0]); send("pointermove", 1, 400, 300);
+  i = c.read(0); assert.ok(i.move[0] > 0.99); assert.equal(i.action, false);
+  send("pointerup", 2, 1150, 700); assert.equal(c.read(0).action, false); send("pointerdown", 2, 1150, 700, "action"); i = c.read(0); assert.ok(i.action && i.move[0] > 0.99);
+});
+test("a finger that ended before play does nothing, and a new thumb is stronger than one that only lies there", () => {
+  for (const end of ["pointerup", "pointercancel"]) { const { c, send } = page(); c.live = false; send("pointerdown", 1, 200, 500); send(end, 1, 200, 500); c.live = true; c.read(0); assert.equal(c.stick.on, false, end); }
+  const { c, send } = page(); c.live = false; send("pointerdown", 1, 200, 500); send("pointerdown", 2, 300, 600); send("pointercancel", 1, 200, 500);
+  c.live = true; c.read(0); send("pointermove", 2, 300, 400); assert.ok(c.read(0).move[1] > 0.99, "the second one, when the first was canceled");
+  c.release(); c.read(0); send("pointerdown", 3, 200, 500); send("pointermove", 3, 400, 500); assert.ok(c.read(0).move[0] > 0.99); send("pointermove", 2, 300, 700); assert.ok(c.read(0).move[0] > 0.99);
+});
+test("a mouse without a pressed button steers nothing", () => {
+  const { c, send } = page(); send("pointermove", 1, 300, 500, undefined, 0); send("pointermove", 1, 400, 300, undefined, 0); c.read(0); assert.equal(c.stick.on, false);
+  c.live = false; send("pointerdown", 1, 300, 500); c.live = true; send("pointermove", 1, 400, 300, undefined, 0); c.read(0); assert.equal(c.stick.on, false, "it was let go outside of the page");
+});
+test("a direction key that is still held works again after a pause, and a held button key does not", () => {
+  const { c, key } = page(); c.live = false; c.release(); c.live = true;
+  for (const code of ["ArrowUp", "Space"]) key("keydown", code, true);
+  const i = c.read(0); assert.ok(i.move[1] === 1 && !i.action);
+});

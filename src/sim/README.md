@@ -1,0 +1,40 @@
+# The rules of a level
+
+**Ready:** world 1 (painting, Ghost), round 1 tuned to its targets. **Playable, tuning open:** rounds 2 and 3, world 2 (comic, Word), world 3 (popup, Pitch).
+
+`createGame(setup)` gives `{ state, step(input) }`. One step is 1/60 s. The same setup and inputs give the same game. Nothing in here touches the page, Node, the clock or `Math.random` (`tests/sim-pure.test.ts`).
+
+## For whoever reads the state
+- Objects are changed in place. `vel` is the movement of this step, so blend with `pos - vel * STEP * (1 - alpha)`.
+- `events` is a new list in each step that has some. Every refused press gives `refused` or `ballBlocked`.
+- `-1` in `target`, `carries` and events is the boss. His parts are -2, -3 and so on.
+- `state.team` holds the five who can be played and turned. All five turned: lost. The other pals only pop back.
+- Jailed crooks stay in `units` with the act `jailed` until the release. That moment is `state.sorry`: place, time and ids.
+- `unit.role`: at most 6 pals are helpers, the others cheer at the edge. `state.turnedBy`: what turned the last hero.
+- `state.prop`: the lantern, door or tab that the button would reach now. `state.hintAt`: the place that a hint is about.
+
+## Where things are
+- `index.ts` order of a step, `world.ts` what the rules remember, `tuning.ts` every number and the quiet help.
+- `hero.ts`, `ball.ts`, `bombs.ts`, `carry.ts`, `aim.ts` (one path for the drawn line and the throw), `jail.ts` (stars).
+- `caught.ts`, `turned.ts`, `lunge.ts`, `danger.ts` (warnings; what is drawn is what hits), `attack.ts` (one queue: whose turn it is to attack).
+- `pals.ts`, `partner.ts`, `units.ts` (moving, keeping apart), `crowd.ts` (helpers and cheerers), `haul.ts` (pals bring the other dizzy ones along), `clear.ts` (nobody stays inside a boss).
+- `steer.ts`, `field.ts` (the way round walls), `ground.ts`, `props.ts` (doors and tabs), `lamps.ts`, `waves.ts`, `hints.ts`.
+- `players/` plays for tests. `node tests/balance.ts --seeds 200` prints the table; `--world comic --round 2` picks the level; `--trial '{"attackGap":1}'` tries a number.
+
+## A new world
+1. Write its `WorldSpec` in `src/worlds/<id>.ts` and add it to `WORLDS` and `LEVELS` in `src/worlds/index.ts`.
+2. Give it two bouncy walls that lie along the way to the jail. `tests/sim-aim.test.ts` shows how to measure the reach.
+3. Write the waves of three rounds in `levels/<id>.ts` and add them to `levels/index.ts`. The first starts are the nearest.
+
+## A new crook
+1. Add the kind to `CrookKind` in the contract, and its numbers to `tuning.ts`.
+2. Write `crooks/<kind>.ts`: a function `(w, u, slow)` that sets a wish to move (`steer`, `goTo`) and an act. Use `drawLunge` or `warnRing` for every attack, and stop following well before it strikes.
+3. Add it to `BRAINS` in `crooks/index.ts` and to a wave. It should ask one question that no other crook asks.
+
+## A new boss
+1. Add the id to `BossId`, write `bosses/<id>.ts` with all of `BossRules` (`boss.ts`), and add it to `BOSSES`.
+2. Keep his own numbers in `boss.x`. Say what they mean at the top of the file.
+3. `create` and `step` run in the entrance too: show his trick there, where nobody can be hurt. `begin` starts the fight.
+4. `spots` is what the aim marks, `bulks` is where he is solid, `ball` and `bomb` are the hits, `grab`, `carried`, `thrown`, `plopped`, `jailed` are the throw, and `pull` is for things that Grab pulls out. Call `win(w)` at the end of the last stage.
+5. Announce each attack with a warning of 1 s or more, give `hitHero` its name, end it when he is hit, and let him rest after it.
+6. Write his script in `players/fights.ts`, and add the world to the lists in `tests/sim-fair.test.ts` and `tests/sim-clear.test.ts`.

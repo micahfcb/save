@@ -1,0 +1,169 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { flip } from "../src/sim/props.ts";
+import { createWorld, step } from "../src/sim/index.ts";
+import { hyp } from "../src/sim/math.ts";
+import type { World } from "../src/sim/world.ts";
+import { active, has, input, put, run, setup, units, type Log } from "./help/sim.ts";
+
+/** The fight has begun: he stands in the middle and looks at the hero, who is nine metres before him. All stands lie flat. */
+function fight(stage = 1, more = {}): World {
+  const w = createWorld(setup({ world: "popup", from: { wave: 3, bossStage: stage }, ...more }));
+  while (w.state.phase !== "boss" || w.state.boss!.act !== "drift") step(w, input());
+  w.spec.props.forEach((_, i) => w.turnedOn[i] && flip(w, i));
+  for (const u of units(w)) if (u.id !== w.state.active) put(u, 17, 12);
+  const b = w.state.boss!;
+  b.pos[0] = 0;
+  b.pos[2] = 0;
+  b.heading = Math.PI;
+  b.t = 0;
+  put(active(w), 0, 9);
+  active(w).heading = 0;
+  return w;
+}
+const did = (l: Log, what: string) => l.all.some((x) => x.e.type === "boss" && x.e.what === what);
+const tap = (t: number) => ({ action: t < 0.1 });
+const boss = (w: World) => w.state.boss!;
+/** Waits for the poke and steps aside in time. */
+function dodge(w: World): Log {
+  const l = run(w, 6, {}, () => boss(w).act === "aim");
+  const more = run(w, 4, { move: [-1, 0] }, () => boss(w).act === "tug" || boss(w).act === "wind");
+  l.all.push(...more.all);
+  return l;
+}
+/** Lies there with his mouth open, and the hero stands before him with the ball. */
+function lies(w: World): World {
+  dodge(w);
+  const f = boss(w).parts!.find((p) => p.act === "stuck")!;
+  put(active(w), f.pos[0], f.pos[2] + 1);
+  run(w, 0.1);
+  run(w, 0.3, tap);
+  run(w, 1.2, {}, () => boss(w).act === "lying" && boss(w).x.mouth > 0.9);
+  put(active(w), boss(w).pos[0], boss(w).pos[2] + 7);
+  active(w).heading = 0;
+  run(w, 0.05);
+  return w;
+}
+
+test("a poke that misses sticks, Grab pulls the flag out, and he falls down with his mouth open", () => {
+  const w = fight();
+  assert.ok(did(dodge(w), "poke"));
+  const f = boss(w).parts!.find((p) => p.act === "stuck")!;
+  assert.ok(f, "a flag sits fast");
+  assert.equal(w.state.hint, "pull");
+  put(active(w), f.pos[0], f.pos[2] + 1);
+  run(w, 0.1);
+  assert.equal(w.state.button, "grab");
+  const l = run(w, 1.4, tap);
+  assert.ok(did(l, "pull") && did(l, "fall") && did(l, "open"));
+  assert.equal(boss(w).act, "lying");
+  // The flag flies off by itself, so the hands are free.
+  assert.equal(active(w).carries, undefined);
+});
+
+test("whoever is poked is squashed, and that flag does not stick", () => {
+  const w = fight();
+  const l = run(w, 6, {}, () => boss(w).act === "tug");
+  assert.ok(l.all.some((x) => x.e.type === "squashed" && x.e.unit === active(w).id));
+  assert.equal(boss(w).parts!.filter((p) => p.act === "stuck").length, 1, "only the one that went past him");
+});
+
+test("a raised stand catches a poke, and round 3 then folds it down", () => {
+  for (const round of [1, 3] as const) {
+    const w = fight(1, { round });
+    // Behind the near stand in the west, seen from him.
+    flip(w, 2);
+    put(active(w), -6.5, 6);
+    boss(w).pos[0] = -6.5;
+    boss(w).pos[2] = -3;
+    boss(w).x.turn = 0;
+    const l = run(w, 6, {}, () => boss(w).act === "tug");
+    assert.ok(did(l, "stick"));
+    assert.ok(!l.all.some((x) => x.e.type === "squashed" && x.e.unit === active(w).id), "the stand is a shelter");
+    const f = boss(w).parts!.find((p) => p.act === "stuck")!;
+    assert.ok(f.pos[2] < 3.6 && f.pos[2] > 2, `the tip sits in the stand, at ${f.pos[2].toFixed(1)}`);
+    assert.ok(f.dur > 6, "it sits longer there");
+    run(w, 8, {}, () => f.act === "held");
+    assert.equal(w.turnedOn[2], round === 1);
+  }
+});
+
+test("one ball in the mouth in stage 1, two later, and then he can be carried to jail", () => {
+  for (const stage of [1, 2]) {
+    const w = lies(fight(stage));
+    assert.equal(boss(w).act, "lying", `stage ${stage}`);
+    assert.equal(w.state.target, -1);
+    assert.ok(did(run(w, 0.8, tap), "gulp"));
+    if (stage === 2) {
+      assert.notEqual(boss(w).act, "dizzy");
+      run(w, 3, {}, () => w.state.ball.state === "ready" && boss(w).act === "lying");
+      assert.ok(did(run(w, 0.9, tap), "gulp"));
+    }
+    assert.equal(boss(w).act, "dizzy");
+    put(active(w), boss(w).pos[0], boss(w).pos[2] + 1.5);
+    run(w, 0.4);
+    run(w, 0.6, tap);
+    assert.equal(active(w).carries, -1);
+  }
+});
+
+test("he shoots a big ball from stage 2 on, and a kick sends it back into his mouth", () => {
+  const w = fight(2);
+  boss(w).x.turn = 1;
+  run(w, 8, {}, () => boss(w).act === "wind");
+  run(w, 4, { move: [-1, 0] }, () => boss(w).parts![4].act === "lies");
+  const g = boss(w).parts![4];
+  assert.equal(g.act, "lies", `${boss(w).act} ${boss(w).parts!.map((p) => p.act)}`);
+  // From the side of the middle, because a bench stands on the other side.
+  put(active(w), g.pos[0], g.pos[2] - 4);
+  active(w).heading = Math.PI;
+  run(w, 0.05);
+  assert.equal(w.state.target, -6);
+  const l = run(w, 2.5, tap);
+  assert.ok(did(l, "back") && did(l, "gulp"));
+  assert.equal(boss(w).x.gulps, 1);
+});
+
+test("a kick at the shut mouth clangs, and in stage 3 he swallows the ball and gives it back late", () => {
+  for (const stage of [1, 3]) {
+    const w = fight(stage);
+    const l = run(w, 0.9, tap);
+    assert.ok(did(l, stage === 3 ? "burp" : "clang"), `stage ${stage}`);
+    assert.ok(!did(l, "gulp"));
+    const back = run(w, 5, {}, () => w.state.ball.state === "ready");
+    const t = back.all.find((x) => x.e.type === "ballBack")!.t;
+    assert.ok(stage === 3 ? t > 2 : t < 2, `${t.toFixed(1)} s`);
+  }
+});
+
+test("Grab beside a tab folds a stand up or down, and only then it is a wall", () => {
+  const w = fight();
+  const tab = w.spec.props[2];
+  put(active(w), tab.pos[0], tab.pos[2] + 0.5);
+  boss(w).act = "tug";
+  boss(w).dur = 9;
+  boss(w).t = 0;
+  active(w).heading = Math.PI;
+  run(w, 0.05);
+  assert.equal(w.state.prop, tab.id);
+  assert.equal(w.state.button, "grab");
+  assert.ok(has(run(w, 0.4, tap), "propOn"));
+  assert.ok(!w.ground.blocks.find((b) => b.prop === 2)!.off);
+  run(w, 0.4);
+  assert.equal(w.state.props[2].on, 1);
+  assert.ok(has(run(w, 0.4, tap), "propOff"));
+  assert.ok(w.ground.blocks.find((b) => b.prop === 2)!.off);
+});
+
+test("after the jail he unfolds before the hero, not between him and the camera", () => {
+  const w = lies(fight(1));
+  run(w, 1, tap);
+  assert.equal(boss(w).act, "dizzy");
+  w.boss!.jailed(w, -1);
+  put(active(w), 0, -8);
+  run(w, 3, {}, () => boss(w).act === "drift");
+  const b = boss(w);
+  const a = active(w);
+  assert.equal(b.stage, 2);
+  assert.ok(hyp(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]) > 5);
+});

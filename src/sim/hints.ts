@@ -1,0 +1,115 @@
+import { hyp } from "./math.ts";
+import { STEP, type GameEvent, type Hint } from "../contract.ts";
+import { covers } from "./danger.ts";
+import { active, flatDist, isTurned, units, type Skill, type World } from "./world.ts";
+
+/**
+ * One hint at a time. A hint shows a control until the player has used it, and comes back only after trouble with it.
+ * On the first level all hints can show. Later only those about the boss, a rescue, and trouble.
+ */
+const TEACH = new Set(["move", "kick", "grab", "spin", "letGo", "swap"]);
+/** So often the player does it before the hint is gone. */
+const ENOUGH: Record<string, number> = { move: 1, kick: 1, grab: 1, spin: 1, letGo: 2, swap: 1, rescue: 2, dodge: 2, lantern: 2, lure: 2, door: 2, pull: 2, nose: 2, wall: 2, mouth: 2 };
+/** So much trouble brings it back. */
+const TROUBLE = 3;
+
+export function createHints(first: boolean): Record<string, Skill> {
+  const all: Record<string, Skill> = {};
+  for (const h of Object.keys(ENOUGH)) all[h] = { done: !first && TEACH.has(h) ? ENOUGH[h] : 0, trouble: 0, last: 0 };
+  return all;
+}
+const done = (w: World, h: string) => {
+  w.hints[h].done++;
+  w.hints[h].trouble = 0;
+};
+const trouble = (w: World, h: string, n = 1) => {
+  const s = w.hints[h];
+  s.trouble += n;
+  if (s.trouble >= TROUBLE) {
+    s.trouble = 0;
+    s.done = Math.min(s.done, ENOUGH[h] - 1);
+  }
+};
+
+function learn(w: World, e: GameEvent): void {
+  switch (e.type) {
+    case "ballHit": done(w, "kick"); if (e.unit < 0) done(w, "lure"); break;
+    case "ballBack": if (!w.kick.hit) trouble(w, "kick"); break;
+    case "grab": if (e.unit === w.state.active) done(w, "grab"); break;
+    case "wokeUp": trouble(w, "grab"); break;
+    case "lock": if (e.on) done(w, "spin"); break;
+    case "toss":
+      if (e.route === "weak") trouble(w, "spin", 1.5);
+      else if (e.route === "miss") trouble(w, "letGo", 1.5);
+      else done(w, "letGo");
+      break;
+    case "ballBlocked": if (e.why === "shield") trouble(w, "swap", 1.5); break;
+    case "swap": done(w, "swap"); break;
+    case "rescued": done(w, "rescue"); break;
+    case "lungeMissed": done(w, "dodge"); break;
+    case "squashed": trouble(w, "dodge", TROUBLE); break;
+    case "propOn": case "propOff": {
+      const kind = w.spec.props.find((p) => p.id === e.id)!.kind;
+      if (kind === "door") done(w, "door");
+      else if (kind === "tab") done(w, "pull");
+      else if (e.type === "propOn" && w.state.phase === "boss") done(w, "lantern");
+      break;
+    }
+    case "boss":
+      if (e.what === "giggle") trouble(w, "lantern");
+      else if (e.what === "nose") trouble(w, "nose");
+      else if (e.what === "apart") done(w, "nose");
+      else if (e.what === "crash") done(w, "wall");
+      else if (e.what === "clang" || e.what === "burp") trouble(w, "mouth");
+      else if (e.what === "gulp") done(w, "mouth");
+      break;
+  }
+}
+
+const open = (w: World, h: string) => w.hints[h].done < ENOUGH[h];
+
+function choose(w: World): Hint | null {
+  const s = w.state;
+  const a = active(w);
+  if (s.phase !== "wave" && s.phase !== "boss") return null;
+  if (s.button === "toss") {
+    if (a.act !== "spin") return open(w, "spin") || open(w, "letGo") ? "spin" : null;
+    return s.aim?.lock && open(w, "letGo") ? "letGo" : open(w, "spin") ? "spin" : null;
+  }
+  if (open(w, "dodge") && s.warnings.some((d) => covers(d, a.pos[0], a.pos[2], 0.5))) return "dodge";
+  if (s.button === "grab") return open(w, "grab") ? "grab" : null;
+  if (open(w, "rescue") && units(w).some((u) => u.side === "hero" && isTurned(u) && flatDist(u.pos, a.pos) < 14)) return "rescue";
+  if (s.phase === "boss" && w.boss) {
+    const b = w.boss.hint(w);
+    if (b === null) return null;
+    const h = b.hint;
+    s.hintAt = b.at;
+    // What to do now, for whoever has tried in vain or meets this boss for the first time.
+    return w.hints[h] === undefined || open(w, h) || h === "kick" ? h : null;
+  }
+  if (open(w, "move") && w.walked < 3) return "move";
+  if (open(w, "swap") && s.partner !== null && s.wave >= 2 && s.phaseT > 5 && a.kind !== "sprinkle") return "swap";
+  if (open(w, "kick") && s.button === "kick" && s.ball.state === "ready") return s.target !== null ? "kick" : "move";
+  // The trick of a world, when somebody stands before it for the first times.
+  if (s.prop && s.setup.round === 1) {
+    const p = w.spec.props.find((q) => q.id === s.prop)!;
+    const h = p.kind === "tab" ? "pull" : "door";
+    if (open(w, h)) {
+      s.hintAt = p.pos;
+      return h;
+    }
+  }
+  if (open(w, "grab") && units(w).some((u) => u.act === "dizzy")) return "grab";
+  return null;
+}
+
+export function stepHints(w: World): void {
+  const s = w.state;
+  const a = active(w);
+  w.walked += hyp(a.vel[0], a.vel[2]) * STEP;
+  if (w.walked >= 3 && w.hints.move.done === 0) w.hints.move.done = 1;
+  for (const e of s.events) learn(w, e);
+  s.hintAt = null;
+  s.hint = choose(w);
+  if (s.hint === null) s.hintAt = null;
+}

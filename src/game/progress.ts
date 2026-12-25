@@ -1,0 +1,98 @@
+/** What is kept between visits: stars, pals, switches, and how it went lately. Pure, so it can be tested without a page. */
+import type { GameState, LevelSetup, Volumes } from "../contract.ts";
+import { createStore } from "../store.js";
+import { COMING, LEVELS, type Level } from "../worlds/index.ts";
+
+/** Finished, six or more trick throws, no hero turned. */
+export type Goals = [boolean, boolean, boolean];
+export const TRICKS = 6, FIRST_PALS = 3, MOST_PALS = 41;
+
+/** What was done in a level so far, also before a loss: a new try does not wipe out that a hero was turned. */
+export type Tally = { tricks: number; turned: number };
+export type Begun = Tally & { key: string; wave: number; bossStage?: number };
+export type Progress = {
+  /** Best goals per finished level. */
+  levels: Record<string, Goals>;
+  pals: number;
+  /** Losses in a row, per level. */
+  losses: Record<string, number>;
+  /** Wins in a row (positive) or losses in a row (negative), over all levels. */
+  streak: number;
+  volumes: Volumes;
+  /** A level that was begun: whoever comes back, or lost, goes on at this wave or at this stage of the boss. */
+  begun?: Begun;
+  /** The step of the picture that this device can hold (quality.ts). */
+  quality?: number;
+};
+export const fresh = (): Progress => ({ levels: {}, pals: FIRST_PALS, losses: {}, streak: 0, volumes: { music: true, effects: true, voice: true } });
+
+export const keyOf = (l: Level): string => `${l.world}-${l.round}`;
+const things = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+const count = (x: unknown, least: number, most: number, other: number): number => (Number.isFinite(x) ? Math.min(most, Math.max(least, Math.round(x as number))) : other);
+
+/** Every value is put right by itself: a save with one broken value loses only that one. */
+export function repaired(raw: unknown): Progress {
+  const s = things(raw), base = fresh(), v = things(s.volumes), levels: Progress["levels"] = {}, losses: Progress["losses"] = {};
+  for (const [k, x] of Object.entries(things(s.levels))) if (Array.isArray(x)) levels[k] = [true, x[1] === true, x[2] === true];
+  for (const [k, x] of Object.entries(things(s.losses))) losses[k] = count(x, 0, 99, 0);
+  const on = (k: keyof Volumes) => (typeof v[k] === "boolean" ? (v[k] as boolean) : base.volumes[k]);
+  return {
+    levels, losses, pals: count(s.pals, FIRST_PALS, MOST_PALS, FIRST_PALS), streak: count(s.streak, -99, 99, 0),
+    volumes: { music: on("music"), effects: on("effects"), voice: on("voice") },
+    ...begunOf(things(s.begun)),
+    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }),
+  };
+}
+function begunOf(b: Record<string, unknown>): Pick<Progress, "begun"> {
+  if (typeof b.key !== "string") return {};
+  return { begun: { key: b.key, wave: count(b.wave, 1, 99, 1), tricks: count(b.tricks, 0, 999, 0), turned: count(b.turned, 0, 999, 0), ...(Number.isFinite(b.bossStage) && { bossStage: count(b.bossStage, 1, 3, 1) }) } };
+}
+const store = createStore(fresh(), { validate: repaired });
+export const loadProgress = (): Progress => store.load() as Progress;
+export const saveProgress = (p: Progress): boolean => store.save(p);
+/** Everything goes, but the switches for sound stay as they are. */
+export const erased = (p: Progress): Progress => ({ ...fresh(), volumes: p.volumes, ...(p.quality !== undefined && { quality: p.quality }) });
+
+/** Quiet help from recent results: gentler after two losses in a row, harder after three wins in a row. */
+export const helpFor = (p: Progress): number => (p.streak <= -2 ? -1 : p.streak >= 3 ? 1 : 0);
+
+/** Open are all finished levels and the next one. */
+export const openLevels = (p: Progress, levels: Level[] = LEVELS): number => {
+  let n = 0;
+  while (n < levels.length && p.levels[keyOf(levels[n])]) n++;
+  return Math.min(levels.length, n + 1);
+};
+/** The first level that is not finished, or the last one. */
+export const nextLevel = (p: Progress, levels: Level[] = LEVELS): number => {
+  const i = levels.findIndex((l) => !p.levels[keyOf(l)]);
+  return i < 0 ? levels.length - 1 : i;
+};
+export const starsOf = (p: Progress, l: Level): number => (p.levels[keyOf(l)] ?? []).filter(Boolean).length;
+/** Artworks on the walls: the levels, and the ones under a cloth. */
+export const places = (): number => LEVELS.length + COMING.length;
+
+export function setupFor(p: Progress, index: number, seed: number, harder = false): LevelSetup {
+  const level = LEVELS[index], key = keyOf(level), b = p.begun?.key === key ? p.begun : null;
+  return {
+    world: level.world, round: level.round, seed, pals: p.pals, losses: p.losses[key] ?? 0, help: harder ? 1 : helpFor(p),
+    ...(b && { from: { wave: b.wave, ...(b.bossStage && { bossStage: b.bossStage }) } }), ...(!Object.keys(p.levels).length && index === 0 && { first: true }),
+  };
+}
+export const tallyOf = (p: Progress, index: number): Tally => (p.begun?.key === keyOf(LEVELS[index]) ? { tricks: p.begun.tricks, turned: p.begun.turned } : { tricks: 0, turned: 0 });
+export const added = (a: Tally, s: GameState["score"]): Tally => ({ tricks: a.tricks + s.tricks, turned: a.turned + s.turned });
+export const goalsFor = (t: Tally): Goals => [true, t.tricks >= TRICKS, t.turned === 0];
+/** A new wave, or a new stage of the boss, is the place where the next try begins. */
+export const reached = (p: Progress, index: number, s: Pick<GameState, "wave" | "waves" | "boss">, t: Tally): Progress =>
+  ({ ...p, begun: { ...t, key: keyOf(LEVELS[index]), wave: s.boss ? s.waves + 1 : Math.max(1, s.wave), ...(s.boss && { bossStage: Math.max(1, s.boss.stage) }) } });
+
+export function afterWin({ begun: _done, ...p }: Progress, index: number, goals: Goals, pals: number): Progress {
+  const key = keyOf(LEVELS[index]), best = p.levels[key] ?? [false, false, false];
+  return {
+    ...p, levels: { ...p.levels, [key]: [true, goals[1] || best[1], goals[2] || best[2]] }, losses: { ...p.losses, [key]: 0 },
+    streak: Math.max(1, p.streak + 1), pals: Math.min(MOST_PALS, Math.max(p.pals, pals)),
+  };
+}
+export function afterLoss(p: Progress, index: number): Progress {
+  const key = keyOf(LEVELS[index]);
+  return { ...p, losses: { ...p.losses, [key]: (p.losses[key] ?? 0) + 1 }, streak: Math.min(-1, p.streak - 1) };
+}

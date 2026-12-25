@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { word } from "../src/sim/bosses/word.ts";
+import { hitHero } from "../src/sim/caught.ts";
+import { createWorld, step } from "../src/sim/index.ts";
+import type { World } from "../src/sim/world.ts";
+import { active, crook, has, input, put, run, setup, stage, units, type Log } from "./help/sim.ts";
+
+const tap = (t: number) => ({ action: t < 0.1 });
+const did = (l: Log, what: string) => l.all.some((x) => x.e.type === "boss" && x.e.what === what);
+/** The word stands before the hero, out of breath, and nobody else is near. */
+function fight(stage = 1, more = {}): World {
+  const w = createWorld(setup({ world: "comic", from: { wave: 3, bossStage: stage }, ...more }));
+  while (w.state.phase !== "boss" || w.state.boss!.act !== "march") step(w, input());
+  for (const u of units(w)) if (u.kind === "pal") put(u, 16, 14);
+  const b = w.state.boss!;
+  put(active(w), 0, 15);
+  active(w).heading = 0;
+  b.pos[0] = 0;
+  b.pos[2] = 9;
+  b.heading = Math.PI;
+  b.act = "rest";
+  b.t = 0;
+  b.dur = 6;
+  step(w, input());
+  return w;
+}
+/** Only this letter is there, `z` metres before the hero, and does nothing yet. */
+function letter(w: World, i: number, x: number, z: number, act: string) {
+  run(w, 1, tap);
+  assert.equal(w.state.boss!.act, "apart");
+  const list = w.state.boss!.parts!;
+  list.forEach((l, k) => {
+    if (k === i || l.act === "jailed") return;
+    l.pos[0] = -15 + k * 2;
+    l.pos[2] = -11;
+    l.act = "dizzy";
+    l.t = 0;
+    l.dur = 60;
+  });
+  const l = list[i];
+  l.act = act;
+  l.t = 0;
+  l.dur = 60;
+  l.pos[0] = active(w).pos[0] + x;
+  l.pos[2] = active(w).pos[2] - z;
+  l.heading = Math.PI;
+  w.state.ball.state = "ready";
+  return l;
+}
+
+test("only the nose, and only from the front and while he is out of breath", () => {
+  const w = fight();
+  assert.equal(w.state.target, -1);
+  const l = run(w, 0.8, tap);
+  assert.ok(did(l, "apart"));
+  assert.equal(w.state.boss!.solid, 0);
+
+  const shut = fight();
+  shut.state.boss!.act = "march";
+  shut.state.boss!.x.tired = 0;
+  run(shut, 0.05);
+  assert.equal(shut.state.target, null, "no mark while he holds it");
+  assert.ok(did(run(shut, 0.8, tap), "nose"), "and he says so");
+
+  const behind = fight();
+  behind.state.boss!.heading = 0;
+  run(behind, 0.02);
+  assert.equal(behind.state.target, null);
+});
+
+test("B: his belly bounces the ball off, and a wall behind the hero catches him", () => {
+  const w = fight();
+  const b = letter(w, 0, 0, 5, "stroll");
+  assert.ok(has(run(w, 0.5, tap), "ballBlocked"));
+  // The hero stands before a low wall, sees the line, and steps aside.
+  const a = put(active(w), -13, 7);
+  b.act = "stroll";
+  b.pos[0] = -13;
+  b.pos[2] = 13;
+  (b as { a?: number }).a = 0;
+  const camera = Math.PI;
+  run(w, 3, { camera }, () => b.act === "puff");
+  assert.equal(w.state.warnings.length, 1);
+  assert.equal(w.state.warnings[0].id, w.state.boss!.x.m0);
+  run(w, 1.15, { camera });
+  const l = run(w, 3, { camera, move: [-1, 0] }, () => b.act === "wedged");
+  assert.ok(did(l, "crash"), "stuck in the wall");
+  assert.ok(!a.cracked);
+  put(a, b.pos[0], b.pos[2] + 1.2);
+  run(w, 0.02);
+  assert.equal(w.state.target, -2);
+  assert.equal(w.state.button, "grab");
+});
+
+test("a door: one kick shuts it, the next opens it, and it is a wall for everybody at once", () => {
+  const w = stage(-7, 1, { world: "comic" });
+  const at = () => w.state.props.find((p) => p.id === "door-1")!.on;
+  const block = w.ground.blocks.find((b) => b.id === "door-1")!;
+  put(active(w), -5, -6.5);
+  active(w).heading = -Math.PI / 2;
+  run(w, 0.02);
+  assert.equal(w.state.prop, "door-1", "marked");
+  const c = crook(w, "sneak", -7.5, -4, "dizzy");
+  const l = run(w, 0.5, tap);
+  assert.ok(has(l, "propOn"));
+  assert.equal(at(), 1);
+  assert.ok(Math.abs(block.z + 4) < 0.01 && Math.abs(block.x + 7.3) < 0.01, "across the gutter");
+  assert.ok(Math.abs(c.pos[2] + 4) > 0.7, "whoever lay there was pushed out");
+  run(w, 2, {}, () => w.state.ball.state === "ready");
+  put(active(w), -7, -9);
+  active(w).heading = Math.PI;
+  put(c, 10, 10);
+  run(w, 0.02);
+  assert.ok(has(run(w, 0.5, tap), "propOff"));
+});
+
+test("S and S: a kick that meets them close together ties a knot, and one throw jails both", () => {
+  const w = fight(3);
+  run(w, 1, tap);
+  const [, , s, z] = w.state.boss!.parts!;
+  for (const [l, x] of [[s, -0.4], [z, 1]] as const) {
+    l.act = "sway";
+    l.t = 0;
+    l.pos[0] = active(w).pos[0] + x;
+    l.pos[2] = active(w).pos[2] - 4;
+  }
+  w.state.ball.state = "ready";
+  const l = run(w, 0.4, tap);
+  assert.ok(did(l, "tangle"));
+  assert.equal(s.act, "tangled");
+  assert.equal(z.act, "tangled");
+  word.carried(w, -4);
+  assert.equal(z.act, "carried");
+  word.thrown(w, -4);
+  const stars = w.state.score.stars;
+  word.jailed(w, -4);
+  assert.equal(w.state.boss!.x.free, 0);
+  assert.equal(w.state.boss!.x.lit, 4);
+  assert.equal(w.state.score.stars, stars + 2 + 3, "two right letters, and the whole word");
+  assert.ok(has(run(w, 4), "won"));
+});
+
+test("a letter in jail frightens the others: they spell themselves together, one stage on", () => {
+  const w = fight();
+  letter(w, 1, 0, 5, "roll");
+  word.jailed(w, -3);
+  assert.equal(w.state.boss!.x.lit, 0, "O came before B");
+  assert.equal(w.state.boss!.x.order, 0);
+  const l = run(w, 5, {}, () => w.state.boss!.stage === 2);
+  assert.ok(did(l, "call") && did(l, "together"));
+  assert.equal(w.state.boss!.parts!.filter((p) => p.act === "word").length, 3);
+  assert.equal(w.state.phase, "boss", "the wrong order costs nothing");
+});
+
+test("nobody thrown for a while: they come together again, and the stage stays", () => {
+  const w = fight();
+  run(w, 0.8, tap);
+  put(active(w), 0, 18);
+  const l = run(w, 40, () => {
+    active(w).mind.safe = 9;
+    return {};
+  }, () => w.state.boss!.act === "march");
+  assert.ok(did(l, "together"));
+  assert.equal(w.state.boss!.stage, 1);
+});
+
+test("a new try keeps the letters that are in jail, in the right order", () => {
+  const w = createWorld(setup({ world: "comic", from: { wave: 3, bossStage: 3 }, losses: 1 }));
+  run(w, 2);
+  assert.deepEqual(w.state.boss!.parts!.map((p) => p.act), ["jailed", "jailed", "word", "word"]);
+  assert.equal(w.state.boss!.x.lit, 2);
+});
+
+test("a hit makes him laugh longer, and he leaves a hero with a crack alone", () => {
+  const w = fight();
+  hitHero(w, active(w), "sack");
+  const b = w.state.boss!;
+  b.act = "march";
+  b.t = 0;
+  b.dur = 0;
+  run(w, 6, {}, () => b.act === "lift");
+  run(w, 0.2);
+  const ring = w.state.warnings.find((d) => d.id === b.x.m0)!;
+  const p = w.byId.get(w.state.partner!)!;
+  assert.ok(Math.hypot(ring.pos[0] - p.pos[0], ring.pos[2] - p.pos[2]) < 0.5);
+});

@@ -1,0 +1,141 @@
+# What every event sounds like
+
+Loudness is the loudest 0.4 s in LUFS, alone, through the real mixer (`lab.events()`). Every play takes another recording, up to 0.7 semitones and 1 dB of chance, and the place decides level, side and brightness. Warnings have no chance. All notes come from the chord that sounds now.
+
+| Event | Role | Layers | LUFS | Peak dB | Seconds |
+|---|---|---|---|---|---|
+| kick | quiet attempt | leather tick, clay thump, short air. 4 takes. Sometimes a "hup" | -24.1 | -6.9 | 0.2 |
+| ballHit | success | smack, body, wet squelch, a drop. 4 takes. Kalimba note, own "ouch" per kind | -19.9 | -7.6 | 0.5 |
+| ballHit, third in a row | success | the same, higher with each one in the row | -20.2 | -7.6 | 0.3 |
+| ballBlocked shield | counter | paint-can lid that rattles, then his giggle | -23.6 | -6.9 | 0.9 |
+| ballBlocked ghost | counter | air and six glassy ripples, then the ghost giggles | -19.2 | -8.5 | 0.8 |
+| ballBlocked wall | quiet | dull clay on stone | -29.9 | -8.3 | 0.1 |
+| ballBounce | quiet | rubbery pat | -30.4 | -8.2 | 0.1 |
+| ballBack | quiet | small pat and a wooden tick | -30.6 | -9.5 | 0.1 |
+| bombThrown | quiet attempt | short air with sugar | -23.2 | -9.5 | 0.3 |
+| bombBurst, none | quiet attempt | puff and falling sugar | -24.6 | -8.7 | 0.6 |
+| bombBurst, two | success | puff, 46 sprinkles, sticky squelch, one celesta note for each crook | -18 | -7.4 | 0.8 |
+| dizzy | state | seven wooden stars that go round, a woozy voice | -24.1 | -12.1 | 1.4 |
+| wokeUp | state | fast pats, a rising note, his giggle | -24 | -10.3 | 0.8 |
+| grab | action | press, suction, pop, pizzicato | -21.1 | -5.2 | 0.5 |
+| spinTurn | action | one breath of air per turn | -26.1 | -10.3 | 0.2 |
+| spin, whole | action | air bed whose pitch and brightness follow the power, and a string that climbs six steps | -21.5 | -5.7 | 1.8 |
+| lock jail | sign | the landing note of the hero tune: tray, celesta, ocarina | -23 | -7 | 0.4 |
+| lock bounce | sign | the same with a fifth above | -20.4 | -7 | 0.6 |
+| lock partner | sign | the same with a second voice | -20.6 | -7 | 0.5 |
+| (lock lost) | silence | on purpose: the light on the line says it | - | - | - |
+| toss jail | action | big air, sprung body, "HA!", and the crook's wail | -18.4 | -7.6 | 0.9 |
+| toss miss | action | the same, softer | -20 | -8.5 | 0.9 |
+| toss weak | quiet | puff | -27.1 | -7.5 | 0.1 |
+| bounce | success | springy awning, three celesta notes | -18.8 | -6.6 | 0.8 |
+| partnerCatch | success | two hands smack, her "ha", two horns | -17.7 | -7.1 | 0.5 |
+| jailed, straight | peak | iron door, body, bars, bolt, crumbs. Brass chord, two bells, cheer | -12.1 | -2.2 | 1 |
+| jailed, bounce | peak | a trick: the same, and the leap of the hero tune on bells, a triangle | -11.8 | -2.2 | 1.1 |
+| jailed, partner | peak | a trick: the leap on bells, a second brass chord with a drum | -11.7 | -2.2 | 1.1 |
+| jailed, 2nd trick in a row | peak | the leap one step higher, the brass joins its end, a drum | -11.9 | -2 | 1.2 |
+| jailed, 3rd | peak | another step higher, cymbal, two pals cheer. It climbs up to the 6th in a row | -11.9 | -2.2 | 1.2 |
+| jailed, boss | highest peak | double hit, long bars, three bolts, four brass, cymbal, the boss, very small | -8.6 | -1.7 | 1.8 |
+| plop | small failure | fat clay drop, two small bounces, a giggle | -24.2 | -7.9 | 1 |
+| swap | action | two drops up, two strings, voice of the new hero | -20.3 | -7.2 | 0.4 |
+| warn sack | danger | eight wooden taps that come faster and climb, and a growl | -13.8 | -2.4 | 1.5 |
+| warn swoop | danger | a slide down and up | -14.2 | -6.2 | 1.8 |
+| warn boo | danger | big drum, two and two, louder each time | -15.2 | -2.7 | 2.2 |
+| warn inhale | danger | a breath that is pulled in, then a hole. From its first moment | -15.1 | -5.2 | 2.6 |
+| refused ball | soft no | a foot scuffs and taps: where is my ball? | -29.5 | -9.5 | 0.3 |
+| refused bomb | soft no | shake, shake: hardly a sprinkle in the bag | -29.8 | -12.6 | 0.2 |
+| refused partner | soft no | mm-mm on a clay flute | -28.2 | -15.7 | 0.3 |
+| refused hands | soft no | a full armful of clay, a small strained hup | -26.8 | -10 | 0.3 |
+| lunge | counter | air and a bark | -20.6 | -8.4 | 0.4 |
+| lungeMissed | success | face first, a slide, two reed notes down | -20.7 | -9.3 | 0.8 |
+| squashed | setback | fat splat, "oof", back into shape at 0.8 s, a crack | -18.3 | -6.6 | 1.1 |
+| turned | setback | splat, three reed steps down, the mask sits, a dark giggle | -16 | -7.3 | 1.7 |
+| rescued | success | squelch and pop, the mask falls, bells, horns, cheer | -17.4 | -7 | 1.2 |
+| sorry | voice | "sorry" in three sizes. A crowd is thinned out | -21 | -11.5 | 0.8 |
+| joined | success | a hand wipes color on, the next note of a ladder, a cheer | -19.2 | -7.9 | 0.8 |
+| wave | sign | horn call from the hero tune, two drums | -18.2 | -6.2 | 2 |
+| waveDone | success | horns, bells, drum, the door opens | -16.8 | -6.5 | 1.9 |
+| propOn | success | strike, flame, three bells | -18.2 | -7.4 | 0.9 |
+| propOff | counter | blown out, two bells down | -23.5 | -7.8 | 0.4 |
+| boss swoop | counter | air and a falling whistle | -19.3 | -9.1 | 0.8 |
+| boss boo | counter | drum, air, "boo" | -17.3 | -8 | 0.9 |
+| boss blow | counter | long breath out | -20.1 | -10.7 | 0.8 |
+| boss solid | sign | draft becomes clay, a bell, two horns, a tiny voice | -18.8 | -8 | 1 |
+| boss dizzy | success | he shrinks in small pops | -18.2 | -9.9 | 1.4 |
+| boss hurt | success | "ouch", and he shrinks half of the way: one more kick | -16.9 | -7.6 | 0.6 |
+| boss slip | counter | wet slide past four bars, a giggle | -18.8 | -9.5 | 1.4 |
+
+`celesta`, `horn` and `reed` above are the band of world 1. In the comic vibraphone, trumpets and saxophone play these parts, in the pop-up book glockenspiel, cornet and tuba.
+
+## World 2, comic, and the word
+
+Each letter has a throat that is an instrument: B barks (near B2), O is a round vowel (D4), the twins S are teeth and air (Bb4, F5). They call out on tones of the chord that sounds now, so the word is a chord.
+
+| Event | Role | Layers | LUFS | Peak dB | Seconds |
+|---|---|---|---|---|---|
+| comic door on | success | card swings over, heavy with ink, and lands low. Two notes up | -19 | -7.3 | 0.9 |
+| comic door off | success | the way back, lighter, and it trembles: springy again | -20.8 | -7.2 | 1.1 |
+| comic door bounce | success | a spring full of ink, three notes | -19 | -6.2 | 0.9 |
+| warn stamp | danger | four steps up, each letter on its toes, then a hole | -14.3 | -3.5 | 1.7 |
+| warn drops | danger | ink that drips sooner and deeper | -14.6 | -1.9 | 1.7 |
+| warn charge | danger | B scrapes his foot three times and snorts | -15 | -3.6 | 1.5 |
+| warn whip | danger | a rattle that gets faster, a hole, the lash | -14.8 | -6.2 | 1.5 |
+| word rise | sign | four letters land, each sings its name | -17.9 | -8 | 2 |
+| word sneeze | sign | a, aa, AAA-tschi, and four hops | -20.8 | -9.1 | 1.8 |
+| word stamp | counter | a ton of print and all four throats | -16 | -6.4 | 0.8 |
+| word shake | counter | ink comes down | -19 | -9 | 0.5 |
+| word nose | sign | hee-hee-hee-hee, letter by letter | -18.4 | -8.1 | 0.6 |
+| word apart | success | four pops, four yelps | -17.3 | -6.2 | 0.8 |
+| word call | sign | the free letters call their names | -18.5 | -8.5 | 1.2 |
+| word together | counter | they join one by one, and the chord | -16.5 | -6.6 | 1.4 |
+| word charge | counter | running feet and air | -21.3 | -9.5 | 0.5 |
+| word crash | success | his head in the wall, B yelps | -17.8 | -7.5 | 0.7 |
+| word skid | success | rubber on glossy paper | -21.9 | -12.1 | 0.6 |
+| word turnback | sign | a pat and "o!". His rolling is a bed at his place | -22.7 | -9.6 | 0.4 |
+| word whip | counter | a lash | -22.2 | -8.3 | 0.2 |
+| word tangle | success | round and round, pulled tight, both S squeak | -18.5 | -8.3 | 1 |
+| word stuck | success | sticky, all yelp | -18.2 | -6.4 | 0.5 |
+| word letter | success | a lamp in the sign, then the word as far as it is right | -18.2 | -8.2 | 1.3 |
+| word wrong | neutral | two soft bars down. Not a mistake | -23.3 | -12.6 | 1.3 |
+| word spelled | peak | all four throats, trumpets, a run of bars | -15.3 | -5.7 | 2.7 |
+
+## World 3, pop-up book, and the pitch
+
+| Event | Role | Layers | LUFS | Peak dB | Seconds |
+|---|---|---|---|---|---|
+| popup stand on | success | zip, frrrt, flap. Three notes up | -19.4 | -6.8 | 1 |
+| popup stand off | success | the same downward, a puff of air under the page | -21.2 | -6.7 | 0.8 |
+| popup stand bounce | success | a sheet of card springs and flutters | -18.9 | -6.2 | 0.7 |
+| warn poke | danger | a flag that shakes faster and faster, then the pole is tight | -13.8 | -7.3 | 1.4 |
+| warn shoot | danger | two whistles, a breath in through the net | -14.2 | -6 | 1.7 |
+| pitch rise | sign | the whole page folds up, a proud laugh | -20.7 | -7.9 | 2.4 |
+| pitch poke | counter | air and a pole in the ground | -22.7 | -7.6 | 0.4 |
+| pitch stick | success | the pole trembles | -22 | -8.6 | 0.6 |
+| pitch tug | sign | nnng! nnng! nnng! | -25 | -9.6 | 1.6 |
+| pitch pull | success | out it comes, three bells | -19.6 | -7.6 | 0.8 |
+| pitch fall | success | like a tree, only flat | -20.7 | -7.9 | 1 |
+| pitch open | sign | creak, "aah", two cornets: now! | -23.1 | -8.7 | 1 |
+| pitch shoot | counter | a big ball leaves | -19.9 | -8.6 | 0.6 |
+| pitch back | success | a fat kick, two bells | -20.5 | -8.4 | 0.6 |
+| pitch gulp | success | net, swallow, three cornets, the crowd cheers | -17.9 | -6.9 | 1.3 |
+| pitch clang | counter | the crossbar, a laugh | -22.3 | -8.3 | 1 |
+| pitch burp | counter | what it says, and the crowd says ooh | -21.6 | -7.8 | 1.3 |
+| pitch getup | counter | the page folds up again, quicker | -23.4 | -8.7 | 0.8 |
+| pitch stuck | success | sticky, "ouch" | -22 | -9 | 0.7 |
+| pitch full | success | fold by fold, smaller and smaller, dizzy | -21.2 | -8.4 | 1.9 |
+| pitch wake | counter | pats and a laugh | -23.7 | -10.2 | 1 |
+| pitch slip | counter | he unfolds and laughs | -20.6 | -7.7 | 1.7 |
+
+The paper crowd rustles all the time and leans forward for a danger or a spin. It cheers for the jail and says "ooh" for a miss. A whistle opens each wave.
+
+A warning that is stopped, by a kick for example, falls silent at once.
+
+`won` and `lost` are music: a fanfare with cheers, or eight soft beats, then silence, then a few drops. `boss` events and `boss.act` go to the file of the boss. Without an event: hidden crooks giggle now and then from where they are, the fountain, the night.
+
+| Menu | Layers |
+|---|---|
+| tap, back | thumb on clay, wood, a kalimba note. Back is lower |
+| open | a board on the table, two notes up |
+| locked | knock-knock under the cloth, no note |
+| star | pop, glass, two notes. Each next star is higher |
+| swipe | a dry brush |
+| enter | run-up, the canvas gives, wet paint, a run of bells |

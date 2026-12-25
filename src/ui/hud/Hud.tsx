@@ -1,0 +1,50 @@
+/** The view during play. React lays the pieces out once. After that `HudView` moves them, without React, in the frame of the game. */
+import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
+import { Pic } from "../pic.tsx";
+import { HudView, type HudHandle, type HudParts } from "./view.ts";
+
+const HOODS = 8;
+const Beads = () => <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /><Pic name="beads-lock" className="part lock" /></span>;
+
+export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<HudParts, "root">; /** A menu stands in front. */ away: boolean }) {
+  const root = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => new HudView({ ...parts, root: root.current! }), [parts]);
+  useLayoutEffect(() => { root.current!.classList.toggle("away", away); }, [away]);
+  return (
+    <div className="hud blank" ref={root}>
+      <div className="edge jail-way"><Pic name="pointer" /><Pic name="jail" className="what" /></div>
+      <div className="edge friend-way"><Pic name="pointer" /><Pic name="lamine-turned" className="what" /></div>
+      <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
+      <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
+      <div className="marker"><Pic name="marker" /><span className="lamp-sign"><Pic name="bed-gold" /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ball" className="ball" /></span></div>
+      {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
+      <div className="lesson"><i /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></div>
+
+      <div className="heroes">
+        <span className="hero lamine"><Pic name="lamine" /><Pic name="lamine-turned" className="turned-face" /></span>
+        <span className="hero sprinkle"><Pic name="sprinkle" /><Pic name="sprinkle-turned" className="turned-face" /></span>
+        {[1, 2, 3].map((i) => <span key={i} className="hero pal">{["pal-1", "pal-2", "pal-3", "pal-4"].map((n) => <Pic key={n} name={n} className={`face f-${n}`} />)}<Pic name="pal-turned" className="turned-face" /></span>)}
+      </div>
+      <div className="crooks">{Array.from({ length: HOODS }, (_, i) => <span key={i} className="hood"><Pic name="hood-free" className="free" /><Pic name="hood-in" className="in" /></span>)}<b /></div>
+      <div className="boss">
+        {["1", "2", "3", "dizzy"].map((m) => <Pic key={m} name={`ghost-${m}`} className={`mood m-${m}`} />)}
+        <span className="stages">{[1, 2, 3].map((i) => <i key={i} />)}</span>
+      </div>
+      <button type="button" className="play-button pause-button" data-play="none" aria-label="Pause"><Pic name="b-pause" /></button>
+
+      <div className="stick"><Pic name="stick-base" className="base" /><Pic name="stick-knob" className="knob" /></div>
+      <button type="button" className="play-button swap" data-play="swap" aria-label="Switch heroes" tabIndex={-1}>
+        <Pic name="bed" />{["lamine", "sprinkle", "pal-1", "pal-2", "pal-3", "pal-4"].map((n) => <Pic key={n} name={n} className={`face f-${n}`} />)}
+      </button>
+      <button type="button" className="play-button action" data-play="action" aria-label="Action" tabIndex={-1}>
+        <Beads /><Pic name="bed" className="bed" /><Pic name="bed-gold" className="bed gold" />
+        <Pic name="ball" className="thing kick" /><Pic name="bomb" className="thing bomb" /><Pic name="hand" className="thing grab" /><Pic name="crook-sneak" className="thing toss" /><Pic name="ghost-dizzy" className="thing toss-boss" />
+        <Pic name="jail" className="thing to-jail" /><Pic name="lamine" className="thing to-lamine" /><Pic name="sprinkle" className="thing to-sprinkle" /><Pic name="pal-1" className="thing to-pal" />
+      </button>
+
+      <div className="hint"><Pic name="hand-point" /></div>
+      <p className="plate caption"><span /></p>
+      <div className="flying" />
+    </div>
+  );
+}

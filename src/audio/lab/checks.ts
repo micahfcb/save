@@ -1,0 +1,107 @@
+/** Measurements in the browser, on the real sound engine. `lab` in the console of lab/index.html. */
+import type { GameEvent, GameState } from "../../contract.ts";
+import { after, loss, museum, release, win } from "../music/pieces.ts";
+import type { Mood, Score } from "../music/score.ts";
+import { BOSSES, WORLDS } from "../places.ts";
+import type { Buf } from "../render/dsp.ts";
+import { integrated, momentary, truePeak } from "../render/loudness.ts";
+import { realLevel } from "./play.ts";
+import { BOSS_OF, ready, record, RATE, type Place, type Tape } from "./record.ts";
+import { bossAt, JAIL, scene, still, wholeLevel, type Scene } from "./script.ts";
+
+const r1 = (x: number) => Math.round(x * 10) / 10;
+const part = (x: Float32Array, a: number, b: number) => x.slice(Math.round(a * RATE), Math.round(b * RATE));
+/** A second-order filter at the rate of the output. */
+function pass(x: Float32Array, kind: "band" | "high", f: number, q: number): Buf {
+  const g = Math.tan((Math.PI * f) / RATE), k = 1 / q, c = 1 / (1 + g * (g + k)), o = new Float32Array(x.length); let a = 0, b = 0;
+  for (let i = 0; i < x.length; i++) { const v3 = x[i] - b, v1 = c * a + g * c * v3, v2 = b + g * v1; a = 2 * v1 - a; b = 2 * v2 - b; o[i] = kind === "band" ? v1 * k : x[i] - k * v1 - v2; }
+  return o;
+}
+const small = (x: Float32Array) => pass(pass(x, "high", 350, 0.707), "high", 350, 0.707);
+const power = (x: Float32Array) => { let s = 0; for (const v of x) s += v * v; return 10 * Math.log10(s / x.length + 1e-12); };
+const silence = (x: Float32Array, floor = 0.002) => { let best = 0, run = 0; for (let i = 0; i < x.length; i += 480) { let p = 0; for (let k = i; k < Math.min(x.length, i + 480); k++) p = Math.max(p, Math.abs(x[k])); run = p < floor ? run + 0.01 : 0; best = Math.max(best, run); } return best; };
+
+export const work = async () => Object.fromEntries((await ready).map(([p, ms]) => [p, r1(ms)]));
+
+const music = (where: Place): [string, Score, Partial<Mood>][] => {
+  const w = WORLDS[where]!.music, b = BOSSES[BOSS_OF[where]]!.music;
+  return [
+    ["title", museum, { rest: true }], ["gallery", museum, {}], ["intro", w, {}], ["wave 1", w, { wave: 1, crooks: 3 }], ["last crook", w, { wave: 1, crooks: 1 }], ["wave 2", w, { wave: 2, crooks: 5 }], ["wave 3, danger", w, { wave: 3, crooks: 7, danger: 1 }],
+    ["release", release, {}], ["boss shows himself", b, { stage: -1 }], ["boss 1", b, { stage: 1 }], ["boss 2", b, { stage: 2 }], ["boss 3", b, { stage: 3 }], ["boss 3, open", b, { stage: 3, open: true }], ["win", win, {}], ["loss", loss, {}], ["after", after, {}],
+  ];
+};
+/** Every state of the music for itself. */
+export async function tunes(where: Place = "painting") {
+  const rows = [];
+  for (const [name, score, mood] of music(where)) {
+    const s = score.once ? 6 : 40, t = await record(null, s, (d, at) => { if (at === 0) { Object.assign(d.player.mood, mood); d.player.change(score, "now"); } }, where), x = part(t.mix, 0.1, s);
+    rows.push({ name, lufs: r1(integrated(x, RATE)), peak: r1(truePeak(x)), loss: r1(power(x) - power(small(x))), rest: r1(silence(part(t.mix, 1, s), 0.01)), voices: t.voices });
+  }
+  return rows;
+}
+const quiet = (s: GameState) => { s.units = s.units.filter((u) => u.side === "hero"); return s; };
+/** One event in silence. The state is a wave without any bad guy who could talk. */
+const one = (e: GameEvent[] | ((s: GameState) => GameEvent[]), prepare?: (s: GameState) => void, where: Place = "painting") => (): Scene => { const s = quiet(still("won", where)); s.units.push(...(["sneak", "shield", "dasher", "grabber"] as const).map((kind, i) => ({ ...s.units[0], id: 10 + i, side: "crook" as const, kind, act: "jailed" as const, look: i, pos: [i, 0, 0] as [number, number, number] }))); prepare?.(s); return scene(s, 4, [{ t: 0.5, do: (g) => (typeof e === "function" ? e(g) : e) }]); };
+const near: [number, number, number] = [0, 0, 4], ghostOn = (act: string, solid = 0, stage = 1) => (s: GameState) => { s.boss = { ...bossAt("ghost", act, [], stage), pos: [0, 0, 0], solid }; };
+/** A danger that the boss announces himself: his act, the shape, and the name under which he keeps it. */
+const attack = (act: string, kind: "line" | "ring", dur = 1.6, mark = "mark", where: Place = "painting", part?: [number, string]) => one((s) => {
+  const b = s.boss!; b.act = act; b.x[mark] = 5; if (part) b.parts![part[0]].act = part[1];
+  s.warnings.push({ id: 5, pos: part ? [...b.parts![part[0]].pos] : [0, 0, 0], t: 0, dur, shape: kind === "ring" ? { kind, r: 4 } : { kind, to: [0, 0, 8], w: 1 } }); return [{ type: "warn", id: 5 }];
+}, on[where], where);
+const on: Record<Place, (s: GameState) => void> = { painting: ghostOn("drift"), comic: (s) => { s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); }, popup: (s) => { s.boss = bossAt("pitch", "drift", ["flag1", "flag2", "flag3", "flag4", "ball"]); } };
+const tells = (where: Place, what: string, change?: (s: GameState) => void) => one((s) => { change?.(s); return [{ type: "boss", what, pos: s.boss!.pos, stage: 1 }]; }, on[where], where);
+/** The third trick in a row and so on. */
+const trick = (row: number, route: "bounce" | "partner") => one((s) => { s.score.streak = row; return [{ type: "jailed", pos: JAIL, route, boss: false, left: 2, stars: Math.min(4, row + 1) }]; });
+export const MOMENTS: Record<string, () => Scene> = {
+  kick: one([{ type: "kick", unit: 0 }]), ballHit: one([{ type: "ballHit", unit: 10, pos: near, row: 0 }]), "ballHit, third in a row": one([{ type: "ballHit", unit: 10, pos: near, row: 2 }]), "ballBlocked shield": one([{ type: "ballBlocked", pos: near, why: "shield" }]), "ballBlocked ghost": one([{ type: "ballBlocked", pos: near, why: "ghost" }]), "ballBlocked wall": one([{ type: "ballBlocked", pos: near, why: "wall" }]),
+  ballBounce: one([{ type: "ballBounce", pos: near }]), ballBack: one([{ type: "ballBack" }]), bombThrown: one([{ type: "bombThrown", unit: 1 }]), "bombBurst, none": one([{ type: "bombBurst", pos: near, caught: 0 }]), "bombBurst, two": one([{ type: "bombBurst", pos: near, caught: 2 }]),
+  dizzy: one([{ type: "dizzy", unit: 10, pos: near }]), wokeUp: one([{ type: "wokeUp", unit: 10 }]), grab: one([{ type: "grab", unit: 0, victim: 10 }]), spinTurn: one([{ type: "spinTurn", turns: 1 }]), "lock jail": one([{ type: "lock", on: "jail" }]), "lock bounce": one([{ type: "lock", on: "bounce" }]), "lock partner": one([{ type: "lock", on: "partner" }]),
+  "spin, whole": () => scene(quiet(still("won")), 4, [{ t: 0.5, do: (s) => { s.units[0].act = "spin"; s.aim = { heading: 0, power: 0, path: [], lock: null }; } }, { t: 2.2, do: (s) => { s.units[0].act = "move"; s.aim = null; } }]),
+  "toss jail": one([{ type: "toss", unit: 0, victim: 10, route: "jail" }]), "toss miss": one([{ type: "toss", unit: 0, victim: 10, route: "miss" }]), "toss weak": one([{ type: "toss", unit: 0, victim: 10, route: "weak" }]), bounce: one([{ type: "bounce", pos: near }]), partnerCatch: one([{ type: "partnerCatch", unit: 1, pos: near }]),
+  "jailed, straight": one([{ type: "jailed", pos: JAIL, route: "jail", boss: false, left: 2, stars: 1 }]), "jailed, bounce": trick(1, "bounce"), "jailed, partner": trick(1, "partner"), "jailed, 2nd trick in a row": trick(2, "bounce"), "jailed, 3rd": trick(3, "partner"), "jailed, 5th": trick(5, "bounce"), "jailed, boss": one([{ type: "jailed", pos: JAIL, route: "jail", boss: true, left: 0 }], ghostOn("drift", 0, 3)),
+  plop: one([{ type: "plop", unit: 10, pos: near }]), swap: one([{ type: "swap", from: 0, to: 1 }]), "warn sack": one((s) => { s.units.find((u) => u.kind === "grabber")!.act = "windup"; s.warnings.push({ id: 5, pos: [3, 0, 0], t: 0, dur: 1.3, shape: { kind: "line", to: [0, 0, 6], w: 1 } }); return [{ type: "warn", id: 5 }]; }), "warn swoop": attack("aim", "line"), "warn boo": attack("draw", "ring", 2), "warn inhale": attack("inhale", "ring", 2.4),
+  lunge: one([{ type: "lunge", unit: 13 }]), lungeMissed: one([{ type: "lungeMissed", unit: 13 }]), squashed: one([{ type: "squashed", unit: 0, pos: near }]), turned: one([{ type: "turned", unit: 0, pos: near }]), rescued: one([{ type: "rescued", unit: 0, pos: near }]), sorry: one([{ type: "sorry", unit: 10, pos: near }]), joined: one([{ type: "joined", unit: 2, total: 6 }]),
+  wave: one([{ type: "wave", wave: 1 }]), waveDone: one([{ type: "waveDone", wave: 1 }]), propOn: one([{ type: "propOn", id: "lantern-1", pos: near }]), propOff: one([{ type: "propOff", id: "lantern-1", pos: near }]),
+  "boss swoop": one((s) => { s.boss!.act = "swoop"; return []; }, ghostOn("drift")), "boss boo": one((s) => { s.boss!.act = "boo"; return []; }, ghostOn("drift")), "boss blow": one((s) => { s.boss!.act = "blow"; return []; }, ghostOn("drift")), "boss solid": one((s) => { s.boss!.solid = 1; return []; }, ghostOn("drift")), "boss dizzy": one((s) => { s.boss!.act = "dizzy"; return []; }, ghostOn("drift")), "boss slip": one((s) => { s.boss!.act = "slip"; return []; }, ghostOn("jailed")), "boss hurt": one((s) => { s.boss!.act = "hurt"; return [{ type: "ballHit", unit: -1, pos: near, row: 1 }]; }, ghostOn("drift")),
+  ...Object.fromEntries((["ball", "bomb", "partner", "hands"] as const).map((why) => [`refused ${why}`, one([{ type: "refused", why }])])),
+  ...Object.fromEntries((["comic", "popup"] as const).flatMap((where) => [["on", { type: "propOn", id: "1", pos: near }], ["off", { type: "propOff", id: "1", pos: near }], ["bounce", { type: "bounce", pos: near }]].map(([name, e]) => [`${where} ${where === "comic" ? "door" : "stand"} ${name as string}`, one([e as GameEvent], undefined, where)]))),
+  "warn stamp": attack("lift", "ring", 1.65, "m0", "comic"), "warn drops": attack("shiver", "ring", 1.6, "m0", "comic"), "warn charge": attack("apart", "line", 1.5, "m1", "comic", [0, "puff"]), "warn whip": attack("apart", "line", 1.45, "m1", "comic", [2, "curl"]), "warn poke": attack("aim", "line", 1.4, "m1", "popup"), "warn shoot": attack("wind", "line", 1.68, "mb", "popup"),
+  ...Object.fromEntries(["rise", "sneeze", "stamp", "shake", "nose", "apart", "call", "together", "charge", "crash", "skid", "turnback", "whip", "tangle", "stuck", "letter", "wrong", "spelled"].map((what) => [`word ${what}`, tells("comic", what, (s) => { s.boss!.x.lit = 3; })])),
+  ...Object.fromEntries(["rise", "poke", "stick", "tug", "pull", "fall", "open", "shoot", "back", "gulp", "clang", "burp", "getup", "stuck", "full", "wake", "slip"].map((what) => [`pitch ${what}`, tells("popup", what)])),
+};
+/** Each event alone, through the real mixer: loudness, peak, how long it is heard, and how many voices it takes. */
+export async function events(names = Object.keys(MOMENTS)) {
+  const rows = [], floors = new Map<string, Float32Array>();
+  for (const name of names) {
+    const s = MOMENTS[name](), where = s.state.setup.world as Place;
+    if (!floors.has(where)) floors.set(where, (await record(one([], undefined, where)(), 4)).mix);
+    const t = await record(s, 4), x = t.mix.map((v, i) => v - floors.get(where)![i]); // without the air of the place
+    let last = 0; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > 0.01) last = i;
+    let first = 0; while (first < x.length && Math.abs(x[first]) < 0.008) first++;
+    rows.push({ name, lufs: r1(momentary(x, RATE)), peak: r1(truePeak(t.mix)), starts: Math.round((first / RATE - 0.5) * 1000), seconds: r1(last / RATE - 0.5), voices: t.voices });
+  }
+  return rows;
+}
+/** Each danger sign against everything else at the same time, in its best band. */
+function signs(t: Tape) {
+  const bed = t.music.map((v, i) => v + t.rest[i]), rows = [];
+  for (const { t: at, e } of t.events) if (e.type === "warn") {
+    const end = Math.min(at + 1.2, t.ends.get(e.id) ?? at); if (end - at < 0.4) continue; // stopped by a kick before one could hear it
+    const a = part(t.danger, at + 0.05, end), b = part(bed, at + 0.05, end), all = [500, 800, 1250, 2000, 3150].map((hz) => ({ hz, own: power(pass(a, "band", hz, 1.6)), over: power(pass(a, "band", hz, 1.6)) - power(pass(b, "band", hz, 1.6)) }));
+    const best = all.reduce((x, y) => (y.over > x.over && y.own > -45 ? y : x)); rows.push({ at: r1(at), hz: best.hz, over: r1(best.over) });
+  }
+  return rows;
+}
+/** Where the parts of a real level begin and end. */
+const phases = (t: Tape, end: number): [string, number, number][] => { const cut = t.events.flatMap(({ t: at, e }) => (e.type === "wave" ? [[`wave ${e.wave}`, at]] : e.type === "waveDone" ? [["release", at + 0.8]] : e.type === "boss" && e.what === "rise" ? [["boss", at]] : e.type === "won" || e.type === "lost" ? [[e.type, at]] : [])) as [string, number][]; return cut.map(([n, a], i) => [n, a, cut[i + 1]?.[1] ?? end] as [string, number, number]).filter(([, a, b]) => b - a > 1); };
+let last: Tape | null = null;
+/** `how` picks a player, a seed and a round for the real rules. Without it the scripted level runs. */
+export async function session(how: Parameters<typeof realLevel> | null = null, where: Place = "painting") {
+  const played = !!how, s = how ? realLevel(...how) : wholeLevel(where), t = (last = await record(s, s.seconds)), mark: [string, number, number][] = played ? phases(t, s.seconds) : [["intro", 0, 3.2], ["wave 1", 3.2, 33.4], ["release 1", 34, 42], ["wave 2", 42, 84], ["release 2", 84.6, 93], ["wave 3", 93, 116], ["boss intro", 118.6, 123.4], ["boss 1", 123.4, 144.4], ["boss 2", 144.4, 165.4], ["boss 3", 165.4, 185], ["won", 186, 194]];
+  let top = 0, over = 0; for (const v of t.mix) { const a = Math.abs(v); if (a > top) top = a; if (a > 0.815) over++; }
+  const slams = t.events.filter(({ e }) => e.type === "jailed").map(({ t: at, e }) => ({ at: r1(at), route: e.type === "jailed" ? e.route : "", lufs: r1(momentary(part(t.mix, at, at + 0.9), RATE)) }));
+  return { seconds: s.seconds, lufs: r1(integrated(t.mix, RATE)), truePeak: r1(truePeak(t.mix)), samplePeak: r1(20 * Math.log10(top)), atCeiling: over, loss: r1(power(t.mix) - power(small(t.mix))), voices: t.voices, worstMs: r1(t.worst), usualMs: r1(t.usual),
+    parts: mark.map(([name, a, b]) => { const x = part(t.mix, a, b); return { name, lufs: r1(integrated(x, RATE)), loudest: r1(momentary(x, RATE)), music: r1(integrated(part(t.music, a, b), RATE)), silence: r1(silence(part(t.music, a, b))) }; }), slams, signs: signs(t) };
+}
+/** The last tape as 16 bit numbers, for tools on the desk. */
+export const pcm = (which: "mix" | "music" = "mix") => { const x = last![which], o = new Int16Array(x.length); for (let i = 0; i < x.length; i++) o[i] = Math.max(-1, Math.min(1, x[i])) * 32767; return o; };

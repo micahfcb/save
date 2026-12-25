@@ -1,0 +1,124 @@
+/** The picture of the whole game. It follows the rules and never changes them. See README.md beside this file. */
+import { Scene as Space, Vector3, type Camera, type Mesh, type Object3D, type Material, Texture } from "three";
+import type { CreateScene, GameState, LevelSetup, MuseumView, ScenePart, Tier, WorldSpec } from "../contract.ts";
+import { WORLDS } from "../worlds/index.ts";
+import { createFollow } from "./camera.ts";
+import { createContact } from "./contact.ts";
+import { arrive, createStill, LONG } from "./enter.ts";
+import { createShots } from "./shots.ts";
+import { calm, look } from "./kit.ts";
+import { createMuseum, THROUGH, type Museum } from "./museum/index.ts";
+import { makeBoss, makeCast, makeFx } from "./parts.ts";
+import { createPicture } from "./picture.ts";
+import { loadWorld } from "./worlds/index.ts";
+import type { WorldPicture } from "./worlds/types.ts";
+
+/** Lets the browser breathe between two pieces of work. It also runs in a hidden tab. */
+const breathe = () => new Promise<void>((done) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); done(); }; c.port2.postMessage(0); });
+/** A piece of work for each picture, so that loading in play never costs a long frame. A hidden tab draws none. */
+const pause = () => new Promise<void>((done) => { const t = setTimeout(done, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(done); }); });
+/** Glow on the high tier. */
+const GLOW = 0.12;
+type Level = { setup: LevelSetup; spec: WorldSpec; space: Space; world: WorldPicture; parts: ScenePart[]; /** The player has been in it. */ played: boolean };
+
+/** For the test page only: the camera and the drawing machine of the last scene. */
+export const bench: { follow?: ReturnType<typeof createFollow>; picture?: ReturnType<typeof createPicture>; bytes?: () => number; museum?: () => Museum | null; space?: () => Space | undefined } = {};
+
+export const createScene: CreateScene = (canvas, firstTier) => {
+  const picture = createPicture(canvas, firstTier), { renderer } = picture;
+  let tier: Tier = firstTier, level: Level | null = null, museum: Museum | null = null, wish: [MuseumView, "title" | "gallery"] | null = null, time = 0;
+  /** The jump through the canvas while it runs. */
+  let jump: { t: number; end(): void; still: ReturnType<typeof createStill> | null } | null = null;
+  /** What was drawn last. Each place writes its own light into `look`. */
+  let shown: "museum" | "level" | null = null;
+  const follow = createFollow(() => level?.spec ?? null, 32), contact = createContact(), shots = createShots();
+  Object.assign(bench, { follow, picture, bytes: () => (level?.world.bytes ?? 0) + (museum?.bytes ?? 0), museum: () => museum, space: () => level?.space });
+  const v = new Vector3(); let width = 1, height = 1, fresh = true;
+
+  function picturesOf(root: Object3D): Set<Texture> {
+    const pictures = new Set<Texture>();
+    root.traverse((o) => {
+      for (const m of [(o as Mesh).material ?? []].flat() as Material[]) for (const x of [...Object.values(m), ...Object.values((m as { uniforms?: Record<string, { value: unknown }> }).uniforms ?? {}).map((u) => u?.value)]) if (x instanceof Texture && !("isRenderTargetTexture" in x && x.isRenderTargetTexture)) pictures.add(x);
+    });
+    return pictures;
+  }
+  /** Compiles and uploads everything below a space, also what is hidden now. */
+  async function warm(space: Space, camera: Camera): Promise<void> {
+    const hidden: Object3D[] = [], culled: Object3D[] = [];
+    space.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
+    for (const p of picturesOf(space)) { if (p.image) renderer.initTexture(p); await breathe(); }
+    await renderer.compileAsync(space, camera); picture.draw(space, camera);
+    for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true; await breathe();
+  }
+  function dropLevel(): void {
+    if (!level) return; for (const p of level.parts) p.clear(); level.space.remove(contact.root); level.world.dispose(); level = null;
+  }
+  /** `seen`: the state as it is drawn. In the jump the heroes are elsewhere, and the camera already waits at their place. */
+  function drawLevel(dt: number, state: GameState, events: Parameters<ReturnType<CreateScene>["frame"]>[2], alpha: number, seen = state): void {
+    if (!level) return; if (shown !== "level") { shown = "level"; level.world.light(); picture.glow = level.world.glow ?? GLOW; follow.free = !!level.world.opens; }
+    follow.frame(dt, state, events, alpha); const h = follow.hero; look.uSee.value.set(h.x, h.y + 0.8, h.z, 1.9); const b = follow.show; look.uSeeBoss.value.set(b.x, b.y + 1.3, b.z, follow.fight * 2.3);
+    // In a fixed view nothing stands before the camera, so nothing needs a hole.
+    const fixed = shots.frame(dt, state, level.spec, follow.camera); if (fixed) { seen = fixed; look.uSee.value.w = look.uSeeBoss.value.w = 0; }
+    level.world.frame(dt, seen, events, alpha, time, follow.camera.position); for (const p of level.parts) p.frame(dt, seen, events, alpha, time);
+    contact.frame(seen, alpha); picture.draw(level.space, follow.camera);
+  }
+  function drawMuseum(dt: number): void {
+    if (!museum) return; if (shown !== "museum") { shown = "museum"; museum.light(); picture.glow = GLOW; }
+    museum.frame(dt, time); picture.draw(museum.space, museum.camera);
+  }
+  function endJump(): void { const j = jump; if (!j) return; jump = null; j.still?.dispose(); museum?.close(); level?.world.arrive?.(1); j.end(); }
+
+  /** One thing is built at a time. A newer wish for a level stops the older one at its next pause. */
+  let line: Promise<unknown> = Promise.resolve(), newest = 0;
+  function next<T>(work: () => Promise<T>): Promise<T> { const now = line.then(work); line = now.catch(() => {}); return now; }
+
+  async function buildMuseum(progress?: (p: number) => void): Promise<void> {
+    await breathe(); museum?.dispose(); museum = null;
+    const made = await createMuseum(tier, (k) => { progress?.(k); return breathe(); }); made.resize(width, height); made.frame(0, 0); made.light(); shown = "museum";
+    await warm(made.space, made.camera); museum = made; if (wish) made.show(...wish); progress?.(1);
+  }
+  async function buildLevel(mine: number, setup: LevelSetup, progress?: (p: number) => void): Promise<void> {
+    const spec = WORLDS[setup.world], say = (k: number) => { if (mine !== newest) throw new Error("A newer level was asked for"); progress?.(k); return breathe(); };
+    if (!spec) throw new Error(`No world ${setup.world}`);
+    await say(0); dropLevel(); const wide = picture.wide; picture.setTier(tier, true);
+    const [module, ...found] = await Promise.all([loadWorld(setup.world), makeCast(), makeFx(), makeBoss(spec.boss)]), parts = found.filter((p) => p !== null), space = new Space();
+    let world: WorldPicture | null = null;
+    try {
+      world = await module.createWorld({ renderer, tier, spec, setup, rest: (k) => say(k * 0.7) }); for (const p of parts) { await p.prepare(setup, spec, tier); await say(0.75); }
+      space.add(world.root, contact.root, ...parts.map((p) => p.root as Object3D)); shown = null; world.light();
+      follow.look(spec.heroStart); await warm(space, follow.camera); if (wide !== picture.wide && museum) { shown = null; museum.light(); await warm(museum.space, museum.camera); } await say(0.98);
+    } catch (e) { space.remove(contact.root); for (const p of parts) p.clear(); world?.dispose(); shown = null; throw e; }
+    level = { setup, spec, space, world, parts, played: false }; fresh = true; shown = null; progress?.(1);
+  }
+
+  return {
+    resize(w, h, dpr) { width = w; height = h; picture.resize(w, h, dpr); follow.resize(w, h); museum?.resize(w, h); },
+    setTier(t) { tier = t; picture.setTier(t, !level && !museum); level?.world.setTier(t); },
+    showMuseum(view, mode) { wish = [view, mode]; if (level?.played) dropLevel(); museum?.show(view, mode); },
+    prepareMuseum: (progress) => next(() => buildMuseum(progress)),
+    async later() {
+      const l = level, m = museum;
+      for (const p of l?.parts ?? []) if (p.late) { await p.late(); if (l !== level) return; for (const x of picturesOf(p.root as Object3D)) { await pause(); if (l !== level) return; if (x.image) renderer.initTexture(x); } }
+      await m?.later();
+    },
+    prepareLevel(setup, progress) { const mine = ++newest; return next(() => buildLevel(mine, setup, progress)); },
+    enter() { endJump(); return new Promise<void>((end) => { jump = { t: 0, end, still: null }; }); },
+    skip() { if (jump) jump.t = LONG; },
+    frame(dt, state, events, alpha) {
+      time += dt; look.uTime.value = time;
+      if (state && level) {
+        if (fresh) { fresh = false; level.played = true; follow.cut(state); if (!jump) level.world.arrive?.(1); }
+        if (!jump) { drawLevel(dt, state, events, alpha); return; }
+        // The first view of the level, still without the heroes, becomes the picture on the canvas.
+        if (!jump.still && museum) { level.world.arrive?.(0); drawLevel(0.5, state, events, 1, arrive(state, follow.camera, -1)); jump.still = createStill(renderer); museum.open(jump.still.view); if (calm()) jump.t = THROUGH; else { drawMuseum(0); return; } }
+        jump.t += Math.min(dt, 0.05);
+        if (jump.t >= LONG || !museum) { endJump(); drawLevel(dt, state, events, alpha); }
+        else if (jump.t < THROUGH) { museum.jump(jump.t); drawMuseum(dt); }
+        else { const k = (jump.t - THROUGH) / (LONG - THROUGH); level.world.arrive?.(k); drawLevel(dt, state, events, alpha, arrive(state, follow.camera, k)); }
+      } else drawMuseum(dt);
+    },
+    camera: () => follow.heading,
+    project(p) { v.fromArray(p).project(follow.camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height, seen: v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 }; },
+    dispose() { newest++; endJump(); dropLevel(); museum?.dispose(); contact.dispose(); picture.dispose(); },
+  };
+};

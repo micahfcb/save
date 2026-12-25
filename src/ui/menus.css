@@ -1,0 +1,101 @@
+.screen { position: absolute; inset: 0; }
+.screen.shaded::before { content: ""; position: absolute; inset: 0; pointer-events: none; animation: come .22s both;
+  background: linear-gradient(to top, rgba(20, 14, 38, .78), rgba(24, 18, 46, .34) 46%, rgba(24, 18, 46, .10)); }
+@keyframes come { from { opacity: 0; } }
+
+/* A clay button. It sinks at once and comes back with a small bounce. */
+.press { position: relative; display: block; flex: none; width: calc(var(--s) * var(--size)); aspect-ratio: 1; border-radius: 50%; transition: transform .22s var(--settle), filter .2s; }
+.press::before { content: ""; position: absolute; inset: -9%; border-radius: 50%; }
+.press > img { width: 100%; height: 100%; }
+.press.down { transform: scale(1.03, .93) translateY(2.5%); filter: brightness(.88); transition-duration: .05s; }
+.press[aria-disabled="true"] { filter: grayscale(.7) brightness(.8); }
+.press:focus { outline: none; }
+.keys .press:focus::after { content: ""; position: absolute; inset: -4%; border-radius: 50%; border: calc(var(--s) * .7) solid #fff3cf; box-shadow: 0 0 0 calc(var(--s) * .3) rgba(40, 20, 50, .7); }
+.breathes > img { animation: breathe 2.6s ease-in-out infinite; }
+.breathes.down > img { animation: none; }
+@keyframes breathe { 50% { transform: scale(1.045); } }
+@media (hover: hover) and (pointer: fine) { .press:hover:not(.down):not([aria-disabled="true"]) { filter: brightness(1.07); } }
+
+.corner, .side, .big-spot, .play-spot { position: absolute; animation: rise .32s var(--out) both; }
+.corner { top: max(calc(var(--s) * 3.5), var(--safe-t)); }
+.corner.left { left: max(calc(var(--s) * 4), calc(var(--safe-l) + var(--s) * 1)); }
+.corner.right { right: max(calc(var(--s) * 4), calc(var(--safe-r) + var(--s) * 1)); }
+.side { top: calc(50% - var(--s) * 9); }
+.side.left { left: max(calc(var(--s) * 4), var(--safe-l)); }
+.side.right { right: max(calc(var(--s) * 4), var(--safe-r)); }
+@keyframes rise { from { opacity: 0; translate: 0 calc(var(--s) * 4); } }
+
+/* An engraved brass label. */
+.plate { position: relative; display: inline-grid; place-items: center; min-height: calc(var(--s) * 10); padding: calc(var(--s) * 1.5) calc(var(--s) * 7); color: var(--ink); font-size: calc(var(--s) * 5); line-height: 1.1; white-space: nowrap; isolation: isolate; }
+.plate::before { content: ""; position: absolute; inset: 0; z-index: -1; border: calc(var(--s) * 3.2) solid transparent; border-image: var(--plate) 46 60 fill / 1; border-image-width: calc(var(--s) * 3) calc(var(--s) * 4); }
+.plate span { text-shadow: 0 .05em 0 rgba(255, 240, 200, .75); }
+
+/* The shelf on which a menu stands. */
+.shelf { position: absolute; left: 50%; bottom: max(calc(var(--s) * 3), var(--safe-b)); translate: -50% 0; animation: shelf .34s var(--out) both; }
+@keyframes shelf { from { transform: translateY(60%); opacity: 0; } }
+.shelf .things { display: flex; align-items: flex-end; justify-content: center; gap: calc(var(--s) * 7); padding: 0 calc(var(--s) * 11); position: relative; z-index: 1; }
+.shelf .plank { height: calc(var(--s) * 15); margin-top: calc(var(--s) * -14); background: var(--shelf) center / 100% 100% no-repeat; }
+
+/* What stands on the shelf ends on its upper face. A label hangs on its front. */
+.shelf .things > .press { margin-bottom: calc(var(--s) * 9.6); }
+.shelf .plate { margin-bottom: calc(var(--s) * 1.7); min-height: calc(var(--s) * 8); }
+
+/* The letters stand on the gilded frame of the painting. Its upper edge is 31% below the top on every screen, because the museum fits its picture by height. */
+.title .lettering { position: absolute; left: 50%; top: 31%; height: 48%; aspect-ratio: 2; translate: -50% -88%; pointer-events: none; }
+.title .lettering img { width: 100%; height: 100%; animation: land .5s var(--settle) both; }
+@keyframes land { from { transform: translateY(-12%) scale(.96); opacity: 0; } }
+.big-spot { left: calc(50% - var(--s) * 17); bottom: max(calc(var(--s) * 5), var(--safe-b)); width: calc(var(--s) * 34); }
+
+.coil { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.coil img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.part, .laid { -webkit-mask: conic-gradient(#000 calc(var(--p, 0) * 360deg), transparent 0); mask: conic-gradient(#000 calc(var(--p, 0) * 360deg), transparent 0); }
+.coil .hop { inset: 29%; width: 42%; height: 42%; animation: hop .75s cubic-bezier(.4, 0, .6, 1) infinite alternate; }
+@keyframes hop { from { transform: translateY(16%) scale(1.06, .92); } to { transform: translateY(-20%) rotate(24deg); } }
+
+.gallery .swipe { position: absolute; inset: 0; }
+.team { position: absolute; top: calc(max(var(--s) * 3.5, var(--safe-t)) + var(--s) * 16); right: max(calc(var(--s) * 4), calc(var(--safe-r) + var(--s) * 1)); height: calc(var(--s) * 15); display: flex; align-items: center; gap: calc(var(--s) * 1.5); font-size: calc(var(--s) * 7); text-shadow: 0 0 calc(var(--s) * 1.4) rgba(20, 10, 35, .9), 0 calc(var(--s) * .3) calc(var(--s) * .5) rgba(20, 10, 35, .8); }
+.team img { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--s) * .8) calc(var(--s) * .9) calc(var(--s) * 1.2); border-radius: 0 0 50% 50%; height: calc(var(--s) * 11); }
+.label { position: absolute; left: 50%; bottom: max(calc(var(--s) * 4), var(--safe-b)); translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--s) * 1); animation: rise .3s var(--out) both; }
+.label .plate { font-size: calc(var(--s) * 7); min-height: calc(var(--s) * 13); }
+.play-spot { right: max(calc(var(--s) * 7), calc(var(--safe-r) + var(--s) * 2)); bottom: max(calc(var(--s) * 5), var(--safe-b)); }
+div.play-spot { width: calc(var(--s) * 30); }
+
+.stars { display: flex; justify-content: center; gap: calc(var(--s) * 1.2); }
+.star { position: relative; width: calc(var(--s) * var(--size)); aspect-ratio: 1; }
+.star img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.star img + img { inset: 6%; width: 88%; height: 88%; }
+.lands { animation: press-in .38s cubic-bezier(.5, 0, .4, 1) both; }
+@keyframes press-in { from { transform: scale(2.3) rotate(-28deg); opacity: 0; } 55% { opacity: 1; } 72% { transform: scale(.9); } to { transform: none; } }
+
+.goals { display: grid; }
+.goals .for { display: flex; justify-content: space-around; }
+.goals .for img { width: calc(var(--s) * 9.6); height: calc(var(--s) * 9.6); object-fit: contain; margin-bottom: calc(var(--s) * .9); }
+.joined { position: absolute; left: 0; right: 0; top: max(calc(var(--s) * 4), var(--safe-t)); display: flex; justify-content: center; align-items: center; gap: calc(var(--s) * .6); font-size: calc(var(--s) * 7); text-shadow: 0 0 calc(var(--s) * 1.4) rgba(20, 10, 35, .9); }
+.joined img { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--s) * 1) calc(var(--s) * 1) calc(var(--s) * 1.4); border-radius: 0 0 50% 50%; width: calc(var(--s) * 13); animation: pop .4s var(--settle) both; }
+@keyframes pop { from { transform: scale(0); } }
+
+.tip { display: grid; justify-items: center; }
+.tip > img { height: calc(var(--s) * 26); }
+
+.settings .things { gap: calc(var(--s) * 6); padding-inline: calc(var(--s) * 12); }
+.switch { display: grid; justify-items: center; }
+.switch .plate { padding-inline: calc(var(--s) * 4.6); }
+.erase { margin-left: calc(var(--s) * 5); }
+.erase .beads { position: absolute; inset: -16%; }
+.beads img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.build { position: absolute; right: max(calc(var(--s) * 4), var(--safe-r)); top: calc(var(--s) * 5); font-size: calc(var(--s) * 3.4); font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
+
+.broken { background: rgba(26, 20, 48, .82); }
+.broken .plug { position: absolute; left: 50%; top: 10%; width: calc(var(--s) * 62); translate: -50% 0; }
+
+
+.turn { position: absolute; inset: 0; z-index: 9; background: radial-gradient(#3b4670, #1d2340 75%); animation: come .2s both; }
+.turn img { position: absolute; left: 50%; top: 50%; }
+/* The stage is turned already, so "upright" is a quarter back here. */
+.turn .tablet { width: calc(var(--s) * 44); margin: calc(var(--s) * -22); animation: turn 1.5s .5s cubic-bezier(.5, 0, .2, 1) both; }
+.turn .bend { width: calc(var(--s) * 66); margin: calc(var(--s) * -33); rotate: -90deg; scale: 1 -1; }
+@keyframes turn { from { transform: rotate(-90deg); } to { transform: rotate(-180deg); } }
+
+/* The same level is being built again. */
+.again-wait { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(26, 20, 48, .72); animation: come .2s both; }
+.again-wait .coil { width: calc(var(--s) * 34); }

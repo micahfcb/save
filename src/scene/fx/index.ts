@@ -1,0 +1,87 @@
+/** All effects. They read the state and the events, and are made of clay and paint. How to add one: README.md in ../cast. */
+import { Group } from "three";
+import { STEP, type GameEvent, type GameState, type ScenePart, type V3, type WorldSpec } from "../../contract.ts";
+import { BODY, bodyOf } from "../cast/looks.ts";
+import { Bits, SPRINKLES } from "./bits.ts";
+import { Bursts } from "./bursts.ts";
+import { MARK, Marks, TINT } from "./marks.ts";
+
+const TURNS = Math.PI * 2;
+/** A fixed random number for thing i of owner id, so that nothing has to be stored. */
+const dice = (id: number, i: number) => { const x = Math.sin(id * 127.1 + i * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+export function createFx(): ScenePart {
+  const root = new Group(), bits = new Bits(), bursts = new Bursts(bits); let marks: Marks | undefined, spec: WorldSpec | undefined, slow = 0, shown = 0, lit = 0, roll = 0; const trail = Array.from({ length: 10 }, (): V3 => [0, -9, 0]); let trailT = 0, beside = 1;
+
+  /** Dangers on the ground. */
+  function warnings(s: GameState, m: Marks): void {
+    for (const w of s.warnings) {
+      const k = Math.min(1, w.t / Math.max(0.01, w.dur)), show = Math.min(1, w.t * 9);
+      if (w.shape.kind === "line") m.add(MARK.line, TINT.danger, w.pos[0], w.pos[2], w.shape.to[0], w.shape.to[2], w.shape.w / 2, k, show);
+      // A ring that is as small as a post marks the lantern that will be blown out.
+      else if (w.shape.r < 0.8) m.add(MARK.lamp, TINT.cream, w.pos[0], w.pos[2], w.pos[0], w.pos[2], 1.5, k, show);
+      else m.add(MARK.ring, TINT.danger, w.pos[0], w.pos[2], w.pos[0], w.pos[2], w.shape.r, k, show);
+    }
+  }
+  /** Whom the button would reach: hooks on the ground, and an arrow of clay that hops over the head. */
+  function target(s: GameState, m: Marks, dt: number, time: number): void {
+    let x = 0, y = 0, z = 0, r = 0; const u = s.target !== null ? s.units.find((v) => v.id === s.target) : undefined, prop = s.prop && spec?.props.find((p) => p.id === s.prop), boss = s.target !== null && s.target < 0 ? s.boss : null, letter = boss?.parts?.[-2 - s.target!];
+    if (u) { x = u.pos[0]; z = u.pos[2]; y = BODY[bodyOf(u)].tall + 0.3; r = 0.78; } else if (letter) { x = letter.pos[0]; z = letter.pos[2]; y = 3.6; r = 1.3; } else if (boss) { x = boss.pos[0]; z = boss.pos[2]; y = 2.9 * boss.size + 0.4; r = 1.45 * boss.size + 0.3; } else if (prop) { x = prop.pos[0]; z = prop.pos[2]; y = 2.6; r = 1; } else { shown = 0; return; }
+    shown = Math.min(1, shown + dt * 8); const grab = s.button === "grab", over = 1 + (1 - shown) * 0.9, hop = Math.abs(Math.sin(time * 5.2)) * 0.16; m.add(MARK.target, grab ? TINT.blue : TINT.gold, x, z, x, z, r * over, 0, shown);
+    bits.put("arrow", grab ? "mint" : "gold", x, y + 0.34 + hop, z, bits.eye, -Math.PI / 2, 0, 0.62 * shown, 1.8 * shown, 0.62 * shown);
+  }
+  /** The way that a throw would take. Each goal has its own sign at the end: door, wall, partner. */
+  function aim(s: GameState, m: Marks, dt: number, time: number): void {
+    const a = s.aim; if (!a || a.path.length < 2 || !s.units.some((u) => u.id === s.active && u.act === "spin")) { lit = 0; return; }
+    const on = a.lock !== null; lit = on ? Math.min(1, lit + dt * 9) : 0; const tint = a.lock === "jail" ? TINT.gold : a.lock === "bounce" ? TINT.orange : a.lock === "partner" ? TINT.blue : TINT.cream, clay = a.lock === "jail" ? "gold" : a.lock === "bounce" ? "orange" : a.lock === "partner" ? "mint" : "cream", wide = on ? 0.42 + 0.14 * (1 - lit) : 0.2;
+    let gone = 0; const step = on ? 1.35 : 1.6, move = (time * (on ? 5 : 2.4)) % step;
+    for (let i = 1; i < a.path.length; i++) {
+      const p = a.path[i - 1], q = a.path[i], l = Math.hypot(q[0] - p[0], q[2] - p[2]); if (l < 0.05) continue; const dx = (q[0] - p[0]) / l, dz = (q[2] - p[2]) / l, yaw = Math.atan2(-dx, -dz), from = i === 1 ? Math.min(1, l * 0.3) : 0; m.add(MARK.path, tint, p[0] + dx * from, p[2] + dz * from, q[0], q[2], wide, on ? 1 : 0, 0.4 + 0.6 * a.power);
+      for (let d = step - ((gone - move + step * 40) % step); d < l; d += step) if (d > from) { const x = p[0] + dx * d, z = p[2] + dz * d; if (on) bits.put("arrow", clay, x, 0.09, z, yaw, 0, 0, 0.72, 2.2, 0.72); else bits.put("chunk", clay, x, 0.1, z, yaw, 0, 0, 0.2, 0.16, 0.2); }
+      gone += l;
+      // The wall answers with a star of paint where he will bounce.
+      if (a.lock === "bounce" && i < a.path.length - 1) { const beat = 1 + Math.sin(time * 9) * 0.12; bits.put("star", "orange", q[0] - dx * 0.35, 1.3, q[2] - dz * 0.35, bits.eye, -bits.lift, time * 1.5, 1.5 * beat); }
+    }
+    const e = a.path[a.path.length - 1]; if (a.lock === "partner") { bits.put("hand", "own", e[0], 3.2 + Math.sin(time * 7) * 0.12, e[2], bits.eye, -bits.lift, Math.sin(time * 9) * 0.25, 1.9 * lit); m.add(MARK.target, TINT.blue, e[0], e[2], e[0], e[2], 1.15, 0, lit); }
+    if (a.lock === "jail") { const beat = 1.3 + Math.sin(time * 9) * 0.14; bits.put("star", "gold", e[0], 3.6, e[2], bits.eye, -bits.lift, Math.sin(time * 4) * 0.3, beat * lit); m.add(MARK.target, TINT.gold, e[0], e[2], e[0], e[2], 1.3, 0, lit); }
+  }
+  /** The ball rolls beside the foot, and gets long when it flies. Behind it hang crumbs that get smaller. */
+  function ball(s: GameState, dt: number, back: number): void {
+    const b = s.ball, v = Math.hypot(b.vel[0], b.vel[2]), hero = s.units.find((u) => u.id === s.active), away = b.state !== "ready", h = hero?.heading ?? 0;
+    // At rest it floats beside the toes of his right foot. The rules keep it three quarters of a metre before him.
+    beside += ((away ? 0 : 1) - beside) * (1 - Math.exp(-(away ? 40 : 12) * dt)); const x = b.pos[0] - b.vel[0] * back + (Math.cos(h) * 0.44 - Math.sin(h) * 0.5) * beside, y = b.pos[1] - b.vel[1] * back + 0.2 * beside, z = b.pos[2] - b.vel[2] * back + (Math.sin(h) * 0.44 + Math.cos(h) * 0.5) * beside;
+    roll += dt * (away ? 16 : 3 + v * 2);
+    if (!hero || (hero.act === "carry" || hero.act === "spin" || hero.act === "grab" || hero.act === "catchAndSlam") && !away) return;
+    const long = away ? 1 + Math.min(0.75, v / 26) : 1, thin = 1 / Math.sqrt(long); if (long > 1.1) bits.put("ball", "own", x, y, z, Math.atan2(b.vel[0], b.vel[2]), 0, roll, 1.15 * thin, 1.15 * thin, 1.15 * long); else bits.put("ball", "own", x, y, z, Math.atan2(b.vel[0], b.vel[2]), roll, 0, 1);
+    trailT += dt; if (trailT > 0.022) { trailT = 0; for (let i = trail.length - 1; i > 0; i--) { trail[i][0] = trail[i - 1][0]; trail[i][1] = trail[i - 1][1]; trail[i][2] = trail[i - 1][2]; } trail[0][0] = x; trail[0][1] = away ? y : -9; trail[0][2] = z; }
+    trail.forEach((p, i) => { if (p[1] > -5 && i) { const k = 0.26 * (1 - i / trail.length); bits.put("chunk", b.state === "returning" ? "mint" : i % 2 ? "cream" : "gold", p[0], p[1], p[2], i, i * 2, 0, k); } });
+  }
+  function bombs(s: GameState, time: number, back: number): void {
+    for (const b of s.bombs) { const x = b.pos[0] - b.vel[0] * back, y = b.pos[1] - b.vel[1] * back, z = b.pos[2] - b.vel[2] * back; bits.put("bomb", "own", x, y, z, time * 9, time * 13, 0, 1.7); m2.add(MARK.shock, TINT.pink, x, z, x, z, 1, 0.55, 0.7); }
+    const n = Math.round(26 * bits.amount);
+    for (const p of s.patches) {
+      const open = Math.min(1, p.t * 7), end = Math.min(1, (p.dur - p.t) * 3), over = open < 1 ? open * (1.25 - 0.25 * open) : 1, size = (p.r / 0.95) * over * Math.max(0.02, end); bits.put("splat", "own", p.pos[0], 0.03, p.pos[2], p.id, 0, 0, size, 2.4, size);
+      for (let i = 0; i < n; i++) { const a = dice(p.id, i) * TURNS, r = Math.sqrt(dice(p.id, i + 99)) * p.r * 0.88 * over * end; bits.put("rod", SPRINKLES[i % 6], p.pos[0] + Math.sin(a) * r, 0.1, p.pos[2] + Math.cos(a) * r, dice(p.id, i + 7) * TURNS, Math.PI / 2, 0, 0.17 * end, 0.3 * end, 0.17 * end); }
+    }
+  }
+  /** Four little footballs run around the head of somebody dizzy. One drops when his time gets short, so everybody can count. */
+  function dizzy(s: GameState, time: number): void {
+    const ring = (x: number, y: number, z: number, wide: number, left: number, size = 0.42) => { const n = Math.max(1, Math.min(4, Math.ceil(left))); for (let i = 0; i < n; i++) { const a = time * 4.4 + (i / 4) * TURNS; bits.put("ball", "own", x + Math.sin(a) * wide, y + Math.sin(a * 2) * 0.06, z + Math.cos(a) * wide, a, time * 6, 0, size); } };
+    for (const u of s.units) if (u.act === "dizzy") ring(u.pos[0], u.pos[1] + BODY[bodyOf(u)].tall + 0.2, u.pos[2], 0.42, u.dur - u.t); if (s.boss?.act === "dizzy") ring(s.boss.pos[0], s.boss.id === "pitch" ? 1.9 : 2.62 * s.boss.size, s.boss.pos[2], 0.72, s.boss.dur - s.boss.t, 0.7);
+    // Loose letters of the Word count down in the same way. Two letters in one knot share one ring.
+    for (const p of s.boss?.parts ?? []) { const knot = p.act === "tangled"; if ((p.act === "dizzy" || p.act === "wedged" || knot) && !(knot && p.id === "s2")) ring(p.pos[0] + (knot ? 0.35 : 0), 3.35, p.pos[2], 0.62, p.dur - p.t, 0.6); }
+  }
+  let m2: Marks;
+
+  return {
+    root,
+    async prepare(_setup, world, tier) { spec = world; await bits.prepare(tier); marks = m2 = new Marks(); marks.add(MARK.ring, 0, 0, -99, 0, -99, 1, 0); marks.done(); bursts.begin(marks, world, tier); root.add(marks.mesh, bits.root); marks.mesh.onBeforeRender = (_r, _s, camera) => { const e = camera.matrixWorld.elements; bits.eye = Math.atan2(e[8], e[10]); bits.lift = Math.asin(Math.max(-1, Math.min(1, e[9]))); }; },
+    frame(dt, s: GameState, events: GameEvent[], alpha, time) {
+      if (!marks) return; const back = STEP * (1 - alpha); for (const e of events) slow = Math.max(slow, bursts.on(e, s));
+      // The weight of a hit: the effects stand still for a moment. Only the picture waits, never the rules.
+      let step = dt; if (slow > 0) { slow -= dt; step = dt * 0.12; }
+      marks.clear(); bits.clear(); warnings(s, marks); bursts.frame(step, s); aim(s, marks, dt, time); target(s, marks, dt, time); bombs(s, time, back); ball(s, dt, back); dizzy(s, time); bits.frame(step); bits.done(); marks.done();
+    },
+    clear() { bits.dispose(); marks?.dispose(); marks = undefined; root.clear(); slow = shown = lit = 0; for (const p of trail) p[1] = -9; },
+  };
+}

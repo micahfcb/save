@@ -1,0 +1,29 @@
+/** Which hint is written and spoken, and when. The rules change their hint with every situation, some for a blink. Nobody can read that, so the words are calmer than the hand and the signs. */
+export type Lines = {
+  /** `line`: what the rules ask for now. `urgent`: worth to say at once, and sooner again. Returns the line to show, and whether it has just begun. */
+  next(dt: number, line: string | null, urgent: boolean): { text: string | null; begins: boolean };
+  /** This line may come again at once: the player has just seen why it matters. */
+  again(line: string): void;
+};
+/** Seconds: a line stands at least so long, was asked for so long before, and rests so long until it comes again. */
+export const LEAST = 1.2, SETTLED = 0.35, REST = 8;
+const TAIL = 0.35, SOON = 0.1, REST_URGENT = 4;
+/** An urgent line may take the place of another one after this time. "Hold" must not stand there when it is time to let go. */
+export const CUT = 0.5;
+
+export function createLines(): Lines {
+  let time = 0, asked: string | null = null, since = 0, shown: string | null = null, left = 0, stood = 0;
+  const ended = new Map<string, number>();
+  return {
+    again(line) { ended.delete(line); },
+    next(dt, line, urgent) {
+      time += dt; left -= dt; stood += dt;
+      if (line !== asked) { asked = line; since = 0; } else since += dt;
+      if (shown !== null && line === shown) left = Math.max(left, TAIL);
+      if (shown !== null && (left <= 0 || (urgent && line !== null && line !== shown && since >= SOON && stood >= CUT))) { ended.set(shown, time); shown = null; }
+      if (shown !== null || line === null || since < (urgent ? SOON : SETTLED) || time - (ended.get(line) ?? -Infinity) < (urgent ? REST_URGENT : REST)) return { text: shown, begins: false };
+      shown = line; left = LEAST; stood = 0;
+      return { text: shown, begins: true };
+    },
+  };
+}

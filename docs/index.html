@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>(() => {
+  if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) || new URLSearchParams(location.search).has("sound")) return;
+  window.__quiet = true;
+  const connect = AudioNode.prototype.connect, ends = new WeakMap();
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (!(to instanceof AudioDestinationNode) || this.context instanceof OfflineAudioContext) return connect.call(this, to, ...rest);
+    let end = ends.get(this.context);
+    if (!end) { end = this.context.createGain(); end.gain.value = 0; connect.call(end, to); ends.set(this.context, end); }
+    connect.call(this, end, ...rest);
+    return to;
+  };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { this.muted = true; return play.call(this); };
+  if ("speechSynthesis" in window) SpeechSynthesis.prototype.speak = (say) => {
+    setTimeout(() => say.dispatchEvent(new Event("start")), 0);
+    setTimeout(() => say.dispatchEvent(new Event("end")), 300);
+  };
+})()</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1d2340">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Save">
+<meta name="description" content="Clay superheroes fly into works of art, catch the bad guys who hide there, and toss them in jail.">
+<title>Save</title>
+<link rel="manifest" href="manifest.webmanifest?v=dc90a04b">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=dc90a04b">
+<link rel="icon" href="icons/icon-64.png?v=dc90a04b" sizes="64x64" type="image/png">
+<!-- Vite writes the build id here (vite.config.ts). The publish script waits for it on the live page. -->
+<meta name="build" content="df981ce6">
+<!-- Before the first script: the evening color of the museum, never a white flash. -->
+<style>html,body{background:#1d2340;height:100%;margin:0}</style>
+  <script type="module" crossorigin src="./assets/index-CXz6GD5W.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BsYwCtGG.css">
+</head>
+<body>
+<div id="root"></div>
+</body>
+</html>
