@@ -6,6 +6,9 @@
 .card.press { width: calc(var(--s) * 23.5); animation: pop .3s var(--settle) both; }
 .cards.many .card { width: calc(var(--s) * 21.5); }
 .card.press::before { inset: 0; }
+/* The large areas around the button and the places below end where the cards begin. */
+.cards { z-index: 1; pointer-events: none; } .cards .card { pointer-events: auto; }
+.places .main::before { inset: 0; }
 /* The dish is a tile: wider than high. */
 .card.press > img:first-child { filter: brightness(.72) saturate(.75); transition: filter .2s; }
 .card.in > img:first-child { filter: none; }

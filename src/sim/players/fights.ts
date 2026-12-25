@@ -123,11 +123,18 @@ function pitch(k: Kit): void {
     shootAt(ball.pos, s.target === -6, "big");
     return;
   }
-  if (!k.knows) {
+  // From stage 2 on behind a stand, once he has seen the sign, and there he stays.
+  k.memo.hide ||= noticed("cover", s.hint === "cover", style.react * (k.knows ? 1 : 2));
+  if (!k.knows && !k.memo.hide) {
     shootAt(b.pos, dist(b.pos) < 10, "vain");
     return;
   }
   if (k.tab()) return;
+  if (k.memo.hide && b.stage > 1) {
+    const at = s.hint === "cover" ? s.hintAt : null;
+    if (at) goTo(at, 0.6);
+    return;
+  }
   const tabs = k.props.filter((p) => p.kind === "tab").sort((p, q) => dist(p.pos) - dist(q.pos));
   if (style.plan && !b.x.wise && b.act === "drift" && tabs.length && dist(tabs[0].pos) < 10) {
     goTo(tabs[0].pos, 0.8);

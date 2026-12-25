@@ -454,3 +454,35 @@ test("round 3: slow players and beginners who follow the sign pull the thread", 
     assert.ok(pulls >= 7, `${who}: ${pulls} of 8`);
   }
 });
+
+test("in stages 2 and 3 the second pepper wants a kick from near, and the arrow leads there", () => {
+  for (const stage of [1, 2, 3]) {
+    const w = fight(stage);
+    const p = w.spec.props[plant(w, "pepper-3")].pos;
+    for (const hits of [0, 1]) {
+      boss(w).x.hits = hits;
+      boss(w).x.wide = 1;
+      Object.assign(boss(w), { act: "hungry", t: 0, dur: 9 });
+      put(active(w), p[0] + 3.8, p[2] + 0.5).heading = -1.5;
+      run(w, 0.05);
+      const near = stage > 1 && hits === 1;
+      assert.equal(w.state.prop, near ? null : "pepper-3", `stage ${stage}, ${hits} before`);
+      assert.equal(w.state.hint, "pepper");
+      assert.equal(w.state.hintAt, p);
+      beside(w);
+      run(w, 0.5);
+      assert.equal(w.state.prop, "pepper-3", `stage ${stage}, ${hits} before, near: ${w.state.target} ${boss(w).act} ${active(w).pos}`);
+    }
+  }
+  // Also a ball that meets the plant from far away only makes it swing.
+  const w = fight(2);
+  const p = w.spec.props[plant(w, "pepper-3")].pos;
+  boss(w).x.hits = 1;
+  put(active(w), p[0] + 3.8, p[2] + 0.5).heading = -1.5;
+  run(w, 0.05);
+  kick(w, active(w));
+  run(w, 1);
+  assert.ok(w.kick.id > 0);
+  assert.equal(w.state.peppers!.length, 0);
+  assert.equal(boss(w).x.hits, 1);
+});

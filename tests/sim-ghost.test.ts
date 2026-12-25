@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ghost } from "../src/sim/bosses/ghost.ts";
 import { lightLamp } from "../src/sim/lamps.ts";
+import { hyp } from "../src/sim/math.ts";
 import { createWorld, step } from "../src/sim/index.ts";
 import type { World } from "../src/sim/world.ts";
 import { active, has, input, put, run, setup, units, type Log } from "./help/sim.ts";
@@ -174,4 +175,71 @@ test("the entrance shows the secret: he shrinks back from a light, and nothing h
   assert.ok(did(l, "startled"));
   assert.ok(has(l, "propOn"));
   assert.ok(!has(l, "squashed") && !has(l, "turned"));
+});
+
+test("from stage 2 on a drift goes round the light, and he slips out when a lantern is lit beside him. A swoop at the bait ends in the light", () => {
+  const w = fight(2);
+  const b = w.state.boss!;
+  const p = w.spec.props[0].pos;
+  const far = () => hyp(b.pos[0] - p[0], b.pos[2] - p[2]);
+  const r = w.spec.props[0].r;
+  Object.assign(b, { act: "drift", t: 0, dur: 9, pos: [p[0] - 8, 0, p[2]] });
+  put(active(w), p[0] + 6, p[2]);
+  lightLamp(w, w.spec.props[0].id);
+  run(w, 3, () => (assert.ok(far() >= r, `${far().toFixed(1)} m`), {}));
+  Object.assign(b, { t: 0, pos: [p[0] + 1, 0, p[2]] });
+  run(w, 0.6);
+  assert.ok(far() >= r, "out at once");
+  put(active(w), p[0], p[2] + 1);
+  Object.assign(b, { act: "drift", t: 0, dur: 0.1, pos: [p[0], 0, p[2] + 7] });
+  active(w).mind.safe = 9;
+  w.lamps[0] = 9;
+  run(w, 8, {}, () => b.act === "rest");
+  assert.equal(b.x.light, 1);
+  assert.ok(b.solid > 0.5);
+});
+
+test("in stage 1 he does not know the light yet: a lantern that is lit beside him keeps him", () => {
+  const w = fight();
+  const b = w.state.boss!;
+  const p = w.spec.props[0].pos;
+  put(active(w), p[0] + 6, p[2]);
+  lightLamp(w, w.spec.props[0].id);
+  Object.assign(b, { act: "drift", t: 0, dur: 9, pos: [p[0] + 1, 0, p[2]] });
+  run(w, 0.4);
+  assert.equal(b.x.light, 1);
+});
+
+test("after dives in vain he is announced longer and dives slower, and a lantern burns longer. Not for whoever hammers", () => {
+  const dive = (fails: number, mash = 0) => {
+    const w = fight(2);
+    const b = w.state.boss!;
+    Object.assign(b, { act: "drift", t: 0, dur: 0.1 });
+    Object.assign(b.x, { fails, mash });
+    active(w).mind.safe = 99;
+    run(w, 6, {}, () => b.act === "aim");
+    const burn = w.boss!.burn?.(w) ?? 0;
+    const warn = b.dur;
+    run(w, 4, {}, () => b.act === "swoop");
+    const from = [...b.pos];
+    run(w, 0.2);
+    return { warn, burn, speed: hyp(b.pos[0] - from[0], b.pos[2] - from[2]) };
+  };
+  const [first, later, masher] = [dive(0), dive(3), dive(3, 9)];
+  assert.ok(later.warn > first.warn + 0.4 && later.speed < first.speed * 0.8 && later.burn > first.burn + 10, JSON.stringify([first, later]));
+  assert.deepEqual(masher, first);
+});
+
+test("the bait who was hit just now is not hit again: the dive goes past beside him, and still ends in the light", () => {
+  const w = fight(2);
+  const b = w.state.boss!;
+  const p = w.spec.props[0].pos;
+  lightLamp(w, w.spec.props[0].id, 30);
+  put(active(w), p[0], p[2] + 1.5);
+  active(w).mind.spared = 9;
+  Object.assign(b, { act: "drift", t: 0, dur: 0.1, pos: [p[0], 0, p[2] + 8] });
+  const l = run(w, 9, {}, () => b.act === "rest");
+  assert.ok(!l.all.some((x) => x.e.type === "squashed" && x.e.unit === w.state.active));
+  assert.equal(b.act, "rest");
+  assert.equal(b.x.light, 1);
 });

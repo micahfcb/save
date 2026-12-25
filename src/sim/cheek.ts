@@ -99,7 +99,7 @@ export function breathe(w: World): void {
 /** So many times as long are the breaks of a boss now. */
 export const breaks = (w: World) => (BREAK[fitOnes(w)] ?? 1) * (active(w).cracked ? CAREFUL : 1);
 /** Nobody plays him and he is in danger: he sees every sign on the ground. So the player loses no friend whom he could not help. */
-export const wary = (w: World, u: Body) => !!u.cracked && w.cheeky < 0.5;
+export const wary = (w: World, u: Body) => w.cheeky < 0.5 && (!!u.cracked || (w.state.phase === "boss" && !!w.boss?.bait?.(w)));
 const BREAK = [4, 4, 3, 1.7];
 const CAREFUL = 2.4;
 /** Heroes of the five who can be played now. */

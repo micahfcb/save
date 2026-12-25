@@ -30,17 +30,15 @@ export const powerOf = (u: Body): Power | undefined => (u.side === "hero" ? POWE
 /** Every kind that can be in a team now. */
 export const STARS: StarKind[] = ["lamine", "sprinkle", ...(Object.keys(POWERS) as BossId[])];
 
-/** Nobody was there: then it is ready again sooner. */
-const EMPTY = 1.2;
 export const powerReady = (w: World, u: Body) => (w.power.left.get(u.id) ?? 0) <= 0;
-/** After `findTarget`: he turns to the marked one, or to the lid that will stop him. */
+/** After `findTarget`, and only when it has found somebody (moves.ts): he turns to the marked one, or to the lid that will stop him. */
 export function usePower(w: World, u: Body): void {
   const kind = u.kind as BossId;
   const p = POWERS[kind]!;
   const goal = w.byId.get(w.state.target ?? 0);
   const use: Use = { by: u.id, kind, hits: 0, shots: 0 };
   u.heading = w.shot.heading;
-  w.power.left.set(u.id, w.shot.at === "crook" ? p.again : EMPTY);
+  w.power.left.set(u.id, p.again);
   say(w, { type: "power", unit: u.id, kind, what: "start", pos: at(u.pos) });
   p.start(w, u, use, goal);
 }

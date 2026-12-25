@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mayPick, powerNext } from "../src/ui/hud/power.ts";
+import { CALLED, Calls, mayPick, powerNext, seeks } from "../src/ui/hud/power.ts";
 import { CUT, LEAST, LONGEST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
@@ -37,7 +37,7 @@ test("an upright screen maps fingers to the turned stage", () => {
   assert.deepEqual(toStage(390, 0, stage), [0, 0]); assert.deepEqual(toStage(0, 844, stage), [844, 390]);
 });
 test("no line has more than four words", () => {
-  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...NEXT_LETTER, ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth", "ring", "raise", "cover", "lump", "pepper", "candy", "thread"].map((h) => hintLine(h, "kick")!)];
+  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...NEXT_LETTER, ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "jump", "door", "nose", "wall", "tab", "pull", "mouth", "ring", "raise", "cover", "lump", "pepper", "candy", "thread"].map((h) => hintLine(h, "kick")!)];
   for (const l of lines) assert.ok(l && l.split(" ").length <= 4, l);
 });
 
@@ -201,12 +201,10 @@ test("the sock in rounds 2 and 3: sprinkles, the thread, and the yarn ball at th
   assert.deepEqual([tipFor("pop", 0, s(2, 3)).sign, tipFor("pop", 1, s(2, 3)).sign, tipFor("pop", 0, s(2, 2)).sign, tipFor("pop", 0, s(1, 3)).sign], ["yarn", "hole", "hole", "hole"]);
 });
 
-test("a turned friend does not hide the pepper that the sock would swallow now", () => {
+test("a turned friend does not hide the pepper that a kick would send to the sock now", () => {
   const props = [{ id: "a", kind: "pepper", pos: [6, 0, 0], r: 1 }, { id: "b", kind: "pepper", pos: [2, 0, 6], r: 1 }] as never;
-  const see = (act: string, wide = 1, more = {}, on = 1, solids = [] as never) => plantForHim({ phase: "boss", prop: null, peppers: [], props: [{ id: "a", on: 1, left: 1 }, { id: "b", on, left: on }], boss: { id: "sock", act, pos: [0, 0, 0], x: { wide } }, ...more } as never, { props, solids }, [2, 0, 9])?.id ?? null;
-  assert.equal(see("hungry"), "b", "the nearest one"); assert.equal(see("tied", 1, {}, 0), "a", "that one is not ripe"); assert.equal(see("hungry", 0), null, "his mouth is shut"); for (const act of ["under", "dizzy", "swallow", "down"]) assert.equal(see(act), null, act);
-  assert.equal(see("hungry", 1, { peppers: [{ id: "a" }] }), null, "one is on its way"); assert.equal(see("hungry", 1, { boss: { id: "robot", act: "hungry", pos: [0, 0, 0], x: { wide: 1 } } }), null);
-  assert.equal(see("hungry", 1, {}, 1, [{ id: "y", look: "yarn", pos: [1, 0, 3], turn: 0, shape: { kind: "round", r: 1.3 }, h: 2 }] as never), "a", "a ball of yarn is in the way of the nearest one");
+  const see = (prop: string | null, on = 1, more = {}) => plantForHim({ phase: "boss", prop, props: [{ id: "a", on: 1, left: 1 }, { id: "b", on, left: on }], boss: { id: "sock", act: "look", pos: [0, 0, 0], x: { wide: 1 } }, ...more } as never, { props })?.id ?? null;
+  assert.equal(see("b"), "b"); assert.equal(see(null), null, "from here no kick would send one, so the friend goes first"); assert.equal(see("b", 0), null, "not ripe"); assert.equal(see("b", 1, { boss: { id: "robot" } }), null); assert.equal(see("b", 1, { phase: "wave" }), null);
 });
 
 test("the story of the pepper waits for a ripe one near the hero with a crook in its way", () => {
@@ -295,14 +293,22 @@ test("the picture of a sign never lies below one of the three buttons: it goes t
   }
 });
 
+test("the hand stops calling for a new power after a while, and calls again in the next level", () => {
+  const c = new Calls(), one = {} as GameState, two = {} as GameState;
+  let t = 30; const calls = (seconds: number) => { for (const end = t + seconds; t < end; t += 0.05) c.count(t); };
+  assert.equal(c.known(one, false), false); calls(CALLED / 2); t += 60; calls(CALLED / 2 - 0.5); assert.equal(c.known(one, false), false, "only what showed counts"); calls(1);
+  assert.equal(c.known(one, false), true, "tired"); assert.equal(c.known(two, false), false, "a new try"); assert.equal(c.known(two, true), true); assert.equal(c.known(two, undefined), undefined);
+});
+
 test("a new power is shown first, then a tap on a portrait, and never both", () => {
   const s = (more: object) => ({ phase: "wave", wave: 1, phaseT: 5, button: "power", powerBack: 1, target: null, grabs: "none", hint: null, hintAt: null, ...more }) as unknown as GameState;
-  const shows = (more: object, known = false, film = false) => powerNext(s(more), known, film).hint;
-  assert.equal(shows({}), "kick", "also while nobody is near");
-  assert.equal(shows({ phaseT: 0.5 }), null); assert.equal(shows({ phaseT: 0.5, target: 7 }), "kick", "at once when it would reach somebody");
-  assert.equal(shows({}, true), null, "used once"); assert.equal(shows({ button: "kick" }), null, "somebody else is played");
-  assert.equal(shows({ hint: "move" }), "move"); assert.equal(shows({ hint: "dodge", target: 7 }), "dodge"); assert.equal(shows({ grabs: "grab", target: 7 }), null); assert.equal(shows({}, false, true), null, "a film shows");
+  const shows = (more: object, known = false) => powerNext(s(more), known).hint, leads = (more: object, known = false, film = false) => seeks(s(more), known, film);
+  assert.equal(shows({}), null, "nobody is in reach, so a press would only juggle"); assert.equal(leads({}), true, "an arrow leads to somebody"); assert.equal(leads({ hint: "move" }), true);
+  assert.equal(shows({ phaseT: 0.5, target: 7 }), "kick", "at once when it would reach somebody"); assert.equal(leads({ target: 7 }), false, "hand or arrow, never both");
+  for (const [more, known, film] of [[{ phaseT: 0.5 }, false, false], [{}, true, false], [{}, false, true], [{ button: "kick" }, false, false], [{ grabs: "toss" }, false, false], [{ hint: "dodge" }, false, false], [{ hint: "move", hintAt: [0, 0, 0] }, false, false]] as const) assert.equal(leads(more, known, film), false, JSON.stringify(more));
+  assert.equal(shows({ target: 7 }, true), null, "used once"); assert.equal(shows({ button: "kick", target: 7 }), null, "somebody else is played");
+  assert.equal(shows({ hint: "move" }), "move"); assert.equal(shows({ hint: "dodge", target: 7 }), "dodge"); assert.equal(shows({ grabs: "grab", target: 7 }), null);
   assert.equal(mayPick(s({}), true), false, "not in wave 1"); assert.equal(mayPick(s({ wave: 2 }), true), true);
   assert.equal(mayPick(s({ wave: 2 }), false), false, "the power is not learned"); assert.equal(mayPick(s({ wave: 2, button: "kick" }), false), true);
-  for (const wave of [1, 2, 3]) for (const button of ["kick", "power"]) for (const known of [true, false]) for (const hint of [null, "swap", "dodge", "kick"]) { const x = powerNext(s({ wave, button, hint }), known, false); assert.ok(!(x.hint && mayPick(x, known))); }
+  for (const wave of [1, 2, 3]) for (const button of ["kick", "power"]) for (const known of [true, false]) for (const hint of [null, "swap", "dodge", "kick"]) { const x = powerNext(s({ wave, button, hint, target: 7 }), known); assert.ok(!(x.hint && mayPick(x, known))); }
 });

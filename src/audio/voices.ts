@@ -143,7 +143,8 @@ export class Voices {
     if (!b) {
       if (gain < 0.01) return;
       const sound = this.store.get(name);
-      if (!sound || !this.room(5, name, t)) return;
+      // Half a step above the notes of the music: when all voices are taken, a note gives way, and he is not silent for a frame or two.
+      if (!sound || !this.room(5.5, name, t)) return;
       const source = this.ctx.createBufferSource(), filter = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
       source.buffer = sound.takes[0]; source.loop = true; source.playbackRate.value = rate;
       filter.type = "lowpass"; filter.Q.value = 0.5; filter.frequency.value = cut;

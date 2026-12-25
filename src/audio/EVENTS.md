@@ -5,6 +5,7 @@ Loudness is the loudest 0.4 s in LUFS, alone, through the real mixer (`lab.event
 | Event | Role | Layers | LUFS | Peak dB | Seconds |
 |---|---|---|---|---|---|
 | kick | quiet attempt | leather tick, clay thump, short air. 4 takes. Sometimes a "hup" | -24.1 | -6.9 | 0.2 |
+| juggle | quiet | a press with nobody in reach: the tap of the kick, smaller and higher. No voice, because it may come often. Loudness reckoned from the kick, not measured | -31 | -14 | 0.2 |
 | ballHit | success | smack, body, wet squelch, a drop. 4 takes. Kalimba note, own "ouch" per kind | -19.9 | -7.6 | 0.5 |
 | ballHit, third in a row | success | the same, higher with each one in the row | -20.2 | -7.6 | 0.3 |
 | ballBlocked shield | counter | paint-can lid that rattles, then his giggle | -23.6 | -6.9 | 0.9 |

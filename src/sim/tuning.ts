@@ -113,6 +113,8 @@ export type Tune = {
   bossWarn: number;
   bossRest: number;
   bossGap: number;
+  /** 1: a child who is stuck at a boss gets a lesson (aid.ts). 0 only in measurements, to see what the puzzle is worth without it. */
+  aid: number;
 };
 
 export function tune(s: LevelSetup): Tune {
@@ -137,5 +139,6 @@ export function tune(s: LevelSetup): Tune {
     bossWarn: 1.6 + 0.5 * up,
     bossRest: 2.4 + 1.4 * ease - 0.2 * hard,
     bossGap: 1.6 * (1 + 0.5 * ease) - 0.2 * hard,
+    aid: 1,
   };
 }

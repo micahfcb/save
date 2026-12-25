@@ -54,7 +54,8 @@ export function knock(w: World, i: number, dx: number, dz: number): boolean {
   const p = w.spec.props[i];
   const wave = w.state.phase === "wave";
   let h = headingOf(dx, dz);
-  if (flying(w).length >= PEPPER.most || (!wave && !pepperPays(w, i, p.pos[0] - dx, p.pos[2] - dz))) {
+  const from = Math.max(1, w.kick.gone);
+  if (flying(w).length >= PEPPER.most || (!wave && !pepperPays(w, i, p.pos[0] - dx * from, p.pos[2] - dz * from))) {
     // The ball flies on, so a plant never stands in the way of a good kick.
     if (w.swung !== w.kick.id) say(w, { type: "pepperSwing", id: p.id, pos: at(p.pos) });
     w.swung = w.kick.id;

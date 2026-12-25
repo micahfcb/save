@@ -44,7 +44,7 @@ function hear(e: GameEvent, change?: (s: GameState) => void) {
 }
 const p: [number, number, number] = [0, 0, 5];
 const ALL: GameEvent[] = [
-  { type: "kick", unit: 0 }, { type: "ballHit", unit: 10, pos: p, row: 0 }, { type: "ballBlocked", pos: p, why: "shield" }, { type: "ballBlocked", pos: p, why: "ghost" }, { type: "ballBlocked", pos: p, why: "wall" }, { type: "ballBounce", pos: p }, { type: "ballBack" }, { type: "bombThrown", unit: 1 }, { type: "bombBurst", pos: p, caught: 0 }, { type: "bombBurst", pos: p, caught: 3 },
+  { type: "kick", unit: 0 }, { type: "juggle", unit: 0 }, { type: "ballHit", unit: 10, pos: p, row: 0 }, { type: "ballBlocked", pos: p, why: "shield" }, { type: "ballBlocked", pos: p, why: "ghost" }, { type: "ballBlocked", pos: p, why: "wall" }, { type: "ballBounce", pos: p }, { type: "ballBack" }, { type: "bombThrown", unit: 1 }, { type: "bombBurst", pos: p, caught: 0 }, { type: "bombBurst", pos: p, caught: 3 },
   { type: "dizzy", unit: 10, pos: p }, { type: "wokeUp", unit: 10 }, { type: "grab", unit: 0, victim: 10 }, { type: "spinTurn", turns: 1 }, { type: "lock", on: "jail" }, { type: "lock", on: "bounce" }, { type: "lock", on: "partner" }, ...(["jail", "bounce", "partner", "miss", "weak"] as const).map((route) => ({ type: "toss" as const, unit: 0, victim: 10, route })), { type: "bounce", pos: p }, { type: "partnerCatch", unit: 1, pos: p },
   ...(["jail", "bounce", "partner"] as const).map((route) => ({ type: "jailed" as const, pos: JAIL, route, boss: false, left: 1 })), { type: "jailed", pos: JAIL, route: "jail", boss: true, left: 0 }, { type: "plop", unit: 10, pos: p }, { type: "swap", from: 0, to: 1 }, { type: "lunge", unit: 13 }, { type: "lungeMissed", unit: 13 }, { type: "squashed", unit: 0, pos: p }, { type: "turned", unit: 0, pos: p }, { type: "rescued", unit: 0, pos: p },
   ...(["ball", "bomb", "power", "nobody", "partner", "hands"] as const).map((why) => ({ type: "refused" as const, why })),
@@ -53,6 +53,10 @@ const ALL: GameEvent[] = [
 test("every event is heard in the same frame, and every sound exists", () => {
   for (const e of ALL) { const k = hear(e); assert.ok(k.hits.length > 0, JSON.stringify(e)); assert.deepEqual([...k.missing], [], JSON.stringify(e)); }
   for (const s of ["tap", "back", "open", "locked", "star", "enter", "swipe"] as const) { const k = desk(); k.d.ui(s); assert.ok(k.named(`ui.${s}`).length === 1 && !k.missing.size, s); }
+});
+test("a press with nobody in reach answers with one small tap, below the kick and without a voice", () => {
+  const tap = hear({ type: "juggle", unit: 0 }).hits, kick = hear({ type: "kick", unit: 0 }).named("kick")[0];
+  assert.equal(tap.length, 1); assert.ok((tap[0].p.gain ?? 1) < (kick.p.gain ?? 1) * 0.6);
 });
 test("silence is a decision only for a lost lock", () => assert.equal(hear({ type: "lock", on: null }).hits.length, 0));
 test("a clever way into the jail adds its own sparkle", () => {

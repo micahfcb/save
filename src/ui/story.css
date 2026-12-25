@@ -53,6 +53,39 @@
 .story .s-cover .me { width: 50%; height: 50%; left: 25%; top: 54%; animation: story-hide 2.4s linear infinite; }
 .story .s-cover .lava { width: 34%; height: 34%; left: 33%; top: 36%; animation: story-splat 2.4s linear infinite; }
 .story .s-cover .robot { animation: story-spit 2.4s linear infinite; }
+/* The same with paper: a tab pulls a flat stand up, and behind it the flag of the Pitch does not reach the hero. It stays in the paper. */
+[data-sign="lift"] .s-lift, [data-sign="shelter"] .s-shelter { display: block; }
+.story .s-lift .stand { width: 84%; height: 84%; left: 8%; top: 0; transform-origin: 50% 82%; animation: story-up 2.1s linear infinite; }
+.story .s-lift .tab { width: 34%; height: 34%; left: 33%; top: 64%; animation: story-tab 2.1s linear infinite; }
+.story .s-lift .hand { width: 34%; height: 34%; left: 44%; top: 76%; animation: story-tug 2.1s linear infinite; }
+.story .s-shelter .him { width: 66%; height: 66%; left: 4%; top: -20%; animation: story-spit 2.4s linear infinite; }
+.story .s-shelter .card { width: 76%; height: 76%; left: 12%; top: 22%; transform-origin: 50% 82%; animation: story-shake 2.4s linear infinite; }
+.story .s-shelter .me { width: 50%; height: 50%; left: 25%; top: 54%; animation: story-hide 2.4s linear infinite; }
+.story .s-shelter .pole { width: 62%; height: 62%; left: 46%; top: -14%; transform-origin: 40% 90%; animation: story-stab 2.4s linear infinite; }
+@keyframes story-stab { 0%, 38% { transform: translate(-30%, -40%) rotate(-20deg) scale(.5); opacity: 0; } 42% { opacity: 1; } 52% { transform: rotate(16deg); } 58% { transform: rotate(2deg); } 64% { transform: rotate(13deg); } 72%, 92% { transform: rotate(8deg); opacity: 1; } 98%, 100% { transform: rotate(8deg); opacity: 0; } }
+@keyframes story-shake { 0%, 50% { transform: none; } 54% { transform: rotate(-4deg) scaleY(.95); } 60% { transform: rotate(3deg); } 66% { transform: rotate(-1.5deg); } 72%, 100% { transform: none; } }
+/* He waits behind the paper, the flag comes and sticks in it, and only then the hand pulls. */
+[data-sign="wait"] .s-wait, [data-sign="close"] .s-close { display: block; }
+.story .s-wait .card { width: 80%; height: 80%; left: 10%; top: 6%; transform-origin: 50% 82%; animation: story-shake2 3.2s linear infinite; }
+.story .s-wait .me { width: 46%; height: 46%; left: 27%; top: 50%; animation: story-breath 3.2s ease-in-out infinite; }
+.story .s-wait .pole { width: 66%; height: 66%; left: 44%; top: -20%; transform-origin: 40% 90%; animation: story-stab2 3.2s linear infinite; }
+.story .s-wait .hand { width: 44%; height: 44%; left: 60%; top: 62%; animation: story-grab2 3.2s linear infinite; }
+@keyframes story-breath { 0%, 24%, 48% { transform: none; } 12%, 36% { transform: scale(1.04, .95) translateY(3%); } 52% { transform: translateY(-9%); } 60%, 100% { transform: none; } }
+@keyframes story-stab2 { 0%, 42% { transform: translate(-30%, -46%) rotate(-20deg) scale(.5); opacity: 0; } 45% { opacity: 1; } 51% { transform: rotate(16deg); } 55% { transform: rotate(2deg); } 59% { transform: rotate(13deg); } 64%, 94% { transform: rotate(8deg); opacity: 1; } 99%, 100% { transform: rotate(8deg); opacity: 0; } }
+@keyframes story-shake2 { 0%, 50% { transform: none; } 53% { transform: rotate(-4deg) scaleY(.95); } 57% { transform: rotate(3deg); } 61% { transform: rotate(-1.5deg); } 66%, 100% { transform: none; } }
+@keyframes story-grab2 { 0%, 62% { transform: translate(50%, 40%); opacity: 0; } 70% { transform: none; opacity: 1; } 76% { transform: scale(.84); } 82% { transform: none; } 88% { transform: scale(.84); } 94% { transform: none; opacity: 1; } 100% { transform: translate(50%, 40%); opacity: 0; } }
+/* Before the kick he flies to the plant. */
+.story .s-close .pepper { width: 62%; height: 62%; left: 40%; top: 4%; }
+.story .s-close .me { width: 56%; height: 56%; left: 20%; top: 38%; animation: story-near 1.8s ease-in-out infinite; }
+@keyframes story-near { 0% { transform: translateX(-74%); opacity: 0; } 12% { opacity: 1; } 58%, 90% { transform: none; opacity: 1; } 66% { transform: scale(1.08, .92); } 74% { transform: none; } 100% { transform: none; opacity: 0; } }
+/* He stands in the light, the ghost flies at him, he jumps aside, and in the light the ghost turns solid. The beads show how long the lantern still burns. */
+[data-sign="bait"] .s-bait { display: block; }
+.story .s-bait .beads { display: none; } .lamp-sign .s-bait .beads { display: block; position: absolute; inset: -11%; } .story .s-bait .beads img { inset: 0; }
+.story .s-bait .post { width: 66%; height: 66%; left: 17%; top: -16%; }
+.story .s-bait .him { width: 62%; height: 62%; left: 24%; top: 22%; transform-origin: 50% 80%; animation: story-dive 2.8s linear infinite; }
+.story .s-bait .me { width: 48%; height: 48%; left: 28%; top: 50%; animation: story-bait 2.8s linear infinite; }
+@keyframes story-bait { 0% { transform: translateX(-120%); opacity: 0; } 6% { opacity: 1; } 20%, 46% { transform: none; } 56%, 92% { transform: translate(-66%, 6%); opacity: 1; } 100% { transform: translate(-66%, 6%); opacity: 0; } }
+@keyframes story-dive { 0%, 14% { transform: translate(80%, -60%) scale(.8); opacity: 0; } 24%, 40% { transform: translate(62%, -44%) scale(.85); opacity: .45; } 54% { transform: none; opacity: .5; } 57% { transform: scale(1.18, .86); opacity: 1; } 64% { transform: scale(.94, 1.07); } 70%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 @keyframes story-hide { 0% { transform: translateX(-110%); opacity: 0; } 8% { opacity: 1; } 28%, 92% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 @keyframes story-splat { 0%, 46% { transform: translateY(-88%) scale(.3); opacity: 0; } 48% { opacity: 1; } 58% { transform: none; } 62% { transform: scale(1.3, .7); } 68%, 90% { transform: none; opacity: 1; } 98%, 100% { opacity: 0; } }
 @keyframes story-spit { 0%, 32% { transform: none; } 42% { transform: scale(1.1, .9); } 48% { transform: scale(.94, 1.1); } 56%, 100% { transform: none; } }

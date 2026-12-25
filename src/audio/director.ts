@@ -311,6 +311,7 @@ export class Director {
     const unit = (id: number) => s.units.find((u) => u.id === id), hero = unit(s.active), b = s.boss;
     switch (e.type) {
       case "kick": { const u = unit(e.unit); this.say("kick", "action", { from: u?.pos }); if (Math.random() < 0.45) this.speak(u, "hup"); break; }
+      case "juggle": this.say("kick", "action", { from: unit(e.unit)?.pos, gain: 0.45, rate: 1.25 }); break; // nobody to kick, or nobody for the power: a small tap on the foot
       case "ballHit": { // in a row, each one lifts the note
         this.say("ballHit", "reward", { from: e.pos, rate: 1 + 0.05 * e.row }); this.step("kalimba", 2 + Math.min(8, e.row * 2), 0.9, 0.03);
         if (isBoss(e.unit)) { if (b) this.boss?.voice(this.desk, "hurt", e.unit, b, e.pos); } else this.speak(unit(e.unit), "ouch", { delay: 0.05 });

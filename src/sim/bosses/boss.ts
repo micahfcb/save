@@ -52,6 +52,10 @@ export type BossRules = {
   across?(w: World, u: Body): V3 | null;
   /** Would a pull at the tab of this stand bring him down now? With `now` it does. */
   tab?(w: World, prop: number, now: boolean): boolean;
+  /** The hero has to be the bait now, so his friends always jump aside from what is meant for him. */
+  bait?(w: World): boolean;
+  /** So many seconds a lantern burns that is lit now. */
+  burn?(w: World): number;
   /** The tab of this stand cannot be pulled now. */
   fixed?(w: World, prop: number): boolean;
   /**

@@ -92,6 +92,11 @@ function stepStale(w: World): void {
   w.stale = s.phase !== "boss" || on ? 0 : w.stale + STEP;
 }
 
+/** The partner shows the trick now. Or it has worked: a flag sits in a stand and waits to be pulled, or after a lesson the ghost is solid in the light. */
+const pays = (w: World): boolean => {
+  const b = w.state.boss;
+  return !!b && (b.x.teach > 0 || (b.id === "ghost" && b.x.shows > 0 && b.act === "rest" && b.solid > 0.5) || (b.id === "pitch" && (b.parts ?? []).some((p) => p.act === "stuck" && ((p as { prop?: number }).prop ?? -1) >= 0)));
+};
 const open = (w: World, h: string) => w.hints[h].done < ENOUGH[h];
 
 /** Does something solid stand between these two places? What he lies on or in does not count. */
@@ -139,6 +144,11 @@ function choose(w: World): Hint | null {
     }
   }
   if (open(w, "dodge") && s.warnings.some((d) => covers(d, a.pos[0], a.pos[2], 0.5))) return "dodge";
+  // That moment is short, and it is what the child has waited for. A turned friend waits, and gets a small arrow from the display.
+  if (lies && pays(w)) {
+    s.hintAt = lies.at;
+    return lies.hint;
+  }
   // A boss who can be lifted, and nobody comes: the hint returns after a moment, however often he has done it. At once when a wall stands before him.
   w.lies = lies?.hint === "grab" ? w.lies + STEP : 0;
   if (w.lies > 0 && w.lies <= 2 && walled(w, a.pos, lies!.at!)) w.lies = 3;

@@ -202,7 +202,7 @@ function fly(w: World): void {
   for (const p of w.spec.props) {
     if (p.kind !== "lantern" || distToLine(p.pos[0], p.pos[2], x, z, tx, tz) > 0.5 + BALL.r) continue;
     // A lantern that burns already lets the ball pass, so it never protects the boss.
-    if (!lightLamp(w, p.id)) continue;
+    if (!lightLamp(w, p.id, (w.state.phase === "boss" && w.boss?.burn?.(w)) || undefined)) continue;
     k.hit = true;
     goBack(w);
     return;

@@ -31,8 +31,8 @@ const ball: Move = {
 const lob: Reach = { range: BOMB.reach + BOMB.r * 0.8, speed: BOMB.reach / BOMB.flight, ground: false, lids: false };
 const bomb: Move = { button: "bomb", reach: () => lob, ready: (w) => w.state.bombBack >= 1, use: throwBomb, why: "bomb" };
 
-/** A boss hero's own move, against crooks. At everything else he kicks, so no boss needs to know who is in the team. */
-const power: Move = { button: "power", reach: (_w, u) => powerOf(u)!.reach, ready: powerReady, use: usePower, why: "power" };
+/** A boss hero's own move, against crooks. At everything else he kicks, so no boss needs to know who is in the team. Nobody there: he only juggles, and the power stays ready. */
+const power: Move = { button: "power", reach: (_w, u) => powerOf(u)!.reach, ready: powerReady, use: (w, u) => (w.shot.at === null ? juggle(w, u) : usePower(w, u)), why: "power" };
 const thing = (w: World) => w.shot.at === "boss" || w.shot.at === "prop";
 /** He looks with the ball first. When that would be a crook, or nobody in a wave, he looks again with his power. */
 function starMove(w: World, u: Body): Move {

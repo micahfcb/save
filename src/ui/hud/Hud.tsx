@@ -22,12 +22,12 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
       <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid", "hit", "round", "rub", "stick"]} /></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lift", "shelter", "wait", "close", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid", "hit", "round", "rub", "stick", "bait"]} /></div>
       {/* A turned friend, while the large sign shows a pepper that he can kick now. */}
       <div className="marker mate"><Pic name="marker" /></div>
-      {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
+      {/* The trick of the ghost without a word: the ball lights the lantern, the hero stands in its light, the ghost flies at him, and in the light he turns solid. */}
       <div className="lesson"><b><i /></b>
-        <span className="for-ghost"><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></span>
+        <span className="for-ghost"><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /><Pic name="lamine" className="me" /></span>
         {/* With the peg on his nose the ball bounces off. Without it, a kick breaks the word into letters. */}
         <span className="for-word">{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} className={`l${i}`} />)}<Pic name="nose" className="nose" /><Pic name="peg" className="peg" /><Pic name="ball" className="ball" /></span>
         {/* A pull at the tab, and the stand flops down on whoever hides behind it. */}

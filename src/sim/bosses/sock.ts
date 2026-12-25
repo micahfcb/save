@@ -28,6 +28,8 @@
  * `dive`, acts down, under, up in the same hole), and it falls into the wool behind him (event `miss`). From then on they
  * count, also on a later visit. While he is tied he cannot dive.
  *
+ * From stage 2 on the second pepper of a stage wants a kick from near its plant (NEAR).
+ *
  * STAGES. 1: one pepper, one attack each time. 2: two peppers, two attacks. 3: two peppers, two attacks, and a grabber helps him.
  *
  * PARTS (boss.parts), always two. Ids in events: -2 and -3.
@@ -46,6 +48,7 @@
  *   m0       id of the warning of the lane. m1: the one of the ring. 0 none
  *   m2       id of the ring of the hole that only trembles
  *   wide     1 when a pepper counts. In round 1 from his first attack on (stage 1: at once), later only while his mouth stands open
+ *   at, took  the plant of the lesson, by place in `props`, and its length so far. The rest of the help is in aid.ts (event `teach`)
  *   (own memory of the rules: holds, flew, turn, sweet, seen, dived, back, calls)
  *
  * EVENTS { type: "boss", what }
@@ -54,12 +57,14 @@
  */
 import { STEP, type Boss, type V3 } from "../../contract.ts";
 import { HOLES } from "../../worlds/felt.ts";
+import { aidX, beginLesson, gotOn, hammers, stepAid, teacherOf, waitsForHim, wantsLesson } from "../aid.ts";
 import { bossPrey } from "../attack.ts";
 import { hitHero } from "../caught.ts";
 import { covers, endWarning, findWarning, warnLine, warnRing } from "../danger.ts";
 import { cast } from "../ground.ts";
 import { clamp, dirX, dirZ, distToLine, headingOf, hyp, turnTo, wrap } from "../math.ts";
-import { coming, freeWay, ripe } from "../peppers.ts";
+import { canKick, kick } from "../ball.ts";
+import { coming, freeWay, pepperPays, ripe } from "../peppers.ts";
 import { BALL } from "../tuning.ts";
 import { sendHunter, win } from "../waves.ts";
 import { BOSS, active, at, flatDist, say, units, type World } from "../world.ts";
@@ -87,6 +92,9 @@ const THREAD = { out: 1.9, aside: 0.6, /** The sign shows from so near. */ call:
 const BEHIND = 1.6;
 /** Grabbers beside him, by stage. */
 const FANS = [0, 0, 1];
+
+/** From stage 2 on a pepper wants a kick from so near. The arrow leads there. */
+const NEAR = 3.2;
 
 const boss = (w: World) => w.state.boss!;
 const button = (b: Boss) => b.parts![0] as Part;
@@ -206,6 +214,50 @@ function down(w: World, b: Boss): void {
   tell(w, "down");
 }
 
+// --- Help
+
+/**
+ * The lesson: the partner flies to a pepper that would reach him now and waits beside it. When more than one is missing and he has a ball he kicks it himself, and the last one is always
+ * left to the child. Whoever plays Super Sprinkle and has thrown him candy gets the kick for it. After a lesson a pepper counts from any distance.
+ */
+const LESSON = { longest: 12, beside: 2, hungry: 1.2 };
+const beside: V3 = [0, 0, 0];
+const eased = (w: World, b: Boss) => b.x.shows > 0 && w.tune.aid > 0 && !hammers(b);
+function lesson(w: World, b: Boss): void {
+  if (w.state.phase !== "boss") return;
+  const candy = b.act === "yum" && eased(w, b) && !canKick(active(w));
+  if (!b.x.teach) {
+    if (!UP.has(b.act) || coming(w) || !(candy || wantsLesson(w, b))) return;
+    const i = pepperFor(w, b.x.hole);
+    if (i < 0) return;
+    if (candy) b.x.teach = 1;
+    else {
+      beginLesson(b);
+      tell(w, "teach", w.spec.props[i].pos);
+    }
+    b.x.at = i;
+    b.x.took = 0;
+  }
+  const u = teacherOf(w);
+  b.x.took += STEP;
+  if (!u || b.x.took > LESSON.longest || active(w).carries !== undefined || !UP.has(b.act) || !ripe(w, b.x.at) || coming(w)) {
+    b.x.teach = 0;
+    return;
+  }
+  const p = w.spec.props[b.x.at].pos;
+  const to = behind(b, p);
+  if (hyp(u.pos[0] - to[0], u.pos[2] - to[2]) > 1 || (!candy && b.x.hits >= b.x.need - 1) || !pepperPays(w, b.x.at, u.pos[0], u.pos[2]) || !canKick(u) || w.state.ball.state !== "ready") return;
+  w.shot.heading = headingOf(p[0] - u.pos[0], p[2] - u.pos[2]);
+  kick(w, u);
+}
+/** Beside the plant, on the side away from him. */
+function behind(b: Boss, p: V3): V3 {
+  const d = hyp(p[0] - b.pos[0], p[2] - b.pos[2]) || 1;
+  beside[0] = p[0] + ((p[0] - b.pos[0]) / d) * LESSON.beside;
+  beside[2] = p[2] + ((p[2] - b.pos[2]) / d) * LESSON.beside;
+  return beside;
+}
+
 // --- The lane
 
 /** Where a bite or a button would end now: past the hero, or at the wall that is in the way. */
@@ -242,7 +294,7 @@ function endLane(w: World, b: Boss): void {
   endWarning(w, b.x.m0);
   b.x.m0 = 0;
 }
-const hungry = (w: World, b: Boss) => go(b, "hungry", w.tune.bossRest + 1.8);
+const hungry = (w: World, b: Boss) => go(b, "hungry", w.tune.bossRest + 1.8 + (eased(w, b) ? LESSON.hungry * Math.min(3, b.x.shows) : 0));
 /** Round 3, after his first attack: the end of the thread has come loose, and lies there until he goes down. */
 function loose(w: World, b: Boss): void {
   if (!coward(w) || thread(b).act !== "none") return;
@@ -380,7 +432,7 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
       b.x.back = 2;
       go(b, "up", TIME.up);
       tell(w, "up");
-    } else if (active(w).act !== "squashed") shake(w, b);
+    } else if (active(w).act !== "squashed" && !waitsForHim(w, b)) shake(w, b);
   },
   shake(w, b) {
     look(w, b, 4);
@@ -406,7 +458,7 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
   },
   look(w, b) {
     look(w, b, 5);
-    if (b.t >= b.dur && !coming(w)) attack(w, b);
+    if (b.t >= b.dur && !coming(w) && !waitsForHim(w, b)) attack(w, b);
   },
   aim(w, b) {
     if (!aimed(w, b)) return;
@@ -501,6 +553,7 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
       return;
     }
     b.stage++;
+    gotOn(b);
     b.x.hits = b.x.dived = 0;
     b.x.need = 2;
     go(b, "slip", TIME.slip);
@@ -529,7 +582,7 @@ export const sock: BossRules = {
       parts: [part("spit"), part("thread")],
       x: {
         mouth: 0, gulp: -1, ate: 0, sick: 0, hole: HOLES.findIndex(([x, z]) => x === p[0] && z === p[2]), fake: -1, tx: 0, tz: 0, ball: 0,
-        hits: 0, need: stage === 1 ? 1 : 2, m0: 0, m1: 0, m2: 0, dived: 0, calls: 0, back: 0, holds: 0, flew: 0, turn: 0, wide: 1, sweet: 0, seen: 0,
+        hits: 0, need: stage === 1 ? 1 : 2, m0: 0, m1: 0, m2: 0, dived: 0, calls: 0, back: 0, holds: 0, flew: 0, turn: 0, wide: 1, sweet: 0, seen: 0, at: 0, took: 0, ...aidX(),
       },
     };
   },
@@ -544,6 +597,8 @@ export const sock: BossRules = {
     b.t += STEP;
     for (const p of b.parts!) p.t += STEP;
     if (b.act === "hungry") startle(w, b);
+    stepAid(w, b);
+    lesson(w, b);
     ACTS[b.act](w, b);
     if (wary(w)) b.x.wide = OPEN.has(b.act) ? 1 : 0;
     stepSpit(w, b);
@@ -607,6 +662,7 @@ export const sock: BossRules = {
       const b = boss(w);
       const p = w.spec.props[i].pos;
       // A plant behind his back: the ball would only meet him.
+      if (b.stage > 1 && b.x.hits > 0 && !eased(w, b) && hyp(p[0] - x, p[2] - z) > NEAR) return false;
       return UP.has(b.act) && !!b.x.wide && !b.x.holds && reaches(w, i, b.x.hole) && distToLine(b.pos[0], b.pos[2], x, z, p[0], p[2]) > R + BALL.r;
     },
     mouth: (w) => mouth(boss(w)),
@@ -623,6 +679,7 @@ export const sock: BossRules = {
       if (tight) go(thread(b), "tight");
       giveBack(w, b);
       b.x.hits++;
+      gotOn(b);
       b.x.ate = 2;
       go(b, "swallow", TIME.swallow);
       say(w, { type: "ballHit", unit: BOSS, pos: at(b.pos), row: 1 });
@@ -647,6 +704,8 @@ export const sock: BossRules = {
     tell(w, "thread", thread(b).pos);
     return true;
   },
+  // In a lesson the partner waits at the plant.
+  across: (w) => (boss(w).x.teach ? behind(boss(w), w.spec.props[boss(w).x.at].pos) : null),
   posOf: (w, id) => (id === BOSS ? boss(w).pos : boss(w).parts![-2 - id].pos),
   turn(w, _id, heading) {
     boss(w).heading = heading;

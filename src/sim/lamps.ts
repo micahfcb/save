@@ -3,7 +3,7 @@ import { STEP } from "../contract.ts";
 import { at, say, type World } from "./world.ts";
 
 /** Lanterns: a kick lights one, and it burns down. The boss of the world decides what its light does. */
-export const BURN = 9;
+export const BURN = 13;
 
 export function lightLamp(w: World, id: string, seconds = BURN): boolean {
   const i = w.spec.props.findIndex((p) => p.id === id && p.kind === "lantern");

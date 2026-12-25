@@ -20,7 +20,9 @@ export type Reach = { range: number; speed: number; ground: boolean; lids: boole
  * Somebody who attacks right now comes first. Everything else is equal, also a boss who only laughs about it:
  * to find out what helps against him is his puzzle, and the aim does not solve it.
  */
-const ORDER = { attacker: 0, any: 1 };
+/** `beside`: he has gone to a pepper plant, and it would hit the boss now. Then the plant is meant, and not the boss behind it. */
+const ORDER = { attacker: 0, beside: 0.5, any: 1 };
+const BESIDE = 3.2;
 type Pick = { key: string; id: number | null; prop: string | null; at: "crook" | "boss" | "prop"; sure: boolean; order: number; d: number; h: number };
 const best: Pick = { key: "", id: null, prop: null, at: "crook", sure: false, order: 9, d: 0, h: 0 };
 const way = { h: 0, d: 0 };
@@ -108,7 +110,7 @@ export function findTarget(w: World, u: Body, how: Reach): void {
       const p = w.spec.props[i];
       const lamp = p.kind === "lantern" && s.boss !== null && s.props[i].on <= 0;
       if (!lamp && !(p.kind === "pepper" && pepperPays(w, i, u.pos[0], u.pos[2]))) continue;
-      if (reaches(w, u, how, p.pos[0], p.pos[2], 0, 0, 0.5)) offer(`p${i}`, null, p.id, "prop", ORDER.any);
+      if (reaches(w, u, how, p.pos[0], p.pos[2], 0, 0, 0.5)) offer(`p${i}`, null, p.id, "prop", !lamp && s.phase === "boss" && way.d < BESIDE ? ORDER.beside : ORDER.any);
     }
   }
   shot.at = null;

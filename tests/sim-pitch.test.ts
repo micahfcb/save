@@ -32,11 +32,22 @@ function dodge(w: World): Log {
   l.all.push(...more.all);
   return l;
 }
+/** The hero waits behind the near stand in the west, and he pokes at him until a flag sits in it. */
+function hide(w: World): Log {
+  if (!w.turnedOn[2]) flip(w, 2);
+  put(active(w), -6.5, 6.4);
+  Object.assign(boss(w), { act: "drift", t: 0, dur: 1, pos: [-6.5, 0, -5], heading: Math.PI });
+  boss(w).x.turn = 0;
+  return run(w, 9, {}, () => boss(w).act === "tug");
+}
 /** Lies there with his mouth open, and the hero stands before him with the ball. */
 function lies(w: World): World {
-  dodge(w);
-  const f = boss(w).parts!.find((p) => p.act === "stuck")!;
-  put(active(w), f.pos[0], f.pos[2] + 1);
+  if (boss(w).stage > 1) hide(w);
+  else {
+    dodge(w);
+    const f = boss(w).parts!.find((p) => p.act === "stuck")!;
+    put(active(w), f.pos[0], f.pos[2] + 1);
+  }
   run(w, 0.1);
   run(w, 0.3, take);
   run(w, 1.2, {}, () => boss(w).act === "lying" && boss(w).x.mouth > 0.9);
@@ -310,4 +321,116 @@ test("whoever feeds his shut mouth on and on: he pokes all the same", () => {
 test("a learned sign comes back after 40 s without getting on", () => {
   const { signs } = learned(false);
   assert.ok(signs.length > 0 && signs[0] >= 40, `first sign at ${signs[0]} s`);
+});
+
+test("from stage 2 on a flag slips out of the ground, and only a stand with the hero behind it holds one", () => {
+  for (const stage of [2, 3]) {
+    const w = fight(stage);
+    run(w, 0.05);
+    assert.equal(w.state.hint, "tab", "all stands lie flat: one has to come up first");
+    dodge(w);
+    const f = boss(w).parts!.find((p) => p.act === "stuck");
+    if (f) {
+      put(active(w), f.pos[0], f.pos[2] + 1);
+      run(w, 0.1);
+      assert.equal(w.state.grabTarget, null, "nothing to pull");
+      run(w, 1);
+      assert.notEqual(f.act, "stuck");
+    }
+    flip(w, 2);
+    put(active(w), -6.5, 9.5);
+    Object.assign(boss(w), { act: "drift", t: 0, dur: 9 });
+    run(w, 0.05);
+    assert.equal(w.state.hint, "cover");
+    assert.deepEqual(w.state.hintAt, w.spec.props[2].pos);
+    const l = hide(w);
+    assert.ok(!l.all.some((x) => x.e.type === "squashed" && x.e.unit === active(w).id), "it is a shelter");
+    run(w, 0.05);
+    assert.equal(w.state.hint, "tab");
+    const falls = new Set<string | null>();
+    assert.ok(did(run(w, 1, (t) => (boss(w).act === "fall" && falls.add(w.state.hint), take(t))), "pull"));
+    assert.deepEqual([...falls], [null], "he falls: no sign asks for the stand again");
+    assert.equal(boss(w).act, "lying");
+  }
+});
+
+test("a stand that gives shelter does not fold for a pull in vain", () => {
+  const w = fight(2);
+  put(active(w), -6.5, 6.4);
+  boss(w).dur = 9;
+  run(w, 0.2);
+  run(w, 0.5, take);
+  assert.equal(w.turnedOn[2], true, "it came up");
+  run(w, 0.6);
+  run(w, 0.5, take);
+  assert.equal(w.turnedOn[2], true, "and stays up");
+});
+
+test("one big ball in the mouth is enough for a stage, then he only pokes", () => {
+  const w = fight(2);
+  boss(w).x.big = 1;
+  for (let i = 0; i < 3; i++) {
+    Object.assign(boss(w), { act: "drift", t: 0, dur: 0.1 });
+    for (const u of units(w)) if (u.side === "hero") u.mind.safe = 9;
+    assert.ok(!did(run(w, 8, {}, () => boss(w).act === "tug"), "shoot"));
+  }
+});
+
+test("whoever hides is not hit from the side: he comes round to the other side of the stand, and his flag goes into it", () => {
+  for (const [x, z] of [[4, 6], [-16, 6], [-6.5, 14], [0, 0]]) for (const stage of [2, 3]) {
+    const w = fight(stage);
+    flip(w, 2);
+    put(active(w), -6.5, 6.4);
+    Object.assign(boss(w), { act: "drift", t: 0, dur: 1, pos: [x, 0, z] });
+    Object.assign(boss(w).x, { turn: 0, big: 1 });
+    let held = 0;
+    const l = run(w, 40, () => ((held += boss(w).parts!.some((f) => f.act === "stuck" && f.dur > 6) ? 1 : 0), {}));
+    assert.ok(!l.all.some((e) => e.e.type === "squashed" && e.e.unit === active(w).id), `stage ${stage}, from ${x}, ${z}: hit behind the stand`);
+    assert.ok(held > 60, `stage ${stage}, from ${x}, ${z}: no flag sat fast`);
+  }
+});
+
+test("from stage 2 on, after a hit two pokes come down on both sides of him, and the third means him again", () => {
+  const w = fight(3), me = active(w).id, hits: number[] = [];
+  boss(w).x.big = 1;
+  let pokes = 0;
+  run(w, 60, () => {
+    for (const e of w.state.events) {
+      if (e.type === "boss" && e.what === "poke") pokes++;
+      if (e.type === "squashed" && e.unit === me) hits.push(pokes);
+    }
+    // He only stands there.
+    active(w).hearts = 2;
+    return {};
+  });
+  assert.ok(hits.length >= 2, `${hits}`);
+  hits.slice(1).forEach((n, i) => assert.equal(n - hits[i], 3, `${hits}`));
+});
+
+test("from stage 2 on one flag of each pair means the played hero, and all four take part", () => {
+  const w = fight(2), seen = new Set<string>();
+  boss(w).x.big = 1;
+  run(w, 45, () => {
+    for (const u of units(w)) if (u.side === "hero") u.mind.safe = 9;
+    const now = boss(w).parts!.filter((f) => f.act === "aim").map((f) => f.id);
+    assert.ok(now.length <= 2);
+    now.forEach((id) => seen.add(id));
+    if (boss(w).act === "aim" && now.length === 2) assert.ok(boss(w).parts!.some((f) => f.act === "aim" && Math.abs((f as never as { aside: number }).aside) < 1), "one means him");
+    return {};
+  });
+  assert.deepEqual([...seen].sort(), ["flag1", "flag2", "flag3", "flag4"]);
+});
+
+test("at every stand, on every side of its tab, one of his flags comes to sit in it: also at the edge of the page and when he comes from behind the hero", () => {
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) for (const [x, z] of [[0, 0], [-12, -6]]) {
+    const w = fight(3);
+    if (!w.turnedOn[i]) flip(w, i);
+    const tab = w.spec.props[i].pos;
+    put(active(w), tab[0] + Math.sin((k * Math.PI) / 4) * 1.2, tab[2] + Math.cos((k * Math.PI) / 4) * 1.2);
+    Object.assign(boss(w), { act: "drift", t: 0, dur: 1, pos: [x, 0, z] });
+    Object.assign(boss(w).x, { turn: 0, big: 1 });
+    const sits = () => boss(w).parts!.some((f) => f.act === "stuck" && f.dur > 6);
+    run(w, 25, () => { for (const u of units(w)) if (u.side === "crook") put(u, 18, 0); return {}; }, sits);
+    assert.ok(sits(), `stand ${i + 1}, side ${k}, from ${x}, ${z}`);
+  }
 });

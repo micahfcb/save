@@ -55,6 +55,22 @@ test("the button says power before a crook, and a press uses it once: start, hit
   }
 });
 
+test("a press with nobody in reach keeps the power: a juggle that hurts nobody, and it is ready at once for the one who comes", () => {
+  for (const kind of ALL) {
+    const { w, c } = scene(kind, [[0, -12]]);
+    run(w, 0.05);
+    assert.equal(w.state.button, "power", kind);
+    assert.equal(w.state.target, null, kind);
+    const l = run(w, 1, press);
+    assert.ok(has(l, "juggle") && l.all.find(({ e }) => e.type === "juggle")!.t < 0.1, `${kind}: it answers at once`);
+    assert.ok(!has(l, "power") && !has(l, "refused"), kind);
+    assert.equal(w.state.powerBack, 1, kind);
+    put(c[0], active(w).pos[0], active(w).pos[2] - 2);
+    const m = run(w, 1.6, press);
+    assert.ok(has(m, "power") && down(c) === 1, `${kind}: ${c[0].act}`);
+  }
+});
+
 test("a group: each power reaches as many as it promises", () => {
   const row: [number, number][] = [[0, 2], [0.3, -0.5], [-0.3, -3], [0, -5]];
   const heap: [number, number][] = [[-1, 1.5], [1, 1.5], [0, 1.2], [0, 2.5]];

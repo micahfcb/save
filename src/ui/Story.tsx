@@ -1,7 +1,7 @@
 /** What to do, played by small things of clay on a golden dish. The element around it, or itself, names the one that shows: `data-sign`. */
 import { Pic } from "./pic.tsx";
 
-export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | "trick" | "goal" | "lid" | "hit" | "round" | "rub" | "stick" | Exclude<News, "sock-2" | "sock-3">;
+export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lift" | "shelter" | "wait" | "close" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | "trick" | "goal" | "lid" | "hit" | "round" | "rub" | "stick" | "bait" | Exclude<News, "sock-2" | "sock-3">;
 /** What a boss does more in his second and third round: boss and round. */
 export type News = "ghost-2" | "ghost-3" | "word-2" | "word-3" | "pitch-2" | "pitch-3" | "robot-2" | "robot-3" | "sock-2" | "sock-3";
 /** Those in the small square film. The sock has films of his own. */
@@ -10,6 +10,7 @@ export const ALL_NEWS: Sign[] = ["ghost-2", "ghost-3", "word-2", "word-3", "pitc
 export const Dizzy = ({ name, className = "" }: { name: string; className?: string }) => <span className={`dizzy ${className}`}><Pic name={name} /><Pic name="star-on" className="star" /><Pic name="star-on" className="star two" /></span>;
 const BOSS = <span className="spelled">{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} />)}</span>;
 const STORIES: Record<Sign, React.ReactNode> = {
+  bait: <><span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /></span><Pic name="bed-gold" /><Pic name="lantern-lit" className="post" /><Pic name="ghost-1" className="him" /><Pic name="lamine" className="me" /></>,
   lamp: <><Pic name="bed-gold" /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ball" className="ball" /></>,
   door: <><Pic name="bed" /><Pic name="door-post" className="post" /><Pic name="door" className="leaf" /><Pic name="ball" className="ball" /></>,
   nose: <><Pic name="bed" /><Pic name="nose" className="nose" /><Pic name="ball" className="ball" /></>,
@@ -22,6 +23,10 @@ const STORIES: Record<Sign, React.ReactNode> = {
   pop: <><Pic name="bed" /><Pic name="card" className="stand" /><Dizzy name="crook-sneak" /><Pic name="can-ring" className="tab" /><Pic name="hand" className="hand" /></>,
   raise: <><Pic name="bed" /><Pic name="card" className="stand" /><Pic name="can-ring" className="tab" /><Pic name="hand" className="hand" /></>,
   cover: <><Pic name="bed" /><Pic name="robot-1" className="robot" /><Pic name="card" className="card" /><Pic name="lava" className="lava" /><Pic name="lamine" className="me" /></>,
+  wait: <><Pic name="bed" /><Pic name="stand" className="card" /><Pic name="flag" className="pole" /><Pic name="lamine" className="me" /><Pic name="hand" className="hand" /></>,
+  close: <><Pic name="bed" /><Pic name="pepper" className="pepper" /><Pic name="lamine" className="me" /></>,
+  lift: <><Pic name="bed" /><Pic name="stand" className="stand" /><Pic name="tab" className="tab" /><Pic name="hand" className="hand" /></>,
+  shelter: <><Pic name="bed" /><Pic name="pitch-1" className="him" /><Pic name="flag" className="pole" /><Pic name="stand" className="card" /><Pic name="lamine" className="me" /></>,
   lump: <><Pic name="bed" /><Pic name="robot-1" className="robot" /><Pic name="card" className="card" /><Pic name="lump" className="lump" /><Pic name="ball" className="ball" /></>,
   pepper: <><Pic name="bed" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /></>,
   fling: <><Pic name="bed" /><Dizzy name="crook-sneak" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /></>,

@@ -1,10 +1,11 @@
 import { STEP, type Boss, type V3 } from "../../contract.ts";
+import { aidX, beginLesson, gotOn, hammers, mateKicks, stagger, stepAid, teacherOf, waitsForHim, wantsLesson } from "../aid.ts";
 import { bossPrey } from "../attack.ts";
 import { hitHero } from "../caught.ts";
 import { covers, endWarning, findWarning, warnLine, warnRing } from "../danger.ts";
 import { pushOut } from "../ground.ts";
 import { dirX, dirZ, distToLine, headingOf, turnTo, wrap, hyp } from "../math.ts";
-import { blowOut, lampAt, lightLamp } from "../lamps.ts";
+import { blowOut, BURN, lampAt, lightLamp } from "../lamps.ts";
 import { BALL } from "../tuning.ts";
 import { win } from "../waves.ts";
 import { BOSS, active, at, say, units, type World } from "../world.ts";
@@ -12,13 +13,19 @@ import { makeBulk, makeSpot, type BossRules, type Bulk, type Spot } from "./boss
 
 /**
  * The Ghost. Kicks fly through him, except in the light of a lantern or full of sprinkles.
+ * He goes round the light by himself, so the hero has to be the bait.
  * The plan: light a lantern, stand in its light, step aside when he swoops. He comes to rest where you stood, in the light. Kick.
+ * In stage 1 he does not avoid the light yet, so a lantern that is lit beside him is enough. From stage 2 on it takes the bait.
+ * Help for whoever is stuck: easier dives after each one in vain (EASY), and his partner is the bait once (LESSON, see aid.ts).
  *
  * Acts: rise, show, startled (the intro) / drift, aim, swoop, rest / draw, boo (from stage 2) / inhale, blow (stage 3)
  *       hurt (a kick has counted, one more is needed), stuck, dizzy, carried, flying, jailed, slip.
  * x:    light 1 while a lantern reaches him. glue: seconds of sprinkles left. giggle: seconds since a kick went through, counting down.
  *       turn: number of attacks so far. gx, gz: where he goes. mark: his warning. again: 1 when a second swoop follows.
  *       lamp: place in `props` of the lantern that he blows at (-1 none). fromX, fromZ: start of a slide.
+ *       bait: 1 from the end of a swoop until he is out of the light.
+ *       lured: 1 while he dives at a hero who is the bait in the light: he has to step aside now.
+ *       fails: swoops in this stage that did not end in the light. at, took, stood: the lantern of the lesson, its length, and the time that the partner stands there.
  *       proud: 1 when this swoop has caught somebody. hits: kicks that counted in this stage. seen: the last kick that met him.
  */
 
@@ -34,6 +41,13 @@ const GLUE = 2.5;
 /** Kicks in the light until he is dizzy. One is enough at first. Every one makes him smaller, so the progress shows. */
 const kicksFor = (w: World, b: Boss) => (w.state.setup.round === 1 && b.stage === 1 ? 1 : 2);
 const HURT = 0.62;
+/** For each swoop that did not end in the light he dives slower and is announced longer, and the next lantern burns longer. All gone with a kick that counts. */
+const EASY = { most: 3, slower: 1.6, warn: 0.2, burn: 5 };
+/** When the partner shows it: the wait for him, the pause in the light, and how long the ghost is dazzled. It waits a while until the hero is near a lantern. */
+const LESSON = { longest: 9, near: 2.6, look: 0.7, dazzled: [7, 10, 13], waits: 12, close: 8 };
+/** He has been hit just now, and he is the bait: so far beside him the swoop goes. */
+const BESIDE = 2.1;
+const easy = (w: World, b: Boss) => (w.tune.aid && !hammers(b) ? Math.min(EASY.most, b.x.fails) : 0);
 
 type Plan = "swoop" | "boo" | "inhale";
 const PLANS: Plan[][] = [["swoop"], ["swoop", "boo"], ["swoop", "inhale", "swoop", "boo"]];
@@ -43,7 +57,7 @@ function go(b: Boss, act: string, dur = 0): void {
   b.t = 0;
   b.dur = dur;
 }
-const tell = (w: World, what: string) => say(w, { type: "boss", what, pos: at(w.state.boss!.pos), stage: w.state.boss!.stage });
+const tell = (w: World, what: string, pos: V3 = w.state.boss!.pos) => say(w, { type: "boss", what, pos: at(pos), stage: w.state.boss!.stage });
 const free = (b: Boss) => b.act !== "hurt" && b.act !== "carried" && b.act !== "flying" && b.act !== "jailed" && b.act !== "slip" && b.act !== "dizzy" && b.act !== "rise";
 
 /** Moves him towards a place. He floats over low things, but never rests inside a house. */
@@ -58,16 +72,62 @@ function float(w: World, b: Boss, x: number, z: number, speed: number, near = 0.
   pushOut(w.ground, b.pos, R);
   return false;
 }
+/**
+ * He knows what light does to him, so whoever wants him in it has to be the bait. A drift goes round the lit circles. When a lantern
+ * is lit beside him he slips out of its light at once. Only after a swoop he is dazzled and slow. True while he slips out.
+ */
+const SHY = { edge: 0.5, speed: 11 };
+function shun(w: World, b: Boss): boolean {
+  // At first he does not know yet.
+  if (b.stage === 1) return false;
+  const i = lampAt(w, b.pos[0], b.pos[2]);
+  if (i < 0) b.x.bait = 0;
+  if (b.x.bait) return false;
+  for (let k = 0; k < w.lamps.length; k++) {
+    const p = w.spec.props[k];
+    const dx = b.pos[0] - p.pos[0];
+    const dz = b.pos[2] - p.pos[2];
+    const d = hyp(dx, dz) || 1;
+    const edge = p.r + SHY.edge;
+    if (w.lamps[k] <= 0 || d >= edge) continue;
+    const out = Math.min(edge - d, SHY.speed * STEP);
+    b.pos[0] += (dx / d) * out;
+    b.pos[2] += (dz / d) * out;
+    pushOut(w.ground, b.pos, R);
+  }
+  return i >= 0;
+}
 function face(b: Boss, x: number, z: number, rate = 4): void {
   b.heading = turnTo(b.heading, headingOf(x - b.pos[0], z - b.pos[2]), rate * STEP);
 }
 
+/** The place that he dives at. */
+const dive: V3 = [0, 0, 0];
 function pointSwoop(w: World, b: Boss): void {
-  const a = bossPrey(w);
-  const dx = a.pos[0] - b.pos[0];
-  const dz = a.pos[2] - b.pos[2];
+  // Whoever is the bait in the light has understood it: he always means him, and always comes to rest in that light.
+  const me = active(w);
+  const l = b.x.teach ? b.x.at : lampAt(w, me.pos[0], me.pos[2]);
+  const lamp = l < 0 ? null : w.spec.props[l];
+  const goal = b.x.teach ? lamp!.pos : lamp ? me.pos : bossPrey(w).pos;
+  dive[0] = goal[0];
+  dive[2] = goal[2];
+  b.x.lured = lamp && !b.x.teach ? 1 : 0;
+  if (lamp && (b.x.teach || me.mind.spared > 0)) {
+    // Beside the post in a lesson. Beside the hero when he was hit just now: on the side where there is more light.
+    const x = lamp.pos[0] - b.pos[0];
+    const z = lamp.pos[2] - b.pos[2];
+    const l1 = hyp(x, z) || 1;
+    const more = (lamp.pos[0] - goal[0]) * -z + (lamp.pos[2] - goal[2]) * x >= 0 ? 1 : -1;
+    const off = b.x.teach ? 1.7 : BESIDE;
+    dive[0] += (-z / l1) * more * off;
+    dive[2] += (x / l1) * more * off;
+  }
+  const dx = dive[0] - b.pos[0];
+  const dz = dive[2] - b.pos[2];
   const d = hyp(dx, dz) || 1;
-  const spot: V3 = [b.pos[0] + (dx / d) * (d + SWOOP.past), 0, b.pos[2] + (dz / d) * (d + SWOOP.past)];
+  let far = b.x.teach ? 0 : SWOOP.past;
+  while (lamp && far > 0 && hyp(dive[0] + (dx / d) * far - lamp.pos[0], dive[2] + (dz / d) * far - lamp.pos[2]) > lamp.r - 0.6) far -= 0.2;
+  const spot: V3 = [b.pos[0] + (dx / d) * (d + far), 0, b.pos[2] + (dz / d) * (d + far)];
   pushOut(w.ground, spot, R);
   b.x.gx = spot[0];
   b.x.gz = spot[2];
@@ -82,9 +142,48 @@ function startSwoop(w: World, b: Boss): void {
   pointSwoop(w, b);
   b.x.fromX = b.pos[0];
   b.x.fromZ = b.pos[2];
-  go(b, "aim", w.tune.bossWarn);
+  go(b, "aim", w.tune.bossWarn + EASY.warn * easy(w, b));
   b.x.mark = warnLine(w, b.pos, b.x.gx, b.x.gz, SWOOP.w, b.dur).id;
 }
+
+/**
+ * The lesson: the partner flies to the lantern that is nearest to the hero, lights it and stands in its light. The ghost dives at him, he steps aside, and there the ghost
+ * sits in the light, dazzled for longer than ever. The kick is left to the child. True while it takes his attention.
+ */
+function lesson(w: World, b: Boss): boolean {
+  if (!b.x.teach) {
+    if (b.x.lamp >= 0 || !wantsLesson(w, b)) return false;
+    const a = active(w).pos;
+    let best = Infinity;
+    w.spec.props.forEach((p, i) => {
+      const d = hyp(p.pos[0] - a[0], p.pos[2] - a[2]);
+      if (d >= best) return;
+      best = d;
+      b.x.at = i;
+    });
+    if (best > LESSON.close && b.x.vain < b.x.due + LESSON.waits) return false;
+    beginLesson(b);
+    b.x.took = b.x.stood = 0;
+    tell(w, "teach", w.spec.props[b.x.at].pos);
+  }
+  const u = teacherOf(w);
+  b.x.took += STEP;
+  if (!u || active(w).carries !== undefined || b.x.took > LESSON.longest) {
+    b.x.teach = 0;
+    return false;
+  }
+  const p = w.spec.props[b.x.at];
+  if (hyp(u.pos[0] - p.pos[0], u.pos[2] - p.pos[2]) > LESSON.near) return true;
+  if (!lightLamp(w, p.id, dazzled(b) + 7)) w.lamps[b.x.at] = Math.max(w.lamps[b.x.at], dazzled(b) + 7 - b.x.stood);
+  b.x.stood += STEP;
+  if (b.x.stood < LESSON.look || w.state.warnings.length) return true;
+  b.x.again = 0;
+  startSwoop(w, b);
+  return true;
+}
+const dazzled = (b: Boss) => LESSON.dazzled[Math.min(LESSON.dazzled.length, b.x.shows) - 1];
+/** The partner's place in the light: before the post, as the player looks. */
+const stand: V3 = [0, 0, 0];
 
 function attack(w: World, b: Boss): void {
   const plans = PLANS[b.stage - 1];
@@ -119,6 +218,19 @@ function nearestLit(w: World, b: Boss): number {
       best = d;
       found = i;
     }
+  });
+  return found;
+}
+/** The lantern nearest to the played hero, of those that burn or of the others. */
+function nearestLamp(w: World, lit: boolean): V3 | null {
+  const a = active(w).pos;
+  let best = Infinity;
+  let found: V3 | null = null;
+  w.spec.props.forEach((p, i) => {
+    const d = hyp(p.pos[0] - a[0], p.pos[2] - a[2]);
+    if (w.lamps[i] > 0 !== lit || d >= best) return;
+    best = d;
+    found = p.pos;
   });
   return found;
 }
@@ -205,17 +317,23 @@ const STEPS: Record<string, (w: World, b: Boss) => void> = {
     }
     const d = hyp(dx, dz) || 1;
     float(w, b, a.pos[0] + (dx / d) * 6, a.pos[2] + (dz / d) * 6, (3.6 + 0.4 * b.stage) * slow, 0.3);
+    const slips = shun(w, b);
+    if (lesson(w, b)) {
+      face(b, w.spec.props[b.x.at].pos[0], w.spec.props[b.x.at].pos[2]);
+      return;
+    }
     face(b, a.pos[0], a.pos[2]);
+    if (waitsForHim(w, b)) return;
     const seen = Math.abs(wrap(headingOf(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]) - w.camera)) < 0.9;
     // Whoever has hit him already in the intro still gets his attacks only when the fight has begun.
-    if (w.state.phase === "boss" && b.t >= b.dur && (seen || b.t > b.dur + 3) && a.act !== "squashed" && (w.state.setup.round > 1 || w.state.warnings.length === 0)) attack(w, b);
+    if (w.state.phase === "boss" && b.t >= b.dur && !slips && (seen || b.t > b.dur + 3) && a.act !== "squashed" && (w.state.setup.round > 1 || w.state.warnings.length === 0)) attack(w, b);
   },
   aim(w, b) {
     // The line follows the hero at first, and stops long before the swoop.
     if (b.dur - b.t > w.tune.commit + 0.3) pointSwoop(w, b);
     face(b, b.x.gx, b.x.gz, 6);
     if (b.t < b.dur) return;
-    go(b, "swoop", Math.max(0.25, hyp(b.x.gx - b.pos[0], b.x.gz - b.pos[2]) / SWOOP.speed));
+    go(b, "swoop", Math.max(0.25, hyp(b.x.gx - b.pos[0], b.x.gz - b.pos[2]) / (SWOOP.speed - EASY.slower * easy(w, b))));
     tell(w, "swoop");
   },
   swoop(w, b) {
@@ -224,11 +342,19 @@ const STEPS: Record<string, (w: World, b: Boss) => void> = {
     b.pos[2] = b.x.fromZ + (b.x.gz - b.x.fromZ) * k;
     const line = findWarning(w, b.x.mark);
     for (const u of units(w)) {
-      if (u.side !== "hero" || !line || !covers(line, u.pos[0], u.pos[2])) continue;
+      // The dive of a lesson catches nobody.
+      if (u.side !== "hero" || !line || b.x.teach || !covers(line, u.pos[0], u.pos[2])) continue;
       if (hyp(u.pos[0] - b.pos[0], u.pos[2] - b.pos[2]) < SWOOP.hit && hitHero(w, u, "swoop") && u.mind.team) b.x.proud = 1;
     }
     if (k < 1) return;
     endWarning(w, b.x.mark);
+    b.x.bait = hammers(b) ? 0 : 1;
+    if (lampAt(w, b.pos[0], b.pos[2]) < 0) b.x.fails++;
+    if (b.x.teach) {
+      b.x.teach = 0;
+      go(b, "rest", dazzled(b));
+      return;
+    }
     if (b.x.again && b.solid < 0.5) {
       b.x.again = 0;
       startSwoop(w, b);
@@ -271,14 +397,18 @@ const STEPS: Record<string, (w: World, b: Boss) => void> = {
   rest(w, b) {
     const a = active(w);
     face(b, a.pos[0], a.pos[2], 2);
-    if (b.t >= b.dur) drift(w, b);
+    // Whoever only hammers the button has no luck: he does not stay in the light.
+    if (hammers(b)) shun(w, b);
+    if (b.t >= b.dur || (!b.x.light && b.t > 0.8 && wantsLesson(w, b))) drift(w, b);
   },
   stuck(w, b) {
+    if (b.t > 0.7) mateKicks(w, b, b.pos[0], b.pos[2]);
     if (b.x.glue <= 0) rest(w, b, 0.2);
   },
   dizzy(w, b) {
     const small = CARRY_SIZE;
     b.size += (small - b.size) * Math.min(1, STEP * 8);
+    stagger(w, b, 1.6, R);
     if (b.t < b.dur) return;
     b.size = sizeOf(b.stage) * (kicksFor(w, b) > 1 ? HURT : 1);
     tell(w, "wake");
@@ -295,6 +425,8 @@ const STEPS: Record<string, (w: World, b: Boss) => void> = {
     b.stage++;
     b.x.turn = 0;
     b.x.hits = 0;
+    b.x.fails = 0;
+    gotOn(b);
     b.x.fromX = b.pos[0];
     b.x.fromZ = b.pos[2];
     go(b, "slip", 1.2);
@@ -324,7 +456,7 @@ export const ghost: BossRules = {
     const p = w.spec.bossStart;
     const b: Boss = {
       id: "ghost", pos: [p[0], 0, p[2]], vel: [0, 0, 0], heading: Math.PI, stage, act: "rise", t: 0, dur: 1.4, size: 0, solid: 0,
-      x: { light: 0, glue: 0, giggle: 0, turn: 0, gx: 0, gz: 0, mark: 0, again: 0, lamp: -1, fromX: 0, fromZ: 0, seen: 0, hits: 0, proud: 0 },
+      x: { light: 0, glue: 0, giggle: 0, turn: 0, gx: 0, gz: 0, mark: 0, again: 0, lamp: -1, fromX: 0, fromZ: 0, seen: 0, hits: 0, proud: 0, bait: 0, lured: 0, fails: 0, at: 0, took: 0, stood: 0, ...aidX() },
     };
     return b;
   },
@@ -339,6 +471,7 @@ export const ghost: BossRules = {
     const b = w.state.boss!;
     b.t += STEP;
     if (b.x.glue > 0) b.x.glue = Math.max(0, b.x.glue - STEP);
+    stepAid(w, b);
     if (b.x.giggle > 0) b.x.giggle = Math.max(0, b.x.giggle - STEP);
     STEPS[b.act](w, b);
     b.x.light = free(b) && lampAt(w, b.pos[0], b.pos[2]) >= 0 ? 1 : 0;
@@ -382,6 +515,8 @@ export const ghost: BossRules = {
     pushOut(w.ground, b.pos, 0.8);
     say(w, { type: "ballHit", unit: BOSS, pos: at(b.pos), row: 1 });
     b.x.hits++;
+    b.x.fails = 0;
+    gotOn(b);
     if (b.x.hits < kicksFor(w, b)) {
       go(b, "hurt", 0.8);
       tell(w, "hurt");
@@ -396,7 +531,8 @@ export const ghost: BossRules = {
     const b = w.state.boss!;
     if (!free(b) || hyp(b.pos[0] - x, b.pos[2] - z) > r + R * b.size * 0.6) return false;
     interrupt(w, b);
-    b.x.glue = GLUE + w.tune.dizzyMore;
+    // Whoever only hammers the button gets no time out of it.
+    b.x.glue = hammers(b) ? 0.7 : GLUE + w.tune.dizzyMore;
     go(b, "stuck", b.x.glue);
     tell(w, "stuck");
     return true;
@@ -404,6 +540,19 @@ export const ghost: BossRules = {
   grab(x, z, reach, w) {
     const b = w.state.boss!;
     return b.act === "dizzy" && hyp(b.pos[0] - x, b.pos[2] - z) < reach ? BOSS : null;
+  },
+  burn: (w) => BURN + EASY.burn * easy(w, w.state.boss!),
+  bait: (w) => w.state.boss!.x.teach > 0,
+  across(w) {
+    const b = w.state.boss!;
+    if (!b.x.teach) return null;
+    const p = w.spec.props[b.x.at].pos;
+    const x = active(w).pos[0] - p[0];
+    const z = active(w).pos[2] - p[2];
+    const d = hyp(x, z) || 1;
+    stand[0] = p[0] + (x / d) * 1.4;
+    stand[2] = p[2] + (z / d) * 1.4;
+    return stand;
   },
   posOf: (w) => w.state.boss!.pos,
   turn(w, _id, heading) {
@@ -435,7 +584,10 @@ export const ghost: BossRules = {
     const b = w.state.boss!;
     if (b.act === "dizzy") return { hint: "grab", at: b.pos };
     if (!free(b)) return null;
+    // The partner shows it: look there.
+    if (b.x.teach) return { hint: "lure", at: w.spec.props[b.x.at].pos };
     if (b.solid > 0.5) return { hint: "kick", at: b.pos };
-    return { hint: w.lamps.some((l) => l > 0) ? "lure" : "lantern", at: null };
+    const lit = w.lamps.some((l) => l > 0);
+    return { hint: lit ? "lure" : "lantern", at: nearestLamp(w, lit) };
   },
 };
