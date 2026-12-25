@@ -99,7 +99,7 @@ export function createControls(host: Host): Controls {
     for (const [id, [x, y]] of waiting) if (onStick(x, y)) { waiting.clear(); fingers.set(id, "stick"); still = id; stick.start(x, y); hold(id); return; }
   };
 
-  /** A button says its job in data-play. Beside them, the left half is the stick. In the lower right corner a thumb that misses hits the nearer one of the two large buttons. */
+  /** A button says its job in data-play. Beside them, the left half is the stick. In the lower right corner a thumb that misses hits the nearer one of the two large buttons. The switch only takes a near miss. */
   const jobAt = (e: PointerEvent, x: number, y: number): Job | null => {
     const el = (e.target as Element).closest?.("[data-play], button, [data-screen]"), job = el?.getAttribute("data-play");
     if (job === "pick") { picked = Number(el!.getAttribute("data-place")); return null; }
@@ -107,7 +107,8 @@ export function createControls(host: Host): Controls {
     if (el) return null;
     const { w, h } = host.size(), u = host.unit();
     if (x < w * 0.5) return onStick(x, y) ? "stick" : null;
-    if (x < w - 68 * u || y < h - 46 * u) return null;
+    if (fromButton("swap", x, y, w, h, u) < 2.5) return "swap";
+    if (x < w - 47 * u || y < h - 50 * u) return null;
     return fromButton("action", x, y, w, h, u) <= fromButton("grab", x, y, w, h, u) ? "action" : "grab";
   };
   const down = (e: PointerEvent) => {

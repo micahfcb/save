@@ -245,14 +245,14 @@ export class HudView implements HudHandle {
         [x, y] = edgePoint(way, w, h, EDGE(u));
         // It slides along the edge until it hides nothing that counts, and still turns to its goal.
         if (this.keep.length) {
-          const spot = SLIDE.map((d) => edgePoint(way + d, w, h, EDGE(u))).map(([a, b]) => offButtons(a, b, 9, w, h, u, EDGE(u).top)).find(([a, b]) => !this.keep.some((k) => touches(k, { left: a - 9 * u, right: a + 9 * u, top: b - 9 * u, bottom: b + 9 * u })));
+          const spot = SLIDE.map((d) => edgePoint(way + d, w, h, EDGE(u))).map(([a, b]) => offButtons(a, b, 9, w, h, u)).find(([a, b]) => !this.keep.some((k) => touches(k, { left: a - 9 * u, right: a + 9 * u, top: b - 9 * u, bottom: b + 9 * u })));
           if (!spot) { toggle(el, "on", false); return; }
           [x, y] = spot;
         }
       }
       else { x = Math.max(13 * u, Math.min(w - 13 * u, at.x)); y = Math.max(EDGE(u).top, Math.min(h - 13 * u, at.y - 17 * u)); }
       // The corner of the buttons stays free.
-      [x, y] = offButtons(x, y, 9, w, h, u, EDGE(u).top); const side = y > h - 58 * u ? w - 62 * u : w;
+      [x, y] = offButtons(x, y, 9, w, h, u); const side = y > h - 34 * u ? w - 56 * u : y > h - 58 * u ? w - 45 * u : w;
       x = beside(beside(x, y, 11 * u, this.body, side), y, 11 * u, this.said, side);
       if (!out) way = Math.atan2(at.x - x, y - at.y);
       place(el, x, y); css(el, "--turn", `${Math.round((way * 180) / Math.PI - 90)}deg`);
@@ -443,12 +443,12 @@ export class HudView implements HudHandle {
     const el = this.el.caption, u = stageUnit(), { w } = stageSize();
     if (!this.long) { this.long = el.offsetWidth; this.aside = 0; }
     const half = this.long / 2, top = el.offsetTop, bottom = top + el.offsetHeight, home = el.offsetLeft, x = home + this.aside;
-    const under = this.body && this.body.top < bottom + 2 * u && this.body.bottom > top - 2 * u ? { ...this.body, left: this.body.left - 2 * u, right: this.body.right + 2 * u } : null, free = captionSpot(x, half, under, 2 * u, w - 65 * u);
+    const under = this.body && this.body.top < bottom + 2 * u && this.body.bottom > top - 2 * u ? { ...this.body, left: this.body.left - 2 * u, right: this.body.right + 2 * u } : null, free = captionSpot(x, half, under, 2 * u, w - 58 * u);
     this.aside += free - x; css(el, "--aside", `${this.aside.toFixed(0)}px`);
     // The lane of the robot runs on under the hero, just where the words stand. They are spoken too, so they step aside or go.
     const mine = (at: number): Box => ({ left: at - half, right: at + half, top, bottom }), lies = this.keep.filter((k) => k.top < bottom && k.bottom > top);
     if (lies.some((k) => touches(k, mine(free)))) {
-      const left = Math.min(...lies.map((k) => k.left)) - half - 2 * u, right = Math.max(...lies.map((k) => k.right)) + half + 2 * u, to = left - half >= 2 * u ? left : right + half <= w - 65 * u ? right : null;
+      const left = Math.min(...lies.map((k) => k.left)) - half - 2 * u, right = Math.max(...lies.map((k) => k.right)) + half + 2 * u, to = left - half >= 2 * u ? left : right + half <= w - 58 * u ? right : null;
       if (to === null) { toggle(el, "on", false); this.said = null; return; }
       this.aside += to - free; css(el, "--aside", `${this.aside.toFixed(0)}px`); this.said = mine(to); return;
     }

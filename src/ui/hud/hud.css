@@ -18,10 +18,10 @@
 .pause-button { width: calc(var(--u) * 13); height: calc(var(--u) * 13); top: max(calc(var(--u) * 3), var(--safe-t)); right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); opacity: .86; }
 .pause-button::before { inset: -22%; }
 
-/* Two large buttons that never change their place or their job. The numbers are those of BUTTONS in size.ts. Around the attack, beads fill while the ball comes back; around the hand, while a spin gathers power. */
+/* Two large buttons that never change their place or their job: the grab is up and to the left of the attack, close to it, so the thumb rolls between them as on an old game pad. The switch is to the left of the attack. The numbers are those of BUTTONS in size.ts. Around the attack, beads fill while the ball comes back; around the hand, while a spin gathers power. */
 .big { transition: transform .2s var(--settle); }
-.action { width: calc(var(--u) * 25); height: calc(var(--u) * 25); right: max(calc(var(--u) * 8), calc(var(--safe-r) + var(--u) * 4)); bottom: max(calc(var(--u) * 8), calc(var(--safe-b) + var(--u) * 3)); }
-.grip { width: calc(var(--u) * 23); height: calc(var(--u) * 23); right: max(calc(var(--u) * 39), calc(var(--safe-r) + var(--u) * 35)); bottom: max(calc(var(--u) * 6), calc(var(--safe-b) + var(--u) * 1)); }
+.action { width: calc(var(--u) * 23.5); height: calc(var(--u) * 23.5); right: max(calc(var(--u) * 6), calc(var(--safe-r) + var(--u) * 3)); bottom: max(calc(var(--u) * 5.5), calc(var(--safe-b) + var(--u) * 1)); }
+.grip { width: calc(var(--u) * 21.5); height: calc(var(--u) * 21.5); right: max(calc(var(--u) * 22.75), calc(var(--safe-r) + var(--u) * 19.75)); bottom: max(calc(var(--u) * 25), calc(var(--safe-b) + var(--u) * 20.5)); }
 .big .beads { position: absolute; inset: -9%; }
 .big .part.lock { opacity: 0; }
 .big > .gold { opacity: 0; transition: opacity .12s; }
@@ -51,7 +51,7 @@
 .grip.lit::after { content: ""; position: absolute; inset: -42%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 224, 130, .95) 50%, rgba(255, 190, 70, .5) 72%, rgba(255, 180, 60, 0)); }
 .grip.lit.down { transform: scale(1.1); }
 
-.swap { width: calc(var(--u) * 15); height: calc(var(--u) * 15); right: max(calc(var(--u) * 28.5), calc(var(--safe-r) + var(--u) * 24.5)); bottom: max(calc(var(--u) * 32.5), calc(var(--safe-b) + var(--u) * 27.5)); transition: transform .2s var(--settle), opacity .2s; }
+.swap { width: calc(var(--u) * 16); height: calc(var(--u) * 16); right: max(calc(var(--u) * 40), calc(var(--safe-r) + var(--u) * 37)); bottom: max(calc(var(--u) * 6.5), calc(var(--safe-b) + var(--u) * 2)); transition: transform .2s var(--settle), opacity .2s; }
 .swap > .face { inset: 5% 8% 11%; width: 84%; height: 84%; border-radius: 12% 12% 50% 50%; }
 .swap.down { transform: scale(1.03, .92) translateY(3%); transition-duration: .04s; }
 .swap .beads { position: absolute; inset: -11%; opacity: 0; transition: opacity .2s; } .swap .part.lock { opacity: 0; } .swap > .gold { opacity: 0; transition: opacity .12s; }
