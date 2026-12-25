@@ -19,7 +19,6 @@ export const HERO_NAMES: Record<StarKind, string> = {
 /** Under the group photo at the end of the hall. */
 export const EVERYBODY = "All together!";
 /** Said about the hero in the first place of the team. */
-export const STARTS = "goes first!";
 export const JOINS = "He joins your team!", ALL_JOIN = "They join your team!";
 
 const HINTS: Record<string, string> = {

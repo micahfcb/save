@@ -1,12 +1,12 @@
 /** The heroes: the page where five of them are chosen before a level, and the welcome of a new one. */
 import { useContext, useEffect, useRef, useState } from "react";
 import type { BossId, StarKind } from "../../contract.ts";
-import { FIVE, chosen, placesFor, tapped } from "../../game/heroes.ts";
+import { aimed, chosen, isFull, placed, placesFor } from "../../game/heroes.ts";
 import { Pic, portrait } from "../pic.tsx";
 import { Plate, Press, Screen, Shelf, Sounds } from "../parts.tsx";
 import { Power } from "../Power.tsx";
 import { hush, speak } from "../voice.ts";
-import { ALL_JOIN, HERO_NAMES, JOINS, STARTS } from "../words.ts";
+import { ALL_JOIN, HERO_NAMES, JOINS } from "../words.ts";
 import { Coil } from "./Menus.tsx";
 import "../team.css";
 
@@ -19,21 +19,20 @@ function useSay(): (line: string, wait: number) => void {
   return (line, wait) => { clearTimeout(clock.current); clock.current = window.setTimeout(() => speak(line, 0, true), wait); };
 }
 
-/** One card for each hero. Below stand the five. The first one, large and in the gold ring, is the one who is played at the start. A tap on somebody in the team, above or below, brings him to the front. A tap on another card brings that hero into the team. A good team stands there from the start, so one tap on the large button is enough. */
-export function Picker({ known, team, fresh, busy, onTeam, onPlay, onBack }: { known: StarKind[]; team: StarKind[]; /** Who came last. His film runs first. */ fresh: StarKind; busy: number | null; onTeam(t: StarKind[]): void; onPlay(t: StarKind[]): void; onBack(): void }) {
-  const play = useContext(Sounds), say = useSay(), [places, setPlaces] = useState(() => placesFor(team)), [shown, setShown] = useState<StarKind>(fresh);
-  const tap = (k: StarKind) => {
-    const next = tapped(places, k);
-    setPlaces(next); setShown(k); play(`pick:${k}`); say(next.who[0] === k ? `${HERO_NAMES[k]} ${STARTS}` : HERO_NAMES[k], CALL);
-    if (next !== places) onTeam(chosen(next));
+/** Five places stand below, and one of them is lit. A tap on a card puts that hero into the lit place, and a tap on a place lights it. Without a team all places are empty, and the light goes from one to the next. */
+export function Picker({ known, team, busy, onTeam, onPlay, onBack }: { known: StarKind[]; /** Who was chosen before. Empty: nobody yet. */ team: StarKind[]; busy: number | null; onTeam(t: StarKind[]): void; onPlay(t: StarKind[]): void; onBack(): void }) {
+  const play = useContext(Sounds), say = useSay(), [places, setPlaces] = useState(() => placesFor(team)), [shown, setShown] = useState<StarKind | null>(null), full = isFull(places);
+  const pick = (k: StarKind) => {
+    const next = placed(places, k);
+    setPlaces(next); setShown(k); play(`pick:${k}`); say(HERO_NAMES[k], CALL);
+    if (isFull(next)) onTeam(chosen(next));
   };
-  const label = (k: StarKind) => { const at = places.who.indexOf(k); return `${HERO_NAMES[k]} ${at < 0 ? "into the team" : at ? "to the front" : STARTS}`; };
   return (
     <Screen name="team-page">
       <Press pic="b-back" label="Back" size={15} className="corner left" sound="back" onTap={onBack} />
       <div className={`cards ${known.length > 8 ? "many" : ""}`}>
         {known.map((k) => (
-          <Press key={k} pic={places.who.includes(k) ? "bed-gold" : "bed"} label={label(k)} size={22} sound={null} className={`card ${places.who.includes(k) ? "in" : ""} ${k === shown ? "shown" : ""}`} onTap={() => tap(k)}>
+          <Press key={k} pic={places.who.includes(k) ? "bed-gold" : "bed"} label={`${HERO_NAMES[k]} into place ${places.at + 1}`} size={22} sound={null} className={`card ${places.who.includes(k) ? "in" : ""} ${k === shown ? "shown" : ""}`} onTap={() => pick(k)}>
             {k === shown ? <Power who={k} /> : <Pic name={portrait(k)} className="face" />}
             <Pic name="b-check" className="tick" />
             {k === shown && <Plate>{HERO_NAMES[k]}</Plate>}
@@ -41,8 +40,8 @@ export function Picker({ known, team, fresh, busy, onTeam, onPlay, onBack }: { k
         ))}
       </div>
       <Shelf className="places">
-        {places.who.map((k, i) => <Press key={i} pic={k ? "bed-gold" : "bed"} label={k ? label(k) : `Free place ${i + 1} of ${FIVE}`} size={i ? 14.5 : 21} sound={null} className={`place ${k ? "" : "empty"} ${i ? "" : "starts"}`} onTap={() => { if (k) tap(k); else play("locked"); }}>{k && <Pic key={k} name={portrait(k)} className="face" />}{!i && k && <><Pic name="ring" className="round" /><Pic name="marker" className="mark" /></>}</Press>)}
-        {busy !== null ? <div className="wait"><Coil p={busy} /></div> : <Press pic="go-play" label="Play" size={27} main className="breathes" sound="enter" onTap={() => onPlay(chosen(places))} />}
+        {places.who.map((k, i) => <Press key={i} pic={k ? "bed-gold" : "bed"} label={`Place ${i + 1}: ${k ? HERO_NAMES[k] : "empty"}`} size={i ? 16 : 19} sound="tap" className={`place ${k ? "" : "empty"} ${i === places.at ? "lit" : ""}`} onTap={() => setPlaces(aimed(places, i))}>{k && <Pic key={k} name={portrait(k)} className="face" />}{i === places.at && <><Pic name="ring" className="round" /><Pic name="marker" className="mark" /></>}</Press>)}
+        {busy !== null ? <div className="wait"><Coil p={busy} /></div> : <Press pic="go-play" label="Play" size={27} main off={!full} className={full ? "breathes" : ""} sound="enter" onTap={() => { if (full) onPlay(chosen(places)); }} />}
       </Shelf>
     </Screen>
   );

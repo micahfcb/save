@@ -2,7 +2,7 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { BossId } from "../src/contract.ts";
 import { JOIN } from "../src/scene/joining.ts";
-import { JOINING, LANDED, joinsNow, chosen, joinedOf, knownOf, leads, mustPick, newcomers, placesFor, tapped, teamOf } from "../src/game/heroes.ts";
+import { JOINING, LANDED, joinsNow, chosen, joinedOf, knownOf, mustPick, newcomers, placesFor, placed, aimed, isFull, teamOf } from "../src/game/heroes.ts";
 import { afterWin, fresh, keyOf, repaired, setupFor, type Progress } from "../src/game/progress.ts";
 import { LEVELS, WORLDS } from "../src/worlds/index.ts";
 
@@ -43,27 +43,20 @@ test("a broken team in the save is put right", () => {
   assert.deepEqual(p.team, ["ghost", "sock"]); assert.deepEqual(p.met, ["ghost"]);
   assert.equal("team" in repaired({ team: ["ghost"] }), false); assert.deepEqual(repaired(null), fresh());
 });
-test("a tap on a card: in the team he goes to the front, and nobody is thrown out", () => {
-  const start = placesFor(["lamine", "sprinkle", "ghost", "word", "pitch"]);
-  let p = tapped(start, "word"); assert.deepEqual(p.who, ["word", "sprinkle", "ghost", "lamine", "pitch"]);
-  assert.equal(tapped(p, "word"), p, "the front hero only calls again");
-  p = tapped(p, "sock"); assert.deepEqual(p.who, ["word", "sprinkle", "sock", "lamine", "pitch"], "the one who has waited longest leaves, and never the front hero");
-  p = tapped(p, "robot"); assert.deepEqual(p.who, ["word", "sprinkle", "sock", "lamine", "robot"], "not the one who has just come");
-  p = tapped(p, "robot"); assert.deepEqual(p.who, ["robot", "sprinkle", "sock", "lamine", "word"]);
-  assert.deepEqual(tapped(p, "ghost").who, ["robot", "sprinkle", "sock", "lamine", "ghost"]);
-  assert.equal(leads(p, "robot"), p); assert.equal(leads(p, "pitch"), p);
+test("nobody chosen: five empty places are filled one after the other, in the order of the taps", () => {
+  let p = placesFor([]); assert.deepEqual([p.at, chosen(p).length, isFull(p)], [0, 0, false]);
+  for (const [i, k] of (["word", "lamine", "sock", "ghost", "sprinkle"] as const).entries()) { assert.equal(p.at, i); p = placed(p, k); }
+  assert.deepEqual(p.who, ["word", "lamine", "sock", "ghost", "sprinkle"]); assert.equal(isFull(p), true);
 });
-test("a free place is filled first, and no tap makes the team smaller or takes the front hero away", () => {
-  assert.deepEqual(tapped(placesFor(["sock", "ghost"]), "word").who, ["sock", "ghost", "word", null, null]);
-  const all = ["lamine", "sprinkle", ...BOSSES] as const;
-  for (const team of [["sock", "ghost"], ["ghost", "lamine", "sprinkle", "word", "pitch"]] as const) {
-    let p = placesFor([...team]);
-    for (let i = 0; i < 300; i++) {
-      const k = all[(i * 7 + (i >> 3)) % all.length], was = p, had = p.who.includes(k); p = tapped(p, k);
-      assert.ok(chosen(p).length >= chosen(was).length && p.who.includes(k)); assert.equal(new Set(chosen(p)).size, chosen(p).length);
-      assert.equal(p.who[0], had ? k : was.who[0]);
-    }
-  }
+test("a hero goes to exactly the place that was tapped", () => {
+  const start = placesFor(["lamine", "sprinkle", "ghost", "word", "pitch"]);
+  let p = placed(aimed(start, 3), "sock"); assert.deepEqual(p.who, ["lamine", "sprinkle", "ghost", "sock", "pitch"]); assert.equal(p.at, 3, "the light stays, so another tap changes the mind");
+  p = placed(p, "robot"); assert.deepEqual(p.who, ["lamine", "sprinkle", "ghost", "robot", "pitch"]);
+  p = placed(aimed(p, 0), "robot"); assert.deepEqual(p.who, ["robot", "sprinkle", "ghost", "lamine", "pitch"], "two who are in the team change places");
+  assert.deepEqual(placed(p, "robot").who, p.who);
+  // Out of order, and moved to an empty place.
+  p = placed(aimed(placesFor([]), 2), "sock"); assert.deepEqual([p.who, p.at], [[null, null, "sock", null, null], 3]);
+  p = placed(aimed(p, 0), "sock"); assert.deepEqual([p.who, p.at], [["sock", null, null, null, null], 1]);
 });
 test("a press cannot skip the moment in which a boss joins", () => {
   const was = JOINING.ready; assert.equal(LANDED, JOIN.land); JOINING.ready = ["ghost"];

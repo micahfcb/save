@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Audio, BossId, Game, GameEvent, Scene, StarKind, Tier } from "./contract.ts";
 import { STEP } from "./contract.ts";
 import { createBack } from "./game/back.ts";
-import { LANDED, joinsNow, knownOf, joinedOf, mustPick, newcomers, teamOf } from "./game/heroes.ts";
+import { LANDED, joinsNow, knownOf, mustPick, newcomers, teamOf } from "./game/heroes.ts";
 import { createControls, type Controls } from "./game/input.ts";
 import { createLoop, type Loop } from "./game/loop.ts";
 import { erasePhoto, loadPhoto, saveFirst, savePhoto } from "./game/photo.ts";
@@ -316,7 +316,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
         {settings ? <Settings volumes={progress.volumes} onVolumes={(volumes) => keep({ ...now.current, volumes })} onErase={() => { erasePhoto(); setPhoto(null); keep(erased(now.current)); setAt(0); if (page === "pause") museum("title"); }} onBack={() => setSettings(false)} />
           : page === "title" ? <Title ready={ready} busy={busy} onSettings={() => setSettings(true)} onPlay={() => { if (first) void start(0, { jump: true }); else { g.audio?.place("gallery"); greet({ at: "gallery" }); } }} />
           : view.at === "joined" ? <Joined who={view.who} onDone={() => show(view.then)} />
-          : view.at === "team" ? <Picker known={knownOf(progress)} team={teamOf(progress)} fresh={joinedOf(progress).at(-1)!} busy={busy} onTeam={(team: StarKind[]) => keep({ ...now.current, team })} onPlay={(team) => { keep({ ...now.current, team }); void start(view.index, { jump: true }); }} onBack={() => museum("gallery", view.index)} />
+          : view.at === "team" ? <Picker known={knownOf(progress)} team={progress.team ? teamOf(progress) : []} busy={busy} onTeam={(team: StarKind[]) => keep({ ...now.current, team })} onPlay={(team) => { keep({ ...now.current, team }); void start(view.index, { jump: true }); }} onBack={() => museum("gallery", view.index)} />
           : page === "gallery" ? <Gallery place={spot} at={at} count={places() + (photo ? 1 : 0)} photo={photo} onLook={() => setView({ at: "photo" })} pals={progress.pals} path={path} busy={busy} onNext={() => setAt(nextLevel(progress))} onMove={(way) => { if (busy !== null) endLevel(); setAt(at + way); }} onPlay={() => enter(at)} onBack={() => museum("title")} onSettings={() => setSettings(true)} />
           : page === "photo" ? <Photo file={photo!} onBack={() => setView({ at: "gallery" })} />
           : page === "pause" ? <Pause dark={dark} onContinue={goOn} onAgain={() => void start(g.index)} onGallery={() => museum("gallery", g.index)} onSettings={() => setSettings(true)} />

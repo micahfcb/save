@@ -36,16 +36,17 @@ export function withNew(p: Progress, hero: BossId): Progress {
   return { ...p, team: [hero, ...p.team.filter((k) => k !== oldest)] };
 }
 
-/** The five places while somebody chooses. `since`: which tap filled each place. */
-export type Places = { who: (StarKind | null)[]; since: number[]; taps: number };
-export const placesFor = (team: StarKind[]): Places => ({ who: Array.from({ length: FIVE }, (_, i) => team[i] ?? null), /** The children leave last. */ since: Array.from({ length: FIVE }, (_, i) => (CHILDREN.includes(team[i]) ? 1 : 0)), taps: 1 });
-const change = (p: Places, a: number, b: number): Places => { const swap = <T>(all: T[]) => all.map((x, i) => (i === a ? all[b] : i === b ? all[a] : x)); return { ...p, who: swap(p.who), since: swap(p.since) }; };
-/** A tap on a hero in the five: he goes to the front, and is the one who is played first. */
-export const leads = (p: Places, hero: StarKind): Places => { const at = p.who.indexOf(hero); return at > 0 ? change(p, 0, at) : p; };
-/** A tap on a card. Whoever is in the team goes to the front, so a tap never throws anybody out. Whoever is not in it takes a free place, or else the place whose hero has waited longest, but never the front one: nobody loses the hero he wants to play. */
-export function tapped(p: Places, hero: StarKind): Places {
-  if (p.who.includes(hero)) return leads(p, hero);
-  const free = p.who.indexOf(null), taps = p.taps + 1, at = free >= 0 ? free : p.since.indexOf(Math.min(...p.since.slice(1)), 1);
-  return { who: p.who.map((x, i) => (i === at ? hero : x)), since: p.since.map((x, i) => (i === at ? taps : x)), taps };
+/** The five places while somebody chooses, and the one that is being filled now. The first one is played at the start. */
+export type Places = { who: (StarKind | null)[]; at: number };
+/** Nobody chosen yet: five empty places, filled one after the other. */
+export const placesFor = (team: StarKind[]): Places => { const who: Places["who"] = Array.from({ length: FIVE }, (_, i) => team[i] ?? null); return { who, at: Math.max(0, who.indexOf(null)) }; };
+/** A tap on a place: the next hero goes there. */
+export const aimed = (p: Places, at: number): Places => (at === p.at ? p : { ...p, at });
+/** A tap on a card: that hero goes to exactly the place that is lit. If he stood in another one, the two change places. Then the light goes on to the next empty place, or stays when all are full. */
+export function placed(p: Places, hero: StarKind): Places {
+  const from = p.who.indexOf(hero), who = p.who.map((k, i) => (i === p.at ? hero : i === from ? p.who[p.at] : k));
+  const next = Array.from({ length: FIVE }, (_, i) => (p.at + 1 + i) % FIVE).find((i) => who[i] === null);
+  return { who, at: next ?? p.at };
 }
 export const chosen = (p: Places): StarKind[] => p.who.filter((k) => k !== null);
+export const isFull = (p: Places): boolean => !p.who.includes(null);
