@@ -1,5 +1,5 @@
 import type { Aim, V3 } from "../contract.ts";
-import { cast, met, type Ground } from "./ground.ts";
+import { cast, isFree, met, type Block, type Ground } from "./ground.ts";
 import { dirX, dirZ, headingOf, wrap, hyp } from "./math.ts";
 import { TOSS } from "./tuning.ts";
 
@@ -29,6 +29,31 @@ const put = (p: V3, x: number, z: number) => {
 /** How far inside the door a throw ends. */
 const INSIDE = 1.6;
 
+/** How high a thrown one flies after this part of his way, 0 to 1. The same curve as in carry.ts. */
+export const flightHeight = (from: number, to: number, len: number, t: number) => from + (to - from) * t + Math.min(2.2, len * 0.13) * 4 * t * (1 - t);
+/** A straight throw of this length is free, or there are only doors and stands in the way, and he passes well above them. */
+const ABOVE = 0.5;
+const lifted: Block[] = [];
+function over(g: Ground, x: number, z: number, dx: number, dz: number, way: number, len: number): boolean {
+  let ok = false;
+  for (;;) {
+    const free = cast(g, x, z, dx, dz, way, TOSS.r, "toss");
+    if (free >= way - 1e-6) {
+      ok = true;
+      break;
+    }
+    const b = met.block;
+    // Where he comes to it, and where he has left it for sure.
+    const deep = b ? Math.min(2 * b.reach, (2 * b.hd + 2 * TOSS.r) / Math.max(0.2, Math.abs(dx * b.fx + dz * b.fz))) : 0;
+    if (!b || b.prop < 0 || [free, free + deep].some((d) => flightHeight(TOSS.from, 0.6, len, Math.min(1, d / len)) < b.h + ABOVE)) break;
+    b.off = true;
+    lifted.push(b);
+  }
+  for (const b of lifted) b.off = false;
+  lifted.length = 0;
+  return ok;
+}
+
 /** A clear line from (x, z) through the door? Tries the middle first, then both halves. Returns the offset, or null. */
 function throughDoor(g: Ground, x: number, z: number): number | null {
   const d = g.door;
@@ -45,7 +70,7 @@ function throughDoor(g: Ground, x: number, z: number): number | null {
     if (front / l < 0.3) continue;
     // Up to where he touches the plane of the door.
     const way = l - (TOSS.r * l) / front - 0.1;
-    if (cast(g, x, z, dx / l, dz / l, way, TOSS.r, "toss") >= way - 1e-6) return off;
+    if (over(g, x, z, dx / l, dz / l, way, l + INSIDE)) return off;
   }
   return null;
 }
@@ -124,6 +149,27 @@ export function goalsFrom(a: AimWorld, x: number, z: number): { list: Goal[]; n:
   }
   goals.n = used;
   return goals;
+}
+/** The nearest place from which a throw has a goal, for somebody who stands where there is none. Null when there is one here. */
+export function placeToThrow(a: AimWorld, x: number, z: number): V3 | null {
+  if (goalsFrom(a, x, z).n > 0) return null;
+  for (let r = 1.5; r <= 10.5; r += 1.5) {
+    let best = Infinity;
+    let found: V3 | null = null;
+    for (let i = 0; i < 16; i++) {
+      const h = (i * Math.PI) / 8;
+      const px = x + dirX(h) * r;
+      const pz = z + dirZ(h) * r;
+      if (hyp(px, pz) > a.ground.radius - 1 || !isFree(a.ground, px, pz, 0.6) || goalsFrom(a, px, pz).n === 0) continue;
+      // Of two that are as near, the one before the door.
+      const v = hyp(px - a.ground.door.x, pz - a.ground.door.z);
+      if (v >= best) continue;
+      best = v;
+      found = [px, 0, pz];
+    }
+    if (found) return found;
+  }
+  return null;
 }
 export const createAim = (): Aim => ({ heading: 0, power: 0, path: [], lock: null });
 

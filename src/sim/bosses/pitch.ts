@@ -12,7 +12,7 @@
  *   drift        slides over the page and looks at the hero
  *   aim          draws the flags back, one warned line for each -> poke 0.3 -> tug 2.6 (pulls at the flags that are stuck)
  *   wind         puts a big ball in front of him, one wide warned line -> shoot 0.3 -> gape 2.8 (watches, mouth open)
- *   fall 0.6     a flag was pulled: over he goes
+ *   fall 0.6     a flag was pulled: over he goes, and he slides to a free place before the hero, 5 to 7.5 m away
  *   lying        on his back, mouth open
  *   gulp 0.8     a ball went in. One more is needed
  *   burp 1.4     stage 3: a kick at the shut mouth is swallowed, and he gives it back late with a burp
@@ -53,14 +53,14 @@ import { STEP, type Boss, type V3 } from "../../contract.ts";
 import { bossPrey } from "../attack.ts";
 import { hitHero } from "../caught.ts";
 import { covers, endWarning, findWarning, warnLine } from "../danger.ts";
-import { cast, met, pushOut } from "../ground.ts";
+import { cast, isFree, met, pushOut } from "../ground.ts";
 import { clamp, dirX, dirZ, distToLine, headingOf, hyp, turnTo, wrap } from "../math.ts";
 import { behindStand, flip, leafOf } from "../props.ts";
 import { BALL } from "../tuning.ts";
-import { win } from "../waves.ts";
+import { sendHunter, win } from "../waves.ts";
 import { BOSS, active, at, say, units, type World } from "../world.ts";
 import { makeBulk, makeSpot, type BossRules, type Bulk, type Spot } from "./boss.ts";
-import { ahead, glide } from "./move.ts";
+import { ahead, glide, keepOpen } from "./move.ts";
 
 /** gx, gz: where its line ends. aside: how far beside the hero it is meant. prop: the stand that it hits, or -1. */
 type Part = NonNullable<Boss["parts"]>[number] & { gx: number; gz: number; aside: number; prop: number };
@@ -203,7 +203,37 @@ function dropDown(w: World, b: Boss): void {
   go(b, "fall", 0.6);
   b.x.down = DOWN + w.tune.dizzyMore;
   tell(w, "fall");
+  // The pull drags him along, so that he comes to lie before the hero, near enough for a kick and with nothing in between.
+  const a = active(w);
+  const h = headingOf(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]);
+  b.x.fromX = b.pos[0];
+  b.x.fromZ = b.pos[2];
+  let best = -99;
+  for (const turn of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.5, -1.5, 2.1, -2.1, 3]) {
+    for (const far of NEARBY) {
+      const x = Math.sin(h + turn);
+      const z = -Math.cos(h + turn);
+      spot[0] = a.pos[0] + x * far;
+      spot[2] = a.pos[2] + z * far;
+      keepOpen(w, spot);
+      const d = hyp(spot[0] - a.pos[0], spot[2] - a.pos[2]);
+      if (d < 4 || !isFree(w.ground, spot[0], spot[2], 1.4)) continue;
+      const clear = cast(w.ground, a.pos[0], a.pos[2], (spot[0] - a.pos[0]) / d, (spot[2] - a.pos[2]) / d, d, BALL.r, "ball") >= d - 0.05;
+      const value = (clear ? 10 : 0) - Math.abs(turn) * 2 - Math.abs(d - 6) * 0.3;
+      if (value <= best) continue;
+      best = value;
+      b.x.gx = spot[0];
+      b.x.gz = spot[2];
+    }
+  }
+  if (best === -99) {
+    b.x.gx = b.pos[0];
+    b.x.gz = b.pos[2];
+  }
+  // He looks where the mouth will be, so the next tap is a good kick.
+  a.heading = headingOf(b.x.gx - a.pos[0], b.x.gz - a.pos[2]);
 }
+const NEARBY = [6, 7.5, 5];
 
 // --- The big ball
 
@@ -370,6 +400,9 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     if (b.t >= b.dur && parts(b)[BIG].act === "none") drift(w, b);
   },
   fall(w, b) {
+    const k = Math.min(1, b.t / b.dur);
+    b.pos[0] = b.x.fromX + (b.x.gx - b.x.fromX) * k;
+    b.pos[2] = b.x.fromZ + (b.x.gz - b.x.fromZ) * k;
     if (b.t < b.dur) return;
     go(b, "lying");
     tell(w, "open");
@@ -431,9 +464,14 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     b.pos[2] = b.x.fromZ + (b.x.gz - b.x.fromZ) * k;
     b.heading = turnTo(b.heading, headingOf(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]), 6 * STEP);
     b.size = SMALL + (sizeOf(b.stage) - SMALL) * k;
-    if (k >= 1) drift(w, b);
+    if (k < 1) return;
+    drift(w, b);
+    // His fans come and help him.
+    for (let i = 0; i < FANS[w.state.setup.round - 1][b.stage - 1]; i++) sendHunter(w, FANS[w.state.setup.round - 1][b.stage - 1]);
   },
 };
+/** Grabbers beside him, by round and stage. */
+const FANS = [[0, 1, 2], [0, 1, 2], [0, 2, 2]];
 
 const mouthSpot = makeSpot(BOSS);
 const ballSpot = makeSpot(idOf(BIG));
@@ -588,7 +626,7 @@ export const pitch: BossRules = {
   grab(x, z, reach, w) {
     const b = boss(w);
     if (b.act === "dizzy" && hyp(b.pos[0] - x, b.pos[2] - z) < reach) return BOSS;
-    if (b.act === "show") return null;
+    if (b.act === "show" || b.act === "dizzy") return null;
     let best = reach + 0.3;
     let found: number | null = null;
     flags(b).forEach((f, i) => {

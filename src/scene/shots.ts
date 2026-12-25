@@ -17,8 +17,8 @@ function before(jail: WorldSpec["jail"]): At {
 
 /** Where the heroes, the team and the boss are in the poster: [right, out]. The boss also has up and size. That is for the ghost: he presses his face through the bars above the panel of the door, beside the lock. The pitch finds his own place (bosses/pitch.ts). */
 const HEROES = [[-1.6, 3.3], [1.6, 3.3]], NARROW = [[-0.8, 3.3], [0.8, 3.3]], BOSS = [1.4, -0.98, 0.2, 1.25];
-/** The letters of the word: how far apart, how far out and how high. Side by side at the bars, so that the word can be read across the door. bosses/word.ts brings them 1.1 m closer and half a meter up. */
-const LETTERS = [1.22, -1.91, 0.74];
+/** The letters of the word: how far apart, how far out and how high. They press themselves through the bars, so that no bar cuts the word. bosses/word.ts brings them 1.1 m closer and half a meter up. The padlock makes room (home/index.ts). */
+const LETTERS = [1.22, -1.70, 0.86];
 /** The team in two rows at both sides, from the middle to the edge. */
 const TEAM = [[3.2, 2.2], [4.4, 2.5], [3.9, 1], [5.6, 2.7], [5.2, 1.1], [6.8, 2.8], [6.5, 1.2]];
 

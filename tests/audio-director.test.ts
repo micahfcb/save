@@ -186,11 +186,23 @@ test("the real Pitch: each thing that he does has its own cue, once, and he neve
     const k = desk("popup"), l = realLevel("beginner", seed, 1, "popup", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>();
     for (let t = 0; t < l.seconds; t += STEP) {
       const e = l.step(t), b = l.state.boss, from = k.hits.length; k.frame(l.state, e); const now = k.hits.slice(from).map((h) => h.name);
-      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); assert.ok(now.filter((n) => n === own[x.what] || (x.what === "pull" && n === "stand.slap") || (/^(glock|letter)/.test(own[x.what]) && n.startsWith(own[x.what]))).length >= 1, `${x.what}: ${now.join()}`); if (/^(stick|pull|fall)$/.test(x.what)) assert.ok(now.filter((n) => n === own[x.what]).length <= 1, `${x.what} twice`); }
       for (const w of l.state.warnings) if (b && e.some((x) => x.type === "warn" && x.id === w.id) && [b.x.m1, b.x.m2, b.x.m3, b.x.m4, b.x.mb].includes(w.id)) assert.ok(!now.includes("warn.sack") || e.filter((x) => x.type === "warn").length > 1, now.join());
     }
-    for (const what of ["poke", "stick", "pull", "fall", "gulp", "full", "clang"]) assert.equal(k.named(own[what]).length, told.get(what) ?? 0, what);
+    for (const what of ["poke", "fall", "gulp", "full", "clang"]) assert.equal(k.named(own[what]).length, told.get(what) ?? 0, what);
     assert.deepEqual([...k.missing], []);
   }
   for (const what of ["poke", "stick", "pull", "fall", "open", "gulp", "full", "slip"]) assert.ok(met.has(what), what);
+});
+test("a tab that lets a stand fall on bad guys: one slap, one dizzy head, more bells, and with the Pitch only his own bells", () => {
+  /** `n` crooks just went dizzy behind the stand, and perhaps the Pitch goes down with it. */
+  const pull = (n: number, boss = false) => {
+    const k = desk("popup"), s = still("won", "popup"), ids = Array.from({ length: n }, (_, i) => 10 + i); s.units.push(...ids.map((id) => ({ ...s.units[0], id, side: "crook" as const, kind: "sneak" as const, act: "dizzy" as const, t: 0 })));
+    if (boss) s.boss = bossAt("pitch", "fall", ["flag1", "flag2", "flag3", "flag4", "ball"]);
+    k.frame(s); k.hits.length = 0; for (const u of s.units) u.t = 0; if (s.boss) s.boss.t = 0;
+    k.frame(s, [...ids.map((unit) => ({ type: "dizzy" as const, unit, pos: p })), { type: "propOff", id: "1", pos: p }, ...(boss ? [{ type: "boss" as const, what: "pull", pos: p, stage: 1 }] : [])]); return k;
+  };
+  const [none, one, three, field] = [pull(0), pull(1), pull(3), pull(0, true)], bells = (k: typeof none) => k.named("glock").length;
+  assert.deepEqual([none, one, three, field].map((k) => k.named("stand.slap").length), [0, 1, 1, 1]); assert.equal(three.named("dizzy").length, 1); assert.equal(three.named("stand.down").length, 1);
+  assert.ok(bells(one) > bells(none) && bells(three) === bells(one)); assert.equal(bells(field), 3); for (const k of [one, three, field]) assert.equal(k.missing.size, 0);
 });

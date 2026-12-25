@@ -5,30 +5,33 @@ export type Lines = {
   next(dt: number, line: string | null, urgent: boolean): { text: string | null; begins: boolean };
   /** This line may come again at once: the player has just seen why it matters. */
   again(line: string): void;
+  /** The player has done it, so this line goes. */
+  done(line: string): void;
   /** The line ends here. Returns true when there was one, so its voice has to end too. */
   stop(): boolean;
 };
 /** The end of a wave or of the level belongs to the "sorry" and to the music. No hint is shown or spoken over it. */
 export const quiet = (phase: Phase): boolean => phase === "release" || phase === "won" || phase === "lost";
 /** Seconds: a line stands at least so long, was asked for so long before, and rests so long until it comes again. */
-export const LEAST = 1.2, SETTLED = 0.35, REST = 8;
+export const LEAST = 0.9, /** Whoever has not done it by then knows the words. The hand and the signs stay. */ LONGEST = 4.5, SETTLED = 0.35, REST = 8;
 const TAIL = 0.35, SOON = 0.1, REST_URGENT = 4;
 /** An urgent line may take the place of another one after this time. "Hold" must not stand there when it is time to let go. */
 export const CUT = 0.5;
 
 export function createLines(): Lines {
-  let time = 0, asked: string | null = null, since = 0, shown: string | null = null, left = 0, stood = 0;
+  let time = 0, asked: string | null = null, since = 0, shown: string | null = null, left = 0, stood = 0, over = false;
   const ended = new Map<string, number>();
   return {
     again(line) { ended.delete(line); },
+    done(line) { if (shown === line) { over = true; left = Math.min(left, SOON); } else ended.set(line, time); },
     stop() { const was = shown !== null; if (was) ended.set(shown!, time); shown = asked = null; since = 0; return was; },
     next(dt, line, urgent) {
       time += dt; left -= dt; stood += dt;
       if (line !== asked) { asked = line; since = 0; } else since += dt;
-      if (shown !== null && line === shown) left = Math.max(left, TAIL);
+      if (shown !== null && line === shown && !over && stood < LONGEST) left = Math.max(left, TAIL);
       if (shown !== null && (left <= 0 || (urgent && line !== null && line !== shown && since >= SOON && stood >= CUT))) { ended.set(shown, time); shown = null; }
       if (shown !== null || line === null || since < (urgent ? SOON : SETTLED) || time - (ended.get(line) ?? -Infinity) < (urgent ? REST_URGENT : REST)) return { text: shown, begins: false };
-      shown = line; left = LEAST; stood = 0;
+      shown = line; left = LEAST; stood = 0; over = false;
       return { text: shown, begins: true };
     },
   };

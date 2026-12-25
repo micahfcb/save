@@ -38,7 +38,7 @@ export function grabber(w: World, u: Body, slow: number): void {
   m.think -= STEP;
   if (m.think > 0) return;
   m.think = 0.1;
-  goToPost(w, u, GRABBER.speed * slow, 0.5);
+  goToPost(w, u, GRABBER.speed * slow, 0.3);
   const a = active(w);
   if (!m.wx && !m.wz) u.heading = turnTo(u.heading, headingOf(a.pos[0] - u.pos[0], a.pos[2] - u.pos[2]), 0.8);
 }

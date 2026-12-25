@@ -11,8 +11,9 @@ import type { V3 } from "../../../contract.ts";
 type Info = { name: string; verts: number; tris: number; min: V3; max: V3; sinks?: boolean };
 export type Cards = { shapes: Map<string, BufferGeometry>; /** Toward the lamp. */ key: V3; /** Half width and half depth of the pages with baked light. */ ground: [number, number]; dispose(): void };
 
-export async function loadCards(): Promise<Cards> {
-  const file = await get(asset("models/world/popup.bin")), data = new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()), long = new DataView(data.buffer).getUint32(0, true);
+/** low: the same world with a lighter stadium around the fence. */
+export async function loadCards(low: boolean): Promise<Cards> {
+  const file = await get(asset(`models/world/popup${low ? "-s" : ""}.bin`)), data = new Uint8Array(await new Response(file.body!.pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()), long = new DataView(data.buffer).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(data.subarray(4, 4 + long))) as { meshes: Info[]; key: V3; ground: [number, number] }, shapes = new Map<string, BufferGeometry>(); let at = 4 + long;
   /** Steps between numbers: first all low bytes, then all high bytes. The sign sits in the lowest bit. */
   const wide = (n: number) => { const out = new Uint16Array(n); for (let i = 0, v = 0; i < n; i++) { const z = data[at + i] | (data[at + n + i] << 8); v = (v + ((z >>> 1) ^ -(z & 1))) & 65535; out[i] = v; } at += n * 2; return out; };

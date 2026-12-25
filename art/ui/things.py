@@ -299,6 +299,57 @@ def corner_flag():
     handmade(joined([ball(.32, (-.42, -.92, .16), (1.5, .45, .8))], clay(hexa("#5c9a4a"), .55, 1, .4)), .016, 5, .014)
 
 
+def paper_stand():
+    """A stand of the pop-up book, up: a folded wall, and people on top of it."""
+    skins, shirts = [SKIN, hexa("#8a5a3c"), hexa("#f0c49c"), hexa("#6b4128"), SKIN], [RED, WHITE, BLUE, GOLD, TEAL]
+    for i, x in enumerate((-.72, -.36, 0, .36, .72)):
+        up = .05 if i % 2 else 0
+        joined([slab(round_poly([(x - .15, .30), (x + .15, .30), (x + .13, .62 + up), (x - .13, .62 + up)], .06), .12, .02)], clay(shirts[i], .5, .8, .4))
+        joined([ball(.145, (x, .78 + up, .12), (1, 1.08, .7))], clay(skins[i], .5, .8, .4))
+        joined([ball(.15, (x, .84 + up, .09), (1.02, .86, .74))], clay(hexa("#2a1a18"), .55, .9, .4))
+        for sx in (-.05, .05):
+            joined([ball(.022, (x + sx, .765 + up, .222))], clay(BLACK, .4, .2, .4))
+    handmade(joined([slab(box(0, -.22, 2.06, 1.02, .05), .20)], clay(CREAM, .55, 1, .4)), .016, 5, .010)
+    handmade(joined([slab(box(0, .32, 2.14, .17, .05), .30)], clay(TEAL, .5, .9, .4)), .014, 4, .010)
+    for i in range(6):
+        a, b = -.90 + i * .30, -.60 + i * .30
+        joined([slab([(a, -.50), (b, -.50), (b, .20), (a, .20)], .05 if i % 2 else .09, .20)], clay(hexa("#ffcf3f") if i % 2 else hexa("#ee9414"), .5, .8, .4))
+    for i in range(5):
+        star = [((.075 if k % 2 == 0 else .034) * math.sin(math.pi * k / 5) - .72 + i * .36, (.075 if k % 2 == 0 else .034) * math.cos(math.pi * k / 5) - .615) for k in range(10)][::-1]
+        joined([slab(star, .05, .20)], clay((RED, TEAL)[i % 2], .5, .6, .4))
+
+
+def pull_tab():
+    """The tab on the ground that folds a stand. It points at whoever pulls."""
+    o = [(-.34, .74), (.34, .74), (.34, -.10), (.72, -.10), (0, -.90), (-.72, -.10), (-.34, -.10)]
+    handmade(joined([slab(round_poly(o[::-1], .07), .14)], clay(hexa("#ffb400"), .5, .9, .4)), .016, 5, .012)
+    i = [(-.17, .60), (.17, .60), (.17, -.24), (.40, -.24), (0, -.68), (-.40, -.24), (-.17, -.24)]
+    handmade(joined([slab(round_poly(i[::-1], .05), .07, .14)], clay(CREAM, .5, .9, .4)), .012, 4, .008)
+    handmade(joined([slab(box(0, .78, 1.02, .26, .05), .18, .02)], clay(hexa("#e8622a"), .5, .9, .4)), .014, 4, .010)
+
+
+def field_open():
+    """The paper soccer field with his mouth open. Lying down, the picture is squeezed by the page."""
+    green, dark = hexa("#3fae4c"), hexa("#2b8a3c")
+    o = [(-.94, -.86), (.94, -.86), (.84, .86), (-.84, .86)]
+    handmade(joined([slab(round_poly(o, .06), .16)], clay(green, .52, .9, .38)), .016, 5, .012)
+    for y in (-.62, -.02, .56):
+        w = .90 - .05 * (y + .86)
+        joined([slab([(-w, y - .13), (w, y - .13), (w - .012, y + .13), (-w + .012, y + .13)], .02, .155)], clay(dark, .52, .8, .38))
+    chalk = clay(WHITE, .5, .7, .4)
+    joined(rolled([(-.84, -.78, .18), (-.76, .77, .18), (.76, .77, .18), (.84, -.78, .18), (-.84, -.78, .18)], .026), chalk)
+    joined([coil([p for p in arc(.40, 0, 360, .18, 60, center=(0, .36))][:-1], .026, closed=True)], chalk)
+    handmade(joined([slab(box(0, -.46, 1.10, .72, .10), .10, .14)], clay(WHITE, .5, .9, .4)), .014, 5, .010)
+    joined([slab(box(0, -.48, .90, .56, .12), .05, .22)], clay(hexa("#3a1420"), .6, .5, .3))
+    for x in (-.30, 0, .30):
+        joined([slab(box(x, -.255, .25, .13, .04), .06, .25)], clay(WHITE, .4, .5, .5))
+    handmade(joined([ball(.26, (0, -.66, .27), (1.1, .42, .5))], clay(PINK, .4, .8, .5)), .010, 4, .008)
+    for x in (-.17, .17):
+        ball(.185, (x, .38, .24), (1, 1.1, .6), glaze(hexa("#fbf6ea")))
+        ball(.085, (x * .9, .44, .345), (1, 1.1, .5), glaze(hexa("#1b1420")))
+        joined(rolled([(x * .25 + x * .2, .70, .26), (x * 2, .64, .26)], .05), clay(hexa("#1d2a58"), .5, .7, .4))
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
@@ -315,6 +366,7 @@ THINGS = {
     "tablet": (tablet, 2.0, 220, None, 8), "bend": (bend, 2.1, 200, None, 0), "plug": (plug, 2.6, 220, None, 10),
     **{f"letter-{c}": ((lambda c=c: word_letter(c)), 2.36, 120, None, 0) for c in "bos"},
     "nose": (nose, 2.0, 120, None, 0), "peg": (peg, 2.2, 80, None, 0), "door": (comic_door, 2.0, 140, None, 0), "door-post": (comic_post, 2.0, 100, None, 0), "flag": (corner_flag, 2.2, 110, None, 0),
+    "stand": (paper_stand, 2.3, 180, None, 0), "tab": (pull_tab, 2.0, 120, None, 0), "field": (field_open, 2.05, 180, None, 0),
     "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),
     "ring": (ring, 2.2, 240, None, 0), "ring-bed": (ring_bed, 2.2, 240, None, 0),
 }

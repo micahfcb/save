@@ -1,12 +1,12 @@
 import { HERO_H, STEP, type V3 } from "../contract.ts";
-import { aimAt, type AimWorld } from "./aim.ts";
+import { aimAt, flightHeight, type AimWorld } from "./aim.ts";
 import { choosePartner } from "./caught.ts";
 import { calm, makeDizzy } from "./crooks/state.ts";
 import { callHaul } from "./haul.ts";
 import { putInJail, worth } from "./jail.ts";
 import { TAU, distToLine, headingOf, wrap, hyp } from "./math.ts";
 import { CROOK_R, HERO, SPIN, TIMES, TOSS } from "./tuning.ts";
-import { active, at, isAwake, isLoose, partnerOf, say, setAct, units, type Body, type Flight, type World } from "./world.ts";
+import { active, at, flatDist, isAwake, isLoose, partnerOf, say, setAct, units, type Body, type Flight, type World } from "./world.ts";
 
 /** Lift, spin, let go, fly, and what a flying crook does to others. */
 
@@ -25,7 +25,14 @@ export function graspable(w: World, u: Body): number | null {
       found = c.id;
     }
   }
-  return found ?? (w.boss && w.state.boss ? w.boss.grab(u.pos[0], u.pos[2], reach + 0.4, w) : null);
+  if (found !== null || !w.boss || !w.state.boss) return found;
+  const near = w.boss.grab(u.pos[0], u.pos[2], reach + 0.4, w);
+  if (near !== null || w.state.boss.act !== "dizzy") return near;
+  // A whole boss who lies there is large: he can be reached from where he seems to be near. But a crook who is closer comes first.
+  const far = w.boss.grab(u.pos[0], u.pos[2], reach + 0.4 + HERO.bossReach, w);
+  if (far === null) return null;
+  const d = flatDist(w.boss.posOf(w, far), u.pos);
+  return units(w).some((c) => (isAwake(c) || isLoose(c)) && flatDist(c.pos, u.pos) < d) ? null : far;
 }
 
 export function grab(w: World, u: Body, id: number): void {
@@ -219,7 +226,7 @@ function place(w: World, f: Flight, gone: number, p: V3): void {
     const end = i < last ? 1.6 : f.route === "partner" ? 1.8 : f.route === "miss" || f.route === "weak" ? 0 : 0.6;
     const start = i === 1 ? TOSS.from : 1.6;
     p[0] = a[0] + (b[0] - a[0]) * t;
-    p[1] = start + (end - start) * t + Math.min(2.2, l * 0.13) * 4 * t * (1 - t);
+    p[1] = flightHeight(start, end, l, t);
     p[2] = a[2] + (b[2] - a[2]) * t;
     return;
   }

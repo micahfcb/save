@@ -1,5 +1,7 @@
 import { hyp } from "./math.ts";
 import { STEP, type GameEvent, type Hint } from "../contract.ts";
+import { placeToThrow } from "./aim.ts";
+import { aimWorld } from "./carry.ts";
 import { covers } from "./danger.ts";
 import { tabPays } from "./props.ts";
 import { active, flatDist, isTurned, units, type Skill, type World } from "./world.ts";
@@ -75,6 +77,11 @@ function choose(w: World): Hint | null {
   const a = active(w);
   if (s.phase !== "wave" && s.phase !== "boss") return null;
   if (s.button === "toss") {
+    // From here no throw reaches the jail: the arrow shows the nearest place from which one does.
+    if (w.lead.at) {
+      s.hintAt = w.lead.at;
+      return "move";
+    }
     if (a.act !== "spin") return open(w, "spin") || open(w, "letGo") ? "spin" : null;
     return s.aim?.lock && open(w, "letGo") ? "letGo" : open(w, "spin") ? "spin" : null;
   }
@@ -85,11 +92,18 @@ function choose(w: World): Hint | null {
     s.hintAt = w.spec.props.find((p) => p.id === s.prop)!.pos;
     return "tab";
   }
+  const lies = s.phase === "boss" ? w.boss?.hint(w) : null;
+  // A boss who can be lifted, and nobody comes: the hint returns after a moment, however often he has done it.
+  w.lies = lies?.hint === "grab" ? w.lies + STEP : 0;
+  if (w.lies > 2) {
+    s.hintAt = lies!.at;
+    return "grab";
+  }
   if (s.button === "grab") return open(w, "grab") ? "grab" : null;
   if (open(w, "rescue") && units(w).some((u) => u.side === "hero" && isTurned(u) && flatDist(u.pos, a.pos) < 14)) return "rescue";
   if (s.phase === "boss" && w.boss) {
-    const b = w.boss.hint(w);
-    if (b === null) return null;
+    const b = lies;
+    if (!b) return null;
     const h = b.hint;
     s.hintAt = b.at;
     // What to do now, for whoever has tried in vain or meets this boss for the first time.
@@ -118,6 +132,27 @@ function choose(w: World): Hint | null {
   return null;
 }
 
+/** Asked four times a second, and kept until he has a goal, so the arrow does not jump. `t`: so long he has had none. */
+const LEAD = { every: 0.25, after: 0.5 };
+function stepLead(w: World): void {
+  const l = w.lead;
+  const a = active(w);
+  if (w.state.button !== "toss") {
+    l.at = null;
+    l.t = 0;
+    return;
+  }
+  l.t += STEP;
+  l.next -= STEP;
+  if (l.next > 0) return;
+  l.next = LEAD.every;
+  const to = placeToThrow(aimWorld(w), a.pos[0], a.pos[2]);
+  if (!to) {
+    l.at = null;
+    l.t = 0;
+  } else if (l.t >= LEAD.after && (!l.at || hyp(l.at[0] - a.pos[0], l.at[2] - a.pos[2]) < 1)) l.at = to;
+}
+
 export function stepHints(w: World): void {
   const s = w.state;
   const a = active(w);
@@ -125,6 +160,7 @@ export function stepHints(w: World): void {
   if (w.walked >= 3 && w.hints.move.done === 0) w.hints.move.done = 1;
   for (const e of s.events) learn(w, e);
   s.hintAt = null;
+  stepLead(w);
   s.hint = choose(w);
   if (s.hint === null) s.hintAt = null;
 }

@@ -14,7 +14,7 @@ export const pitchSounds: Recipe[] = [
   { name: "pitch.fly", seconds: 0.95, lufs: -20, make(o, r) { talk(o, r, 0.85, [240, 360, 300, 340], "uaoa"); } },
   { name: "pitch.small", seconds: 0.7, lufs: -20, make(o, r) { voice(o, r, { f: [[0, 520], [0.2, 700], [0.55, 480]], amp: [[0, 0], [0.03, 0.9], [0.3, 0.7], [0.58, 0]], say: [[0, "o"], [0.25, "e"], [0.58, "u"]], size: 1.3, breath: 0.25, vib: [9, 0.05] }); flutter(o, r, 0.1, 0.4, 9, 2400, 1700, 0.5); walls(o, 0.2); } }, // folded up small, and his voice with him
   // ------------------------------------------------ dangers
-  { name: "warn.poke", seconds: 1.45, lufs: -14, make(o, r) { // the flag is drawn back and shakes faster and faster, then the pole is tight
+  { name: "warn.poke", seconds: 1.45, lufs: -13.3, make(o, r) { // the flag is drawn back and shakes faster and faster, then the pole is tight
     let t = 0, i = 0; while (t < 1.12) { hiss(o, r, { at: t, f: 1000 + 1100 * t, q: 1.2, rise: 0.002, fall: 0.05, gain: 0.8 + 0.5 * t }); wood(o, r, t, i % 2 ? 640 : 520, 0.35); t += 0.15 - 0.09 * (t / 1.12); i++; }
     tone(o, { at: 1.14, f: [[0, 420], [0.26, 1250]], wave: "hollow", amp: [[0, 0], [0.04, 0.7], [0.25, 1], [0.28, 0]] }); drive(o, 1.8); walls(o, 0.16); } },
   { name: "warn.shoot", seconds: 1.75, lufs: -14.5, make(o, r) { // two short whistles, and a long breath in through the net

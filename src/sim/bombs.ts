@@ -1,5 +1,5 @@
 import { STEP, type Bomb } from "../contract.ts";
-import { makeStuck } from "./crooks/state.ts";
+import { makeStuck, tough } from "./crooks/state.ts";
 import { pushOut } from "./ground.ts";
 import { clamp, dirX, dirZ, headingOf, wrap, hyp } from "./math.ts";
 import { BOMB } from "./tuning.ts";
@@ -93,6 +93,8 @@ export function stepBombs(w: World): void {
       continue;
     }
     for (const u of units(w)) {
+      // Nobody caught them for very long, and he has just got up: he tears himself loose (see tough in crooks/state.ts).
+      if (u.act === "flee" && tough(w) < 1) continue;
       if (isAwake(u) && hyp(u.pos[0] - p.pos[0], u.pos[2] - p.pos[2]) < p.r) makeStuck(w, u, Math.max(1.6, p.dur - p.t));
     }
   }

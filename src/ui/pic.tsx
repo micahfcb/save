@@ -46,7 +46,7 @@ export const PLAY = ["ball", "bomb", "hand", "lamine", "sprinkle", "crook-sneak"
 const LATE = new Set(["jail", "crook-shield", "beads-lock", "hood-in", "pal-turned", "lamine-turned", "sprinkle-turned", "crook-dasher", "crook-grabber", ...facesOf("ghost"), "lantern", "lantern-lit",
   "go-again", "go-next", "b-back", "b-left", "b-right", "b-again", "b-gallery", "b-lock", "b-erase", "shelf", "star-on", "star-off", "cape"]);
 /** Pictures of one world. Nobody loads them before that world is played. */
-const OF_WORLD: Partial<Record<WorldId, string[]>> = { comic: ["letter-b", "letter-o", "letter-s", "nose", "peg", "door", "door-post"], popup: ["flag"] };
+const OF_WORLD: Partial<Record<WorldId, string[]>> = { comic: ["letter-b", "letter-o", "letter-s", "nose", "peg", "door", "door-post"], popup: ["flag", "stand", "tab", "field", "pitch-1", "pitch-dizzy"] };
 const ONLY: Record<string, string> = Object.fromEntries(Object.entries(OF_WORLD).flatMap(([w, all]) => all.map((n) => [n, w])));
 export const picturesOf = (world: WorldId): string[] => OF_WORLD[world] ?? [];
 const worlds = new Set<string>();

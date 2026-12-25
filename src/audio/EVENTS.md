@@ -107,14 +107,15 @@ Each letter has a throat that is an instrument: B barks (near B2), O is a round 
 |---|---|---|---|---|---|
 | popup stand on | success | zip, frrrt, flap. Three notes up | -19.4 | -6.8 | 1 |
 | popup stand off | success | the same downward, a puff of air under the page | -21.2 | -6.7 | 0.8 |
+| popup tab hits | success | the card slaps on a head, one dizzy head for all, five bells up. When the Pitch goes down with it, the bells are his | -17.5 | -5.9 | 1.4 |
 | popup stand bounce | success | a sheet of card springs and flutters | -18.9 | -6.2 | 0.7 |
 | warn poke | danger | a flag that shakes faster and faster, then the pole is tight | -13.8 | -7.3 | 1.4 |
 | warn shoot | danger | two whistles, a breath in through the net | -14.2 | -6 | 1.7 |
 | pitch rise | sign | the whole page folds up, a proud laugh | -20.7 | -7.9 | 2.4 |
 | pitch poke | counter | air and a pole in the ground | -22.7 | -7.6 | 0.4 |
-| pitch stick | success | the pole trembles | -22 | -8.6 | 0.6 |
+| pitch stick | success | the pole trembles. Two at once are one sound, and a small one when the next pair is already drawn back | -22 | -8.6 | 0.6 |
 | pitch tug | sign | nnng! nnng! nnng! | -25 | -9.6 | 1.6 |
-| pitch pull | success | out it comes, three bells | -19.6 | -7.6 | 0.8 |
+| pitch pull | success | out it comes, three bells. Without a flag, from a tab: the slap of the card, three bells | -19.6 | -7.6 | 0.8 |
 | pitch fall | success | like a tree, only flat | -20.7 | -7.9 | 1 |
 | pitch open | sign | creak, "aah", two cornets: now! | -23.1 | -8.7 | 1 |
 | pitch shoot | counter | a big ball leaves | -19.9 | -8.6 | 0.6 |

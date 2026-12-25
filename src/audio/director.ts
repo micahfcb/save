@@ -94,7 +94,7 @@ export class Director {
     // The rhythm of a cue is its message, so two at almost the same time would say nothing.
     if (!this.seldom(name, 0.35)) { this.cues.filter((c) => c.name === name).pop()?.ids.push(id); return; }
     const w = place(this.here, from);
-    for (const [g, db] of [["music", 13], ["world", 12], ["reward", 12], ["action", 12], ["crook", 12], ["voice", 12], ["slam", 9]] as const) this.mixer.duck(g, db, seconds);
+    for (const [g, db] of [["music", 13], ["world", 12], ["reward", 12], ["action", 12], ["crook", 12], ["voice", 12], ["slam", 11]] as const) this.mixer.duck(g, db, seconds);
     this.mixer.update();
     // A danger is never far away for the ear. It is the only sound without chance: a child learns it by heart.
     const voice = this.voices.play(name, { group: "danger", take: 0, rate: Math.max(0.75, Math.min(1.35, (CUES[name] ?? 1.3) / seconds)), gain: 0.6 + 0.4 * w.gain, pan: w.pan });

@@ -1,4 +1,5 @@
 import { STEP, type V3 } from "../contract.ts";
+import { patience } from "./cheek.ts";
 import { covers } from "./danger.ts";
 import { cast, isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, wrap, hyp } from "./math.ts";
@@ -17,13 +18,14 @@ export const CREEP = 0;
 export const WINDUP = 1;
 export const JUMP = 2;
 const attacks = (u: Body) => u.act === "windup" || u.act === "lunge" || (u.act === "turned" && u.mind.b !== CREEP);
-const waits = (u: Body) => (u.kind === "grabber" && u.act === "hunt") || (u.act === "turned" && u.mind.b === CREEP && u.mind.a <= 0);
+const waits = (w: World, u: Body) => (u.kind === "grabber" && u.act === "hunt") || (w.cheeky < 0.5 && u.act === "turned" && u.mind.b === CREEP && u.mind.a <= 0);
 
 /** So many may attack at once now. In round 1 it is one, and two late in the last wave. */
 function most(w: World): number {
   const s = w.state;
-  if (s.setup.round > 1) return w.tune.attackers;
-  return s.phase === "wave" && s.wave >= 3 && s.phaseT > ATTACK.late && w.tune.ease < 0.25 ? 2 : 1;
+  const more = Math.floor(w.cheeky * 2);
+  if (s.setup.round > 1) return w.tune.attackers + more;
+  return (s.phase === "wave" && s.wave >= 3 && s.phaseT > ATTACK.late && w.tune.ease < 0.25 ? 2 : 1) + more;
 }
 
 export function stepQueue(w: World): void {
@@ -42,20 +44,23 @@ export function stepQueue(w: World): void {
   if (q.first) q.wall = openAhead(w, active(w)) ? 0 : q.wall + STEP;
   // Nobody comes while the boss announces something. In round 3 they do.
   const busy = w.state.phase === "boss" && w.state.setup.round < 3 && w.state.warnings.length > running;
-  if (running < q.running || busy) q.gap = Math.max(q.gap, w.tune.attackGap);
+  if (running < q.running || busy) q.gap = Math.max(q.gap, w.tune.attackGap * patience(w) * (1 - 0.8 * w.cheeky));
   q.running = running;
   if (q.gap > 0) q.gap -= STEP;
   const now = w.byId.get(q.next);
   q.left -= STEP;
   const prey = w.byId.get(q.prey);
-  if (now && waits(now) && q.left > 0 && !busy && prey && isFit(prey) && prey.mind.safe <= 0) return;
+  // Only before a hero who stays where he is. Whoever moves changes the way by himself, and is never attacked from close by.
+  const a = active(w);
+  q.slow = hyp(a.vel[0], a.vel[2]) < 0.5 && running === 0 && q.gap <= 0 && !busy && units(w).some((u) => waits(w, u)) ? q.slow + STEP : 0;
+  if (now && waits(w, now) && q.left > 0 && !busy && prey && isFit(prey) && prey.mind.safe <= 0) return;
   q.next = 0;
   if (running >= most(w) || q.gap > 0 || busy) return;
   const p = choosePrey(w);
   if (!p) return;
   let best = Infinity;
   for (const u of units(w)) {
-    if (!waits(u) || u.id === (now?.id ?? 0)) continue;
+    if (!waits(w, u) || u.id === (now?.id ?? 0)) continue;
     // Somebody near, and not from where the last one came.
     const v = flatDist(u.pos, p.pos) + (sideOf(w, u, p) === q.side ? 5 : 0) + (u.act === "turned" ? 2 : 0);
     if (v < best) {
@@ -63,7 +68,7 @@ export function stepQueue(w: World): void {
       q.next = u.id;
     }
   }
-  if (!q.next && now && waits(now)) q.next = now.id;
+  if (!q.next && now && waits(w, now)) q.next = now.id;
   q.prey = p.id;
   q.left = 5;
 }
@@ -91,7 +96,8 @@ export function mayStrike(w: World, u: Body): boolean {
   if (q.next !== u.id) return false;
   const p = w.byId.get(q.prey)!;
   const d = flatDist(p.pos, u.pos);
-  if (d < ATTACK.near || d > ATTACK.far || !inView(w, u)) return false;
+  // He tries in vain, because something stands in his way: from close by then. The warning is as long as ever.
+  if (d < (q.slow > SLOW ? 1.8 : ATTACK.near) || d > ATTACK.far || !inView(w, u)) return false;
   if (q.first) {
     // The first one of all: in the open, before the camera.
     if (Math.abs(wrap(headingOf(u.pos[0] - p.pos[0], u.pos[2] - p.pos[2]) - w.camera)) > 0.6 && q.wall < PATIENCE) return false;
@@ -100,6 +106,7 @@ export function mayStrike(w: World, u: Body): boolean {
   q.side = sideOf(w, u, p);
   q.last = p.id;
   q.next = 0;
+  q.slow = 0;
   return true;
 }
 export const warnTime = (w: World) => (w.attack.first ? ATTACK.firstWarn : w.tune.grabberWarn);
@@ -112,12 +119,14 @@ export function post(w: World, u: Body): void {
   const p = (mine && w.byId.get(q.prey)) || active(w);
   const c = w.camera;
   const first = q.first && mine;
-  const off = first ? 0 : mine ? -q.side * 0.38 : ((u.id % 5) - 2) * 0.3;
+  // Cheeky ones come from the side on which the hero does not look.
+  const side = w.cheeky < 0.5 ? -q.side : wrap(p.heading - c) > 0 ? -1 : 1;
+  const off = first ? 0 : mine ? side * (0.38 + 0.85 * w.cheeky) : ((u.id % 5) - 2) * 0.3;
   const far = mine ? (ATTACK.near + ATTACK.far) / 2 : ATTACK.wait + (u.id % 3);
   if (stands(w, p, c + off, far, mine)) return;
   // The hero stands before the jail or a house: from the side then, so that standing there is no shelter.
   for (const turn of ASIDE) {
-    for (const s of [-q.side, q.side]) if (stands(w, p, c + s * turn, mine ? SIDE : far, mine)) return;
+    for (const s of [side, -side]) if (stands(w, p, c + s * turn, mine ? SIDE : far, mine)) return;
   }
   spot.x = p.pos[0] + dirX(c + off) * far;
   spot.z = p.pos[2] + dirZ(c + off) * far;
@@ -136,6 +145,7 @@ function stands(w: World, p: Body, h: number, far: number, mine: boolean): boole
   return inView(w, place) && cast(w.ground, spot.x, spot.z, -dirX(h), -dirZ(h), far, 0.5, "walk") >= far - 0.6;
 }
 const PATIENCE = 4;
+const SLOW = 8;
 const place: { pos: V3 } = { pos: [0, 0, 0] };
 /** Is the ground before the prey open, as the camera looks? */
 const openAhead = (w: World, p: Body) => cast(w.ground, p.pos[0], p.pos[2], dirX(w.camera), dirZ(w.camera), ATTACK.near, 0.5, "walk") >= ATTACK.near;

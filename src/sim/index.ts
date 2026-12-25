@@ -9,6 +9,7 @@ import { BOSSES } from "./bosses/index.ts";
 import { doorWanted, stepFlights } from "./carry.ts";
 import { allTurned, choosePartner, stepHealth } from "./caught.ts";
 import { giveRoles, seats, stepCheerers } from "./crowd.ts";
+import { createCheek, readFinger, stepCheek } from "./cheek.ts";
 import { stepClear } from "./clear.ts";
 import { stepCrooks } from "./crooks/index.ts";
 import { stepWarnings } from "./danger.ts";
@@ -56,10 +57,10 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
   const w: World = {
     state, spec, level, ground, field: createField(ground), tune: { ...tune(setup), ...trial }, rnd: createRnd(setup.seed), nextId: 1, looks: 0, byId: new Map(),
     boss: BOSSES[spec.boss] ?? null,
-    held: { action: false, swap: false }, press: { left: 0, as: "none" }, pulls: 0, camera: 0,
+    held: { action: false, swap: false }, press: { left: 0, as: "none" }, pulls: 0, lies: 0, camera: 0,
     kick: { id: 0, range: 0, gone: 0, row: 0, hit: false, t: 0, dur: 0, by: 0, at: 0 },
     aim: createAim(), shot: { heading: 0, at: null }, spin: { turned: 0, grace: 0 }, wait: { chosen: false, x: 0, z: 0 },
-    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false }, door: { shut: 0 }, lonely: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), hints: createHints(!!setup.first), walked: 0,
+    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
   };
   if (!w.boss) throw new Error(`No rules for the boss ${spec.boss}`);
   addUnit(w, "hero", "lamine", start[0], 0.9, start[2]);
@@ -90,12 +91,16 @@ export function step(w: World, input: Input): void {
   before(w);
   for (const u of list) u.t += STEP;
   const over = s.phase === "won" || s.phase === "lost";
-  if (!over) stepHero(w, input);
+  if (!over) {
+    readFinger(w, input);
+    stepHero(w, input);
+  }
   w.field.fill(active(w).pos[0], active(w).pos[2]);
   stepQueue(w);
   for (const u of list) {
     if (u.side !== "hero") continue;
-    stepHealth(u);
+    if (w.cheeky === 0) stepHealth(u);
+    else u.mind.safe = Math.max(0, u.mind.safe - STEP);
     if (u.act === "turned") stepTurned(w, u);
   }
   const partner = partnerOf(w);
@@ -124,7 +129,10 @@ export function step(w: World, input: Input): void {
   if (!over && s.phase !== "release") {
     if (allTurned(w)) lose(w);
   }
-  if (!over) stepPhase(w);
+  if (!over) {
+    stepCheek(w);
+    stepPhase(w);
+  }
   for (const u of units(w)) settle(u);
   after(w);
   if (s.partner !== null && !w.byId.has(s.partner)) choosePartner(w);

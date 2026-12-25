@@ -1,5 +1,6 @@
 import { MAX_HEROES, STEP, type Phase } from "../contract.ts";
 import { rescue } from "./caught.ts";
+import { calmDown } from "./cheek.ts";
 import { giveRoles } from "./crowd.ts";
 import { isFree, pushOut } from "./ground.ts";
 import { headingOf, wrap, hyp } from "./math.ts";
@@ -52,6 +53,7 @@ export function startWave(w: World, wave: number): void {
   s.left = crew.length;
   s.jail.inside = 0;
   w.lonely = 0;
+  calmDown(w);
   w.visit = { id: 0, empty: 0, left: 0 };
   w.attack.next = 0;
   w.attack.gap = 2;
@@ -62,9 +64,12 @@ export function startWave(w: World, wave: number): void {
 /** Nobody was jailed for LONELY seconds, or no crook was seen for EMPTY seconds: a grabber comes to the hero. He is danger and gift at once, because a missed lunge leaves him flat. */
 const LONELY = 45;
 const EMPTY = 15;
-function sendHunter(w: World): void {
+/** While the crooks are cheeky (cheek.ts) grabbers come every HURRY seconds, until there are MANY. */
+const HURRY = 15;
+const MANY = 3;
+export function sendHunter(w: World, most = w.cheeky < 1 ? 1 : MANY): void {
   const a = active(w);
-  if (units(w).some((u) => u.kind === "grabber" && u.act !== "jailed" && u.side === "crook")) return;
+  if (units(w).filter((u) => u.kind === "grabber" && u.act !== "jailed" && u.side === "crook").length >= most) return;
   let far = 0;
   let spot = w.spec.crookStarts[0];
   for (const p of w.spec.crookStarts) {
@@ -91,6 +96,7 @@ export function endWave(w: World): void {
   const s = w.state;
   say(w, { type: "waveDone", wave: s.wave });
   freeAll(w);
+  calmDown(w);
   s.warnings.length = 0;
   setPhase(w, "release");
   const out = units(w).filter((u) => u.act === "jailed");
@@ -218,12 +224,20 @@ export function stepPhase(w: World): void {
     else startWave(w, s.wave);
   } else if (s.phase === "wave" && s.left > 0) {
     w.lonely = s.events.some((e) => e.type === "jailed") ? 0 : w.lonely + STEP;
-    if (w.lonely >= LONELY || w.visit.empty >= EMPTY) {
+    if (w.lonely >= (w.cheeky === 1 ? HURRY : LONELY) || w.visit.empty >= EMPTY) {
       w.lonely = 0;
       w.visit.empty = 0;
       sendHunter(w);
     }
   } else if (s.phase === "wave" && s.left <= 0 && w.flights.length === 0) endWave(w);
   else if (s.phase === "release") stepRelease(w);
+  else if (s.phase === "boss" && w.cheeky === 1) {
+    // Also a boss gets help against somebody who only hammers.
+    w.lonely += STEP;
+    if (w.lonely >= HURRY) {
+      w.lonely = 0;
+      sendHunter(w);
+    }
+  }
   else if (s.phase === "bossIntro" && s.phaseT >= w.boss!.intro) startBoss(w);
 }

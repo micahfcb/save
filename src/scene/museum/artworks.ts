@@ -13,7 +13,7 @@ export type Artwork = {
   /** 1: the picture is an open book, with a fold in its middle and no varnish. */
   book: number;
 };
-const OWN: Partial<Record<WorldId, Artwork>> = { comic: { book: 1 }, popup: { book: 0 } };
+const OWN: Partial<Record<WorldId, Artwork>> = { comic: { book: 1 }, popup: { book: 0 }, tin: { book: 0 } };
 
 export const artworkOf = (world: WorldId): Artwork => OWN[world] ?? { book: 0 };
 export const hasFrame = (world: WorldId): boolean => !!OWN[world];

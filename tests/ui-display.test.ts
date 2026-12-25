@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CUT, LEAST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
+import { CUT, LEAST, LONGEST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
-import { beside, edgePoint } from "../src/ui/hud/draw.ts";
+import { beside, besideMouth, edgePoint } from "../src/ui/hud/draw.ts";
 import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
 import { hidden } from "../src/ui/hud/sight.ts";
 import type { GameState, V3, WorldSpec } from "../src/contract.ts";
 import { toStage, unitFor } from "../src/ui/size.ts";
-import { ALL_TIPS, BOSS_NAMES, WORLD_NAMES, hintLine, tipFor } from "../src/ui/words.ts";
+import { ALL_TIPS, BOSS_NAMES, WORLD_NAMES, answered, hintLine, hintNow, tipFor } from "../src/ui/words.ts";
 
 test("the arrow stands at the edge, on the side of its goal, and never under a thumb", () => {
   const inset = { x: 60, top: 130, bottom: 240 };
@@ -29,7 +29,7 @@ test("an upright screen maps fingers to the turned stage", () => {
   assert.deepEqual(toStage(390, 0, stage), [0, 0]); assert.deepEqual(toStage(0, 844, stage), [844, 390]);
 });
 test("no line has more than four words", () => {
-  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "pull", "mouth"].map((h) => hintLine(h, "kick")!)];
+  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth"].map((h) => hintLine(h, "kick")!)];
   for (const l of lines) assert.ok(l && l.split(" ").length <= 4, l);
 });
 
@@ -96,6 +96,7 @@ test("the arrow knows what counts in each fight", () => {
   assert.deepEqual(goalsOf(state("word", "march", [part("b", "word", 1)]), [0, 0, 0]), []);
   assert.deepEqual(goalsOf(state("word", "apart", [part("b", "dizzy", 1)], "toss"), [0, 0, 0]), [], "his hands are full");
   assert.deepEqual(goalsOf(state("pitch", "tug", [part("flag1", "held", 1), part("flag2", "stuck", 4), part("ball", "none", 0)]), [0, 0, 0]).map((g) => g.face), ["flag"]);
+  const gapes = state("pitch", "lying", [part("flag1", "stuck", 1)]); gapes.boss!.x = { mouth: 1 }; assert.deepEqual(goalsOf(gapes, [0, 0, 0]).map((g) => g.key), ["mouth"], "now the ball, not the flag");
 });
 
 test("no hint runs on into the sorry or the win", () => {
@@ -103,4 +104,38 @@ test("no hint runs on into the sorry or the win", () => {
   const lines = createLines(); assert.equal(lines.next(1, "Grab him!", false).begins, false); assert.equal(lines.next(1, "Grab him!", false).begins, true);
   assert.equal(lines.stop(), true); assert.equal(lines.next(0.1, null, false).text, null); assert.equal(lines.stop(), false);
   assert.equal(lines.next(REST + 1, "Grab him!", false).begins, false); assert.equal(lines.next(1, "Grab him!", false).begins, true, "it may come back later");
+});
+
+test("a line goes as soon as it no longer fits", () => {
+  const dt = 1 / 60, stands = (after: number, then: (l: ReturnType<typeof createLines>) => void, line: string | null) => {
+    const l = createLines(); for (let t = 0; t < after; t += dt) l.next(dt, "Flip the door!", false);
+    then(l); let on = 0; while (l.next(dt, line, false).text === "Flip the door!") on += dt; return on;
+  };
+  assert.ok(stands(0.8, (l) => l.done("Flip the door!"), "Flip the door!") < 0.2, "he has flipped it, and still stands there");
+  assert.ok(stands(3, () => {}, "Kick the ball!") < 0.5, "another hint"); assert.ok(stands(0.4, () => {}, null) <= LEAST + dt, "time to read it");
+  assert.ok(stands(1, () => {}, "Flip the door!") <= LONGEST, "it never stands there for the whole fight");
+  assert.deepEqual(answered("bombThrown"), ["Throw the bomb!"]); assert.ok(answered("kick").includes("Kick the ball!")); assert.ok(answered("propOff").includes("Flip the door!")); assert.deepEqual(answered("jailed"), []);
+});
+test("whoever holds the bomb switches when only a ball will do", () => {
+  const s = (hint: string, id: string, act: string, partner: number | null = 2) => hintNow({ hint, button: "bomb", partner, boss: { id, act } } as never);
+  assert.equal(s("mouth", "pitch", "lying"), "swap"); assert.equal(s("kick", "pitch", "drift"), "swap", "his own ball lies there"); assert.equal(s("kick", "word", "stuck"), "swap");
+  assert.equal(s("kick", "word", "apart"), "kick"); assert.equal(s("pull", "pitch", "tug"), "pull"); assert.equal(s("mouth", "pitch", "lying", null), "mouth");
+});
+test("a stand hides somebody only while it is up", () => {
+  const world = { jail: { pos: [30, 0, 0], turn: 0, w: 5, d: 3, h: 4, doorW: 2 }, solids: [], props: [{ id: "stand", kind: "tab", pos: [0, 0, 0], r: 1.5, solid: { look: "stand", w: 5.4, d: 1, h: 3, off: null, on: { pos: [0, 0, -4], turn: 0 } } }] } as unknown as WorldSpec;
+  const see = (up: boolean) => hidden([0, 3.5, 7], [0, 0, -6], [0, 0, 0], world, 1, () => up);
+  assert.equal(see(true), true); assert.equal(see(false), false);
+});
+test("the Pitch has tips of his own", () => {
+  assert.deepEqual([tipFor("poke", 0).sign, tipFor("poke", 1).sign, tipFor("ball", 0).sign], ["away", "pull", "back"]);
+});
+test("the sign of the open mouth leaves the mouth and the way to it free", () => {
+  const w = 844, h = 390, u = 4.2, box = (x: number, half: number, y = 150) => ({ left: x - half, right: x + half, top: y - 30, bottom: y + 30 });
+  for (let x = 80; x < w - 80; x += 20) for (const from of [200, 422, 600]) {
+    const m = box(x, 60), at = besideMouth(m, from, w, h, u); if (!at) continue;
+    const l = at.right ? at.x : at.x - 28 * u, r = at.right ? at.x + 28 * u : at.x;
+    assert.ok(r < m.left || l > m.right, `covers the mouth at ${x}`); assert.ok(l >= 0 && r <= w, `leaves the picture at ${x}`);
+  }
+  assert.equal(besideMouth(box(422, 60), 300, w, h, u)?.right, true, "away from the hero"); assert.equal(besideMouth(box(422, 60), 600, w, h, u)?.right, false);
+  assert.equal(besideMouth(box(422, 400), 422, w, h, u), null, "he fills the picture: no sign");
 });

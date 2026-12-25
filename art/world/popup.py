@@ -2,6 +2,9 @@
 
     <studio python> art/world/popup.py [all | mesh | prints]     writes public/models/world/popup*
 
+The low tier has its own file popup-s.bin. Only what is far away is lighter there: the stadium around the fence, its crowd, the trees,
+the clouds and the pages at the horizon. Everything that can come near is the same.
+
 Everything folds in the same way. A thing stands on hinges on the page, and all its uprights turn around them together, while its
 decks stay level (a parallelogram). A point at height h then lies at h * sin(a) above the page and h * cos(a) further back. So a
 point needs only the direction in which it lies down, and the shader can fold the whole world.
@@ -36,7 +39,7 @@ def sink_of(name, far): return np.array([far * (q["id"] == name) for q in TALL],
 
 class Build:
     """Collects points. `at` places what follows (x, y, z, heading, size), `fold` is the direction in which it lies down, in its own space."""
-    def __init__(s, place): s.place = place; s.meshes = {}; s.stay(); s.rng = np.random.RandomState(4)
+    def __init__(s, place, fine=True): s.place = place; s.fine = fine; s.meshes = {}; s.stay(); s.rng = np.random.RandomState(4)
     def stay(s): s.at(0, 0, 0, math.pi); s.fold = (0, -1); s.delay = 0; s.kind = 0; s.phase = 0; s.thin = .35; s.into = "main"; s.sink = NONE
     def at(s, x, y, z, heading, size=1.0): c, n = math.cos(math.pi - heading), math.sin(math.pi - heading); s.R = np.array([[c, 0, n], [0, 1, 0], [-n, 0, c]]); s.T = np.array([x, y, z], float); s.size = size; s.delay = min(1, math.hypot(x, z) / 48)
 
@@ -116,11 +119,17 @@ X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 
 # ------------------------------------------------------------------ people and cloth
 
+#: The same people cut with fewer corners, for rows that nobody comes close to.
+CALM_FAR = [(.07, 0), (.07, .62), (.23, .84), (.15, 1.12), (.3, 1.42), (.7, 1.42), (.85, 1.12), (.77, .84), (.93, .62), (.93, 0)]
+GLAD_FAR = [(.16, 0), (0, 1.2), (.07, 1.42), (.22, 1.32), (.5, 1.45), (.78, 1.32), (.93, 1.42), (1, 1.2), (.84, 0)]
+
+
 def people(b, count, x0, x1, y, z, size, first, thick=0.0):
     """One strip of paper people. They hang together, so they move together."""
+    glad, calm = (prints.GLAD, prints.CALM) if b.fine or thick else (GLAD_FAR, CALM_FAR)
     kind = b.kind; b.kind = CROWD * size / 2; b.phase = b.rng.rand(); gap = (x1 - x0) / count
     for i in range(count):
-        k = (first + i * 7 + i * i) % 10; w = size / 1.5; line = [((px - .5) * w, py * w) for px, py in (prints.GLAD if prints.is_glad(k) else prints.CALM)]
+        k = (first + i * 7 + i * i) % 10; w = size / 1.5; line = [((px - .5) * w, py * w) for px, py in (glad if prints.is_glad(k) else calm)]
         b.card(line, (x0 + (i + .5) * gap + b.rng.uniform(-.06, .06), y, z), X, Y, thick, f"person{k}", f"behind{k}", box=(-.5 * w, 0, .5 * w, size), flip=True)
     b.kind, b.phase = kind, 0
 
@@ -203,11 +212,11 @@ def block(b, x, z, heading, wide, v, first, roof):
     back = -deep * n; side = [(0, 0), (.16, 0), (.16, lo + .2)]
     for i in range(1, n): side += [(-deep * i + .16, lo + .2 + step * (i - 1)), (-deep * i + .16, lo + .2 + step * i)]
     side += [(back + .35, top + .2), (back + .35, top + 3.3), (back - .1, top + 3.3), (back - .1, 0)]
-    for sx in (-1, 1): b.card(side, (sx * (w + .03), 0, 0), Z, Y, .12, "white", "white", 2.2)
+    for sx in (-1, 1): b.card(side, (sx * (w + .03), 0, 0), Z, Y, .12 if b.fine else 0, "white", "white", 2.2 if b.fine else 9)
     for sx in (-1, 1): x = sx * (w - .35); b.card([(0, 0), (4.4, 0), (.7, 3.1), (0, 3.1)], (x, 0, .02), Z, Y, .12, "cream", "cream", 2.2); lo_, hi_ = sorted((x, x - sx)); b.quad((lo_, .035, 4.2), (hi_, .035, 4.2), (hi_, .035, .7), (lo_, .035, .7), "white")
     b.quad((-w, top, back), (w, top, back), (w, top + 3.2, back), (-w, top + 3.2, back), "deep", 4, 3)
     if roof:
-        a, c = np.array([0, top + 3.1, back - .2]), np.array([0, top + 3.9, back + 4.6]); v2 = (c - a) / np.linalg.norm(c - a); L = np.linalg.norm(c - a); b.thin = .8; b.card(rect(-w - .1, 0, w + .1, L), a, (-1, 0, 0), v2, .12, f"roof{v}", f"roof{v}", 2.0); b.card(scallops(-w - .1, w + .1, 0, .75, 9), c + np.array([0, .02, .06]), X, Y, .08, "white", "white"); b.thin = .35
+        a, c = np.array([0, top + 3.1, back - .2]), np.array([0, top + 3.9, back + 4.6]); v2 = (c - a) / np.linalg.norm(c - a); L = np.linalg.norm(c - a); b.thin = .8; b.card(rect(-w - .1, 0, w + .1, L), a, (-1, 0, 0), v2, .12, f"roof{v}", f"roof{v}", 2.0); b.card(scallops(-w - .1, w + .1, 0, .75, 9), c + np.array([0, .02, .06]), X, Y, .08 if b.fine else 0, "white", "white"); b.thin = .35
 
 
 def stadium(b):
@@ -227,7 +236,7 @@ def pages(b):
             L, end = 3.4 + j * 1.85, math.radians(84 - j * 2.5); ts = np.linspace(0, 1, 41); ang = end * ts ** .6; cx, cy = np.concatenate([[0], np.cumsum(np.cos(ang[1:]) * L / 40)]), np.concatenate([[0], np.cumsum(np.sin(ang[1:]) * L / 40)]); b.fold = (sx, 0)
             def f(u, v, j=j, cx=cx, cy=cy, sx=sx):
                 z = 45 - 90 * v; t = u if sx > 0 else 1 - u; q = min(1, max(0, (abs(z) - 17) / 13)); x0 = 43 - 11.5 * q * q * (3 - 2 * q) + j * .85; lift = 1 + .09 * math.sin(z * .11 + j * 2.1); return np.array([sx * (x0 + np.interp(t, ts, cx)), .05 + lift * np.interp(t, ts, cy), z])
-            far = 1 - L / 14.5; b.surface(f, 5, 12, f"leaf{j % 3}", .24, box=(far, 0, 1, 1) if sx > 0 else (1, 0, far, 1))
+            far = 1 - L / 14.5; b.surface(f, 5 if b.fine else 4, 12 if b.fine else 8, f"leaf{j % 3}", .24, box=(far, 0, 1, 1) if sx > 0 else (1, 0, far, 1))
 
 
 def fan(b):
@@ -250,13 +259,13 @@ def fence(b):
 def garden(b):
     """Trees of two sheets that are slotted into each other, in the corners, and low bushes of one folded sheet behind the zigzag strip."""
     b.into = "ring"; rng = np.random.RandomState(8)
-    round_ = [(-.08, 0), (.08, 0), (.08, .5)] + [(.62 * math.sin(a) * (1 + .09 * math.cos(a * 9)), 1.25 - .75 * math.cos(a) * (1 + .05 * math.cos(a * 9))) for a in np.linspace(.25, math.tau - .25, 27)] + [(-.08, .5)]
+    round_ = [(-.08, 0), (.08, 0), (.08, .5)] + [(.62 * math.sin(a) * (1 + .09 * math.cos(a * 9)), 1.25 - .75 * math.cos(a) * (1 + .05 * math.cos(a * 9))) for a in np.linspace(.25, math.tau - .25, 27 if b.fine else 13)] + [(-.08, .5)]
     pine = [(-.07, 0), (.07, 0), (.07, .3), (.62, .3), (.34, .82), (.5, .82), (.25, 1.3), (.36, 1.3), (0, 2), (-.36, 1.3), (-.25, 1.3), (-.5, .82), (-.34, .82), (-.62, .3), (-.07, .3)]
     for sx, sz in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
         for x, z, kind, size in ((25.2, 26.2, 0, 2.3), (30.6, 24.5, 1, 2.7), (27.5, 34, 2, 2.4), (28.6, 22.0, 2, 1.7), (24.6, 31.5, 1, 2.5)):
             x, z = x + rng.uniform(-.8, .8), z + rng.uniform(-.8, .8); b.at(sx * x, 0, sz * z, rng.uniform(0, 3), size); b.thin = .55; line = pine if kind == 1 else round_
             for u in (X, Z): b.card(line, (0, 0, 0), u, Y, .05, f"tree{kind}", f"tree{kind}", 1.0, box=(-.765, 0, .765, 2), single=True)
-    bush = [(-1, 0), (1, 0)] + [(math.cos(a) * (1 + .06 * math.cos(a * 11)), .12 + .9 * math.sin(a) * (1 + .08 * math.cos(a * 11))) for a in np.linspace(0.05, math.pi - .05, 17)]
+    bush = [(-1, 0), (1, 0)] + [(math.cos(a) * (1 + .06 * math.cos(a * 11)), .12 + .9 * math.sin(a) * (1 + .08 * math.cos(a * 11))) for a in np.linspace(0.05, math.pi - .05, 17 if b.fine else 9)]
     for i in range(18):
         a = (i + .5) / 18 * math.tau; r = 25.3 + rng.uniform(0, 1.6); x, z = r * math.sin(a), -r * math.cos(a); size = rng.uniform(.75, 1.15); b.at(x, 0, z, math.atan2(-x, z) + rng.uniform(-.3, .3), size); b.thin = .55
         b.card(bush, (0, 0, 0), X, Y, .06, "bush", cell=1.2, single=True); b.card([(px * .7, py * .7) for px, py in bush], (.5, 0, .45), (.94, 0, .34), Y, .06, "tree2", cell=1.2, box=(-1, 0, 1, 2), single=True)
@@ -269,7 +278,7 @@ def clouds(b):
         b.at(x, y, z, math.atan2(-x, z), k); b.fold = (0, 0); b.delay = 0; b.phase = rng.rand(); b.kind = AIR * 3
         for j, (scale, o) in enumerate(((1.0, .7), (1.18, 0), (1.3, -.8))):
             blobs = [(-2.6, .1, 1.0), (-1.3, .75, 1.35), (.35, 1.05, 1.55), (1.8, .5, 1.2), (3.0, .05, .8)]; blobs = [(bx + rng.uniform(-.3, .3), by + rng.uniform(-.15, .2), br * rng.uniform(.9, 1.1)) for bx, by, br in blobs]
-            top = [(px * scale + (j - 1) * .6, max(max((by + math.sqrt(max(0, br * br - (px - bx) ** 2)) for bx, by, br in blobs)), -.3) * scale) for px in np.linspace(3.7, -3.5, 22)]; low = [(px * scale + (j - 1) * .6, (-.62 - .16 * math.sin(px * 2.2 + j)) * scale) for px in np.linspace(-3.45, 3.6, 6)]
+            top = [(px * scale + (j - 1) * .6, max(max((by + math.sqrt(max(0, br * br - (px - bx) ** 2)) for bx, by, br in blobs)), -.3) * scale) for px in np.linspace(3.7, -3.5, 22 if b.fine else 15)]; low = [(px * scale + (j - 1) * .6, (-.62 - .16 * math.sin(px * 2.2 + j)) * scale) for px in np.linspace(-3.45, 3.6, 6)]
             b.thin = .85; b.card(low + top, (0, 0, o), X, Y, .14, f"cloud{j}", cell=1.7, single=True)
         for sx in (-1.7, 1.9): b.card(rect(-.035, 0, .035, 26), (sx, 1, 0), X, Y, 0, "white")
     b.stay()
@@ -361,14 +370,14 @@ def slices(m, count=6):
         t = m["t"][k == i]; use, inv = np.unique(t, return_inverse=True); yield {n: (inv.reshape(-1, 3) if n == "t" else v[use]) for n, v in m.items()}
 
 
-def write(meshes, extra):
+def write(tail, meshes, extra):
     head, blob = {"meshes": [], **extra}, b""
     for name, m in meshes.items():
         lo, hi = m["p"].min(0), m["p"].max(0); hi = np.maximum(hi, lo + 1e-5); u8 = lambda x: delta8(np.round(np.clip(x, 0, 1) * 255)); i8 = lambda x: delta8(np.round(np.clip(x, -1, 1) * 127) + 128)
         data = [planes16(np.round((m["p"][:, k] - lo[k]) / (hi[k] - lo[k]) * 65535)) for k in range(3)] + [planes16(np.round(m["uv"][:, k] * 65535)) for k in range(2)] + [i8(m["n"][:, k]) for k in range(3)]
         data += [u8(m["light"][:, 0]), u8(m["light"][:, 1]), u8(m["thin"]), u8(m["phase"]), i8(m["fold"][:, 0]), i8(m["fold"][:, 1]), i8(m["delay"]), i8(m["kind"] / 4), *([i8(m["sink"][:, k]) for k in range(4)] if m["sink"].any() else []), planes16(m["t"].ravel())]
         assert len(m["p"]) < 65536, name; blob += b"".join(data); head["meshes"].append({"name": name, "verts": len(m["p"]), "tris": len(m["t"]), "min": [round(float(x), 5) for x in lo], "max": [round(float(x), 5) for x in hi], **({"sinks": True} if m["sink"].any() else {})})
-    h = json.dumps(head, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4); open(OUT + ".bin", "wb").write(zlib.compress(struct.pack("<I", len(h)) + h + blob, 9)); print({m["name"]: (m["tris"], m["verts"]) for m in head["meshes"]}, "all", sum(m["tris"] for m in head["meshes"]), f"{os.path.getsize(OUT + '.bin') / 1024:.0f} kB", flush=True)
+    h = json.dumps(head, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4); open(f"{OUT}{tail}.bin", "wb").write(zlib.compress(struct.pack("<I", len(h)) + h + blob, 9)); print({m["name"]: (m["tris"], m["verts"]) for m in head["meshes"]}, "all", sum(m["tris"] for m in head["meshes"]), f"{os.path.getsize(OUT + '.bin') / 1024:.0f} kB", flush=True)
 
 
 def picture(a, name, quality, alpha=100):
@@ -376,12 +385,9 @@ def picture(a, name, quality, alpha=100):
 half = lambda a: a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, -1).mean((1, 3))
 
 
-def main(what):
-    keep = os.path.join("/tmp", "save-popup-place.json")
-    if what in ("all", "prints") or not os.path.exists(keep):
-        a, place = prints.atlas(); json.dump(place, open(keep, "w")); picture(a, "prints", 84); picture(half(a), "prints-s", 84); picture(prints.fibres(), "fibre", 80, 60)
-        if what == "prints": return
-    b = Build(json.load(open(keep))); solids(b); strings(b); stadium(b); b.stay(); pages(b); fan(b); fence(b); garden(b); clouds(b); stand(b); tab(b); jail(b)
+def bake(place, fine):
+    """Builds the world and measures its light. Gives the meshes, and the light on the pages as a picture."""
+    b = Build(place, fine); solids(b); strings(b); stadium(b); b.stay(); pages(b); fan(b); fence(b); garden(b); clouds(b); stand(b); tab(b); jail(b)
     still = [m for k in ("near", "ring", "jail") for m in b.meshes[k]]; hangs = lambda m: m["kind"].min() < 0
     TREES["world"] = soup(still + b.meshes["clouds"]); TREES["ground"] = soup(still, False, lambda m: not hangs(m)); TREES["free"] = soup(still, False, lambda m: not hangs(m) and not m["sink"].any()); TREES["tab"] = soup(b.meshes["tab"]); big = {k: whole(v) for k, v in b.meshes.items() if k not in ("jail", "stand")}
     # A stand looks toward its tab. The lamp meets each one from another side, so each gets its own light, in its own place.
@@ -393,8 +399,17 @@ def main(what):
         for k, m in big.items(): m["light"] = light(pool, k if k in TREES else "world", m["s"], m["n"], m["thick"])
         for k, (m, there) in turned.items(): m["light"] = light(pool, k, there["s"], there["n"], there["thick"]); big[k] = m
         gx, gz = np.meshgrid((np.arange(GROUND_PX[0]) + .5) / GROUND_PX[0] * 2 - 1, (np.arange(GROUND_PX[1]) + .5) / GROUND_PX[1] * 2 - 1); S = np.column_stack([gx.ravel() * GROUND[0], np.full(gx.size, .005), gz.ravel() * GROUND[1]]); g = light(pool, "ground", S, np.tile([0., 1, 0], (len(S), 1)), np.zeros(len(S))).reshape(*gx.shape, 2); free = light(pool, "free", S, np.tile([0., 1, 0], (len(S), 1)), np.zeros(len(S)))[:, 0].reshape(gx.shape)
-    picture(np.dstack([prints.blur(g[..., 0].astype(np.float32), 1), prints.blur(g[..., 1].astype(np.float32), 1), prints.blur(free.astype(np.float32), 1)]), "light", 88)
-    ring = big.pop("ring"); out = {"near": big["near"], **{f"ring{i}": m for i, m in enumerate(slices(ring))}, "clouds": big["clouds"], **{k: big[k] for k in turned}, "tab": big["tab"]}; write(out, {"key": [round(float(x), 5) for x in KEY], "ground": GROUND})
+    ring = big.pop("ring")
+    return {"near": big["near"], **{f"ring{i}": m for i, m in enumerate(slices(ring))}, "clouds": big["clouds"], **{k: big[k] for k in turned}, "tab": big["tab"]}, np.dstack([prints.blur(g[..., 0].astype(np.float32), 1), prints.blur(g[..., 1].astype(np.float32), 1), prints.blur(free.astype(np.float32), 1)])
+
+
+def main(what):
+    keep = os.path.join("/tmp", "save-popup-place.json")
+    if what in ("all", "prints") or not os.path.exists(keep):
+        a, place = prints.atlas(); json.dump(place, open(keep, "w")); picture(a, "prints", 84); picture(half(a), "prints-s", 84); picture(prints.fibres(), "fibre", 80, 60)
+        if what == "prints": return
+    place = json.load(open(keep)); extra = {"key": [round(float(x), 5) for x in KEY], "ground": GROUND}
+    fine, ground = bake(place, True); write("", fine, extra); picture(ground, "light", 88); write("-s", bake(place, False)[0], extra)
 
 
 if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else "all")

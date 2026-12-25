@@ -37,3 +37,11 @@ export function beside(x: number, y: number, r: number, b: Box | null, w: number
   const left = b.left - r, right = b.right + r, first = x < (b.left + b.right) / 2;
   return first ? (left >= r ? left : right) : right <= w - r ? right : left;
 }
+
+/** Where the sign of an open mouth stands: beside `box`, first on the side away from the hero at `from`. It keeps off the row of heroes and the large buttons. Null when both sides are too narrow. */
+export function besideMouth(box: Box, from: number, w: number, h: number, u: number): { x: number; y: number; right: boolean } | null {
+  const LONG = 30 * u, y = Math.max(29 * u, Math.min(h - 13 * u, (box.top + box.bottom) / 2)), wall = y > h - 48 * u ? w - 42 * u : w - 2 * u;
+  const side = (right: boolean) => ({ x: right ? box.right + 2 * u : box.left - 2 * u, y, right }), fits = (right: boolean) => (right ? box.right + 2 * u + LONG <= wall : box.left - 2 * u - LONG >= 2 * u);
+  const first = from <= (box.left + box.right) / 2;
+  return fits(first) ? side(first) : fits(!first) ? side(!first) : null;
+}

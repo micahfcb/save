@@ -32,6 +32,8 @@ export type Style = {
   learn: number;
   /** Uses the partner and the walls, swaps for the right hero, and does the best thing first. */
   plan: boolean;
+  /** Now and then he puts the tablet down for 10 to 20 s, and after that he flies about and looks around. */
+  breaks?: boolean;
 };
 
 const DT = 1 / 60;
@@ -58,6 +60,10 @@ export function hands(style: Style, seed: number): Player {
   let tap = false;
   let wish = -1;
   let wishAt = 0;
+  let breakAt = style.breaks ? rnd.range(8, 30) : Infinity;
+  let backAt = 0;
+  let roamTo = 0;
+  const roam: V3 = [0, 0, 0];
   let ground!: Ground;
   let field!: Field;
   const dodges = new Map<number, boolean>();
@@ -134,6 +140,22 @@ export function hands(style: Style, seed: number): Player {
 
     if (s.events.some((e) => (e.type === "toss" || e.type === "ballBack" || e.type === "bombBurst" || e.type === "swap") && style.dawdle > 0)) look = now + rnd() * style.dawdle;
 
+    if (now > breakAt) {
+      backAt = now + rnd.range(10, 20);
+      roamTo = backAt + rnd.range(3, 9);
+      breakAt = roamTo + rnd.range(12, 35);
+      roam[0] = rnd.range(-12, 12);
+      roam[2] = rnd.range(-8, 14);
+    }
+    if (now < backAt) {
+      down = false;
+      return input;
+    }
+    if (now < roamTo && s.button !== "toss") {
+      goTo(roam, 1);
+      return input;
+    }
+
     const threat = wayOut(s.warnings, a.pos[0], a.pos[2]);
     if (threat && !dodges.has(out.id)) dodges.set(out.id, rnd() < style.dodge);
     if (noticed("threat", threat) && dodges.get(out.id)) {
@@ -152,7 +174,9 @@ export function hands(style: Style, seed: number): Player {
         spun = 0;
         const door = Math.hypot(a.pos[0] - jail[0], a.pos[2] - (jail[2] + spec.jail.d / 2));
         const badPlace = a.pos[2] < jail[2] + spec.jail.d / 2 + 2.5 || door > 26 || Math.abs(a.pos[0]) > 14;
-        if (badPlace) goTo([a.pos[0] * 0.3, 0, jail[2] + 14], 1);
+        // The arrow shows from where a throw goes.
+        if (s.hint === "move" && s.hintAt) goTo(s.hintAt, 0.4);
+        else if (badPlace) goTo([a.pos[0] * 0.3, 0, jail[2] + 14], 1);
         else if (noticed("carry", true, style.react * 0.6)) {
           if (!down) tap = rnd() < style.early;
           press();
@@ -192,7 +216,8 @@ export function hands(style: Style, seed: number): Player {
     }
 
     const turned = s.units.filter((u) => u.side === "hero" && u.act === "turned").sort((p, q) => dist(p.pos) - dist(q.pos))[0];
-    const near = turned !== undefined && dist(turned.pos) < style.rescueNear;
+    // Nobody else is left: then a friend is worth any way.
+    const near = turned !== undefined && (dist(turned.pos) < style.rescueNear || s.partner === null);
     if (noticed("turned", near, style.rescue)) {
       goTo(turned.pos, 0.3);
       return input;

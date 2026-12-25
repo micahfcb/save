@@ -207,7 +207,8 @@ const STEPS: Record<string, (w: World, b: Boss) => void> = {
     float(w, b, a.pos[0] + (dx / d) * 6, a.pos[2] + (dz / d) * 6, (3.6 + 0.4 * b.stage) * slow, 0.3);
     face(b, a.pos[0], a.pos[2]);
     const seen = Math.abs(wrap(headingOf(b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]) - w.camera)) < 0.9;
-    if (b.t >= b.dur && (seen || b.t > b.dur + 3) && a.act !== "squashed" && (w.state.setup.round > 1 || w.state.warnings.length === 0)) attack(w, b);
+    // Whoever has hit him already in the intro still gets his attacks only when the fight has begun.
+    if (w.state.phase === "boss" && b.t >= b.dur && (seen || b.t > b.dur + 3) && a.act !== "squashed" && (w.state.setup.round > 1 || w.state.warnings.length === 0)) attack(w, b);
   },
   aim(w, b) {
     // The line follows the hero at first, and stops long before the swoop.

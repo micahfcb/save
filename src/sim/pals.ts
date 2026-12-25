@@ -107,30 +107,51 @@ export function stepPals(w: World): void {
 }
 
 /** Nobody stands in the picture: not close to the played hero, not on his line to the target, not beside one who winds up. */
-const ROOM = { hero: 2, line: 1.1, windup: 2.4 };
+const ROOM = { hero: 2, line: 1.1, boss: 1.7, windup: 2.4 };
+/** What the hero shoots at, or wants to: the marked one, or the place of a boss, such as a nose. `open`: only while it counts. */
+const goalOf: [number, number] = [0, 0];
+export function lineTo(w: World, a: Body, open = false): [number, number] | null {
+  const id = w.state.target;
+  const c = id !== null && id > 0 ? w.byId.get(id) : undefined;
+  if (c) {
+    goalOf[0] = c.pos[0];
+    goalOf[1] = c.pos[2];
+    return goalOf;
+  }
+  if (w.state.phase !== "boss" || !w.boss) return null;
+  let best = Infinity;
+  for (const s of w.boss.spots(w)) {
+    const d = hyp(s.x - a.pos[0], s.z - a.pos[2]);
+    const v = s.id === id ? 0 : d + (s.sure ? 0 : 8);
+    if (d >= 14 || v >= best || (open && !s.sure)) continue;
+    best = v;
+    goalOf[0] = s.x;
+    goalOf[1] = s.z;
+  }
+  return best < Infinity ? goalOf : null;
+}
 function makeRoom(w: World, u: Body, a: Body): boolean {
   const x = u.pos[0] - a.pos[0];
   const z = u.pos[2] - a.pos[2];
   let ax = 0;
   let az = 0;
   const d = hyp(x, z) || 1;
-  if (d < ROOM.hero) {
+  const c = lineTo(w, a);
+  if (c) {
+    const lx = c[0] - a.pos[0];
+    const lz = c[1] - a.pos[2];
+    const l = hyp(lx, lz) || 1;
+    const along = (x * lx + z * lz) / l;
+    const side = (x * -lz + z * lx) / l;
+    if (along > 0 && along < l - 0.6 && Math.abs(side) < (w.state.phase === "boss" ? ROOM.boss : ROOM.line)) {
+      const s = side >= 0 ? 1 : -1;
+      ax = (-lz / l) * s;
+      az = (lx / l) * s;
+    }
+  }
+  if (!ax && !az && d < ROOM.hero) {
     ax = x / d;
     az = z / d;
-  } else if (w.state.target !== null && w.state.target > 0) {
-    const c = w.byId.get(w.state.target);
-    if (c) {
-      const lx = c.pos[0] - a.pos[0];
-      const lz = c.pos[2] - a.pos[2];
-      const l = hyp(lx, lz) || 1;
-      const along = (x * lx + z * lz) / l;
-      const side = (x * -lz + z * lx) / l;
-      if (along > 0 && along < l - 0.6 && Math.abs(side) < ROOM.line) {
-        const s = side >= 0 ? 1 : -1;
-        ax = (-lz / l) * s;
-        az = (lx / l) * s;
-      }
-    }
   }
   if (!ax && !az) {
     for (const c of units(w)) {

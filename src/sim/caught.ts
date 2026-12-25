@@ -1,4 +1,5 @@
 import { STEP } from "../contract.ts";
+import { breathe, helpOut } from "./cheek.ts";
 import { drop } from "./carry.ts";
 import { CAUGHT } from "./tuning.ts";
 import { active, at, flatDist, isFit, say, setAct, units, type Body, type World } from "./world.ts";
@@ -38,6 +39,8 @@ export function turnHero(w: World, u: Body): void {
   u.mind.a = 1.5;
   u.mind.b = 0;
   say(w, { type: "turned", unit: u.id, pos: at(u.pos) });
+  if (u.id === w.state.active) helpOut(w);
+  breathe(w);
   if (u.id === w.state.active) {
     const next = nextHero(w, u);
     if (next) play(w, next);
@@ -48,6 +51,7 @@ export function turnHero(w: World, u: Body): void {
 export function rescue(w: World, u: Body): void {
   setAct(u, "cheer", 0.6);
   u.cracked = false;
+  breathe(w);
   u.mind.safe = CAUGHT.rescueSafe;
   say(w, { type: "rescued", unit: u.id, pos: at(u.pos) });
   choosePartner(w);

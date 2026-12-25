@@ -17,6 +17,7 @@ export function goalsOf(s: GameState, hero: V3): Goal[] {
     if (GONE.has(p.act) || (p.act === "tangled" && i === 3)) return;
     if (ATTACKS.has(p.act)) add(0, p.id, LETTERS[i], p.pos, 0.1, true); else if (LOOSE.has(p.act)) add(1, p.id, LETTERS[i], p.pos, 0.4); else add(2, p.id, LETTERS[i], p.pos, 2);
   });
+  else if (b.id === "pitch" && (b.x?.mouth ?? 0) > 0.5) add(0, "mouth", "field", b.pos, 0.4);
   else if (b.id === "pitch") for (const p of b.parts ?? []) if (p.act === "stuck") add(1, p.id, "flag", p.pos, 0.4); else if (p.act === "lies") add(0, p.id, "ball", p.pos, 0.4);
   return all.sort((x, y) => x.rank - y.rank || x.far - y.far);
 }

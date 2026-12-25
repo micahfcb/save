@@ -25,6 +25,8 @@ export type Block = {
   jail: boolean;
   /** Place in `props` of the door or stand that this is, or -1. */
   prop: number;
+  /** Height. A throw may pass over a door or a stand where it flies higher (aim.ts). */
+  h: number;
   /** Folded away: nobody touches it. */
   off: boolean;
 };
@@ -38,7 +40,7 @@ const POST = 0.35;
 function block(id: string, x: number, z: number, turn: number, r: number, w: number, d: number, extra: Partial<Block>): Block {
   return {
     id, round: r > 0, x, z, r, hw: w / 2, hd: d / 2, fx: dirX(turn), fz: dirZ(turn), reach: r > 0 ? r : hyp(w, d) / 2,
-    bouncy: false, tall: true, post: false, jail: false, prop: -1, off: false, ...extra,
+    bouncy: false, tall: true, post: false, jail: false, prop: -1, h: 9, off: false, ...extra,
   };
 }
 
@@ -60,7 +62,7 @@ export function createGround(spec: WorldSpec): Ground {
     if (p.kind === "lantern") blocks.push(block(p.id, p.pos[0], p.pos[2], 0, POST, 0, 0, { post: true, tall: false, prop }));
     const s = p.solid;
     if (!s) return;
-    const b = block(p.id, 0, 0, 0, 0, s.w, s.d, { bouncy: !!s.bouncy, tall: !!s.bouncy || s.h > FLY_OVER, prop });
+    const b = block(p.id, 0, 0, 0, 0, s.w, s.d, { bouncy: !!s.bouncy, tall: !!s.bouncy || s.h > FLY_OVER, h: s.h, prop });
     pose(b, p.start ? s.on : s.off);
     blocks.push(b);
   });

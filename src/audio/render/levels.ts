@@ -151,6 +151,7 @@ export const LEVELS: Record<string, number[]> = {
   "whistle": [-7.10, -7.33],
   "stand.up": [-16.81, -17.12],
   "stand.down": [-18.35, -17.57],
+  "stand.slap": [-17.21, -15.12],
   "stand.bounce": [-15.91, -16.38],
   "ghost.giggle": [-11.69, -10.48, -10.46],
   "ghost.ouch": [-10.85, -11.09],

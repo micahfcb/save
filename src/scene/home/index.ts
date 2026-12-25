@@ -52,6 +52,8 @@ export function createHome(home: Home, spec: WorldSpec, gloss = 0.42): Homely {
       const goal = state.jail.door * WIDE; rattle += dt; if (events.some((e) => e.type === "jailed")) angle = Math.max(angle, 1.2);
       if (goal < angle - 0.01 && goal < WIDE * 0.98) { speed -= 90 * dt; angle += speed * dt; if (angle <= goal) { angle = goal; if (speed < -4) { speed *= -0.24; angle += 0.012; rattle = 0; dust.burst(doorX, 0.15, doorZ, out3, spec.jail.doorW); } else speed = 0; } }
       else { speed = 0; angle += (goal - angle) * (1 - Math.exp(-9 * dt)); }
+      // In the poster of a win, letters look through the bars. The padlock would hide one of them, so it hangs before the plate below.
+      home.clay.uniforms.uLock.value = state.phase === "won" && state.boss?.parts ? 1.05 : 0;
       hang(angle, Math.exp(-rattle * 9) * Math.sin(rattle * 70) * 0.03);
       // A warm lamp hangs in the jail, and it flickers a little.
       const inside = 0.8 + 0.06 * Math.sin(time * 7.3) * Math.sin(time * 3.1); look.uSpot.value[5].set(pos[0], 3.5, pos[2], inside); look.uSpotLook.value[5].set(2.9, 1.5, 0.5, 4.6); glows.set(lamps.length, pos[0], 3.8, pos[2], 1.5, inside * 0.55);

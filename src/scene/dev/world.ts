@@ -31,6 +31,12 @@ function base(at: V3, heading: number): GameState {
 const SCENES: Record<string, () => GameState> = {
   hero() { const s = base([-3.4, 0.9, 1.6], 0.03); s.units[0].act = "spin"; s.units[0].t = 0.9; s.units[0].carries = 6; const v = s.units[5]; v.act = "carried"; v.carriedBy = 1; v.pos = [-3.4, 2.7, 1.6]; s.units[2].pos = [-6.5, 0.9, -6]; s.button = "toss"; return s; },
   photo() { const s = base([-2.5, 0.9, 6.5], 0.02); s.units = [{ ...s.units[0], pos: [-2.5, 0.9, 6.5] }]; s.jail.door = 0; s.jail.inside = 0; return s; },
+  /** The end of a level, staged: everybody stands before the jail and the boss sits in it. */
+  poster() { const s = SCENES.boss(); s.phase = "won"; s.jail.door = 0; Object.assign(s.boss!, { act: "jailed", size: 0.35, pos: WORLDS[setup.world]!.jail.pos }); return s; },
+  /** World 4: every state of a wall of card at once. The fourth is burned, and the third burns. */
+  cards() { const s = base([0, 0.9, 10.5], 0), props = s.props; s.units = s.units.slice(0, 1); s.units[0].pos = [0, 0.9, 10.5]; [0, 1, 2, 2, 0].forEach((lava, i) => { props[i].lava = lava; props[i].on = i < 4 ? 1 : 0; }); return s; },
+  /** The start of the fight, when the boss of this world has no rules yet: he only stands there. */
+  boss() { const s = base([0, 0.9, 14], 0), spec = WORLDS[setup.world]!; s.boss = { id: spec.boss, pos: spec.bossStart, vel: [0, 0, 0], heading: Math.PI, stage: 1, act: "still", t: 0.4, dur: 2, size: 1, solid: 1, x: {} }; s.units = s.units.filter((u) => u.side === "hero"); s.units[1].pos = [2.6, 0.9, 11]; s.units[2].pos = [-7, 0.9, 6]; s.units[3].pos = [8.4, 0.9, 1.6]; return s; },
   start: () => base([0, 0.9, 14], 0), jail: () => base([0, 0.9, -8], 0), west: () => base([-8, 0.9, 0], -1.4), east: () => base([8, 0.9, 0], 1.4), south: () => base([1, 0.9, 4], Math.PI), dark() { const s = base([0, 0.9, 10], 0); s.props.forEach((p) => { p.on = 0; }); s.jail.door = 0; return s; }, lane: () => base([-13, 0.9, 13], 0.7), doors() { const s = base([-4.5, 0.9, 8.5], -0.35); s.props.forEach((p, i) => { p.on = i % 2; }); s.prop = s.props[2]?.id; return s; }, corner: () => base([15, 0.9, 13], -0.8),
 };
 /** Every kind of warning at one place, to see whether it stands out from the ground there. */
@@ -51,7 +57,7 @@ async function shot(which: string, name: string, heading?: number, seconds = 1.2
   return send(name);
 }
 /** Where the photo of a world is taken, when it is not the view behind the hero: eye and aim. */
-const PHOTO: Partial<Record<WorldId, [V3, V3]>> = { comic: [[3, 17, 22], [0.3, 0, -4]], popup: [[0, 6.2, 17.5], [0, 2.1, -4]] };
+const PHOTO: Partial<Record<WorldId, [V3, V3]>> = { tin: [[1.6, 6.2, 16.5], [1.5, 2.7, -8]], comic: [[3, 17, 22], [0.3, 0, -4]], popup: [[0, 6.2, 17.5], [0, 2.1, -4]] };
 /** The photo of this world for its frame in the museum. It is written as view-<world>.png. Then: `cwebp -m 6 -sharp_yuv -q 76 view-<world>.png -o public/models/world/view-<world>.webp`. */
 async function photo(): Promise<string> {
   await scene.prepareLevel(setup); const s = SCENES.photo(); last = s; bench.follow!.cut(s); bench.follow!.still = true; s.units = []; for (let i = 0; i < 30; i++) scene.frame(1 / 30, s, [], 1);
@@ -108,6 +114,11 @@ function covered(state: GameState, at: V3): boolean {
 }
 /** Do walls open for this place? The shader makes a hole for the hero and one for the piece of the boss that counts most. */
 const opened = (at: V3): boolean => [look.uSee.value, look.uSeeBoss.value].some((s) => s.w > 1.4 && Math.hypot(s.x - at[0], s.z - at[2]) < s.w * 0.45);
+/** How far a piece of a boss is from the lens, in meters. Far away when it stands outside of the picture. */
+function toLens(p: { pos: V3 }): number {
+  const { camera, heading } = bench.follow!, dx = p.pos[0] - camera.position.x, dz = p.pos[2] - camera.position.z, ahead = dx * Math.sin(heading) - dz * Math.cos(heading), aside = Math.abs(dx * Math.cos(heading) + dz * Math.sin(heading));
+  return ahead > 0 && aside - 0.8 < ahead * Math.tan(camera.fov * Math.PI / 360) * camera.aspect ? Math.hypot(dx, dz) : 99;
+}
 /** Boxes in place of the parts of a boss, while his real figure is not there. */
 function boxesFor(state: GameState): () => void {
   const boxes = [0xff4fa0, 0x35d0ff, 0xb6f04a, 0xffffff].map((color) => { const m = new Mesh(new BoxGeometry(1.8, 2.6, 0.8), new MeshBasicMaterial({ color })); m.visible = false; m.frustumCulled = false; bench.space!()!.add(m); return m; });
@@ -121,7 +132,7 @@ async function play(seconds: number, name = "", every = 8, who = "average", seed
   const begin: LevelSetup = { ...setup, seed, ...(bossStage && { from: { wave: 3, bossStage } }) };
   await scene.prepareLevel(begin); await scene.later!(); bench.follow!.still = false; const game = createGame(begin), player = PLAYERS[who](seed), info = bench.picture!.renderer.info, before = { programs: info.programs!.length, textures: info.memory.textures, geometries: info.memory.geometries };
   const drawn: Record<string, number> = {}, share = watchMeshes(drawn); let peak = "", calls = 0, triangles = 0, sum = 0, frames = 0, high = 0, near = 0, unseen = 0, fight = 0, lost = 0, lamp = 0, slow = 0, late: string[] = [], events: GameEvent[] = [], n = 0; const { state } = game;
-  const parts: Record<string, { n: number; out: number; hidden: number }> = {}, boxes = q.has("boxes") ? boxesFor(state) : null; let nearest = 0, nearestLost = 0, nearestOut = 0, goals = 0, goalsLost = 0, hot = 0, hotLost = 0, masked = 0, bossFrames = 0, close = 0, closest = 0, closeSum = 0;
+  const parts: Record<string, { n: number; out: number; hidden: number }> = {}, boxes = q.has("boxes") ? boxesFor(state) : null; let nearest = 0, nearestLost = 0, nearestOut = 0, goals = 0, goalsLost = 0, hot = 0, hotLost = 0, masked = 0, bossFrames = 0, close = 0, closest = 0, closeSum = 0, nearLens = 0, beforeAt = 99;
   for (let i = 0; i < seconds * 60 && state.phase !== "won" && state.phase !== "lost"; i++) {
     game.step(player(state, scene.camera())); events.push(...state.events); if (i % 2) continue;
     boxes?.(); for (const k in drawn) delete drawn[k]; const t = performance.now(); scene.frame(1 / 30, state, events, 1); events = []; const ms = performance.now() - t; slow = Math.max(slow, ms); if (ms > 12) late.push(`${frames}: ${Math.round(ms)}`); frames++; calls = Math.max(calls, info.render.calls); if (info.render.triangles > triangles) { triangles = info.render.triangles; peak = share(); } sum += info.render.calls;
@@ -132,11 +143,13 @@ async function play(seconds: number, name = "", every = 8, who = "average", seed
     if (b) { bossFrames++; if (heroBehindBoss(state, u)) { masked++; if (name && masked % 25 === 10) await send(`${name}-mask-${masked}`); } }
     if (b?.act === "apart" && !busy) {
       const free = b.parts!.filter((p) => !["jailed", "carried", "flying"].includes(p.act)), way = (p: { pos: V3 }) => Math.hypot(p.pos[0] - u.pos[0], p.pos[2] - u.pos[2]), first = free.reduce((a, p) => (way(p) < way(a) ? p : a), free[0]), ease = (p: (typeof free)[0]) => way(p) - (EASY.has(p.act) ? 6 : 0), goal = free.reduce((a, p) => (ease(p) < ease(a) ? p : a), free[0]);
+      // A piece right before the lens fills a corner, maybe behind the buttons.
+      const lens = Math.min(...free.map(toLens)); if (lens < 3.6) { nearLens++; if (name && lens < beforeAt - 0.4) { beforeAt = lens; await send(`${name}-lens-${Math.round(lens * 10)}`); } }
       for (const p of free) { const m = parts[p.id] ??= { n: 0, out: 0, hidden: 0 }, out = !scene.project([p.pos[0], 1.6, p.pos[2]]).seen, hidden = !out && !opened(p.pos) && covered(state, [p.pos[0], 1.3, p.pos[2]]) && covered(state, [p.pos[0], 2.2, p.pos[2]]); m.n++; if (out) m.out++; if (hidden) { m.hidden++; if (name && m.hidden % 40 === 20) await send(`${name}-lost-${p.id}-${m.hidden}`); } if (p === goal) { goals++; if (out || hidden) goalsLost++; } if (HOT.has(p.act) && way(p) < 9) { hot++; if (out || hidden) { hotLost++; if (name && hotLost % 15 === 8) await send(`${name}-hot-${p.id}-${hotLost}`); } } if (p === first) { nearest++; if (out || hidden) nearestLost++; if (out) nearestOut++; } }
     }
     if (name && i % (every * 60) === every * 30) await send(`${name}-${n++}`);
   }
-  last = state; return JSON.stringify({ tier, end: `${state.phase} ${Math.round(state.time)} s`, before, after: { programs: info.programs!.length, textures: info.memory.textures, geometries: info.memory.geometries }, calls, middle: Math.round(sum / frames), triangles, peak, worldMB: +(bench.bytes!() / 1e6).toFixed(1), hero: +(high / frames).toFixed(3), unseen: +(unseen / Math.max(1, near)).toFixed(2), bossUnseen: +(lost / Math.max(1, fight)).toFixed(2), propInView: +(lamp / Math.max(1, fight)).toFixed(2), nearWalls: `${(closeSum / frames).toFixed(3)} of the picture, over a fifth of it in ${(close / frames).toFixed(3)} of the time`, heroBehindBoss: +(masked / Math.max(1, bossFrames)).toFixed(3), togetherSeconds: Math.round(fight / 30), slowestFrameMs: Math.round(slow), over12ms: late, ...(nearest && { parts: Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, `out ${(m.out / m.n).toFixed(2)} hidden ${(m.hidden / m.n).toFixed(2)}`])), nearestLost: +(nearestLost / nearest).toFixed(2), nearestOut: +(nearestOut / nearest).toFixed(2), goalLost: +(goalsLost / goals).toFixed(2), dangerLost: +(hotLost / Math.max(1, hot)).toFixed(2) }) });
+  last = state; return JSON.stringify({ tier, end: `${state.phase} ${Math.round(state.time)} s`, before, after: { programs: info.programs!.length, textures: info.memory.textures, geometries: info.memory.geometries }, calls, middle: Math.round(sum / frames), triangles, peak, worldMB: +(bench.bytes!() / 1e6).toFixed(1), hero: +(high / frames).toFixed(3), unseen: +(unseen / Math.max(1, near)).toFixed(2), bossUnseen: +(lost / Math.max(1, fight)).toFixed(2), propInView: +(lamp / Math.max(1, fight)).toFixed(2), nearWalls: `${(closeSum / frames).toFixed(3)} of the picture, over a fifth of it in ${(close / frames).toFixed(3)} of the time`, heroBehindBoss: +(masked / Math.max(1, bossFrames)).toFixed(3), togetherSeconds: Math.round(fight / 30), slowestFrameMs: Math.round(slow), over12ms: late, ...(nearest && { parts: Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, `out ${(m.out / m.n).toFixed(2)} hidden ${(m.hidden / m.n).toFixed(2)}`])), nearestLost: +(nearestLost / nearest).toFixed(2), nearestOut: +(nearestOut / nearest).toFixed(2), goalLost: +(goalsLost / goals).toFixed(2), dangerLost: +(hotLost / Math.max(1, hot)).toFixed(2), beforeLens: +(nearLens / nearest).toFixed(3) }) });
 }
 /** Plays the real rules until a phase begins, then takes a picture at each of the given seconds after it. */
 async function moment(phase: string, name: string, at: number[], bossStage = 0, seed = 5): Promise<string> {

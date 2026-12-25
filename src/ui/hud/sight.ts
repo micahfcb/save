@@ -31,11 +31,12 @@ function opened(eye: V3, hero: V3, at: V3): boolean {
   return along > 0 && along < far - 0.2 && Math.abs(dx * z - dz * x) / along < CLEAR;
 }
 
-/** Is the crook at `to` hidden from the camera at `eye`? `size`: 1 for a crook, more for a part of a boss. */
-export function hidden(eye: V3, to: V3, hero: V3, world: Pick<WorldSpec, "solids" | "props" | "jail">, size = 1): boolean {
+/** Is the crook at `to` hidden from the camera at `eye`? `size`: 1 for a crook, more for a part of a boss. `on`: how a door or a stand is now. A stand that lies flat hides nobody. */
+export function hidden(eye: V3, to: V3, hero: V3, world: Pick<WorldSpec, "solids" | "props" | "jail">, size = 1, on: (prop: string) => boolean = () => true): boolean {
   const long = Math.hypot(to[0] - eye[0], to[2] - eye[2]) || 1, sx = -(to[2] - eye[2]) / long, sz = (to[0] - eye[0]) / long;
   const round = (r: number) => ({ kind: "round", r }) as const, { jail } = world;
   const walls = world.solids.filter((s) => s.h < TALL || Math.hypot(s.pos[0] - eye[0], s.pos[2] - eye[2]) - (s.shape.kind === "round" ? s.shape.r : Math.min(s.shape.w, s.shape.d) / 2) > OPENS);
+  for (const p of world.props) { const at = p.solid && (on(p.id) ? p.solid.on : p.solid.off); if (at) walls.push({ id: p.id, look: p.solid!.look, ...at, shape: { kind: "box", w: p.solid!.w, d: p.solid!.d }, h: p.solid!.h }); }
   const lamps = world.props.filter((l) => l.kind === "lantern" && !opened(eye, hero, l.pos));
   let lost = 0;
   for (const [side, up] of BODY) {

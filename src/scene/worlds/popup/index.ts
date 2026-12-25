@@ -17,7 +17,7 @@ const CHEERS = new Set(["jailed", "won", "waveDone"]), /** Seconds between two j
 
 export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, rest }) => {
   const root = new Group(), made: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T): T => { made.push(x); return x; }, free = () => { for (const x of made) x.dispose(); }, low = tier === "low";
-  const loading = Promise.all([loadHome(tier), loadCards().then(keep), ...[`prints${low ? "-s" : ""}`, "fibre", "light"].map((n) => loadPicture(`models/world/popup-${n}.webp`, tier, n.startsWith("prints")).then(keep))] as const); loading.catch(() => {});
+  const loading = Promise.all([loadHome(tier), loadCards(low).then(keep), ...[`prints${low ? "-s" : ""}`, "fibre", "light"].map((n) => loadPicture(`models/world/popup-${n}.webp`, tier, n.startsWith("prints")).then(keep))] as const); loading.catch(() => {});
   try {
     const [homeModels, cards, prints, fibre, light] = await loading as [Awaited<ReturnType<typeof loadHome>>, Awaited<ReturnType<typeof loadCards>>, Texture, Texture, Texture]; await rest(0.4);
     fibre.wrapS = fibre.wrapT = RepeatWrapping;

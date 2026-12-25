@@ -29,6 +29,7 @@
 12. **See-through:** a shader of things that can hide somebody calls `shadeSee(p)`. It opens holes for the hero (`uSee`) and for the piece of the boss that counts most (`uSeeBoss`), and fades what is close to the eye. `SHADE_NEAR` changes how close. A world whose houses vanish as a whole sets `opens`, and gets the place of the camera as the last argument of `frame`.
 13. **Glow, shade, frame:** `glow` in the world sets the glow on high. `look.uShadeInk` is the shade below people, with `w` 1 for printed dots. An own frame in the museum: an entry in `museum/artworks.ts` and a script like `art/world/artcomic.py`.
 14. **Another look for a later round:** the world picks it by `setup.round`. The painting has a `Mood` for each round: colors of sky and ground, light, weather. Round 1 is in `mood.ts`. Rounds 2 and 3 are in `later.ts` and `storm.ts`, which load only for them.
+15. **A world without files:** `worlds/tin` draws and builds everything while it loads. `shape.ts` cuts and rolls, `prints.ts` and `ground.ts` draw the pictures, `toy.ts` is the one material. The robot is teal, tomato red and orange, so keep large areas of these colors out of the town.
 
 ## Rules
 

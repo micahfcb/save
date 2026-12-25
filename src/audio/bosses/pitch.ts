@@ -1,8 +1,11 @@
+import type { Boss } from "../../contract.ts";
 import type { BossSound } from "../kinds.ts";
 import { HERO, HERO_CHORDS } from "../music/motif.ts";
 import { drum, figure, ground, sing, stab, tune } from "../music/score.ts";
 
 const fight = (m: { stage: number }) => (m.stage > 0 ? 1 : 0);
+/** His parts that began this in the present frame. */
+const young = (b: Boss, act: string) => (b.parts ?? []).filter((p) => p.act === act && p.t < 0.08);
 /** Which part keeps its warning under which name. */
 const FLAGS = ["m1", "m2", "m3", "m4"];
 
@@ -35,9 +38,9 @@ export const pitch: BossSound = {
     if (act === "rise") { d.hush(9, 1.9); good("pitch.up", { rate: 0.75 }); d.say("pitch.laugh", "voice", { from, delay: 1.65 }); }
     else if (act === "getup") d.say("pitch.up", "crook", { from, rate: 1.5, gain: 0.7 });
     else if (act === "poke") d.say("pitch.poke", "crook", { from });
-    else if (act === "stick") good("pitch.stuck");
+    else if (act === "stick") { const f = young(b, "stuck")[0]; if (!f || (f.pos[0] === from[0] && f.pos[2] === from[2])) good("pitch.stuck", { gain: b.act === "aim" ? 0.4 : 1 }); } // two poles in one moment are one sound, and a small one when the next pair is already drawn back
     else if (act === "tug") d.say("pitch.tug", "voice", { from, delay: 0.5 });
-    else if (act === "pull") { good("pitch.pull"); d.notes("glock", [76, 79, 84], 0.06, { gain: 0.8, delay: 0.12 }); }
+    else if (act === "pull") { good(b.act === "fall" && !young(b, "pulled").length ? "stand.slap" : "pitch.pull"); d.notes("glock", [76, 79, 84], 0.06, { gain: 0.8, delay: 0.12 }); }
     else if (act === "fall") { d.hush(5, 0.9); good("pitch.fall"); d.say("pitch.fly", "voice", { from, length: 0.5, fadeOut: 0.1 }); }
     else if (act === "open") { d.say("pitch.open", "reward", { from }); d.notes("cornet", [67, 72], 0.14, { gain: 0.5, delay: 0.25, length: 0.4 }); } // now!
     else if (act === "shoot") d.say("pitch.shoot", "crook", { from });

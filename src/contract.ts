@@ -144,7 +144,7 @@ export type Boss = {
   parts?: { id: string; pos: V3; heading: number; act: string; t: number; dur: number }[];
 };
 
-export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. */ on: number; /** Seconds left, 0 to 1. */ left: number };
+export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. */ on: number; /** Seconds left, 0 to 1. */ left: number; /** A wall of card in world 4: 1 a lump of cooled lava sticks in it, 2 it is burned and stops nothing. */ lava?: number };
 
 export type Phase = "intro" | "wave" | "release" | "bossIntro" | "boss" | "won" | "lost";
 export type Button = "kick" | "bomb" | "grab" | "toss" | "none";
@@ -200,6 +200,8 @@ export type GameState = {
   hint: Hint | null;
   /** The place in the world that the hint is about, when it is about one. */
   hintAt?: V3 | null;
+  /** 0 to 1: the crooks dare more, because the player only hammers the button or is away. For a picture or a sound, such as giggling. */
+  cheeky?: number;
   /** What happened in the last step. */
   events: GameEvent[];
 };

@@ -17,6 +17,8 @@ export const HERO = {
   /** An early press is remembered this long. */
   buffer: 0.15,
   grabReach: 2,
+  /** So much more for a boss who lies there dizzy. */
+  bossReach: 1,
   grabTime: 0.28,
 };
 export const CROOK_R = 0.5;

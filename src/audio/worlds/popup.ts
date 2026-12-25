@@ -1,6 +1,11 @@
+import type { GameState } from "../../contract.ts";
 import type { WorldSound } from "../kinds.ts";
 import { HERO, HERO_CHORDS, later } from "../music/motif.ts";
 import { drops, drum, figure, ground, sing, stab, tune } from "../music/score.ts";
+
+/** So young is what happened in this frame, also on a slow tablet. */
+const NOW = 0.08;
+const just = (s: GameState, act: "dizzy" | "squashed" | "turned") => s.units.filter((u) => u.act === act && u.t < NOW);
 
 /** Match day in a paper stadium: a toy brass band, a concertina, and a crowd that claps because it cannot do anything else. */
 export const popup: WorldSound = {
@@ -33,13 +38,19 @@ export const popup: WorldSound = {
     ],
   },
   air(d, s) { d.bed("crowd", s.warnings.length || s.aim ? 1 : 0.65); }, // they lean forward when it gets exciting
-  tell(d, e) {
-    if (e.type === "propOn") { d.say("stand.up", "reward", { from: e.pos }); d.notes("glock", [79, 84, 91], 0.06, { gain: 0.8, delay: 0.3 }); return true; }
-    if (e.type === "propOff") { d.say("stand.down", "reward", { from: e.pos }); d.notes("glock", [84, 79], 0.09, { gain: 0.6, delay: 0.3 }); return true; }
+  tell(d, e, s) {
+    // One pull or one poke can hit many, all in the same moment. One of them speaks for all.
+    if ((e.type === "dizzy" || e.type === "squashed") && e.unit >= 0 && just(s, e.type).some((u) => u.id < e.unit)) return true;
+    if (e.type === "squashed" && just(s, "turned").length) return true; // the mask matters more
+    // Somebody was behind it or on it: the card lands on him, and the bells run on. When the Pitch goes down with it, his own cue has the bells.
+    const hit = (e.type === "propOn" || e.type === "propOff") && just(s, "dizzy").length > 0, falls = s.boss?.act === "fall" && s.boss.t < NOW;
+    if (hit) d.say("stand.slap", "reward", { from: e.pos, delay: 0.1 });
+    if (e.type === "propOn") { d.say("stand.up", "reward", { from: e.pos }); if (!falls) d.notes("glock", hit ? [79, 84, 88, 91, 96] : [79, 84, 91], 0.06, { gain: hit ? 1 : 0.8, delay: 0.3 }); return true; }
+    if (e.type === "propOff") { d.say("stand.down", "reward", { from: e.pos }); if (!falls) d.notes("glock", hit ? [79, 84, 88, 91, 96] : [84, 79], hit ? 0.06 : 0.09, { gain: hit ? 1 : 0.6, delay: 0.3 }); return true; }
     if (e.type === "bounce") { d.say("stand.bounce", "reward", { from: e.pos }); d.notes("glock", [76, 79, 84], 0.05, { gain: 0.9 }); return true; }
     // The crowd is an echo of the game, so the event itself goes on to the director.
     if (e.type === "wave") d.say("whistle", "action", { delay: 0.02 });
-    if (e.type === "jailed") d.say("crowd.cheer", "world", { delay: 0.3, gain: 0.7 + 0.15 * (e.stars ?? 1) });
+    if (e.type === "jailed" && e.left === s.left) d.say("crowd.cheer", "world", { delay: 0.3, gain: (0.7 + 0.15 * (e.stars ?? 1)) * (s.warnings.length ? 0.4 : 1) }); // they hold their breath while a danger is on its way
     if (e.type === "lungeMissed" || e.type === "squashed") d.say("crowd.ooh", "world", { delay: 0.12 });
     return false;
   },

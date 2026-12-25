@@ -11,6 +11,8 @@ import { flatDist, units, type Body, type World } from "./world.ts";
  * mind.gx, gz: its end. mind.mark: its warning.
  */
 
+const LEAD = 0.8;
+
 /** Draws the line on the ground. */
 export function drawLunge(w: World, u: Body, prey: Body, length: number, warn: number): void {
   const m = u.mind;
@@ -23,7 +25,9 @@ export function drawLunge(w: World, u: Body, prey: Body, length: number, warn: n
 }
 function point(w: World, u: Body, prey: Body): void {
   const m = u.mind;
-  const h = headingOf(prey.pos[0] - u.pos[0], prey.pos[2] - u.pos[2]);
+  // A cheeky one jumps to where a running hero will be.
+  const k = w.cheeky * LEAD;
+  const h = headingOf(prey.pos[0] + prey.vel[0] * k - u.pos[0], prey.pos[2] + prey.vel[2] * k - u.pos[2]);
   const far = Math.max(1, cast(w.ground, u.pos[0], u.pos[2], dirX(h), dirZ(h), m.reach, 0.5, "walk"));
   u.heading = h;
   m.gx = u.pos[0] + dirX(h) * far;

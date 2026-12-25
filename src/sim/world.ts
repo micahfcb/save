@@ -1,4 +1,5 @@
 import { hyp } from "./math.ts";
+import type { Cheek } from "./cheek.ts";
 import type { Aim, GameEvent, GameState, HeroKind, CrookKind, LevelSetup, Unit, V3, WorldSpec, Act, Button } from "../contract.ts";
 import type { BossRules } from "./bosses/boss.ts";
 import type { Field } from "./field.ts";
@@ -84,6 +85,8 @@ export type World = {
   press: { left: number; as: Button };
   /** Pulls at the tab beside the hero that hit nobody. */
   pulls: number;
+  /** So long a boss lies there who could be lifted. */
+  lies: number;
   camera: number;
   kick: { id: number; range: number; gone: number; row: number; hit: boolean; t: number; dur: number; by: number; /** The marked one, or 0. */ at: number };
   aim: Aim;
@@ -111,10 +114,18 @@ export type World = {
     wall: number;
     /** More of the five wear a mask than not. */
     bold: boolean;
+    /** Seconds that somebody has waited for his turn and nobody could begin. */
+    slow: number;
   };
   door: { shut: number };
   /** Seconds in this wave since somebody was jailed. */
   lonely: number;
+  /** What the finger does, and `cheeky`, 0 to 1: how much more the crooks dare. See cheek.ts. */
+  cheek: Cheek;
+  /** How often the played hero was turned in round 1, up to 3, and the values of an experiment. See helpOut in cheek.ts. */
+  mercy: number;
+  trial: Partial<Tune>;
+  cheeky: number;
   /** The crook who comes to a player who sees none, how long he still tries, and for how long none was seen. See crooks/visit.ts. */
   visit: { id: number; empty: number; left: number };
   /** Places of the cheerers, and seconds that they still clap. See crowd.ts. */
@@ -125,6 +136,8 @@ export type World = {
   lamps: number[];
   turnedOn: boolean[];
   hints: Record<string, Skill>;
+  /** Where somebody who carries a crook should go to throw, when nothing can be reached from here. See hints.ts. */
+  lead: { at: V3 | null; t: number; next: number };
   /** For the hints: time without a kick that hits, and how far the hero has come. */
   walked: number;
 };

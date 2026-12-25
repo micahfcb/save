@@ -4,7 +4,7 @@ import { stepSlam } from "./carry.ts";
 import { makeWay } from "./crowd.ts";
 import { cast, isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, turnTo, hyp } from "./math.ts";
-import { jumpAside } from "./pals.ts";
+import { jumpAside, lineTo } from "./pals.ts";
 import { goTo } from "./steer.ts";
 import { TOSS } from "./tuning.ts";
 import { active, isFit, type Body, type World } from "./world.ts";
@@ -84,10 +84,12 @@ export function stepPartner(w: World, u: Body): void {
     if (goTo(w, u, w.wait.x, w.wait.z, 9.5, 0.35)) u.heading = turnTo(u.heading, headingOf(a.pos[0] - u.pos[0], a.pos[2] - u.pos[2]), 8 * STEP);
   } else {
     // Beside the hero, on the side where he already is.
-    const c = w.camera;
+    // While a boss is open: as the hero looks to him, so that the line stays free. Otherwise as the camera looks.
+    const to = w.state.phase === "boss" ? lineTo(w, a, true) : null;
+    const c = to ? headingOf(to[0] - a.pos[0], to[1] - a.pos[2]) : w.camera;
     const side = (u.pos[0] - a.pos[0]) * Math.cos(c) + (u.pos[2] - a.pos[2]) * Math.sin(c) >= 0 ? 1 : -1;
-    const x = a.pos[0] + Math.cos(c) * side * 2 + dirX(c) * 0.4;
-    const z = a.pos[2] + Math.sin(c) * side * 2 + dirZ(c) * 0.4;
+    const x = a.pos[0] + Math.cos(c) * side * 2 + dirX(c) * (to ? -0.3 : 0.4);
+    const z = a.pos[2] + Math.sin(c) * side * 2 + dirZ(c) * (to ? -0.3 : 0.4);
     if (goTo(w, u, x, z, 8, 0.8)) u.heading = turnTo(u.heading, a.heading, 5 * STEP);
   }
   u.act = m.wx || m.wz ? "move" : "idle";

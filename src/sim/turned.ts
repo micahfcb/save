@@ -44,9 +44,10 @@ export function stepTurned(w: World, u: Body): void {
   if (m.think > 0) return;
   m.think = 0.15;
   // He is on the other side now, so he dodges the hero who could free him. He is slower.
-  if (flatDist(a.pos, u.pos) < TURNED.shy) steer(w, u, u.pos[0] - a.pos[0], u.pos[2] - a.pos[2], TURNED.run);
+  // While the crooks are cheeky he only keeps away: the grabbers do the work, and nobody frees him by accident.
+  if (flatDist(a.pos, u.pos) < TURNED.shy + 4 * w.cheeky) steer(w, u, u.pos[0] - a.pos[0], u.pos[2] - a.pos[2], TURNED.run + 1.6 * w.cheeky);
   else {
-    goToPost(w, u, TURNED.speed, 0.6);
+    goToPost(w, u, TURNED.speed, 0.3);
   }
 }
 

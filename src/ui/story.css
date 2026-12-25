@@ -1,7 +1,7 @@
 /* Small stories on a golden dish, for whoever cannot read: a kick lights the lantern, a kick flips the door. The sign in the world and the page after a loss show the same ones. */
 .story img { position: absolute; inset: 0; width: 100%; height: 100%; left: 0; top: 0; animation: none; }
 .story > span { position: absolute; inset: 0; display: none; }
-[data-sign="lamp"] .s-lamp, [data-sign="door"] .s-door, [data-sign="nose"] .s-nose, [data-sign="peg"] .s-peg, [data-sign="wall"] .s-wall, [data-sign="away"] .s-away { display: block; }
+[data-sign="lamp"] .s-lamp, [data-sign="door"] .s-door, [data-sign="nose"] .s-nose, [data-sign="peg"] .s-peg, [data-sign="wall"] .s-wall, [data-sign="away"] .s-away, [data-sign="tab"] .s-tab, [data-sign="pull"] .s-pull, [data-sign="mouth"] .s-mouth, [data-sign="back"] .s-back, [data-sign="fall"] .s-fall, [data-sign="grab"] .s-grab { display: block; }
 .story .s-lamp .off, .story .s-lamp .lit { inset: 12% 0 16% 24%; width: 72%; height: 72%; left: 22%; top: 12%; }
 .story .s-lamp .lit { animation: story-lit 1.6s linear infinite; }
 .story .s-lamp .ball, .story .s-door .ball { width: 36%; height: 36%; left: 4%; top: 46%; animation: story-ball 1.6s linear infinite; }
@@ -26,4 +26,48 @@
 @keyframes story-red { from { background: #a51a12; } to { background: #e8402c; } }
 .story .s-away img:not(.dish) { width: 56%; height: 56%; left: 22%; top: 20%; animation: story-away 1.5s ease-in-out infinite; }
 @keyframes story-away { 0%, 22% { transform: none; } 30% { transform: scale(1.12, .86); } 62%, 88% { transform: translate(38%, -72%); } 100% { transform: none; } }
+/* A pull at the tab: the stand flops down on whoever hides behind it, and he gets dizzy. */
+.dizzy { position: absolute; transform-origin: 50% 80%; }
+.dizzy .star { width: 34%; height: 34%; left: 33%; top: -4%; opacity: 0; }
+.story .s-tab .dizzy { width: 58%; height: 58%; left: 21%; top: 2%; animation: story-dizzy 2.1s linear infinite; }
+.s-tab .star { animation: story-star 2.1s linear infinite; }
+.s-tab .star.two { animation-name: story-star2; }
+.story .s-tab .stand { width: 72%; height: 72%; left: 14%; top: 14%; transform-origin: 50% 82%; animation: story-flop 2.1s linear infinite; }
+.story .s-tab .tab { width: 34%; height: 34%; left: 33%; top: 64%; animation: story-tab 2.1s linear infinite; }
+.story .s-tab .hand { width: 34%; height: 34%; left: 44%; top: 76%; animation: story-tug 2.1s linear infinite; }
+@keyframes story-flop { 0%, 30% { transform: none; } 34% { transform: scaleY(1.06); } 44%, 90% { transform: perspective(14em) rotateX(76deg); } 100% { transform: none; } }
+@keyframes story-dizzy { 0%, 36% { transform: none; } 42% { transform: scale(1.16, .6); } 50% { transform: rotate(-13deg); } 60% { transform: rotate(12deg); } 70% { transform: rotate(-11deg); } 80% { transform: rotate(10deg); } 90% { transform: rotate(-5deg); } 100% { transform: none; } }
+@keyframes story-star { 0%, 42% { opacity: 0; transform: translateX(-130%); } 48% { opacity: 1; transform: translateX(-130%); } 60% { transform: translate(0, 30%); } 72% { transform: translateX(130%); } 84% { opacity: 1; transform: translate(0, -30%); } 90%, 100% { opacity: 0; transform: translateX(-130%); } }
+@keyframes story-star2 { 0%, 42% { opacity: 0; transform: translateX(130%); } 48% { opacity: 1; transform: translateX(130%); } 60% { transform: translate(0, -30%); } 72% { transform: translateX(-130%); } 84% { opacity: 1; transform: translate(0, 30%); } 90%, 100% { opacity: 0; transform: translateX(130%); } }
+@keyframes story-tab { 0%, 16% { transform: none; } 34%, 90% { transform: translateY(16%); } 100% { transform: none; } }
+@keyframes story-tug { 0% { transform: translate(60%, 40%); opacity: 1; } 14% { transform: none; } 20% { transform: scale(.88); } 34% { transform: translateY(16%) scale(.88); opacity: 1; } 46%, 92% { transform: translate(70%, 60%); opacity: 0; } 100% { transform: translate(60%, 40%); opacity: 1; } }
+/* The same pull brings the Pitch down: he falls on his back, and his mouth opens. */
+.story .s-fall .up { width: 104%; height: 104%; left: -4%; top: -22%; transform-origin: 50% 78%; animation: story-topple 2.1s linear infinite; }
+.story .s-fall .field { width: 76%; height: 76%; left: 12%; top: -4%; transform-origin: 50% 92%; animation: story-down 2.1s linear infinite; }
+.story .s-fall .stand { width: 58%; height: 58%; left: 21%; top: 27%; transform-origin: 50% 82%; animation: story-flop 2.1s linear infinite; }
+.story .s-fall .tab { width: 32%; height: 32%; left: 34%; top: 68%; animation: story-tab 2.1s linear infinite; }
+.story .s-fall .hand { width: 34%; height: 34%; left: 45%; top: 78%; animation: story-tug 2.1s linear infinite; }
+@keyframes story-topple { 0%, 34% { transform: none; opacity: 1; } 40% { transform: rotate(4deg); } 48% { transform: perspective(14em) rotateX(42deg); opacity: 1; } 49%, 92% { transform: perspective(14em) rotateX(42deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes story-down { 0%, 47% { transform: perspective(14em) rotateX(30deg); opacity: 0; } 49% { transform: perspective(14em) rotateX(38deg); opacity: 1; } 54% { transform: perspective(14em) rotateX(48deg) scale(1.1, .88); } 60%, 91% { transform: perspective(14em) rotateX(42deg); opacity: 1; } 97%, 100% { transform: perspective(14em) rotateX(42deg); opacity: 0; } }
+/* A hand that takes hold of him: the arrow below it shows where. */
+.story .s-grab .hand { width: 76%; height: 76%; left: 12%; top: 8%; animation: story-take 1.1s ease-in-out infinite; }
+@keyframes story-take { 0%, 100% { transform: translateY(-10%); } 45% { transform: translateY(12%) scale(1.08); } 60%, 75% { transform: translateY(12%) scale(.84, .8); } }
+/* The flag sticks in the ground. A hand pulls it out. The small hill stays: it is the lower end of the same picture. */
+.story .s-pull .foot, .story .s-pull .flag { width: 78%; height: 78%; left: 16%; top: 8%; }
+.foot { clip-path: inset(85% 0 0 0); } .flag { clip-path: inset(0 0 15% 0); }
+.story .s-pull .flag { transform-origin: 32% 88%; animation: story-out 1.7s linear infinite; }
+.story .s-pull .hand { width: 40%; height: 40%; left: 18%; top: 46%; animation: story-grip 1.7s linear infinite; }
+@keyframes story-out { 0%, 20% { transform: none; } 27% { transform: rotate(6deg); } 34% { transform: rotate(-7deg); } 41% { transform: rotate(5deg); } 48% { transform: none; } 60%, 88% { transform: translate(6%, -38%) rotate(9deg); } 100% { transform: none; } }
+@keyframes story-grip { 0% { transform: translate(-60%, 60%); } 18% { transform: none; } 27% { transform: rotate(6deg) scale(.88); } 34% { transform: rotate(-7deg) scale(.88); } 48% { transform: scale(.88); } 60%, 88% { transform: translate(18%, -74%) scale(.88); opacity: 1; } 94% { opacity: 0; } 100% { transform: translate(-60%, 60%); opacity: 0; } }
+/* He lies on his back with his mouth open. */
+.story .s-mouth .field { width: 84%; height: 84%; left: 8%; top: 2%; transform-origin: 50% 92%; transform: perspective(14em) rotateX(38deg); animation: story-gulp 1.4s linear infinite; }
+.story .s-mouth .ball { width: 32%; height: 32%; left: 34%; top: 50%; animation: story-in 1.4s linear infinite; }
+@keyframes story-in { 0% { transform: translate(-120%, 110%); } 44% { transform: none; } 56%, 100% { transform: translateY(-4%) scale(.3); opacity: 0; } }
+@keyframes story-gulp { 0%, 50% { transform: perspective(14em) rotateX(38deg); } 60% { transform: perspective(14em) rotateX(38deg) scale(1.14, .84); } 72% { transform: perspective(14em) rotateX(38deg) scale(.94, 1.08); } 84%, 100% { transform: perspective(14em) rotateX(38deg); } }
+/* His own large ball flies back to him. */
+.story .s-back .field { width: 62%; height: 62%; left: 32%; top: 2%; }
+.story .s-back .field { animation: story-hit 1.8s linear infinite; }
+.story .s-back .ball { width: 52%; height: 52%; left: 4%; top: 44%; animation: story-return 1.8s linear infinite; }
+@keyframes story-return { 0% { transform: translate(64%, -52%) scale(.3); opacity: 0; } 6% { opacity: 1; } 40% { transform: none; } 48% { transform: scale(.84, 1.1); } 76% { transform: translate(64%, -52%) scale(.36); opacity: 1; } 82%, 100% { transform: translate(64%, -52%) scale(.2); opacity: 0; } }
+@keyframes story-hit { 0%, 74% { transform: none; } 82% { transform: scale(1.16, .8); } 90% { transform: scale(.94, 1.08); } 100% { transform: none; } }
 .tip .story { position: relative; width: calc(var(--s) * 27); height: calc(var(--s) * 27); font-size: calc(var(--s) * 2); }

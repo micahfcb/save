@@ -31,6 +31,7 @@ const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x), 
 
 /** The coat of ink: glossy black, with a raised edge where it has chipped, and the hot clay below. The picture says where it lasts longest. */
 const COAT = /* glsl */ `
+  shadeNear(vWorld);
   if (vCoat > .5) {
     float ink = texture2D(uRelief, vUv).a, w = fwidth(ink) + .012, on = smoothstep(vMood.w - w, vMood.w + w, ink), rim_ = 1. - smoothstep(.0, .05 + w, abs(ink - vMood.w));
     base = mix(uHot * (.84 + .3 * grain.b) * (1. - .4 * rim_), base * (1. + .9 * rim_ + .5 * (grain.b - .5)), on); gloss = mix(.24, .34, on);

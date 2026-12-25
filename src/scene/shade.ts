@@ -113,6 +113,8 @@ float shadeHole(vec3 at, vec4 spot) {
   float off = length(at - to / far * along) / max(along / far, .08);
   return smoothstep(spot.w * .62, spot.w, off) + smoothstep(far - 1.05, far - .55, along);
 }
+/** Lets a big figure fade away right before the lens, so that it never fills a corner of the picture. Not in fixed views, where uSee is off. */
+void shadeNear(vec3 p) { if (uSee.w > 0. && smoothstep(3.5, 5., distance(p, cameraPosition)) < shadeGrain(gl_FragCoord.xy) * .98 + .01) discard; }
 /** Opens things that hide the hero or the boss. Things that are close to the eye fade away: SHADE_NEAR is where nothing and where all of them shows. */
 #ifndef SHADE_NEAR
 #define SHADE_NEAR 1.4, 2.8
