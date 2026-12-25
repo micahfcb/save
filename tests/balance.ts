@@ -19,7 +19,7 @@ const losses = Number(arg("losses", "0"));
 const boss = process.argv.includes("--boss");
 const world = arg("world", "painting") as WorldId;
 /** As many as have joined by then: all worlds in round 1 come first. */
-const pals = Number(arg("pals", String(round > 1 ? 42 : { painting: 3, comic: 18, popup: 33 }[world as "painting"] ?? 42)));
+const pals = Number(arg("pals", String(round > 1 ? 42 : { painting: 3, comic: 18, popup: 33, tin: 42 }[world as "painting"] ?? 42)));
 const who = arg("who", "none,masher,holder,tapper,circler,beginner,average,planner").split(",");
 const trial = JSON.parse(arg("trial", "{}"));
 const only = arg("part", "");

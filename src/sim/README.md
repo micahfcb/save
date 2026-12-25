@@ -18,7 +18,7 @@
 - `hero.ts`, `ball.ts`, `bombs.ts`, `carry.ts`, `aim.ts` (one path for the drawn line and the throw), `jail.ts` (stars).
 - `caught.ts`, `turned.ts`, `lunge.ts`, `danger.ts` (warnings; what is drawn is what hits), `attack.ts` (one queue: whose turn it is to attack).
 - `pals.ts`, `partner.ts`, `units.ts` (moving, keeping apart), `crowd.ts` (helpers and cheerers), `haul.ts` (pals bring the other dizzy ones along), `clear.ts` (nobody stays inside a boss).
-- `cheek.ts`: `state.cheeky` rises slowly when the player only hammers the button or is away, and the crooks then dare more. The same file helps in round 1: each time the played hero is turned, and while few are left, everything takes its time.
+- `cheek.ts`: `state.cheeky` rises slowly when the player only hammers the button or is away, and the crooks then dare more. The same file helps quietly in every round: each time the played hero is turned, and while few are left, everything takes its time. In rounds 2 and 3 fewer attack at once then (`CROWD` in `attack.ts`). `tests/sim-help*.test.ts` hold the result.
 - `steer.ts`, `field.ts` (the way round walls), `ground.ts`, `props.ts` (doors and tabs), `lamps.ts`, `waves.ts`, `hints.ts`.
 - `players/` plays for tests. `node tests/balance.ts --seeds 200` prints the table; `--world comic --round 2` picks the level; `--trial '{"attackGap":1}'` tries a number.
 

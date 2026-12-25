@@ -21,9 +21,6 @@ export function ink(hex: string): Vector3 {
   for (let n = 0; n < 60; n++) { const s = seen(c); for (let i = 0; i < 3; i++) c[i] = Math.max(0.0005, Math.min(8, c[i] * (0.4 + 0.6 * Math.max(goal[i], 0.0004) / Math.max(s[i], 1e-5)))); }
   return new Vector3(...c);
 }
-export const BLACK = "#15111f", PAPER = "#e9dfc8";
-/** The inks of the things, in the order of art/world/comic.py. */
-export const INKS = [PAPER, BLACK, "#e2402c", "#ffc928", "#f98a25", "#16a3a6", "#3b7fd6", "#5a48b8", "#df4f94", "#4bab50", "#aeb6c6", "#453a78", "#8f1f33"].map(ink);
 
 /** Needs `SHADE` before it. */
 export const PRINT = /* glsl */ `

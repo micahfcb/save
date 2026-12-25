@@ -2,4 +2,5 @@
 export const CUES: Record<string, number> = {
   "warn.sack": 1.3, "warn.swoop": 1.6, "warn.boo": 2, "warn.inhale": 2.4,
   "warn.stamp": 1.65, "warn.drops": 1.6, "warn.charge": 1.5, "warn.whip": 1.45, "warn.poke": 1.4, "warn.shoot": 1.68,
+  "warn.lava": 1.47, "warn.lid": 2.29,
 };

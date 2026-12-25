@@ -63,7 +63,7 @@ export class Director {
     this.desk = {
       say: (name, group, more) => this.say(name, group, more), notes: (inst, near, gap, more) => this.notes(inst, near, gap, more),
       hush: (db, s) => this.hush(db, s),
-      bed: (name, level, from, rate = 1) => { const w = from && place(this.here, from); this.voices.bed(name, "world", level * (w?.gain ?? 1), rate, 12000, name, w?.pan ?? 0); },
+      bed: (name, level, from, rate = 1, group = "world") => { const w = from && place(this.here, from); this.voices.bed(name, group, level * (w?.gain ?? 1), rate, 12000, name, w?.pan ?? 0); },
     };
   }
 

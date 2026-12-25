@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { GameEvent, GameState } from "../src/contract.ts";
 import { STEP } from "../src/contract.ts";
 import { Director } from "../src/audio/director.ts";
-import { bossAt, JAIL, still, wholeLevel } from "../src/audio/lab/script.ts";
+import { bossAt, JAIL, ROBOT, still, wholeLevel } from "../src/audio/lab/script.ts";
 import { BOSSES, WORLDS } from "../src/audio/places.ts";
 import type { Recipe } from "../src/audio/render/recipe.ts";
 import { PACKS } from "../src/audio/sounds/packs.ts";
@@ -21,7 +21,7 @@ const sounds = new Map(recipes.map((r) => [r.name, { takes: Array.from({ length:
 const store = { get: (n: string) => sounds.get(n), zones: (i: string) => recipes.filter((r) => r.name.startsWith(`${i}.`)).map((r) => r.note).filter((n) => n !== undefined) } as unknown as Store;
 return { sounds, store }; };
 
-const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch" } as const;
+const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot" } as const;
 type Place = keyof typeof BOSS_OF;
 function desk(where: Place = "painting") {
   clock.t = 0;
@@ -68,7 +68,7 @@ const dangers = (k: ReturnType<typeof desk>) => k.hits.filter((h) => h.p.group =
 test("the boss says whose warning it is: by act and id, not by place", () => {
   /** A warning at `at`, made by the boss (kept under `mark`) or by somebody else, while he does `act`. */
   const cue = (where: Place, act: string, mark: string | null, ring: boolean, who?: [number, string], at: [number, number, number] = [9, 0, 9]) => {
-    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"] }[where];
+    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"], tin: ROBOT }[where];
     s.boss = bossAt(BOSS_OF[where], act, parts); k.frame(s); k.hits.length = 0;
     if (mark) s.boss.x[mark] = 7; if (who) { s.boss.parts![who[0]].act = who[1]; at = [...s.boss.parts![who[0]].pos]; }
     s.warnings = [{ id: 7, pos: at, t: 0, dur: 1.5, shape: ring ? { kind: "ring", r: 0.5 } : { kind: "line", to: p, w: 1 } }]; k.frame(s, [{ type: "warn", id: 7 }]); return dangers(k);
@@ -78,9 +78,22 @@ test("the boss says whose warning it is: by act and id, not by place", () => {
   for (const act of ["drift", "aim", "draw", "inhale"]) assert.equal(cue("painting", act, null, false, undefined, [0, 0, -6]), "warn.sack", act);
   assert.deepEqual([cue("comic", "lift", "m0", true), cue("comic", "shiver", "m2", true), cue("comic", "apart", "m1", false, [0, "puff"]), cue("comic", "apart", "m0", false, [3, "curl"]), cue("comic", "apart", null, false)], ["warn.stamp", "warn.drops", "warn.charge", "warn.whip", "warn.sack"]);
   assert.deepEqual([cue("popup", "aim", "m3", false), cue("popup", "wind", "mb", false), cue("popup", "tug", null, false)], ["warn.poke", "warn.shoot", "warn.sack"]);
+  assert.deepEqual([cue("tin", "aim", "m0", false), cue("tin", "erupt", "m1", true), cue("tin", "erupt", "m3", true), cue("tin", "load", null, false)], ["warn.lava", "warn.lid", "warn.lid", "warn.sack"]);
   // Three ink drops at once are one danger.
   const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "shiver", ["b", "o", "s1", "s2"]); s.boss.x = { ...s.boss.x, m0: 1, m1: 2, m2: 3 }; s.warnings = [1, 2, 3].map((id) => ({ id, pos: [id, 0, 0], t: 0, dur: 1.6, shape: { kind: "ring", r: 2 } }));
   k.frame(s, [1, 2, 3].map((id) => ({ type: "warn", id }))); assert.equal(dangers(k), "warn.drops");
+});
+test("several heroes who crack in one moment are one squash", () => {
+  for (const where of ["painting", "comic"] as const) for (const n of [1, 2, 5]) {
+    const k = desk(where), s = still("won", where); k.frame(s); k.hits.length = 0; const hit = s.units.slice(0, n); for (const u of hit) Object.assign(u, { act: "squashed", t: 0 });
+    k.frame(s, hit.map((u) => ({ type: "squashed", unit: u.id, pos: u.pos }))); for (const name of ["squash", "crack"]) assert.equal(k.named(name).length, 1, `${where}, ${n} heroes: ${name}`);
+    // One who cracks later is heard again.
+    for (const u of hit) u.t = 1; const late = s.units.at(-1)!; Object.assign(late, { act: "squashed", t: 0 }); k.frame(s, [{ type: "squashed", unit: late.id, pos: p }]); assert.equal(k.named("squash").length, 2, where);
+  }
+});
+test("a letter in the wrong order says hm, but not when it was the last one", () => {
+  const hm = (free: number) => { const k = desk("comic"), s = still("won", "comic"); s.boss = bossAt("word", "apart", ["b", "o", "s1", "s2"]); k.frame(s); k.hits.length = 0; Object.assign(s.boss.x, { free, last: 1 }); k.frame(s, [{ type: "boss", what: "wrong", pos: [...s.boss.parts![1].pos], stage: 3 }]); return k.named("vibes").length; };
+  assert.equal(hm(1), 2); assert.equal(hm(0), 0);
 });
 test("a danger that is stopped falls silent, one that goes on does not", () => {
   const k = desk(), s = still("won"); k.frame(s); s.warnings = [1, 2].map((id) => ({ id, pos: p, t: 0, dur: 1.3, shape: { kind: "line", to: JAIL, w: 1 } })); k.frame(s, [{ type: "warn", id: 1 }, { type: "warn", id: 2 }]);
@@ -95,7 +108,7 @@ test("the spin climbs, note by note", () => {
   const notes = k.named("pizz").map((h) => h.p.note!);
   assert.ok(notes.length >= 5 && notes.every((n, i) => !i || n > notes[i - 1]), notes.join());
 });
-for (const where of ["painting", "comic", "popup"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
+for (const where of ["painting", "comic", "popup", "tin"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
   const k = desk(where), l = wholeLevel(where), seen = new Set<string | null>(); let most = 0, quiet = 0;
   for (let t = 0; t < l.seconds; t += STEP) { k.frame(l.state, l.step(t)); seen.add(k.d.player.playing); if (!k.d.player.playing) quiet += STEP; most = Math.max(most, k.d.voices.list.filter((v) => v.start <= clock.t && v.end > clock.t).length); }
   for (const id of [where, "release", BOSS_OF[where], "win"]) assert.ok(seen.has(id), id);
@@ -134,7 +147,7 @@ test("the real Word: each thing that he does has its own cue, once, and the call
     const k = desk("comic"), l = realLevel(who, seed, 1, "comic", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(); let was = "", at = 0, whole = false;
     for (let t = 0; t < l.seconds; t += STEP) {
       const e = l.step(t), b = l.state.boss, from = k.hits.length; k.frame(l.state, e); const now = k.hits.slice(from).map((h) => h.name);
-      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(x.what, (told.get(x.what) ?? 0) + 1); if (x.what === "wrong" && b!.x.free <= 0) assert.ok(k.d.boss!.over(b!)); /* the last letter: only the slam */ else assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
       for (const w of l.state.warnings) if (e.some((x) => x.type === "warn" && x.id === w.id)) { const mine = b && [b.x.m0, b.x.m1, b.x.m2].includes(w.id); if (mine) assert.ok(!now.includes("warn.sack") || e.filter((x) => x.type === "warn").length > 1, `${b.act}: ${now.join()}`); }
       if (b?.act === "call" && was !== "call") { calls++; at = t; whole = b.dur - b.t > 2.1; }
       if (was === "call" && b?.act === "march" && whole && t - at > 2.1) { const names = k.hits.filter((h) => h.t >= at && h.t < t - 0.01).map((h) => h.name); assert.equal(names.filter((n) => n === "word.join").length, 1); assert.ok(names.filter((n) => n.startsWith("letter")).length >= b.x.free, names.join()); }
@@ -193,6 +206,25 @@ test("the real Pitch: each thing that he does has its own cue, once, and he neve
     assert.deepEqual([...k.missing], []);
   }
   for (const what of ["poke", "stick", "pull", "fall", "open", "gulp", "full", "slip"]) assert.ok(met.has(what), what);
+});
+test("the real robot: each thing that he does has its own cue, once, and his belly is heard from empty to full", async () => {
+  const { realLevel } = await import("../src/audio/lab/play.ts"), met = new Set<string>(); let loads = 0;
+  const own: Record<string, string> = { rise: "robot.land", load: "robot.valve", shoot: "robot.shoot", stick: "robot.stick", cool: "ding", burn: "robot.burn", clang: "robot.clang", hurt: "robot.bell", belly: "robot.gulp", rock: "robot.rock", full: "robot.bell", wake: "robot.up", slip: "robot.up" };
+  for (const stage of [1, 2, 3]) for (const [who, seed] of [["beginner", 1], ["planner", 2]] as const) {
+    const k = desk("tin"), l = realLevel(who, seed, 1, "tin", { from: { wave: 3, bossStage: stage } }), told = new Map<string, number>(), rates: number[] = [], bed = k.d.voices.bed.bind(k.d.voices); let was = "", level = 0;
+    k.d.voices.bed = (n, g, gain, rate, ...more) => { if (n === "robot.belly") { level = gain; if (rate !== undefined) rates.push(rate); } return bed(n, g, gain, rate, ...more); };
+    for (let t = 0; t < l.seconds; t += STEP) {
+      const e = l.step(t), from = k.hits.length; rates.length = 0; k.frame(l.state, e); const b = l.state.boss, now = k.hits.slice(from).map((h) => h.name);
+      for (const x of e) if (x.type === "boss" && own[x.what]) { met.add(x.what); told.set(own[x.what], (told.get(own[x.what]) ?? 0) + 1); assert.ok(now.some((n) => n.startsWith(own[x.what])), `${x.what}: ${now.join()}`); }
+      for (const w of l.state.warnings) if (b && e.some((x) => x.type === "warn" && x.id === w.id) && [b.x.m0, b.x.m1, b.x.m2, b.x.m3].includes(w.id)) assert.ok(now.includes(w.id === b.x.m0 ? "warn.lava" : "warn.lid"), now.join());
+      if (b?.act === "load") { assert.ok(level > 0.4, `the belly is ${level}`); if (was !== "load") loads++; }
+      if (b && ["stuck", "hurt", "rest", "dizzy"].includes(b.act)) assert.equal(level, 0, b.act);
+      was = b?.act ?? "";
+    }
+    for (const name of ["robot.shoot", "robot.stick", "robot.burn", "robot.clang", "robot.bell"]) assert.equal(k.named(name).length, told.get(name) ?? 0, name);
+    assert.deepEqual([...k.missing], []);
+  }
+  assert.ok(loads > 5, `${loads} loads`); for (const what of ["load", "shoot", "stick", "cool", "hurt", "full", "rock", "slip"]) assert.ok(met.has(what), what);
 });
 test("a tab that lets a stand fall on bad guys: one slap, one dizzy head, more bells, and with the Pitch only his own bells", () => {
   /** `n` crooks just went dizzy behind the stand, and perhaps the Pitch goes down with it. */

@@ -30,8 +30,8 @@ function table(count: number, cols: number, crop: number, wide: number) {
   const w = W * crop, h = H * Math.min(1, crop * 1.25), k = wide / w, c = document.createElement("canvas"), g = c.getContext("2d")!, real = canvas.width / W; c.width = cols * wide; c.height = Math.ceil(count / cols) * Math.round(h * k); let i = 0;
   return { c, add(text: string) { const x = (i % cols) * wide, y = Math.floor(i / cols) * Math.round(h * k); g.drawImage(canvas, ((W - w) / 2) * real, (H - h) * 0.4 * real, w * real, h * real, x, y, wide, h * k); g.font = "14px sans-serif"; g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.strokeText(text, x + 6, y + 16); g.fillText(text, x + 6, y + 16); i++; } };
 }
-const cost = (o: Object3D) => { let calls = 0, triangles = 0; o.traverseVisible((x) => { if (!(x instanceof Mesh)) return; const n = x.geometry instanceof InstancedBufferGeometry ? x.geometry.instanceCount : x instanceof InstancedMesh ? x.count : 1; if (n) { calls++; triangles += (x.geometry.index!.count / 3) * n; } }); return { calls, triangles }; };
-const partOf = () => bench.space!()!.children.find((c) => c.getObjectByName("pitch") || c.getObjectByName("word"));
+const cost = (o: Object3D) => { let calls = 0, triangles = 0; o.traverseVisible((x) => { if (!(x instanceof Mesh)) return; const n = x.geometry instanceof InstancedBufferGeometry ? x.geometry.instanceCount : x instanceof InstancedMesh ? x.count : 1; if (n) { calls++; triangles += ((x.geometry.index ?? x.geometry.getAttribute("position")).count / 3) * n; } }); return { calls, triangles }; };
+const partOf = () => bench.space!()!.children.find((c) => c.getObjectByName("robot") || c.getObjectByName("pitch") || c.getObjectByName("word"));
 
 const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
   async list(name: string, who: "word" | "pitch", shots: Shot[], stage = 1, cols = 3, crop = 0.6, wide = 640, away = 7.5) {
@@ -49,6 +49,16 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
   async until(what: string, extra = 0, limit = 90) {
     let n = 0; const met = () => { const b = game.state.boss; return !!b && (b.act === what || b.parts?.some((p) => p.act === what) || game.state.events.some((e) => e.type === "boss" && e.what === what)); };
     do { one(n % 2 === 0); if (++n % 240 === 0) await new Promise((r) => setTimeout(r)); } while (!met() && n < limit * 60 && game.state.phase !== "lost" && game.state.phase !== "won"); for (let i = 0; i < extra; i++) one(); return `${met()} after ${(n / 60).toFixed(1)} s, ${game.state.phase} ${game.state.boss?.act ?? ""} stage ${game.state.boss?.stage}`;
+  },
+  /** Runs a whole fight and takes a picture each time that something of the list happens for the first time in a stage: an act, a part ("lump ready"), or a phase. `later`: so many steps after it. */
+  async story(name: string, list: string[], later = 6, cols = 5, wide = 480, limit = 240, stages = [1, 2, 3]) {
+    const t = table(list.length * stages.length, cols, 1, wide), seen = new Set<string>(), due: { at: number; text: string }[] = [], log: string[] = []; let n = 0, was = "", over = 0;
+    while (n < limit * 60 && over < 240) {
+      one(true); const s = game.state, b = s.boss, now = [s.phase, b?.act ?? "", ...(b?.parts ?? []).map((p) => `${p.id.replace(/[0-9]/, "")} ${p.act}`)]; if (b && `${b.act} ${b.stage}` !== was) { was = `${b.act} ${b.stage}`; log.push(`${(n / 60).toFixed(1)} ${was}`); } if (s.phase === "won" || s.phase === "lost") over++;
+      for (const w of list) { const key = `${b?.stage ?? 0} ${w}`; if (now.includes(w) && !seen.has(key) && (!b || stages.includes(b.stage))) { seen.add(key); due.push({ at: n + (w === "won" ? 150 : later), text: `${(n / 60).toFixed(1)} stage ${b?.stage ?? 0} ${w}` }); } }
+      for (let i = due.length - 1; i >= 0; i--) if (due[i].at <= n) { t.add(due[i].text); due.splice(i, 1); } if (++n % 120 === 0) await new Promise((r) => setTimeout(r));
+    }
+    await send(t.c, name); return { end: game.state.phase, seconds: +(n / 60).toFixed(1), log: log.join(" | ") };
   },
   async roll(name: string, count = 8, every = 6, cols = 4, crop = 1, wide = 480) { const t = table(count, cols, crop, wide); for (let i = 0; i < count; i++) { for (let j = 0; j < (i ? every : 1); j++) one(); const b = game.state.boss; t.add(`${b?.act} ${b?.parts?.map((p) => p.act).join(" ") ?? ""}`); } return send(t.c, name); },
   async shot(name: string) { return send(canvas, name); },

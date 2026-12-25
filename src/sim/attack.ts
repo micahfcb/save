@@ -1,5 +1,5 @@
 import { STEP, type V3 } from "../contract.ts";
-import { patience } from "./cheek.ts";
+import { fitOnes, patience } from "./cheek.ts";
 import { covers } from "./danger.ts";
 import { cast, isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, wrap, hyp } from "./math.ts";
@@ -20,11 +20,13 @@ export const JUMP = 2;
 const attacks = (u: Body) => u.act === "windup" || u.act === "lunge" || (u.act === "turned" && u.mind.b !== CREEP);
 const waits = (w: World, u: Body) => (u.kind === "grabber" && u.act === "hunt") || (w.cheeky < 0.5 && u.act === "turned" && u.mind.b === CREEP && u.mind.a <= 0);
 
+/** So many may attack at once in the rounds 2 and 3 while 0, 1, 2 and so on of the five are left. Only new attacks wait: whoever has begun goes on. */
+const CROWD = [[1, 1, 1, 9, 9, 9], [1, 1, 1, 1, 2, 9]];
 /** So many may attack at once now. In round 1 it is one, and two late in the last wave. */
 function most(w: World): number {
   const s = w.state;
   const more = Math.floor(w.cheeky * 2);
-  if (s.setup.round > 1) return w.tune.attackers + more;
+  if (s.setup.round > 1) return Math.min(w.tune.attackers, CROWD[s.setup.round - 2][fitOnes(w)] ?? 9) + more;
   return (s.phase === "wave" && s.wave >= 3 && s.phaseT > ATTACK.late && w.tune.ease < 0.25 ? 2 : 1) + more;
 }
 

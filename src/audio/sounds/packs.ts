@@ -5,7 +5,9 @@ import { paintingBand, workshop } from "./orchestra.ts";
 import { ghostSounds, paintingSounds } from "./painting.ts";
 import { pitchSounds } from "./pitch.ts";
 import { popupSounds } from "./popup.ts";
+import { robotSounds } from "./robot.ts";
 import { throats } from "./throats.ts";
+import { tinSounds } from "./tin.ts";
 import { wordSounds } from "./word.ts";
 
 /** What is made when. The first two are ready for the title, the others while a level is prepared: only the band, the place and the boss of this level. A new world or boss adds one line. */
@@ -15,8 +17,10 @@ export const PACKS = {
   "world.painting": [...paintingBand, ...paintingSounds],
   "world.comic": comicSounds,
   "world.popup": popupSounds,
+  "world.tin": tinSounds,
   "boss.ghost": ghostSounds,
   "boss.word": wordSounds,
   "boss.pitch": pitchSounds,
+  "boss.robot": robotSounds,
 } satisfies Record<string, Recipe[]>;
 export type PackId = keyof typeof PACKS;

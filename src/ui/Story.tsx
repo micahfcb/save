@@ -1,9 +1,13 @@
 /** What to do, played by small things of clay on a golden dish. The element around it, or itself, names the one that shows: `data-sign`. */
 import { Pic } from "./pic.tsx";
 
-export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab";
+export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | News;
+/** What a boss does more in his second and third round: boss and round. */
+export type News = "ghost-2" | "ghost-3" | "word-2" | "word-3" | "pitch-2" | "pitch-3" | "robot-2" | "robot-3";
+export const ALL_NEWS: News[] = ["ghost-2", "ghost-3", "word-2", "word-3", "pitch-2", "pitch-3", "robot-2", "robot-3"];
 /** Somebody who gets dizzy: he sways, and two stars go around him. */
 export const Dizzy = ({ name, className = "" }: { name: string; className?: string }) => <span className={`dizzy ${className}`}><Pic name={name} /><Pic name="star-on" className="star" /><Pic name="star-on" className="star two" /></span>;
+const BOSS = <span className="spelled">{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} />)}</span>;
 const STORIES: Record<Sign, React.ReactNode> = {
   lamp: <><Pic name="bed-gold" /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ball" className="ball" /></>,
   door: <><Pic name="bed" /><Pic name="door-post" className="post" /><Pic name="door" className="leaf" /><Pic name="ball" className="ball" /></>,
@@ -13,9 +17,22 @@ const STORIES: Record<Sign, React.ReactNode> = {
   tab: <><Pic name="bed" /><Dizzy name="crook-sneak" /><Pic name="stand" className="stand" /><Pic name="tab" className="tab" /><Pic name="hand" className="hand" /></>,
   fall: <><Pic name="bed" /><Pic name="pitch-1" className="up" /><Pic name="field" className="field" /><Pic name="stand" className="stand" /><Pic name="tab" className="tab" /><Pic name="hand" className="hand" /></>,
   grab: <><Pic name="bed-gold" /><Pic name="hand" className="hand" /></>,
+  flop: <><Pic name="bed" /><Dizzy name="crook-sneak" /><Pic name="card" className="stand" /><Pic name="can-ring" className="tab" /><Pic name="hand" className="hand" /></>,
+  pop: <><Pic name="bed" /><Pic name="card" className="stand" /><Dizzy name="crook-sneak" /><Pic name="can-ring" className="tab" /><Pic name="hand" className="hand" /></>,
+  raise: <><Pic name="bed" /><Pic name="card" className="stand" /><Pic name="can-ring" className="tab" /><Pic name="hand" className="hand" /></>,
+  cover: <><Pic name="bed" /><Pic name="robot-1" className="robot" /><Pic name="card" className="card" /><Pic name="lava" className="lava" /><Pic name="lamine" className="me" /></>,
+  lump: <><Pic name="bed" /><Pic name="robot-1" className="robot" /><Pic name="card" className="card" /><Pic name="lump" className="lump" /><Pic name="ball" className="ball" /></>,
   pull: <><Pic name="bed" /><Pic name="flag" className="foot" /><Pic name="flag" className="flag" /><Pic name="hand" className="hand" /></>,
   mouth: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,
   back: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,
+  "ghost-2": <><Pic name="bed" className="dish" /><Pic name="lamine" className="me" /><Pic name="ghost-1" className="him" /></>,
+  "ghost-3": <><Pic name="bed" className="dish" /><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><i /><Pic name="ghost-1" className="him" /></>,
+  "word-2": <><Pic name="bed" className="dish" /><i /><Pic name="lamine" className="me" />{BOSS}</>,
+  "word-3": <><Pic name="bed" className="dish" /><Pic name="door-post" className="post" /><Pic name="door" className="leaf" />{BOSS}</>,
+  "pitch-2": <><Pic name="bed" className="dish" /><Pic name="field" className="him" /><Pic name="lamine" className="me" /><Pic name="ball" className="ball" /></>,
+  "pitch-3": <><Pic name="bed" className="dish" /><Pic name="lamine" className="me" /><Pic name="stand" className="stand" /><Pic name="flag" className="pole" /></>,
+  "robot-2": <><Pic name="bed" className="dish" /><Pic name="robot-1" className="him" /><Pic name="card" className="card" /><i /><Pic name="lamine" className="me" /><Pic name="lava" className="rock" /></>,
+  "robot-3": <><Pic name="bed" className="dish" /><Pic name="robot-1" className="him" /><Pic name="card" className="card" /><Pic name="lava" className="one" /><Pic name="lava" className="two" /><Pic name="lamine" className="me" /></>,
   away: <><Pic name="bed" className="dish" /><i /><Pic name="lamine" /></>,
 };
 export const Story = ({ signs, only, className = "" }: { signs: Sign[]; /** Shows this one, whatever is around it. */ only?: Sign; className?: string }) => (

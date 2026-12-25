@@ -3,8 +3,9 @@
  * Below them stand three rows of paper hills. A small picture holds only soft distances (which sheet, how far above each hill), and
  * the shader cuts the edges out of them, so they are sharp at every size.
  */
-import { BackSide, ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import { BackSide, ClampToEdgeWrapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry } from "three";
 import { SHADE, look } from "../../kit.ts";
+import type { SkyMood } from "./mood.ts";
 import type { Shared } from "./paper.ts";
 
 const WIDE = 512, HIGH = 128, /** Lowest and highest angle in the picture, in degrees. */ LOW = -8, TOP = 72;
@@ -26,26 +27,28 @@ function distances(): DataTexture {
   }
   const t = new DataTexture(data, WIDE, HIGH, RGBAFormat, HalfFloatType); t.minFilter = t.magFilter = LinearFilter; t.wrapS = RepeatWrapping; t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true; return t;
 }
-const linear = (hex: string) => new Vector3(...[1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }));
-/** From the lamp outward, then the hills from far to near. */
-const SHEETS = ["#fff6d6", "#fbdc8f", "#f6c56f", "#f2b98a", "#e8cdb0", "#bcd9d2", "#97cad2", "#79b9c9", "#5fa7bf", "#4d96b3", "#4289a8"].map(linear), HILLS = ["#8fc0bb", "#69a896", "#4b8f78"].map(linear);
-
 const VERTEX = /* glsl */ `varying vec3 vP; void main() { vP = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }`;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
-uniform sampler2D uFar, uFibre; uniform float uWide[11]; uniform vec3 uSheets[11], uHills[3]; varying vec3 vP;
+uniform sampler2D uFar, uFibre; uniform float uWide[11]; uniform vec3 uSheets[11], uHills[3], uCut, uRidge; varying vec3 vP;
 void main() {
   vec3 d = normalize(vP); float az = atan(d.x, -d.z) / 6.2832 + .5, up = asin(clamp(d.y, -1., 1.)) * 57.296; vec2 at = vec2(az, (up - ${LOW.toFixed(1)}) / ${(TOP - LOW).toFixed(1)});
   vec4 far = texture2D(uFar, at); vec2 grain = vec2(az * 26., up * .072); vec4 f = texture2D(uFibre, grain); float px = max(abs(dFdy(up)), abs(dFdx(up))) * 1.2;
   float level = far.x + ${SHIFT.toFixed(1)}, k = floor(level), s = level - k; int i = int(min(k, 10.)); vec3 ink = uSheets[i];
   // Each sheet lies in front of the one inside it: shade on the inner one along the cut, and a white edge that catches the lamp.
   float wide = uWide[i], out_ = (1. - s) * wide; float shade = 1. - (.34 * exp(-out_ * .9) + .12 * exp(-out_ * .25)) * step(k, 8.5);
-  float cut = (1. - smoothstep(.10, .10 + px, s * wide)) * step(.5, k); vec3 col = ink * shade * (1. + (f.b - .5) * .22); col = mix(col, vec3(1.0, .96, .84), cut * .85);
+  float cut = (1. - smoothstep(.10, .10 + px, s * wide)) * step(.5, k); vec3 col = ink * shade * (1. + (f.b - .5) * .22); col = mix(col, uCut, cut * .85);
   col *= 1. + 1.1 * step(k, .5);
+  #ifdef STARS
+  // Small holes in the sheets, one in every second field, and the light behind them on the cut.
+  vec2 field = vec2(az * 72., up * .22), cell = floor(field); vec3 luck = fract(sin(vec3(dot(cell, vec2(12.7, 78.2)), dot(cell, vec2(39.3, 11.1)), dot(cell, vec2(73.2, 52.2)))) * 43758.5);
+  vec2 away = (field - cell - .25 - .5 * luck.xy) * vec2(5. * cos(up * .01745), 4.55); float hole = .16 + .30 * luck.z * luck.z, d_ = length(away) - hole, on_ = step(.25, luck.z) * step(3.5, k);
+  col += on_ * uSheets[1] * (.5 * exp(-max(d_, 0.) * 2.6) + 1.3 * (1. - smoothstep(-px, px * .5, d_)));
+  #endif
   vec3 h = far.yzw;
   for (int j = 0; j < 3; j++) {
-    float e = h[j], on = 1. - smoothstep(-px * .5, px * .5, e); vec3 hill = uHills[j] * (1. + (f.b - .5) * .3) * (1.02 - .10 * smoothstep(0., 4., -e)); hill = mix(hill, vec3(.95, .93, .82), 1. - smoothstep(.07, .07 + px, -e));
+    float e = h[j], on = 1. - smoothstep(-px * .5, px * .5, e); vec3 hill = uHills[j] * (1. + (f.b - .5) * .3) * (1.02 - .10 * smoothstep(0., 4., -e)); hill = mix(hill, uRidge, 1. - smoothstep(.07, .07 + px, -e));
     col *= 1. - .30 * exp(-max(e, 0.) * 2.2) * (1. - on); col = mix(col, hill, on);
   }
   // The highest sheets lie in the dark of the room.
@@ -55,7 +58,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function createSky(shared: Shared): { mesh: Mesh; dispose(): void } {
-  const far = distances(), shape = new SphereGeometry(60, 24, 14), m = new ShaderMaterial({ name: "sheets of sky", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: BackSide, depthWrite: false, uniforms: { ...look, uFar: { value: far }, uFibre: shared.uFibre, uSheets: { value: SHEETS }, uWide: { value: SHEETS.map((_, k) => (HOLES[k] ?? 190) - (HOLES[k - 1] ?? 0)) }, uHills: { value: HILLS } } });
+export function createSky(shared: Shared, mood: SkyMood): { mesh: Mesh; dispose(): void } {
+  const far = distances(), shape = new SphereGeometry(60, 24, 14), m = new ShaderMaterial({ name: "sheets of sky", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: BackSide, depthWrite: false, defines: mood.stars ? { STARS: 1 } : {}, uniforms: { ...look, uFar: { value: far }, uFibre: shared.uFibre, uSheets: { value: mood.sheets.flat() }, uWide: { value: mood.sheets.map((_, k) => (HOLES[k] ?? 190) - (HOLES[k - 1] ?? 0)) }, uHills: { value: mood.hills.flat() }, uCut: { value: mood.cut }, uRidge: { value: mood.ridge } } });
   const mesh = new Mesh(shape, m); mesh.name = "sky"; mesh.frustumCulled = false; mesh.renderOrder = 0.5; return { mesh, dispose() { far.dispose(); shape.dispose(); m.dispose(); } };
 }

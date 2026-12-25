@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { CUT, LEAST, LONGEST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
-import { beside, besideMouth, edgePoint } from "../src/ui/hud/draw.ts";
+import { beside, besideMouth, captionSpot, edgePoint, signSpot, touches } from "../src/ui/hud/draw.ts";
 import { HOLD, createHold, goalsOf } from "../src/ui/hud/goal.ts";
+import { boxAt, keepOf } from "../src/ui/hud/keep.ts";
 import { hidden } from "../src/ui/hud/sight.ts";
 import type { GameState, V3, WorldSpec } from "../src/contract.ts";
 import { toStage, unitFor } from "../src/ui/size.ts";
-import { ALL_TIPS, BOSS_NAMES, WORLD_NAMES, answered, hintLine, hintNow, tipFor } from "../src/ui/words.ts";
+import { ALL_TIPS, BOSS_NAMES, NEWS, WORLD_NAMES, answered, hintKey, hintLine, hintNow, newsOf, tipFor } from "../src/ui/words.ts";
 
 test("the arrow stands at the edge, on the side of its goal, and never under a thumb", () => {
   const inset = { x: 60, top: 130, bottom: 240 };
@@ -29,7 +30,7 @@ test("an upright screen maps fingers to the turned stage", () => {
   assert.deepEqual(toStage(390, 0, stage), [0, 0]); assert.deepEqual(toStage(0, 844, stage), [844, 390]);
 });
 test("no line has more than four words", () => {
-  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth"].map((h) => hintLine(h, "kick")!)];
+  const lines = [...Object.values(WORLD_NAMES), ...Object.values(BOSS_NAMES), ...ALL_TIPS.map((t) => t.line), ...["move", "kick", "grab", "spin", "letGo", "swap", "rescue", "lantern", "lure", "dodge", "door", "nose", "wall", "tab", "pull", "mouth", "ring", "raise", "cover", "lump"].map((h) => hintLine(h, "kick")!)];
   for (const l of lines) assert.ok(l && l.split(" ").length <= 4, l);
 });
 
@@ -138,4 +139,38 @@ test("the sign of the open mouth leaves the mouth and the way to it free", () =>
   }
   assert.equal(besideMouth(box(422, 60), 300, w, h, u)?.right, true, "away from the hero"); assert.equal(besideMouth(box(422, 60), 600, w, h, u)?.right, false);
   assert.equal(besideMouth(box(422, 400), 422, w, h, u), null, "he fills the picture: no sign");
+});
+
+test("a later round shows what is new, and only when the boss begins with it", () => {
+  const s = (id: string, round: number, stage: number) => ({ setup: { round }, boss: { id, stage } }) as unknown as GameState, line = (id: string, round: number, stage: number) => newsOf(s(id, round, stage))?.line ?? null;
+  for (const id of ["ghost", "word", "pitch", "robot"]) { for (const stage of [1, 2, 3]) assert.equal(line(id, 1, stage), null); assert.ok(line(id, 2, 3) && line(id, 3, 3) && line(id, 2, 3) !== line(id, 3, 3)); }
+  assert.equal(line("ghost", 2, 1), null); assert.match(line("ghost", 2, 2)!, /two times/); assert.equal(line("word", 2, 2), null); assert.match(line("pitch", 2, 1)!, /big balls/);
+  const old = new Set(ALL_TIPS.filter((t) => !Object.values(NEWS).includes(t as never)).map((t) => t.line)); for (const n of Object.values(NEWS)) assert.ok(!old.has(n.line), n.line);
+  // After a loss by it, the first tip is the new thing, and the old ones follow.
+  assert.equal(tipFor("ball", 0, s("pitch", 2, 1)).sign, "pitch-2"); assert.equal(tipFor("ball", 1, s("pitch", 2, 1)).sign, "back"); assert.equal(tipFor("poke", 0, s("pitch", 2, 1)).sign, "away"); assert.equal(tipFor("swoop", 0, s("ghost", 2, 1)).sign, "lamp");
+});
+test("in the tin town the same hint has other words, and the bomb hero is asked to switch at a lump", () => {
+  const s = (world: string, phase: string) => ({ setup: { world }, phase }) as unknown as GameState;
+  assert.deepEqual([hintKey("tab", s("popup", "boss")), hintKey("tab", s("tin", "wave")), hintKey("tab", s("tin", "boss")), hintKey("kick", s("tin", "boss"))], ["tab", "ring", "raise", "kick"]);
+  assert.equal(hintNow({ hint: "lump", button: "bomb", partner: 2, boss: null }), "swap"); assert.equal(hintNow({ hint: "lump", button: "kick", partner: 2, boss: null }), "lump");
+  assert.deepEqual([tipFor("lava", 0).sign, tipFor("lava", 1).sign, tipFor("rock", 0).sign], ["cover", "lump", "away"]);
+});
+test("nothing of the display lies over the belly of the robot, the lane or a lump", () => {
+  const project = (p: V3) => ({ x: 640 + p[0] * 40, y: 400 + p[2] * 30 - p[1] * 40, seen: true }), parts = [{ id: "shot", act: "fly", pos: [0, 1, 0] }, { id: "lump1", act: "ready", pos: [3, 1, -3] }, { id: "lump2", act: "none", pos: [9, 1, 0] }];
+  const s = (act: string) => ({ phase: "boss", boss: { id: "robot", act, pos: [0, 0, -8], heading: 0, size: 1, parts }, warnings: [{ pos: [0, 0, -7], shape: { kind: "line", to: [0, 0, 5], w: 1.6 } }] }) as unknown as GameState;
+  const keep = keepOf(s("aim"), project); assert.equal(keep.length, 10, "the glass, one lump, and eight pieces of the lane"); assert.deepEqual(keepOf(s("dizzy"), project), []);
+  const lump = boxAt([3, 1, -3], 0.62, project)!, u = 7, at = project([3, 1, -3]);
+  const spot = signSpot(at, (lump.right - lump.left) / 2 + 1.5 * u, keep, 640, 1280, 800, u, null); assert.ok(spot);
+  const dish = spot.mode === "up" ? { left: spot.x - 9 * u, right: spot.x + 9 * u, top: spot.y - 28 * u, bottom: spot.y - 11 * u } : spot.mode === "right" ? { left: spot.x + 11 * u, right: spot.x + 28 * u, top: spot.y - 9 * u, bottom: spot.y + 9 * u } : { left: spot.x - 28 * u, right: spot.x - 11 * u, top: spot.y - 9 * u, bottom: spot.y + 9 * u };
+  assert.ok(keep.every((k) => !touches(k, dish)));
+  assert.equal(signSpot(at, 30, [{ left: 0, right: 1280, top: 0, bottom: 800 }], 640, 1280, 800, u, null), null, "without a free place there is no sign");
+});
+
+test("the caption is never cut off and never over the buttons, wherever the hero flies", () => {
+  for (const half of [60, 140, 175]) for (let from = 0; from <= 1280; from += 80) for (let c = 0; c <= 1280; c += 20) {
+    const hero = { left: c - 55, right: c + 55, top: 600, bottom: 800 }, x = captionSpot(from, half, hero, 15, 880);
+    assert.ok(x - half >= 15 && x + half <= 880, `${half} ${from} ${c}: ${x}`);
+    if (hero.left - 15 >= 2 * half || 880 - hero.right >= 2 * half) assert.ok(x + half <= hero.left || x - half >= hero.right, `over the hero: ${half} ${from} ${c}`);
+  }
+  assert.equal(captionSpot(300, 60, null, 15, 880), 300);
 });

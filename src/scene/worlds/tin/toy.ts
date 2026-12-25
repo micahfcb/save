@@ -1,5 +1,5 @@
 /**
- * The one material of the town: raw and painted card, the cut through it, printed tin, tape, cotton wool, and cooled lava.
+ * The one material of the town: raw and painted card, the cut through it, printed tin, tape, cotton wool, and ash.
  * Two pictures: the print with its height (prints.ts), and one small tile with fibres, soft patches and scratches.
  */
 import { DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, RGBAFormat, ShaderMaterial, type Texture } from "three";
@@ -35,8 +35,8 @@ void main() {
   #ifdef MOVES
   // After a hit the card bends and shivers.
   at = at * instanceMatrix; float hit = exp(-aMove.z * 5.) * cos(aMove.z * 38.); p.z -= hit * .22 * smoothstep(0., 2.6, p.y); vReady = aMove.y;
-  vLava = aLava; vAt = position; const vec3 LUMP = vec3(${LUMP_AT.map((v) => v.toFixed(2)).join()});
-  if (abs(aKind.x - 6.) < .5) p = LUMP + (p - LUMP) * aLava.x * (1. + .25 * sin(aLava.x * 3.14)) * (1. - smoothstep(.1, .6, aLava.y)); if (aKind.x > 6.5) p *= smoothstep(.35, .9, aLava.y);
+  vLava = aLava; vAt = position;
+  if (aKind.x > 5.5) p *= smoothstep(.35, .9, aLava.y);
   #endif
   vec4 q = at * vec4(p, 1.); vW = q.xyz; vN = normalize(mat3(at) * normal); vPrint = uv; vMeter = aMeter; vTint = aTint; vKind = aKind; gl_Position = projectionMatrix * viewMatrix * q;
 }
@@ -107,8 +107,7 @@ void main() {
   } else if (is < 3.5) { base = mix(vec3(.62, .45, .22), kraft, .3) * (1. + .12 * sin(vMeter.x * 60.) * near); h = g.a * .012; gloss = .55; }
   else if (is < 4.5) { base = KRAFT * 1.05 * (.9 + .2 * g.g); }
   else if (is < 5.5) { base = vec3(.86, .84, .80) * (.86 + .24 * g.r); h = g.g * .05 + g.r * .1; open = mix(open, 1., .75); }
-  else if (is > 6.5) { base = mix(vec3(.05, .045, .05), vec3(.30, .28, .28), g.g); }
-  else { base = vec3(.040, .036, .046) * (.7 + .7 * g.g); h = g.r * .3 + g.g * .03; gloss = .25; }
+  else { base = mix(vec3(.05, .045, .05), vec3(.30, .28, .28), g.g); }
   vec3 ember = vec3(0.);
   #ifdef MOVES
   // Scorched around the lump. Then a hole opens there and eats the card, with a thin warm line at its edge, until only a low stub stands.
@@ -128,11 +127,6 @@ void main() {
 // A pressed sheet is never quite flat, so what it mirrors swims a little.
     vec3 r = normalize(reflect(-view, n) + (vec3(g.r, g.a, g.r) - vec3(.5, .4, .5)) * vec3(.16, .22, .16)); float soft = clamp(length(fwidth(r)) * 1.2 + wide * 1.5, .0, .6), edge = pow(1. - max(dot(n, view), 0.), 4.);
     vec3 seen = mirrored(r, soft) * (.35 + .65 * lamp); if (is < 2.5) col = mix(col + seen * (.10 + .5 * edge) * open, col * .22 + seen * vec3(.92, .91, .90) * mix(.4, 1., open), steel); else col += seen * .06 * open;
-  }
-  if (is > 5.5 && is < 6.5) { float crack = 1. - smoothstep(.012, .04 + fwidth(g.r) * 2., abs(g.r - .5)), warm = .6 + .4 * sin(uTime * 1.7 + vMeter.x * 2.); col += vec3(2.6, .62, .08) * crack * warm * (.5 + .5 * open);
-    #ifdef MOVES
-    col = mix(col, mix(vec3(.60, .045, .005), vec3(2.2, .62, .05), smoothstep(.25, .75, g.r * .6 + .5 * max(dot(n, view), 0.) - .1)), vLava.z * .92);
-    #endif
   }
   col += ember;
   col += vec3(.9, .72, .35) * vReady * (.22 + .16 * sin(uTime * 9.));

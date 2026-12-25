@@ -350,6 +350,43 @@ def field_open():
         joined(rolled([(x * .25 + x * .2, .70, .26), (x * 2, .64, .26)], .05), clay(hexa("#1d2a58"), .5, .7, .4))
 
 
+MUSTARD, VIOLET, NAVY = hexa("#e6b52c"), hexa("#8a5cc4"), hexa("#2a2f6a")
+
+
+def card_wall():
+    """The wall of the tin town, up: striped card with a shield on it."""
+    handmade(joined([slab(box(0, 0, 2.06, 1.30, .05), .18)], clay(hexa("#d9a86c"), .6, 1, .36)), .018, 5, .012)
+    for i in range(6):
+        x = -1.13 + i * .38
+        o = [(max(-.96, min(.96, x + dx)), y) for dx, y in ((0, -.58), (.19, -.58), (.49, .58), (.30, .58))]
+        joined([slab(o, .04, .17)], clay(MUSTARD if i % 2 else hexa("#f6e3b0"), .52, .8, .4))
+    shield = [(-.36, .42), (0, .50), (.36, .42), (.34, -.06), (0, -.48), (-.34, -.06)]
+    handmade(joined([slab(round_poly([(x * 1.18, y * 1.14) for x, y in shield][::-1], .05), .08, .20)], clay(NAVY, .5, .8, .4)), .012, 4, .006)
+    handmade(joined([slab(round_poly(shield[::-1], .05), .07, .27)], clay(VIOLET, .5, .9, .4)), .012, 4, .006)
+    star = [((.24 if k % 2 == 0 else .11) * math.sin(math.pi * k / 5), (.24 if k % 2 == 0 else .11) * math.cos(math.pi * k / 5) + .02) for k in range(10)][::-1]
+    joined([slab(star, .06, .33)], clay(WHITE, .5, .6, .4))
+
+
+def can_ring():
+    """The ring of a tin can that pulls a wall up, and its tag with an arrow."""
+    steel = clay(hexa("#aeb4c4"), .28, .4, .45)
+    handmade(joined([coil([(-.30 + .56 * math.cos(a), -.20 + .50 * math.sin(a), .22) for a in [2 * math.pi * i / 40 for i in range(40)]], .12, closed=True)], steel), .012, 4, .004)
+    handmade(joined([ball(.20, (-.30, -.72, .20), (1.3, .7, .8))], steel), .012, 4, .004)
+    handmade(joined([slab(round_poly([(.18, -.62), (.86, -.62), (.86, .52), (.66, .78), (.38, .78), (.18, .52)], .05), .12, .22)], clay(WHITE, .5, .9, .4)), .014, 4, .008)
+    joined(line([(.52, -.42), (.52, .24)], .34, .075) + flat([(.52, .46), (.26, .08), (.78, .08)][::-1], .34, .08, .04), clay(NAVY, .5, .7, .4))
+
+
+def lava_ball(hot):
+    """Lava of the robot. Hot: it glows and drips. Cooled: a dark lump with a little warmth in its cracks."""
+    skin = clay(hexa("#ff7a12") if hot else hexa("#2b2430"), .42 if hot else .6, 1, .4)
+    lumps = [(0, 0, .40, .66), (-.42, .22, .42, .36), (.40, .26, .40, .38), (.36, -.34, .42, .36), (-.34, -.38, .42, .36), (.02, .50, .40, .34)]
+    handmade(joined([ball(r, (x, y, z)) for x, y, z, r in lumps], skin), .03, 6, .03)
+    spots = [(-.30, .10, .30, .16), (.24, .30, .34, .13), (.16, -.28, .36, .18), (-.16, -.44, .24, .11), (-.06, .46, .28, .12)]
+    handmade(joined([ball(r, (x, y, .96 if abs(x) < .32 and abs(y) < .32 else .80), (1.25, .8, .5)) for x, y, w, r in spots], clay(hexa("#ffb81c") if hot else hexa("#ff6a10"), .35, .6, .5)), .010, 4, .006)
+    if hot:
+        handmade(joined([ball(.17, (-.56, -.44, .30), (.8, 1.5, .8)), ball(.13, (.60, -.52, .30), (.8, 1.6, .8))], skin), .010, 4, .006)
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
@@ -367,6 +404,7 @@ THINGS = {
     **{f"letter-{c}": ((lambda c=c: word_letter(c)), 2.36, 120, None, 0) for c in "bos"},
     "nose": (nose, 2.0, 120, None, 0), "peg": (peg, 2.2, 80, None, 0), "door": (comic_door, 2.0, 140, None, 0), "door-post": (comic_post, 2.0, 100, None, 0), "flag": (corner_flag, 2.2, 110, None, 0),
     "stand": (paper_stand, 2.3, 180, None, 0), "tab": (pull_tab, 2.0, 120, None, 0), "field": (field_open, 2.05, 180, None, 0),
+    "card": (card_wall, 2.2, 180, None, 0), "can-ring": (can_ring, 2.1, 120, None, 0), "lava": (lambda: lava_ball(True), 2.1, 120, None, 0), "lump": (lambda: lava_ball(False), 2.1, 120, None, 0),
     "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),
     "ring": (ring, 2.2, 240, None, 0), "ring-bed": (ring_bed, 2.2, 240, None, 0),
 }

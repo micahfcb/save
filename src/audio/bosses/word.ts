@@ -80,7 +80,7 @@ export const word: BossSound = {
     else if (act === "stuck") all(d, b, 0.05, { delay: 0.1, up: 7, length: 0.2 }); // the sprinkles bring their own sound
     // The sign over the jail says the word, as far as it is right: each new letter calls all before it.
     else if (act === "letter") { if (!last(b, from)) return; good("word.sign", { delay: 0.55 }); for (let i = 0; i < Math.min(4, b.x.lit); i++) sings(d, i, { delay: 0.62 + i * 0.15, gain: 0.9, length: 0.3 }); }
-    else if (act === "wrong" && last(b, from)) d.notes("vibes", [67, 64], 0.16, { gain: 0.6, delay: 0.6, length: 0.4 }); // hm. Not a mistake, only another word
+    else if (act === "wrong" && last(b, from) && b.x.free > 0) d.notes("vibes", [67, 64], 0.16, { gain: 0.6, delay: 0.6, length: 0.4 }); // hm. Not a mistake, only another word. After the last letter the fight is won, and nobody says hm
     else if (act === "spelled") { for (let i = 0; i < 4; i++) sings(d, i, { delay: 1.45, length: 1.2 }); d.notes("trumpets", [60, 67, 72, 76], 0, { gain: 0.8, delay: 1.45, length: 1 }); d.notes("vibes", [72, 76, 79, 84, 88], 0.06, { gain: 0.9, delay: 1.5 }); }
     else if (act === "chat" && b.act === "march") all(d, b, 0.13, { gain: 0.5, length: 0.18 });
     else if (act === "chat" && b.act === "apart") { const list = free(b), i = list[Math.floor(Math.random() * list.length)]; for (const k of [0, 1]) sings(d, i, { delay: k * 0.16, gain: 0.55, up: k * 4, length: 0.14 }); }

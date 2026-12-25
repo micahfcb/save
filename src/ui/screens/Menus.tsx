@@ -32,8 +32,10 @@ export function Title({ ready, busy, onPlay, onSettings }: { /** 0 to 1. */ read
 }
 
 export type Place = { name: string; round: number; stars: boolean[]; state: "open" | "locked" | "covered" };
-export function Gallery({ place, at, count, pals, busy, onMove, onPlay, onBack, onSettings }: {
-  place: Place; at: number; count: number; pals: number; busy: number | null; onMove(way: 1 | -1): void; onPlay(): void; onBack(): void; onSettings(): void;
+/** What each picture on the walls is by now, for the row of beads. */
+export type Bead = "done" | "next" | "open" | "locked";
+export function Gallery({ place, at, count, pals, path, busy, onMove, onNext, onPlay, onBack, onSettings }: {
+  place: Place; at: number; count: number; pals: number; path: Bead[]; busy: number | null; onMove(way: 1 | -1): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; onSettings(): void;
 }) {
   const play = useContext(Sounds), move = (way: 1 | -1) => { if (at + way >= 0 && at + way < count) { play("swipe"); onMove(way); } }, go = useRef(move);
   go.current = move;
@@ -51,13 +53,14 @@ export function Gallery({ place, at, count, pals, busy, onMove, onPlay, onBack, 
       <div className="team" role="img" aria-label={`${pals} friends in the team`}><Pic name="pal-1" /><b>{pals}</b></div>
       {at > 0 && <Press pic="b-left" label="Picture before" size={18} className="side left" sound={null} onTap={() => move(-1)} />}
       {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="side right" sound={null} onTap={() => move(1)} />}
+      {path.length > 1 && <div className="path" aria-hidden="true">{path.map((b, i) => <i key={i} className={`${b} ${i === at ? "here" : ""}`} />)}</div>}
       <div className="label" key={at}>
         {place.state === "open" && <Stars got={place.stars} size={13} />}
-        <div className="named"><Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>{place.round > 1 && <span className="rounds" role="img" aria-label={`Round ${place.round}`}>{Array.from({ length: place.round }, (_, i) => <Pic key={i} name="hood-free" />)}</span>}</div>
+        <div className="named"><Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>{place.round > 1 && <span className="round" role="img" aria-label={`Round ${place.round}`}><Pic name="bed-gold" /><b>{place.round}</b></span>}</div>
       </div>
       {busy !== null ? <div className="play-spot"><Coil p={busy} /></div>
         : place.state === "open" ? <Press pic="go-play" label={`Play ${place.name}`} size={30} main className="play-spot breathes" sound="enter" onTap={onPlay} />
-        : <Press pic="b-lock" label="Locked" size={22} off className="play-spot" onTap={() => {}} />}
+        : <Press pic="b-lock" label="Locked. To the open picture" size={22} sound="locked" className="play-spot" onTap={onNext} />}
     </Screen>
   );
 }

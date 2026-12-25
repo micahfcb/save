@@ -41,8 +41,9 @@
 .shelf .plate { margin-bottom: calc(var(--s) * 1.7); min-height: calc(var(--s) * 8); }
 
 /* The letters stand on the gilded frame of the painting. Its upper edge is 31% below the top on every screen, because the museum fits its picture by height. */
-.title .lettering { position: absolute; left: 50%; top: 31%; height: 48%; aspect-ratio: 2; translate: -50% -88%; pointer-events: none; }
-.title .lettering img { width: 100%; height: 100%; animation: land .5s var(--settle) both; }
+.title .lettering { position: absolute; left: 50%; top: 31%; height: 48%; aspect-ratio: 2; max-width: 94%; translate: -50% -88%; pointer-events: none; }
+/* In a window that is narrow the picture gets smaller, and its foot stays where it is. */
+.title .lettering img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 88%; animation: land .5s var(--settle) both; }
 @keyframes land { from { transform: translateY(-12%) scale(.96); opacity: 0; } }
 .big-spot { left: calc(50% - var(--s) * 17); bottom: max(calc(var(--s) * 5), var(--safe-b)); width: calc(var(--s) * 34); }
 
@@ -57,9 +58,18 @@
 .team img { background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--s) * .8) calc(var(--s) * .9) calc(var(--s) * 1.2); border-radius: 0 0 50% 50%; height: calc(var(--s) * 11); }
 .label { position: absolute; left: 50%; bottom: max(calc(var(--s) * 4), var(--safe-b)); translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--s) * 1); animation: rise .3s var(--out) both; }
 .label .named { position: relative; }
-/* The same world again, and harder: a crook for each round, sitting on the label. */
-.rounds { position: absolute; left: calc(100% - var(--s) * 1.5); top: 50%; translate: 0 -56%; display: flex; }
-.rounds img { width: calc(var(--s) * 9.5); height: calc(var(--s) * 9.5); margin-right: calc(var(--s) * -2.5); }
+/* The same world again, and harder: a golden badge with the round, on the end of the label. */
+.round { position: absolute; right: calc(100% - var(--s) * 2.5); top: 50%; translate: 0 -54%; width: calc(var(--s) * 16); height: calc(var(--s) * 16); display: grid; place-items: center; }
+.round img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.round b { position: relative; font-size: calc(var(--s) * 9.5); line-height: 1; color: #35205e; text-shadow: 0 calc(var(--s) * .25) 0 rgba(255, 240, 200, .7); }
+/* The way through the museum: gold beads are done, the large one that breathes is next, a ring stands where the player is. */
+.path { position: absolute; left: 50%; top: calc(max(var(--s) * 3.5, var(--safe-t)) + var(--s) * 3); translate: -50% 0; display: flex; align-items: center; gap: calc(var(--s) * 1.9); padding: calc(var(--s) * 1.8) calc(var(--s) * 2.6); border-radius: calc(var(--s) * 5); background: rgba(24, 14, 38, .62); }
+.path i { width: calc(var(--s) * 3.4); height: calc(var(--s) * 3.4); border-radius: 50%; background: radial-gradient(circle at 36% 30%, #8d8799, #57506a 62%, #3b3450); }
+.path .done { background: radial-gradient(circle at 36% 30%, #ffe9a6, #f0b23a 58%, #a9660f); }
+.path .open { background: radial-gradient(circle at 36% 30%, #ffffff, #e2d3b8 60%, #a28f74); }
+.path .next { width: calc(var(--s) * 4.6); height: calc(var(--s) * 4.6); background: radial-gradient(circle at 36% 30%, #ffb3a4, #ee4b32 58%, #9c2114); animation: bead 1.4s ease-in-out infinite; }
+.path .here { outline: calc(var(--s) * .7) solid #fff4d8; outline-offset: calc(var(--s) * .55); }
+@keyframes bead { 50% { transform: scale(1.22); } }
 .label .plate { font-size: calc(var(--s) * 7); min-height: calc(var(--s) * 13); }
 .play-spot { right: max(calc(var(--s) * 7), calc(var(--safe-r) + var(--s) * 2)); bottom: max(calc(var(--s) * 5), var(--safe-b)); }
 div.play-spot { width: calc(var(--s) * 30); }

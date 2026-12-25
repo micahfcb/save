@@ -38,10 +38,38 @@ export function beside(x: number, y: number, r: number, b: Box | null, w: number
   return first ? (left >= r ? left : right) : right <= w - r ? right : left;
 }
 
+/** The middle of the caption, half as wide as `half`: clear of the hero, and always between `min` and `max`. It stays at `x` as long as it can. Without room on both sides it goes to the wider one, and lies over a bit of him. */
+export function captionSpot(x: number, half: number, b: Box | null, min: number, max: number): number {
+  const lo = min + half, hi = Math.max(lo, max - half), at = Math.max(lo, Math.min(hi, x));
+  if (!b || at + half <= b.left || at - half >= b.right) return at;
+  const left = b.left - half, right = b.right + half, first = at < (b.left + b.right) / 2;
+  if (left >= lo && (first || right > hi)) return Math.min(hi, left);
+  return right <= hi ? Math.max(lo, right) : b.left - min > max - b.right ? lo : hi;
+}
+
 /** Where the sign of an open mouth stands: beside `box`, first on the side away from the hero at `from`. It keeps off the row of heroes and the large buttons. Null when both sides are too narrow. */
 export function besideMouth(box: Box, from: number, w: number, h: number, u: number): { x: number; y: number; right: boolean } | null {
   const LONG = 30 * u, y = Math.max(29 * u, Math.min(h - 13 * u, (box.top + box.bottom) / 2)), wall = y > h - 48 * u ? w - 42 * u : w - 2 * u;
   const side = (right: boolean) => ({ x: right ? box.right + 2 * u : box.left - 2 * u, y, right }), fits = (right: boolean) => (right ? box.right + 2 * u + LONG <= wall : box.left - 2 * u - LONG >= 2 * u);
   const first = from <= (box.left + box.right) / 2;
   return fits(first) ? side(first) : fits(!first) ? side(!first) : null;
+}
+
+export const touches = (a: Box, b: Box): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+export type Spot = { x: number; y: number; mode: "up" | "right" | "left" };
+/** A sign with a story has three places: above its point, or beside it with the arrow turned. The first one that hides nothing of `keep` wins, and the last one stays as long as it can. Null: there is none. */
+export function signSpot(p: { x: number; y: number }, gap: number, keep: Box[], from: number, w: number, h: number, u: number, last: Spot["mode"] | null): Spot | null {
+  const boxes = (mode: Spot["mode"], x: number, y: number): Box[] => {
+    if (mode === "up") return [{ left: x - 5 * u, right: x + 5 * u, top: y - 12 * u, bottom: y }, { left: x - 9 * u, right: x + 9 * u, top: y - 28 * u, bottom: y - 11 * u }];
+    const k = mode === "right" ? 1 : -1, span = (a: number, b: number) => ({ left: Math.min(x + a * k * u, x + b * k * u), right: Math.max(x + a * k * u, x + b * k * u) });
+    return [{ ...span(0, 12), top: y - 6 * u, bottom: y + 6 * u }, { ...span(11, 28), top: y - 9 * u, bottom: y + 9 * u }];
+  };
+  // The row of the heroes and of the boss, and the corner of the buttons, stay free too.
+  const walls: Box[] = [{ left: -1e5, right: 1e5, top: -1e5, bottom: 15 * u }, { left: -1e5, right: 2 * u, top: -1e5, bottom: 1e5 }, { left: w - 2 * u, right: 1e5, top: -1e5, bottom: 1e5 }, { left: -1e5, right: 1e5, top: h - 2 * u, bottom: 1e5 }, { left: w - 53 * u, right: 1e5, top: h - 36 * u, bottom: 1e5 }];
+  const side: Spot["mode"][] = from <= p.x ? ["right", "left"] : ["left", "right"], order: Spot["mode"][] = [...(last ? [last] : []), "up", ...side];
+  for (const mode of order) {
+    const x = p.x + (mode === "right" ? gap : mode === "left" ? -gap : 0), y = mode === "up" ? p.y - gap : p.y;
+    if (boxes(mode, x, y).every((b) => ![...walls, ...keep].some((k) => touches(b, k)))) return { x, y, mode };
+  }
+  return null;
 }

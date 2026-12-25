@@ -284,6 +284,48 @@ def clouds(b):
     b.stay()
 
 
+# ------------------------------------------------------------------ rounds 2 and 3: other things on the strings and behind the fence
+
+def around(b, degrees, r, y=0, size=1.0):
+    """A place on a round behind the fence. 0 is behind the jail. What stands there looks to the middle."""
+    a = math.radians(degrees); x, z = r * math.sin(a), -r * math.cos(a); b.at(x, y, z, math.atan2(-x, z), size); b.fold = (0, 0) if y else (0, -1); b.delay = 0 if y else .7; b.kind = AIR * 3 if y else 0; b.phase = b.rng.rand()
+
+def rays(n, r, inner, turn=0): return [((r if i % 2 == 0 else inner) * math.sin(turn + i * math.pi / n), (r if i % 2 == 0 else inner) * math.cos(turn + i * math.pi / n)) for i in range(2 * n)][::-1]
+def on_string(b): b.quad((-.03, 0, -.04), (.03, 0, -.04), (.03, 24, -.04), (-.03, 24, -.04), "white")
+#: Where things hang: degrees, distance, height, size. Not before the lamp in the sky, and not behind the sign of the jail.
+HUNG = [(-52, 46, 13.5, 1.0), (-37, 52, 16.5, .8), (-11, 47, 17.5, .8), (10, 50, 14.8, 1.05), (22, 45, 12.6, .8), (38, 50, 15.4, 1.1), (62, 44, 13.8, .85), (88, 46, 16.5, 1), (114, 48, 15, .8), (140, 46, 16.5, 1), (166, 50, 15, .85), (-168, 47, 17, 1), (-140, 48, 15, .8), (-114, 46, 16.5, 1), (-84, 47, 15, .9), (-67, 50, 18, .7)]
+
+def snow(b):
+    """Round 2: cut stars of snow, and paper snowmen who watch over the fence."""
+    b.into = "snow"; arm = [(.36, -.075), (.52, -.27), (.64, -.21), (.55, -.07), (.74, -.07), (.84, -.16), (1, 0), (.84, .16), (.74, .07), (.55, .07), (.64, .21), (.52, .27), (.36, .075)]
+    for d, r, y, k in HUNG:
+        around(b, d, r, y, 3.1 * k); b.thin = .8; t = b.rng.uniform(0, 1); line = [(a * math.cos(t + i * math.pi / 3) - c * math.sin(t + i * math.pi / 3), a * math.sin(t + i * math.pi / 3) + c * math.cos(t + i * math.pi / 3)) for i in range(6) for a, c in arm]; b.card(line, (0, 0, 0), X, Y, 0, "white"); on_string(b)
+    for i, (d, k) in enumerate(((-38, 1.0), (43, 1.1), (104, 1.0), (152, 1.1), (-150, 1.0), (-98, 1.1))):
+        around(b, d, 25.6, 0, 1.5 * k); b.thin = .5; b.card(disc(0, .72, .82, 14), (0, 0, 0), X, Y, .07, "white", single=True); b.card(disc(0, 1.86, .56, 12), (0, 0, .07), X, Y, .07, "white", single=True); w = "coral" if i % 2 else "yellow"
+        b.card(rect(-.46, 1.30, .46, 1.50), (0, 0, .16), X, Y, 0, w); b.card([(.12, .72), (.38, .66), (.40, 1.36), (.14, 1.40)], (0, 0, .18), X, Y, 0, w)
+        b.card(rect(-.62, 2.20, .62, 2.32), (0, 0, .17), X, Y, 0, "navy"); b.card(rect(-.38, 2.30, .38, 2.86), (0, 0, .15), X, Y, 0, "navy"); b.card([(0, 1.90), (0, 1.76), (.52, 1.80)], (0, 0, .2), X, Y, 0, "coral")
+        for sx in (-.2, .2): b.card(disc(sx, 2.02, .06, 6), (0, 0, .13), X, Y, 0, "navy")
+        for y in (.55, .85): b.card(disc(0, y, .07, 6), (0, 0, .06), X, Y, 0, "navy")
+        for sx in (-1, 1): b.card([(sx * .7, .92), (sx * .72, 1.02), (sx * 1.42, 1.62), (sx * 1.46, 1.54)][::sx], (0, 0, -.06), X, Y, 0, "kraft")
+    b.stay()
+
+def night(b):
+    """Round 3: paper fireworks of three cut stars each, five-pointed stars between them, and round paper lamps behind the fence."""
+    b.into = "night"; looks = [("coral", "yellow", "white"), ("yellow", "white", "coral"), ("pink", "white", "yellow"), ("mint", "white", "yellow")]
+    for i, (d, r, y, k) in enumerate(HUNG):
+        around(b, d, r, y, 4 * k); b.thin = .9; t = b.rng.uniform(0, 1)
+        if i % 4 == 1: b.card(rays(5, .62, .27), (0, 0, 0), X, Y, .06, "yellow", single=True); on_string(b); continue
+        for (n, out, hole), o, pic in zip(((14, 1, .34), (11, .66, .24), (8, .34, .13)), (0, .06, .12), looks[i % 4]): b.card(rays(n, out, hole, t + o * 3), (0, 0, o), X, Y, 0, pic)
+        for j in range(14): a = t + (j + .5) * math.tau / 14; c, s = math.sin(a), math.cos(a); q = lambda u, v: (u * c + v * s, u * s - v * c); b.card([q(.72, 0), q(.84, .045), q(1.0, 0), q(.84, -.045)], (0, 0, .03), X, Y, 0, looks[i % 4][1])
+        on_string(b)
+    for i in range(16):
+        around(b, 11.25 + i * 22.5, 24.7); b.thin = .3; b.card(rect(-.05, 0, .05, 2.3), (0, 0, 0), X, Y, 0, "deep"); b.thin = .9; o = (0, 2.75, 0)
+        for u in (X, Z): b.card(disc(0, 0, .5, 10), o, u, Y, 0, "glow")
+    b.stay()
+
+THINGS = {"snow": snow, "night": night}
+
+
 # ------------------------------------------------------------------ the parts that move while playing. They stand in the middle and look along +z.
 
 def stand(b):
@@ -386,9 +428,10 @@ half = lambda a: a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, -1).mean((1, 
 
 
 def bake(place, fine):
-    """Builds the world and measures its light. Gives the meshes, and the light on the pages as a picture."""
+    """Builds the world and measures its light. Gives the meshes, the light on the pages as a picture, and the things of the later rounds."""
     b = Build(place, fine); solids(b); strings(b); stadium(b); b.stay(); pages(b); fan(b); fence(b); garden(b); clouds(b); stand(b); tab(b); jail(b)
-    still = [m for k in ("near", "ring", "jail") for m in b.meshes[k]]; hangs = lambda m: m["kind"].min() < 0
+    if fine: [make(b) for make in THINGS.values()]
+    still = [m for k in ("near", "ring", "jail") for m in b.meshes[k]]; hangs = lambda m: m["kind"].min() < 0; TREES.update({k: soup(still + b.meshes[k]) for k in THINGS if fine})
     TREES["world"] = soup(still + b.meshes["clouds"]); TREES["ground"] = soup(still, False, lambda m: not hangs(m)); TREES["free"] = soup(still, False, lambda m: not hangs(m) and not m["sink"].any()); TREES["tab"] = soup(b.meshes["tab"]); big = {k: whole(v) for k, v in b.meshes.items() if k not in ("jail", "stand")}
     # A stand looks toward its tab. The lamp meets each one from another side, so each gets its own light, in its own place.
     turned = {}
@@ -400,7 +443,7 @@ def bake(place, fine):
         for k, (m, there) in turned.items(): m["light"] = light(pool, k, there["s"], there["n"], there["thick"]); big[k] = m
         gx, gz = np.meshgrid((np.arange(GROUND_PX[0]) + .5) / GROUND_PX[0] * 2 - 1, (np.arange(GROUND_PX[1]) + .5) / GROUND_PX[1] * 2 - 1); S = np.column_stack([gx.ravel() * GROUND[0], np.full(gx.size, .005), gz.ravel() * GROUND[1]]); g = light(pool, "ground", S, np.tile([0., 1, 0], (len(S), 1)), np.zeros(len(S))).reshape(*gx.shape, 2); free = light(pool, "free", S, np.tile([0., 1, 0], (len(S), 1)), np.zeros(len(S)))[:, 0].reshape(gx.shape)
     ring = big.pop("ring")
-    return {"near": big["near"], **{f"ring{i}": m for i, m in enumerate(slices(ring))}, "clouds": big["clouds"], **{k: big[k] for k in turned}, "tab": big["tab"]}, np.dstack([prints.blur(g[..., 0].astype(np.float32), 1), prints.blur(g[..., 1].astype(np.float32), 1), prints.blur(free.astype(np.float32), 1)])
+    return {"near": big["near"], **{f"ring{i}": m for i, m in enumerate(slices(ring))}, "clouds": big["clouds"], **{k: big[k] for k in turned}, "tab": big["tab"]}, np.dstack([prints.blur(g[..., 0].astype(np.float32), 1), prints.blur(g[..., 1].astype(np.float32), 1), prints.blur(free.astype(np.float32), 1)]), {k: big[k] for k in THINGS if fine}
 
 
 def main(what):
@@ -409,7 +452,8 @@ def main(what):
         a, place = prints.atlas(); json.dump(place, open(keep, "w")); picture(a, "prints", 84); picture(half(a), "prints-s", 84); picture(prints.fibres(), "fibre", 80, 60)
         if what == "prints": return
     place = json.load(open(keep)); extra = {"key": [round(float(x), 5) for x in KEY], "ground": GROUND}
-    fine, ground = bake(place, True); write("", fine, extra); picture(ground, "light", 88); write("-s", bake(place, False)[0], extra)
+    fine, ground, things = bake(place, True); write("", fine, extra); picture(ground, "light", 88); write("-s", bake(place, False)[0], extra)
+    for k, m in things.items(): x, y, w, h = place["edge"]; write(f"-{k}", {k: m}, {**extra, "edge": [(x + w / 2) / 2048, (y + h / 2) / 2048]})
 
 
 if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else "all")

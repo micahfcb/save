@@ -3,7 +3,7 @@ import type { GameState, V3 } from "../../contract.ts";
 
 export type Goal = { key: string; /** The picture in the arrow. */ face: string; at: V3; /** Metres from the hero. */ far: number; /** Seconds out of sight until the arrow comes. */ after: number; /** It attacks now. */ hot?: boolean };
 
-const ATTACKS = new Set(["puff", "charge", "curl", "whip"]), LOOSE = new Set(["dizzy", "glued", "wedged", "tangled"]), GONE = new Set(["carried", "flying", "jailed", "hop", "word"]);
+const ATTACKS = new Set(["puff", "charge", "curl", "whip"]), ROBOT = new Set(["load", "aim", "shoot", "erupt"]), LOOSE = new Set(["dizzy", "glued", "wedged", "tangled"]), GONE = new Set(["carried", "flying", "jailed", "hop", "word"]);
 /** One picture for each letter of the word, in the order of his parts. */
 export const LETTERS = ["letter-b", "letter-o", "letter-s", "letter-s"];
 
@@ -19,6 +19,11 @@ export function goalsOf(s: GameState, hero: V3): Goal[] {
   });
   else if (b.id === "pitch" && (b.x?.mouth ?? 0) > 0.5) add(0, "mouth", "field", b.pos, 0.4);
   else if (b.id === "pitch") for (const p of b.parts ?? []) if (p.act === "stuck") add(1, p.id, "flag", p.pos, 0.4); else if (p.act === "lies") add(0, p.id, "ball", p.pos, 0.4);
+  if (b.id === "robot" && !GONE.has(b.act) && b.act !== "dizzy") {
+    for (const p of b.parts ?? []) if (p.id.startsWith("lump") && p.act === "ready") add(1, p.id, "lump", p.pos, 0.4);
+    // He shoots at the hero, so it is good to know from where.
+    add(2, "robot", "robot-1", b.pos, ROBOT.has(b.act) ? 0.4 : 2);
+  }
   return all.sort((x, y) => x.rank - y.rank || x.far - y.far);
 }
 

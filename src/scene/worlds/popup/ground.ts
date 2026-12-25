@@ -7,6 +7,7 @@
  */
 import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, type Vector2, Vector3, Vector4, type Texture } from "three";
 import { SHADE, look } from "../../kit.ts";
+import type { PageMood } from "./mood.ts";
 import type { Shared } from "./paper.ts";
 
 /** Half the width and half the depth of the open book. */
@@ -19,7 +20,7 @@ const VERTEX = /* glsl */ `varying vec3 vW; ${SINK} void main() { vW = position;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
-uniform sampler2D uFibre, uLight; uniform vec2 uLightSize; uniform float uOpen; uniform vec3 uGate; uniform vec4 uStand[4], uTab[4]; uniform float uUp[4]; uniform vec2 uTall[4]; uniform vec4 uDown; varying vec3 vW;
+uniform sampler2D uFibre, uLight; uniform vec2 uLightSize; uniform float uOpen; uniform vec3 uGate; uniform vec4 uStand[4], uTab[4]; uniform float uUp[4]; uniform vec2 uTall[4]; uniform vec4 uDown; uniform vec3 uPaper, uMown[2], uLine, uBelow[2]; uniform float uDusk; varying vec3 vW;
 ${SINK}
 float box(vec2 p, vec2 b) { vec2 q = abs(p) - b; return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 v = b - a; return length(p - a - v * clamp(dot(p - a, v) / dot(v, v), 0., 1.)); }
@@ -38,10 +39,10 @@ void main() {
   float pulp = 0.;
   #endif
   // The page, then a round sheet of green on it, then the mown stripes: every second one is another sheet.
-  float r = length(p), rim = r - 24.35 + wob * .6, grass = 1. - smoothstep(-px, px, rim); vec3 paper = vec3(.90, .79, .60), ink = paper;
+  float r = length(p), rim = r - 24.35 + wob * .6, grass = 1. - smoothstep(-px, px, rim); vec3 ink = uPaper;
   float ring = abs(r - 28.4) - .045, dash = step(.42, fract(atan(p.y, p.x) * 30.)); ink = mix(ink, vec3(.36, .47, .55), (1. - smoothstep(-px, px, ring)) * dash * .8);
   float column = p.x / 4.08, stripe = step(.5, fract(column * .5)), seam = (fract(column + .5) - .5) * 4.08;
-  vec3 green = mix(vec3(.130, .370, .205), vec3(.185, .455, .255), stripe); ink = mix(ink, green, grass);
+  vec3 green = mix(uMown[0], uMown[1], stripe); ink = mix(ink, green, grass);
   float shade = 1. - .20 * grass * exp(-max(-seam * lampWay.x, 0.) * 7.) * step(seam * lampWay.x, 0.) * step(1., abs(p.x));
   shade *= 1. - .42 * (1. - grass) * (1. - smoothstep(0., .5, length(p + lampWay * .22) - 24.35));
   // White strips, glued on: a bright edge toward the lamp, a soft shade behind.
@@ -49,13 +50,13 @@ void main() {
   #ifdef FINE
   float behind = 1. - smoothstep(-.02, .11 + px, strips(p + lampWay * .075)); shade *= 1. - .34 * behind * (1. - line) * grass * near;
   #endif
-  ink = mix(ink, vec3(.93, .87, .72), line);
+  ink = mix(ink, uLine, line);
   // The flap of the boss: cut on three sides, folded at the fourth. Open, it shows the next page below.
   vec2 g = p - uGate.xy; float gate = box(g, vec2(4.5, 3.)), hole = (1. - smoothstep(-px, px, gate)) * uGate.z, cut = 1. - smoothstep(.02, .02 + px * 1.5, abs(gate));
   float bits = step(.35, fract((abs(abs(g.x) - 4.5) < .1 ? g.y : g.x) * 1.6)); shade *= 1. - .30 * cut * bits * (1. - uGate.z);
   if (hole > 0.) {
     // The lamp reaches the page below only far from the two sides that stand toward it.
-    float deep = min(4.5 - g.x * sign(lampWay.x), 3. - g.y * sign(lampWay.y)); vec3 below = mix(vec3(.10, .27, .33), vec3(.13, .34, .40), step(.5, fract((g.x + g.y) * .5)));
+    float deep = min(4.5 - g.x * sign(lampWay.x), 3. - g.y * sign(lampWay.y)); vec3 below = mix(uBelow[0], uBelow[1], step(.5, fract((g.x + g.y) * .5)));
     ink = mix(ink, below, hole); shade *= mix(1., mix(.30, 1., smoothstep(.0, .95, deep)), hole); ink = mix(ink, vec3(.98, .94, .84), (1. - smoothstep(.0, .09, -gate)) * hole);
   }
   // Where each stand lies, the way from its tab, and its shade: the ray to the lamp runs through a box as high as it stands now.
@@ -81,6 +82,13 @@ void main() {
   vec3 albedo = ink * (1. + (f.b - .5) * .30 * (.35 + .65 * near) + pulp * .22) + (f.a - .5) * .04 * near;
   vec3 front = normalize(vec3(.5, .55, .7) * mat3(viewMatrix));
   albedo *= mix(vec3(1., .92, .84), vec3(1.), open);
+  float dark = mix(1., uDusk, smoothstep(17., 31., r));
+  #ifdef FLOOD
+    // Each is a round sheet of light with a soft cut. Where both lie on each other it is brightest.
+    vec2 pool = 1. - smoothstep(vec2(6.9), vec2(7.7), vec2(length((p - vec2(-7.4, 1.)) * vec2(1., 1.12)), length((p - vec2(7.4, 1.)) * vec2(1., 1.12)))); float bright = max(pool.x, pool.y) + .22 * pool.x * pool.y;
+    lamp *= .24 + 1.06 * bright; open *= .58 + .42 * min(bright, 1.);
+  #endif
+  lamp *= dark; open *= mix(.6, 1., dark);
   vec3 light = uKeyColor * max((dot(n, uKey) + .06) / 1.06, 0.) * lamp + (uFillUp * open + uFront * max(dot(n, front) * .75 + .25, 0.) * (.35 + .65 * open)) * mix(.52, 1., lamp);
   gl_FragColor = vec4(shadeFinish(albedo * light * shade, vW), 1.);
   #include <tonemapping_fragment>
@@ -88,11 +96,11 @@ void main() {
 }`;
 
 export type Pages = { mesh: Mesh; /** How far each stand is up. */ up: { value: Float32Array }; /** x, z of the middle of the flap, and how open it is. */ gate: Vector3; dispose(): void };
-export function createPages(shared: Shared, light: Texture, size: [number, number], stands: readonly Stand[], tall: readonly Vector2[], gate: [number, number], fine: boolean): Pages {
+export function createPages(shared: Shared, mood: PageMood, dusk: number, light: Texture, size: [number, number], stands: readonly Stand[], tall: readonly Vector2[], gate: [number, number], fine: boolean): Pages {
   const [w, d] = PAGE, g = new BufferGeometry(), at = new Vector3(gate[0], gate[1], 0), up = { value: new Float32Array(stands.length) };
   const columns = [w, 12, 7, 4.6, 3.2, 2.3, 1.7, 1.2, 0.8, 0.5, 0.25], across = [...columns.map((x) => -x), 0, ...[...columns].reverse()], n = across.length;
   g.setAttribute("position", new BufferAttribute(new Float32Array([-d, d].flatMap((z) => across.flatMap((x) => [x, 0, z]))), 3)); g.setIndex(across.slice(1).flatMap((_, i) => [i, i + n, i + n + 1, i, i + n + 1, i + 1]));
   const tabs = stands.map(({ x, z, tab }) => { const l = Math.hypot(tab.x - x, tab.z - z); return new Vector4(tab.x, tab.z, (tab.x - x) / l, (tab.z - z) / l); });
-  const m = new ShaderMaterial({ name: "pages", vertexShader: VERTEX, fragmentShader: FRAGMENT, defines: fine ? { FINE: 1 } : {}, uniforms: { ...look, uFibre: shared.uFibre, uOpen: shared.uOpen, uDown: shared.uDown, uTall: { value: tall }, uLight: { value: light }, uLightSize: { value: size }, uGate: { value: at }, uUp: up, uStand: { value: stands.map((s) => new Vector4(s.x, s.z, s.fx, s.fz)) }, uTab: { value: tabs } } });
+  const m = new ShaderMaterial({ name: "pages", vertexShader: VERTEX, fragmentShader: FRAGMENT, defines: { ...(fine && { FINE: 1 }), ...(mood.flood && { FLOOD: 1 }) }, uniforms: { ...look, uFibre: shared.uFibre, uOpen: shared.uOpen, uDown: shared.uDown, uTall: { value: tall }, uLight: { value: light }, uLightSize: { value: size }, uPaper: { value: mood.paper }, uMown: { value: mood.mown.flat() }, uLine: { value: mood.line }, uBelow: { value: mood.below.flat() }, uDusk: { value: dusk }, uGate: { value: at }, uUp: up, uStand: { value: stands.map((s) => new Vector4(s.x, s.z, s.fx, s.fz)) }, uTab: { value: tabs } } });
   const mesh = new Mesh(g, m); mesh.name = "pages"; mesh.frustumCulled = false; return { mesh, up, gate: at, dispose() { g.dispose(); m.dispose(); } };
 }

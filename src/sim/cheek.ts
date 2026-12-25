@@ -65,30 +65,30 @@ export function stepCheek(w: World): void {
 }
 
 /**
- * Help in the middle of a level, in round 1: each time the hero he plays is turned, everything is as gentle as after a lost try more,
+ * Help in the middle of a level: each time the hero he plays is turned, everything is as gentle as after a lost try more,
  * up to three. It stays until the level ends. Nothing is announced, and nobody has to lose first.
  */
 export function helpOut(w: World): void {
-  if (w.state.setup.round === 1) w.mercy = Math.min(3, w.mercy + 1);
+  w.mercy = Math.min(3, w.mercy + 1);
 }
-/** Whenever one of the five is turned or freed. With two or fewer left, a boss of round 1 also takes longer breaks. */
+/** Whenever one of the five is turned or freed. With two or fewer left, a boss also takes longer breaks. */
 export function breathe(w: World): void {
   const s = w.state;
-  if (s.setup.round > 1) return;
   Object.assign(w.tune, tune({ ...s.setup, losses: Math.min(3, s.setup.losses + w.mercy) }), w.trial);
   const long = BREAK[fitOnes(w)] ?? 1;
   w.tune.bossGap *= long;
   w.tune.bossRest *= long;
 }
 const BREAK = [2.5, 2.5, 1.7];
-function fitOnes(w: World): number {
+/** Heroes of the five who can be played now. */
+export function fitOnes(w: World): number {
   let fit = 0;
   for (const u of units(w)) if (u.mind.team && !isTurned(u)) fit++;
   return fit;
 }
-/** Few are left in round 1, so the next attack takes its time: he can breathe and free a friend. 1 with four or five of them. */
+/** Few are left, so the next attack takes its time: he can breathe and free a friend. 1 with four or five of them. */
 const LEFT = [6, 6, 4, 2, 1, 1];
 export function patience(w: World): number {
-  if (w.state.setup.round > 1 || w.cheeky > 0.3) return 1;
+  if (w.cheeky > 0.3) return 1;
   return LEFT[Math.min(5, fitOnes(w))];
 }

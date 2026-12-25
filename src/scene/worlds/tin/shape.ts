@@ -7,7 +7,7 @@ import type { V3 } from "../../../contract.ts";
 import { PRINTS, type PrintName } from "./prints.ts";
 
 /** What a face is made of. The numbers are read in toy.ts. */
-export const CARD = 0, CUT = 1, TIN = 2, TAPE = 3, FLUTE = 4, WOOL = 5, LUMP = 6, ASH = 7;
+export const CARD = 0, CUT = 1, TIN = 2, TAPE = 3, FLUTE = 4, WOOL = 5, ASH = 6;
 export type Style = {
   is: number;
   /** Paint on card or tin, linear light. */

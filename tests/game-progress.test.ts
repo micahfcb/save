@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { GameState } from "../src/contract.ts";
 import { MOST_PALS, added, afterLoss, afterWin, erased, fresh, goalsFor, helpFor, isOpen, levelAfter, nextLevel, reached, repaired, setupFor, starsOf, tallyOf, type Progress } from "../src/game/progress.ts";
-import { LEVELS } from "../src/worlds/index.ts";
+import { LEVELS, type Level } from "../src/worlds/index.ts";
 
 const boss = (stage: number) => ({ wave: 4, waves: 3, boss: { stage } }) as GameState, wave = (n: number) => ({ wave: n, waves: 3, boss: null }) as GameState;
 
@@ -65,4 +65,14 @@ test("only the very first level teaches the controls", () => {
 test("starting over keeps the switches for sound", () => {
   const p = { ...afterWin(fresh(), 0, [true, true, true], 20), volumes: { music: false, effects: true, voice: false } };
   assert.deepEqual(erased(p), { ...fresh(), volumes: p.volumes });
+});
+
+test("a save with the first four levels goes on in the order of ten", () => {
+  const ten = [["painting", 1], ["comic", 1], ["popup", 1], ["painting", 2], ["comic", 2], ["popup", 2], ["painting", 3], ["comic", 3], ["popup", 3], ["tin", 1]].map(([world, round]) => ({ world, round })) as Level[];
+  const save = (n: number) => repaired({ pals: 23, streak: 2, volumes: { music: true, effects: false, voice: true }, losses: {}, levels: Object.fromEntries(ten.slice(0, n).map((l) => [`${l.world}-${l.round}`, [true, true, false]])) });
+  for (let n = 0; n <= 4; n++) {
+    const p = save(n); assert.equal(nextLevel(p, ten), n); assert.equal(p.pals, 23);
+    assert.equal(ten.map((_, i) => +isOpen(p, i, ten)).join(""), "1".repeat(n + 1).padEnd(10, "0")); assert.deepEqual(ten.map((l) => starsOf(p, l)), ten.map((_, i) => (i < n ? 2 : 0)));
+  }
+  assert.equal(levelAfter(save(4), 3, ten), 4); assert.equal(levelAfter(save(4), 0, ten), 4); assert.equal(levelAfter(save(10), 9, ten), null);
 });

@@ -131,7 +131,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
         if (s.phase !== "won" && s.phase !== "lost") return;
         const was = g.over; g.over = g.press && s.phase === "won" && was > NO_SKIP ? Math.max(was, SHOW_WIN) + STEP : was + STEP; g.press = false;
         const show = s.phase === "won" ? SHOW_WIN : SHOW_LOSS;
-        if (was < show && g.over >= show) setView(s.phase === "won" ? { at: "won", goals: goalsFor(added(g.base, s.score)), joined: g.joined.slice() } : { at: "lost", tip: tipFor(s.turnedBy, (now.current.losses[keyOf(LEVELS[index])] ?? 1) - 1) });
+        if (was < show && g.over >= show) setView(s.phase === "won" ? { at: "won", goals: goalsFor(added(g.base, s.score)), joined: g.joined.slice() } : { at: "lost", tip: tipFor(s.turnedBy, (now.current.losses[keyOf(LEVELS[index])] ?? 1) - 1, s) });
       },
       draw(dt, state, events, alpha) {
         scene.frame(dt, state, events, alpha); hud.current?.frame(state, events); g.audio?.frame(dt, state, events, scene.camera());
@@ -250,6 +250,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
   const level = LEVELS[at], first = !Object.keys(progress.levels).length, after = levelAfter(progress, g.index);
   const spot = level ? { name: WORLD_NAMES[level.world], round: level.round, stars: progress.levels[keyOf(level)] ?? [false, false, false], state: isOpen(progress, at) ? "open" as const : "locked" as const }
     : { name: WORLD_NAMES[COMING[at - LEVELS.length]], round: 1, stars: [], state: "covered" as const };
+  const path = [...LEVELS.map((l, i) => (keyOf(l) in progress.levels ? "done" as const : i === nextLevel(progress) ? "next" as const : isOpen(progress, i) ? "open" as const : "locked" as const)), ...COMING.map(() => "locked" as const)];
   const inLevel = page === "play" || page === "pause" || page === "won" || page === "lost";
   return (
     <Sounds.Provider value={sound}>
@@ -258,7 +259,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
         {inLevel && <Hud ref={hud} parts={parts} away={page !== "play"} />}
         {settings ? <Settings volumes={progress.volumes} onVolumes={(volumes) => keep({ ...now.current, volumes })} onErase={() => { keep(erased(now.current)); setAt(0); if (page === "pause") museum("title"); }} onBack={() => setSettings(false)} />
           : page === "title" ? <Title ready={ready} busy={busy} onSettings={() => setSettings(true)} onPlay={() => { if (first) void start(0, { jump: true }); else museum("gallery"); }} />
-          : page === "gallery" ? <Gallery place={spot} at={at} count={places()} pals={progress.pals} busy={busy} onMove={(way) => { if (busy !== null) endLevel(); setAt(at + way); }} onPlay={() => void start(at, { jump: true })} onBack={() => museum("title")} onSettings={() => setSettings(true)} />
+          : page === "gallery" ? <Gallery place={spot} at={at} count={places()} pals={progress.pals} path={path} busy={busy} onNext={() => setAt(nextLevel(progress))} onMove={(way) => { if (busy !== null) endLevel(); setAt(at + way); }} onPlay={() => void start(at, { jump: true })} onBack={() => museum("title")} onSettings={() => setSettings(true)} />
           : page === "pause" ? <Pause dark={dark} onContinue={goOn} onAgain={() => void start(g.index)} onGallery={() => museum("gallery", g.index)} onSettings={() => setSettings(true)} />
           : view.at === "lost" ? <Lost tip={view.tip} onAgain={() => void start(g.index)} onGallery={() => museum("gallery", g.index)} />
           : view.at === "won" ? <Won goals={view.goals} joined={view.joined} last={after === null} onNext={() => { const next = levelAfter(now.current, g.index); if (next === null) return; museum("gallery", next); void start(next, { jump: true }); }} onAgain={() => void start(g.index, { harder: true })} onGallery={() => museum("gallery", nextLevel(now.current))} />

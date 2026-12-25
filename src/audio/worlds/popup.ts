@@ -1,11 +1,7 @@
-import type { GameState } from "../../contract.ts";
 import type { WorldSound } from "../kinds.ts";
 import { HERO, HERO_CHORDS, later } from "../music/motif.ts";
 import { drops, drum, figure, ground, sing, stab, tune } from "../music/score.ts";
-
-/** So young is what happened in this frame, also on a slow tablet. */
-const NOW = 0.08;
-const just = (s: GameState, act: "dizzy" | "squashed" | "turned") => s.units.filter((u) => u.act === act && u.t < NOW);
+import { inCrowd, just, NOW } from "./moment.ts";
 
 /** Match day in a paper stadium: a toy brass band, a concertina, and a crowd that claps because it cannot do anything else. */
 export const popup: WorldSound = {
@@ -39,8 +35,7 @@ export const popup: WorldSound = {
   },
   air(d, s) { d.bed("crowd", s.warnings.length || s.aim ? 1 : 0.65); }, // they lean forward when it gets exciting
   tell(d, e, s) {
-    // One pull or one poke can hit many, all in the same moment. One of them speaks for all.
-    if ((e.type === "dizzy" || e.type === "squashed") && e.unit >= 0 && just(s, e.type).some((u) => u.id < e.unit)) return true;
+    if (inCrowd(e, s)) return true;
     if (e.type === "squashed" && just(s, "turned").length) return true; // the mask matters more
     // Somebody was behind it or on it: the card lands on him, and the bells run on. When the Pitch goes down with it, his own cue has the bells.
     const hit = (e.type === "propOn" || e.type === "propOff") && just(s, "dizzy").length > 0, falls = s.boss?.act === "fall" && s.boss.t < NOW;

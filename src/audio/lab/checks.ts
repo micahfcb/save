@@ -7,7 +7,7 @@ import type { Buf } from "../render/dsp.ts";
 import { integrated, momentary, truePeak } from "../render/loudness.ts";
 import { realLevel } from "./play.ts";
 import { BOSS_OF, ready, record, RATE, type Place, type Tape } from "./record.ts";
-import { bossAt, JAIL, scene, still, wholeLevel, type Scene } from "./script.ts";
+import { bossAt, JAIL, ROBOT, scene, still, wholeLevel, type Scene } from "./script.ts";
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const part = (x: Float32Array, a: number, b: number) => x.slice(Math.round(a * RATE), Math.round(b * RATE));
@@ -48,7 +48,7 @@ const attack = (act: string, kind: "line" | "ring", dur = 1.6, mark = "mark", wh
   const b = s.boss!; b.act = act; b.x[mark] = 5; if (part) b.parts![part[0]].act = part[1];
   s.warnings.push({ id: 5, pos: part ? [...b.parts![part[0]].pos] : [0, 0, 0], t: 0, dur, shape: kind === "ring" ? { kind, r: 4 } : { kind, to: [0, 0, 8], w: 1 } }); return [{ type: "warn", id: 5 }];
 }, on[where], where);
-const on: Record<Place, (s: GameState) => void> = { painting: ghostOn("drift"), comic: (s) => { s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); }, popup: (s) => { s.boss = bossAt("pitch", "drift", ["flag1", "flag2", "flag3", "flag4", "ball"]); } };
+const on: Record<Place, (s: GameState) => void> = { painting: ghostOn("drift"), comic: (s) => { s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); }, popup: (s) => { s.boss = bossAt("pitch", "drift", ["flag1", "flag2", "flag3", "flag4", "ball"]); }, tin: (s) => { s.boss = bossAt("robot", "stroll", ROBOT); } };
 const tells = (where: Place, what: string, change?: (s: GameState) => void) => one((s) => { change?.(s); return [{ type: "boss", what, pos: s.boss!.pos, stage: 1 }]; }, on[where], where);
 /** The third trick in a row and so on. */
 const trick = (row: number, route: "bounce" | "partner") => one((s) => { s.score.streak = row; return [{ type: "jailed", pos: JAIL, route, boss: false, left: 2, stars: Math.min(4, row + 1) }]; });
@@ -64,12 +64,15 @@ export const MOMENTS: Record<string, () => Scene> = {
   wave: one([{ type: "wave", wave: 1 }]), waveDone: one([{ type: "waveDone", wave: 1 }]), propOn: one([{ type: "propOn", id: "lantern-1", pos: near }]), propOff: one([{ type: "propOff", id: "lantern-1", pos: near }]),
   "boss swoop": one((s) => { s.boss!.act = "swoop"; return []; }, ghostOn("drift")), "boss boo": one((s) => { s.boss!.act = "boo"; return []; }, ghostOn("drift")), "boss blow": one((s) => { s.boss!.act = "blow"; return []; }, ghostOn("drift")), "boss solid": one((s) => { s.boss!.solid = 1; return []; }, ghostOn("drift")), "boss dizzy": one((s) => { s.boss!.act = "dizzy"; return []; }, ghostOn("drift")), "boss slip": one((s) => { s.boss!.act = "slip"; return []; }, ghostOn("jailed")), "boss hurt": one((s) => { s.boss!.act = "hurt"; return [{ type: "ballHit", unit: -1, pos: near, row: 1 }]; }, ghostOn("drift")),
   ...Object.fromEntries((["ball", "bomb", "partner", "hands"] as const).map((why) => [`refused ${why}`, one([{ type: "refused", why }])])),
-  ...Object.fromEntries((["comic", "popup"] as const).flatMap((where) => [["on", { type: "propOn", id: "1", pos: near }], ["off", { type: "propOff", id: "1", pos: near }], ["bounce", { type: "bounce", pos: near }]].map(([name, e]) => [`${where} ${where === "comic" ? "door" : "stand"} ${name as string}`, one([e as GameEvent], undefined, where)]))),
+  ...Object.fromEntries((["comic", "popup", "tin"] as const).flatMap((where) => [["on", { type: "propOn", id: "1", pos: near }], ["off", { type: "propOff", id: "1", pos: near }], ["bounce", { type: "bounce", pos: near }]].map(([name, e]) => [`${where} ${{ comic: "door", popup: "stand", tin: "card" }[where]} ${name as string}`, one([e as GameEvent], undefined, where)]))),
   "popup tab hits": one((s) => { Object.assign(s.units.find((u) => u.side === "crook")!, { act: "dizzy", t: 0 }); return [{ type: "dizzy", unit: 10, pos: near }, { type: "propOff", id: "1", pos: near }]; }, undefined, "popup"),
-  "warn stamp": attack("lift", "ring", 1.65, "m0", "comic"), "warn drops": attack("shiver", "ring", 1.6, "m0", "comic"), "warn charge": attack("apart", "line", 1.5, "m1", "comic", [0, "puff"]), "warn whip": attack("apart", "line", 1.45, "m1", "comic", [2, "curl"]), "warn poke": attack("aim", "line", 1.4, "m1", "popup"), "warn shoot": attack("wind", "line", 1.68, "mb", "popup"),
+  "tin card hits": one((s) => { Object.assign(s.units.find((u) => u.side === "crook")!, { act: "dizzy", t: 0 }); return [{ type: "dizzy", unit: 10, pos: near }, { type: "propOff", id: "1", pos: near }]; }, undefined, "tin"),
+  "warn stamp": attack("lift", "ring", 1.65, "m0", "comic"), "warn drops": attack("shiver", "ring", 1.6, "m0", "comic"), "warn charge": attack("apart", "line", 1.5, "m1", "comic", [0, "puff"]), "warn whip": attack("apart", "line", 1.45, "m1", "comic", [2, "curl"]), "warn poke": attack("aim", "line", 1.4, "m1", "popup"), "warn shoot": attack("wind", "line", 1.68, "mb", "popup"), "warn lava": attack("aim", "line", 1.5, "m0", "tin"), "warn lid": attack("erupt", "ring", 2.29, "m1", "tin"),
   ...Object.fromEntries(["rise", "sneeze", "stamp", "shake", "nose", "apart", "together", "charge", "crash", "skid", "turnback", "whip", "tangle", "stuck", "letter", "wrong", "spelled"].map((what) => [`word ${what}`, tells("comic", what, (s) => { s.boss!.x.lit = 3; })])),
   "word call": one((s) => { Object.assign(s.boss!, { act: "call", t: 0, dur: 2.2 }); return [{ type: "boss", what: "call", pos: s.boss!.pos, stage: 1 }]; }, on.comic, "comic"), "word belly": one([{ type: "ballBlocked", pos: near, why: "shield" }], on.comic, "comic"),
   ...Object.fromEntries(["rise", "poke", "stick", "tug", "pull", "fall", "open", "shoot", "back", "gulp", "clang", "burp", "getup", "full", "wake", "slip"].map((what) => [`pitch ${what}`, tells("popup", what)])),
+  ...Object.fromEntries(["rise", "load", "shoot", "rest", "stick", "cool", "burn", "back", "clang", "hurt", "belly", "full", "rock", "stuck", "wake", "slip"].map((what) => [`robot ${what}`, tells("tin", what)])),
+  "robot sees it come": tells("tin", "back", (s) => { s.boss!.act = "show"; }), "robot, his own foot": tells("tin", "hurt", (s) => { s.boss!.act = "show"; }),
 };
 /** Each event alone, through the real mixer: loudness, peak, how long it is heard, and how many voices it takes. */
 export async function events(names = Object.keys(MOMENTS)) {
@@ -84,13 +87,13 @@ export async function events(names = Object.keys(MOMENTS)) {
   }
   return rows;
 }
-/** Each danger sign against everything else at the same time, in its best band. */
+/** Each danger sign against everything else at the same time, in its best band. The filling belly of the robot is a sign too. */
 function signs(t: Tape) {
   const bed = t.music.map((v, i) => v + t.rest[i]), rows = [];
-  for (const { t: at, e } of t.events) if (e.type === "warn") {
-    const end = Math.min(at + 1.2, t.ends.get(e.id) ?? at); if (end - at < 0.4) continue; // stopped by a kick before one could hear it
+  for (const { t: at, e } of t.events) if (e.type === "warn" || (e.type === "boss" && e.what === "load")) {
+    const end = e.type === "warn" ? Math.min(at + 1.2, t.ends.get(e.id) ?? at) : Math.min(at + 1.2, t.events.find((x) => x.t > at && x.e.type === "boss")?.t ?? at); if (end - at < 0.4) continue; // stopped by a kick before one could hear it
     const a = part(t.danger, at + 0.05, end), b = part(bed, at + 0.05, end), all = [500, 800, 1250, 2000, 3150].map((hz) => ({ hz, own: power(pass(a, "band", hz, 1.6)), over: power(pass(a, "band", hz, 1.6)) - power(pass(b, "band", hz, 1.6)) }));
-    const best = all.reduce((x, y) => (y.over > x.over && y.own > -45 ? y : x)); rows.push({ at: r1(at), hz: best.hz, over: r1(best.over), long: r1(end - at),
+    const best = all.reduce((x, y) => (y.over > x.over && y.own > -45 ? y : x)); rows.push({ at: r1(at), sign: e.type === "warn" ? "warning" : "belly", hz: best.hz, over: r1(best.over), long: r1(end - at),
       with: t.events.filter((x) => x.t > at - 0.4 && x.t < end && x.e !== e).map((x) => `${r1(x.t - at)} ${x.e.type}${x.e.type === "boss" ? ` ${x.e.what}` : ""}`).join(", ") }); // what else was heard
   }
   return rows;

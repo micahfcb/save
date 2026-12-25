@@ -1,7 +1,7 @@
 /** The view during play. React lays the pieces out once. After that `HudView` moves them, without React, in the frame of the game. */
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
 import { Pic } from "../pic.tsx";
-import { Dizzy, Story } from "../Story.tsx";
+import { ALL_NEWS, Dizzy, Story } from "../Story.tsx";
 import { HudView, type HudHandle, type HudParts } from "./view.ts";
 
 const HOODS = 8;
@@ -18,7 +18,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
       <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab"]} /></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump"]} /></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
       <div className="lesson"><b><i /></b>
         <span className="for-ghost"><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></span>
@@ -26,8 +26,13 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
         <span className="for-word">{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} className={`l${i}`} />)}<Pic name="nose" className="nose" /><Pic name="peg" className="peg" /><Pic name="ball" className="ball" /></span>
         {/* A pull at the tab, and the stand flops down on whoever hides behind it. */}
         <span className="for-stand"><Dizzy name="crook-dasher" /><Dizzy name="crook-sneak" className="other" /><Pic name="stand" className="stand" /><Pic name="tab" className="tab" /><Pic name="hand" className="hand" /></span>
+        <span className="for-card"><Dizzy name="crook-dasher" /><Dizzy name="crook-sneak" className="other" /><Pic name="card" className="stand" /><Pic name="can-ring" className="tab" /><Pic name="hand" className="hand" /></span>
+        {/* Pull the wall up, hide behind it, wait until the lava on it is dark, and kick the lump back at him. */}
+        <span className="for-robot"><Pic name="robot-1" className="up" /><Pic name="robot-dizzy" className="down" /><Pic name="card" className="card" /><Pic name="can-ring" className="ring" /><Pic name="hand" className="hand" /><Pic name="lava" className="lava" /><Pic name="lump" className="lump" /><Pic name="lamine" className="me" /><Pic name="ball" className="ball" /></span>
         {/* His flag sticks in the ground. Pull it out: he falls over, and a ball goes into his mouth. */}
         <span className="for-pitch"><Pic name="pitch-1" className="up" /><Pic name="field" className="field" /><Pic name="pitch-dizzy" className="small" /><Pic name="flag" className="foot" /><Pic name="flag" className="flag" /><Pic name="hand" className="hand" /><Pic name="ball" className="ball" /></span>
+        {/* The second and third round of a boss: only what is new. */}
+        <Story className="for-news" signs={ALL_NEWS} />
         {/* B, O, S, S go to jail in this order. */}
         <span className="for-order"><Pic name="jail" className="cell" />{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} className={`l${i}`} />)}</span>
       </div>

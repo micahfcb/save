@@ -38,7 +38,7 @@ export function doorAhead(w: World, x: number, z: number, heading: number, range
 }
 /** The tab that somebody at this place can pull, or -1. */
 export function tabAt(w: World, x: number, z: number): number {
-  return w.spec.props.findIndex((p) => p.kind === "tab" && hyp(p.pos[0] - x, p.pos[2] - z) < p.r);
+  return w.spec.props.findIndex((p, i) => p.kind === "tab" && hyp(p.pos[0] - x, p.pos[2] - z) < p.r && !(w.state.boss && w.boss?.fixed?.(w, i)));
 }
 
 /** So far behind its foot a stand reaches when it lies flat, and so much wider than itself it counts. */

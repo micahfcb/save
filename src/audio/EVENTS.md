@@ -130,6 +130,37 @@ Each letter has a throat that is an instrument: B barks (near B2), O is a round 
 
 The paper crowd rustles all the time and leans forward for a danger or a spin. It cheers for the jail and says "ooh" for a miss. A whistle opens each wave.
 
+## World 4, toy town, and the robot
+
+| Event | Role | Layers | LUFS | Peak dB | Seconds |
+|---|---|---|---|---|---|
+| tin card on | success | the can clinks, card slides, tock: it stands. Three notes up | -18.9 | -6.7 | 0.8 |
+| tin card off | success | a flop, the can rattles, two notes down. When the wall burns, the fire is heard instead | -21.3 | -5.2 | 0.7 |
+| tin card hits | success | a pull or a dasher: the card slaps on a head, one dizzy head for all, five notes up | -17.1 | -5.2 | 1.3 |
+| tin card bounce | success | the skin of the big toy drum | -19.9 | -5.3 | 0.5 |
+| warn lava | danger | he boils over: bubbles that climb and hurry, the whistle of a kettle, and the shot | -13.3 | -7.1 | 1.7 |
+| warn lid | danger | the lid of the volcano dances, three corks, three whistles that come down. One cue for three balls | -13.7 | -6.8 | 2.4 |
+| robot rise | sign | a fall, a landing in tin, a spring, two claws, four horns, "ta-daa" | -18.3 | -7.2 | 2.2 |
+| robot load | sign | a squeaky tap. Then the belly simmers (`x.lava`), higher and faster the fuller it is, in the group of the dangers | -25.9 | -9.9 | 0.3 |
+| robot shoot | counter | blorp | -22 | -7.3 | 0.5 |
+| robot rest | counter | pffff: empty | -28.2 | -13.9 | 0.8 |
+| robot stick | success | a pancake against a wall, then the crust crackles for 1.3 s, higher and harder | -20.1 | -9 | 1.4 |
+| robot cool | sign | one bell, as on an oven: now you can kick it | -18.8 | -7.4 | 0.7 |
+| robot burn | counter | the card curls up and is gone | -22.1 | -10.7 | 0.7 |
+| robot back | success | four notes up over the hit of the kick: right, back to him! | -19.1 | -6.6 | 0.7 |
+| robot clang | counter | donk, and a tin laugh. No bell, because it does nothing | -24.3 | -7.8 | 1 |
+| robot hurt | success | his belly rings like a bell, the neck wobbles, "oy yoy yoy" | -18.2 | -8.6 | 1 |
+| robot belly | success | a gulp at the stove door and four notes more | -18 | -7.1 | 0.9 |
+| robot full | success | the bell, and the spring runs down, slower and slower | -17.2 | -7.2 | 1.8 |
+| robot rock | counter | a soft plomp | -27.4 | -6.8 | 0.2 |
+| robot stuck | counter | krrrk-doing, krrrk-doing, "huh?" | -23.3 | -7.7 | 1.1 |
+| robot wake | counter | he winds himself up, a laugh | -21.3 | -9.1 | 1.5 |
+| robot slip | counter | the same, slower, over a hush | -21.2 | -9.3 | 1.7 |
+| robot sees it come | sign | entrance: the lump drops off and rolls, "oh nooo" | -20.8 | -8.6 | 1.7 |
+| robot, his own foot | success | entrance: the bell, smaller, and "oy yoy yoy" | -18.8 | -8 | 1 |
+
+Small clocks tick all the time and do not agree. In the rest of the music the spring runs down, then somebody turns the key. The robot walks with a tick and a clank.
+
 A warning that is stopped, by a kick for example, falls silent at once.
 
 `won` and `lost` are music: a fanfare with cheers, or eight soft beats, then silence, then a few drops. `boss` events and `boss.act` go to the file of the boss. Without an event: hidden crooks giggle now and then from where they are, the fountain, the night.

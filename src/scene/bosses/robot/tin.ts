@@ -56,7 +56,17 @@ export function tinFigure(pose: Texture, relief: Texture, u: TinUniforms): Shade
   m.uniforms.uGrain = { value: plain() }; m.uniforms.uGrainDepth.value = 0; return m;
 }
 
-/** Lava outside of him: balls, drops and puddles. */
+/** Lava outside of him: balls, drops and puddles. aCool: x 0 hot to 1 dark, y its own number, so that no two look the same. */
 export function lavaMaterial(uHeat: { value: number }): ShaderMaterial {
-  return clay({ grain: "box", grainScale: 0.6, grainDepth: 0.3, gloss: 0.75, rim: 0.6, color: new Color("#ffffff"), uniforms: { uHeat }, vertexHead: "varying vec3 vRest;", vertexMain: "vRest = position + instanceMatrix[3].xyz * .37;", fragmentHead: `varying vec3 vRest; uniform float uHeat;${LAVA}`, fragmentColor: "vec4 l = lavaAt(vRest * .8); base = l.rgb; glow = l.a * (1. + uHeat);" });
+  return clay({
+    grain: "box", grainScale: 0.6, grainDepth: 0.3, gloss: 0.75, rim: 0.6, color: new Color("#ffffff"), uniforms: { uHeat },
+    vertexHead: "attribute vec2 aCool; varying vec4 vRest;", vertexMain: "vRest = vec4(position + aCool.y, aCool.x);",
+    fragmentHead: `varying vec4 vRest; uniform float uHeat;${LAVA}`,
+    fragmentColor: /* glsl */ `
+  vec4 l = lavaAt(vRest.xyz * .8); base = l.rgb; glow = l.a * (1. + uHeat);
+  // A crust grows from many places at once. In the end only thin cracks are warm, and they breathe.
+  vec3 q = vRest.xyz * 2.6; q += .9 * sin(q.yzx * 1.4 + vec3(.3, 1.9, 4.)); float cell = abs(sin(q.x + .7 * sin(q.z)) + sin(q.y * 1.1) + sin(q.z * .9 + .8 * sin(q.x))) / 3.;
+  float cool = vRest.w, wide = mix(1.05, .045, pow(cool, .55)), crust = smoothstep(wide - .035, wide + .035, cell) * smoothstep(0., .08, cool); vec3 rock = mix(vec3(.075, .060, .075), vec3(.020, .017, .026), smoothstep(.0, .5, cell)) * (.7 + .7 * grain.b);
+  float warm = mix(1., .62 + .30 * sin(uTime * 3.), cool); base = mix(mix(base, vec3(1., .36, .03), cool * .8), rock, crust); glow = mix(glow * warm + cool * .6, 0., crust); gloss = mix(gloss, .42, crust);`,
+  });
 }

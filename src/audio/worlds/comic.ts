@@ -1,6 +1,7 @@
 import type { WorldSound } from "../kinds.ts";
 import { HERO } from "../music/motif.ts";
 import { drops, drum, figure, sing, stab, tune, walk } from "../music/score.ts";
+import { inCrowd } from "./moment.ts";
 
 /** The printed comic is a chase at night: a bass that walks, fingers that snap, a trumpet with a rubber cup, and a brass section that jumps out from behind a corner. 141 beats per minute, so one turn of the spin is four beats. */
 export const comic: WorldSound = {
@@ -35,6 +36,7 @@ export const comic: WorldSound = {
   },
   air(d) { d.bed("press", 1); },
   tell(d, e, s) {
+    if (e.type === "squashed" && inCrowd(e, s)) return true;
     if (e.type === "propOn") { d.say("panel.shut", "reward", { from: e.pos }); d.notes("vibes", [72, 79], 0.08, { gain: 0.8, delay: 0.24 }); return true; }
     if (e.type === "propOff") { d.say("panel.open", "reward", { from: e.pos }); d.notes("vibes", [79, 84], 0.08, { gain: 0.7, delay: 0.24 }); return true; }
     if (e.type === "bounce") { d.say("panel.bounce", "reward", { from: e.pos }); d.notes("vibes", [76, 79, 84], 0.05, { gain: 0.9 }); return true; }

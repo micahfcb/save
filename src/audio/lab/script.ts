@@ -111,12 +111,21 @@ const pitchStage = (t: number, n: number, last: boolean): Item[] => [
   act(t + 12.6, "gulp"), tells(t + 13.2, "full", (b) => { b.act = "dizzy"; b.x.mouth = 0; }), ...catchOne(t + 14, -1, "jail", false, -1).filter((i) => i.t > t + 15.7),
   ...(last ? [] : [act(t + 19.4, "slip"), act(t + 21.4, "drift", { stage: n + 1 })]),
 ];
+const robotStage = (t: number, n: number, last: boolean): Item[] => [
+  act(t + 0.1, "load", { t: 0, dur: 1.9 }), ...[0.4, 0.8, 1.2, 1.6].map((s) => ({ t: t + s, do: (g: GameState) => { g.boss!.x.lava = s / 1.9; } })), warn(t + 2, 900 + n, "aim", false, 1.5, "m0"), act(t + 3.5, "shoot"), tells(t + 4.2, "stick", (b) => { b.x.lava = 0; }), act(t + 4.3, "rest"), tells(t + 5.5, "cool", part(4, "ready")),
+  { t: t + 6, do: () => [{ type: "kick", unit: 0 }] }, { t: t + 6.4, do: (g) => { g.boss!.parts![4].act = "back"; return [{ type: "ballHit", unit: -6, pos: [0, 1, 0], row: 1 }, { type: "boss", what: "back", pos: [0, 1, 0], stage: n }]; } },
+  ...(n > 1 ? [{ t: t + 6.9, do: (g: GameState): GameEvent[] => { g.boss!.act = "hurt"; return [{ type: "ballHit", unit: -1, pos: g.boss!.pos, row: 1 }, { type: "boss", what: "belly", pos: g.boss!.pos, stage: n }]; } }, act(t + 8.1, "stroll"), warn(t + 8.6, 910 + n, "erupt", true, 2.29, "m1"), ...[10.9, 11.1, 11.3].map((s) => tells(t + s, "rock"))] : [act(t + 8, "stroll"), tells(t + 9, "clang")]),
+  { t: t + 13, do: (g) => { const b = g.boss!; b.act = "dizzy"; b.parts![4].act = "none"; return [{ type: "ballHit", unit: -1, pos: b.pos, row: 1 }, { type: "dizzy", unit: -1, pos: b.pos }, { type: "boss", what: "full", pos: b.pos, stage: n }]; } }, ...catchOne(t + 14, -1, "jail", false, -1).filter((i) => i.t > t + 15.7),
+  ...(last ? [] : [act(t + 19.4, "slip"), act(t + 21.4, "stroll", { stage: n + 1 })]),
+];
+/** The parts of the robot by the rules. */
+export const ROBOT = ["shot", "high1", "high2", "high3", "lump1", "lump2", "lump3", "lump4", "lump5"];
 /** A boss as the sound sees him. */
-export const bossAt = (id: Boss["id"], act: string, parts: readonly string[] = [], stage = 1): Boss => ({ id, pos: [0, 0, -6], vel: [0, 0, 0], heading: 0, stage, act, t: 0, dur: 0, size: 1, solid: 0, x: { lit: 0, free: 4, nose: 0, mouth: 0 }, parts: parts.map((p, i) => ({ id: p, pos: [-3 + 2 * i, 0, -6] as V3, heading: 0, act: "word", t: 0, dur: 0 })) });
+export const bossAt = (id: Boss["id"], act: string, parts: readonly string[] = [], stage = 1): Boss => ({ id, pos: [0, 0, -6], vel: [0, 0, 0], heading: 0, stage, act, t: 0, dur: 0, size: 1, solid: 0, x: { lit: 0, free: 4, nose: 0, mouth: 0, lava: 0 }, parts: parts.map((p, i) => ({ id: p, pos: [-3 + 2 * i, 0, -6] as V3, heading: 0, act: "word", t: 0, dur: 0 })) });
 /** The bosses of the worlds, and how they begin. */
 const SHOWS = {
   painting: { boss: "ghost", stage: ghostStage, parts: [], intro: ["rise", "show", "startled"] }, comic: { boss: "word", stage: wordStage, parts: ["b", "o", "s1", "s2"], intro: ["rise", "sneeze", "march"] },
-  popup: { boss: "pitch", stage: pitchStage, parts: ["flag1", "flag2", "flag3", "flag4", "ball"], intro: ["rise", "show", "drift"] },
+  popup: { boss: "pitch", stage: pitchStage, parts: ["flag1", "flag2", "flag3", "flag4", "ball"], intro: ["rise", "show", "drift"] }, tin: { boss: "robot", stage: robotStage, parts: ROBOT, intro: ["rise", "show", "stroll"] },
 } as const;
 
 export function wholeLevel(world: keyof typeof SHOWS = "painting"): Scene {

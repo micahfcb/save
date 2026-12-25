@@ -144,7 +144,7 @@ export type Boss = {
   parts?: { id: string; pos: V3; heading: number; act: string; t: number; dur: number }[];
 };
 
-export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. */ on: number; /** Seconds left, 0 to 1. */ left: number; /** A wall of card in world 4: 1 a lump of cooled lava sticks in it, 2 it is burned and stops nothing. */ lava?: number };
+export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. */ on: number; /** Seconds left, 0 to 1. */ left: number; /** A wall of card in world 4: 1 a lump of cooled lava sticks in it, 2 it is burned and stops nothing. */ lava?: number; /** 0 to 1: the lump has just landed and glows, or it is dark and can be kicked. */ cool?: number };
 
 export type Phase = "intro" | "wave" | "release" | "bossIntro" | "boss" | "won" | "lost";
 export type Button = "kick" | "bomb" | "grab" | "toss" | "none";

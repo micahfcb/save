@@ -11,8 +11,8 @@ import { createCamera, run as play } from "../src/sim/players/run.ts";
 import { WORLDS } from "../src/worlds/index.ts";
 import { active, input, put, run, setup, units } from "./help/sim.ts";
 
-const READY: WorldId[] = ["painting", "comic", "popup"];
-const PALS: Partial<Record<WorldId, number>> = { painting: 3, comic: 18, popup: 33 };
+const READY: WorldId[] = ["painting", "comic", "popup", "tin"];
+const PALS: Partial<Record<WorldId, number>> = { painting: 3, comic: 18, popup: 33, tin: 42 };
 
 for (const world of READY) test(`${world}: whoever only stands there, or only hammers the button, loses in the end`, () => {
   for (const who of ["none", "masher"]) {

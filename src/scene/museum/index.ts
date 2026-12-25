@@ -3,7 +3,7 @@
  * artwork, and `jump` sends the heroes through a canvas. Shapes come from art/world/museum.py. The room is as long as LEVELS and
  * COMING need, but only the pieces near the camera exist: they move along with it.
  */
-import { DataTexture, InstancedMesh, Matrix4, PerspectiveCamera, Scene, Vector3, type BufferGeometry, type Material, type Object3D, type Texture } from "three";
+import { BufferAttribute, BufferGeometry, Color, DataTexture, InstancedMesh, Matrix4, PerspectiveCamera, Scene, Vector3, type Material, type Object3D, type Texture } from "three";
 import { HERO_H, type GameState, type LevelSetup, type MuseumView, type ScenePart, type Tier, type Unit, type V3, type WorldId } from "../../contract.ts";
 import { COMING, LEVELS, WORLDS } from "../../worlds/index.ts";
 import { createContact } from "../contact.ts";
@@ -15,6 +15,8 @@ import { createCanvas, DEEP, HIGH, MIDDLE, WIDE, type Canvas } from "./canvas.ts
 
 /** Metres between two artworks, and the width of one piece of wall. */
 const SPACE = 6.6, BAY = 4.4, PIECES = 9;
+/** Below this shape of the screen the camera stands so far back that it sees the ceiling, and three more pieces of floor. */
+const UPRIGHT = 1.3, NEAR = 3;
 const FOV = 38, FLAT = 2 * Math.tan(FOV * Math.PI / 360);
 /** The frames hang a little in front of the rolled moulding. */
 const HANG = DEEP - 0.09;
@@ -27,7 +29,34 @@ const LAMPS = "col += base * (spotLight(vWorld, nn) - vWarm) * mix(1., shade, .6
 /** Shade that the frames throw on the wall, and shade in the corner between wall and floor. */
 const wallShade = (count: number) => `float at = vWorld.x - clamp(floor(vWorld.x / ${SPACE.toFixed(1)} + .5), 0., ${(count - 1).toFixed(1)}) * ${SPACE.toFixed(1)}; vec2 q = abs(vec2(at, vWorld.y - ${(MIDDLE - 0.16).toFixed(2)})) - vec2(1.95, 1.35);
   col *= 1. - .62 * (1. - smoothstep(0., .34, length(max(q, 0.)))) * smoothstep(-.1, .05, .12 - vWorld.z); col *= .45 + .55 * smoothstep(0., .5, vWorld.y); col *= 1. - .8 * smoothstep(3.9, 5.2, vWorld.y);`;
+/** The ceiling shares the lacquer of the frames, but it does not shine: glints there would lie under the title and the buttons. */
+const DULL = "col = mix(col, base * vec3(.62, .52, .50), smoothstep(5., 5.12, vWorld.y));";
 const FLOOR = "col *= .30 + .70 * smoothstep(.05, .9, vWorld.z);";
+
+/**
+ * What only an upright screen shows, because the camera stands far back there: the edge of the wall, and a ceiling of dark wood with beams.
+ * It is dim and calm, because titles and buttons lie on top of it. Its height, how far it reaches into the room, half its length, and from beam to beam, in metres.
+ */
+const TOP = 5.75, REACH = 20, HALF = 13.2, BEAM = 2.2;
+const BOARD = new Color("#54382f"), WOOD = new Color("#80523a"), TRIM = new Color("#cfae80");
+
+/** The room repeats every 4.4 m, so it can go along with the camera like the wall does. */
+function ceiling(): BufferGeometry {
+  const p: number[] = [], n: number[] = [], c: number[] = [], index: number[] = [];
+  const quad = (at: number[][], normal: number[], color: Color, tones = [1, 1, 1, 1]) => { const i = p.length / 3; at.forEach((q, k) => { p.push(...q); n.push(...normal); c.push(color.r * tones[k], color.g * tones[k], color.b * tones[k]); }); index.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+  /** Front, bottom and back of a bar along the wall. The sides show only on short ones. */
+  const bar = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: Color, tone: number, ends = false) => {
+    quad([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], [0, 0, 1], color, [tone, tone, tone * 0.6, tone * 0.6]); quad([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], [0, -1, 0], color, Array(4).fill(tone * 0.9)); quad([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], [0, 0, -1], color, Array(4).fill(tone * 0.6));
+    if (ends) for (const s of [-1, 1]) { const x = s < 0 ? x0 : x1, a = s < 0 ? z0 : z1, b = s < 0 ? z1 : z0; quad([[x, y0, a], [x, y0, b], [x, y1, b], [x, y1, a]], [s, 0, 0], color, Array(4).fill(tone * 0.7)); }
+  };
+  // The lamps light the wall side. Toward the eye it gets darker.
+  const light = (z: number) => 0.30 + 0.85 * Math.exp(-z / 5);
+  for (let z = 0; z < REACH; z += BEAM) { const a = light(z), b = light(z + BEAM); quad([[-HALF, TOP, z], [HALF, TOP, z], [HALF, TOP, z + BEAM], [-HALF, TOP, z + BEAM]], [0, -1, 0], BOARD, [a, a, b, b]); if (z > 0) bar(-HALF, HALF, TOP - 0.34, TOP, z - 0.17, z + 0.17, WOOD, light(z)); }
+  // A step of light wood where the wall ends, on small brackets.
+  bar(-HALF, HALF, 5.45, 5.60, -0.1, 0.20, TRIM, 0.62); bar(-HALF, HALF, 5.60, TOP, -0.1, 0.34, TRIM, 0.8); for (let x = -HALF + 1.1; x < HALF; x += 2.2) bar(x - 0.13, x + 0.13, 5.12, 5.45, -0.1, 0.18, WOOD, 1.1, true);
+  const g = new BufferGeometry(), set = (name: string, data: number[], size: number) => g.setAttribute(name, new BufferAttribute(new Float32Array(data), size)), count = p.length / 3;
+  set("position", p, 3); set("normal", n, 3); set("color", c, 3); set("uv", Array(count * 2).fill(0), 2); set("aGlow", Array(count).fill(0), 1); g.setIndex(index); return g;
+}
 
 export type Museum = {
   space: Scene; camera: PerspectiveCamera; bytes: number;
@@ -59,9 +88,10 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
   // The cloth breathes, and sometimes something pushes it from behind.
   const linen = own(matte(relief, { ...smooth, grainDepth: 0.12, gloss: 0.05, side: 2, fragmentEnd: `${LAMPS} col *= .42 + .75 * smoothstep(-.55, .45, nn.x) * (.6 + .4 * smoothstep(.6, 3.4, vWorld.y));`, vertexMain: `{ float free = 1. - smoothstep(1., 3.6, p.y), mine = floor(p.x / ${SPACE.toFixed(1)} + .5), beat = fract(uTime * .13 + mine * .37), push = smoothstep(.0, .04, beat) * (1. - smoothstep(.10, .20, beat)); vec2 to = vec2(p.x - mine * ${SPACE.toFixed(1)} - .5 * sin(floor(uTime * .13 + mine * .37) * 2.4), p.y - 2.1); p.z += .025 * free * sin(uTime * 1.1 + p.x * 2.2 + p.y) + .30 * push * exp(-dot(to, to) * 2.6); }` }));
   const add = (name: string, material: Material, n: number, g: BufferGeometry = pack.geometry(name)): InstancedMesh => { const m = new InstancedMesh(g, material, Math.max(1, n)); m.count = n; m.name = name; m.frustumCulled = false; space.add(m); meshes.push(m); return m; };
-  const walls = add("bay", wall, PIECES), floors = add("floor", planks, PIECES * 2), goldFrames = add("frame", gold, count), lamps = add("lamp", body, count), cloths = add("cloth", linen, COMING.length), posts = add("post", body, COMING.length * 2), ropes = add("rope", body, COMING.length), benches = add("bench", body, count);
+  const walls = add("bay", wall, PIECES), floors = add("floor", planks, PIECES * 2 + NEAR), goldFrames = add("frame", gold, count), lamps = add("lamp", body, count), cloths = add("cloth", linen, COMING.length), posts = add("post", body, COMING.length * 2), ropes = add("rope", body, COMING.length), benches = add("bench", body, count);
   /** The frame of each artwork: its mesh and its place in it. Open worlds with a frame of their own have one mesh each. Below a cloth hangs the gilded one, which is flat enough for it. */
-  const black = own(lacquer(LAMPS)), special = new Map(seen.filter(hasFrame).map((w) => [w, add(`frame-${w}`, black, worlds.filter((x) => x === w).length, emptyFrame())])), used = new Map<InstancedMesh, number>(), frames = worlds.map((w) => { const mesh = special.get(w) ?? goldFrames, i = used.get(mesh) ?? 0; used.set(mesh, i + 1); return { mesh, i }; }); goldFrames.count = used.get(goldFrames) ?? 0;
+  const black = own(lacquer(`${LAMPS} ${DULL}`)), special = new Map(seen.filter(hasFrame).map((w) => [w, add(`frame-${w}`, black, worlds.filter((x) => x === w).length, emptyFrame())])), used = new Map<InstancedMesh, number>(), frames = worlds.map((w) => { const mesh = special.get(w) ?? goldFrames, i = used.get(mesh) ?? 0; used.set(mesh, i + 1); return { mesh, i }; }); goldFrames.count = used.get(goldFrames) ?? 0;
+  const roof = add("ceiling", black, 1, ceiling());
   const m = new Matrix4(), v = new Vector3(), put = (mesh: InstancedMesh, i: number, x: number, y: number, z: number, turn = 0) => { mesh.setMatrixAt(i, m.makeRotationY(turn).setPosition(x, y, z)); mesh.instanceMatrix.needsUpdate = true; };
   worlds.forEach((_, i) => { put(lamps, i, i * SPACE, 0, 0); put(benches, i, (i + 0.5) * SPACE, 0, 1.0); });
   COMING.forEach((_, i) => { const x = (open + i) * SPACE; put(cloths, i, x, 0, 0); put(ropes, i, x, 0, 1.75); put(posts, i * 2, x - 1.1, 0, 1.75); put(posts, i * 2 + 1, x + 1.1, 0, 1.75); });
@@ -97,7 +127,7 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
       look.uKey.value.set(-0.45, 0.62, 0.64).normalize(); look.uKeyColor.value.setRGB(0.40, 0.34, 0.32); look.uFillUp.value.setRGB(0.17, 0.15, 0.22); look.uFillDown.value.setRGB(0.18, 0.10, 0.07); look.uFront.value.setRGB(0.2, 0.17, 0.18); look.uRimColor.value.setRGB(0.55, 0.7, 1.1);
       look.uHazeColor.value.setRGB(0.03, 0.028, 0.05); look.uHazeKey.value.setRGB(0.03, 0.028, 0.05); look.uHaze.value.set(0.05, 9, 0.8); look.uSkyLow.value.setRGB(0.5, 0.34, 0.2); look.uSkyHigh.value.setRGB(0.16, 0.12, 0.16); look.uGrade.value.set(1.04, 1.06, 0.42, 1); look.uShadeInk.value.set(0.012, 0.018, 0.075, 0); look.uSee.value.w = 0;
     },
-    resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); const upright = camera.aspect < UPRIGHT; roof.count = upright ? 1 : 0; floors.count = PIECES * 2 + (upright ? NEAR : 0); },
     show(view, next) {
       if (!met) met = fresh = true; mode = next; at = Math.max(0, Math.min(count - 1, view.selected)); state.units = next === "title" ? crew.slice(0, 2) : crew.slice(0, 2 + Math.min(3, view.pals));
       canvases.forEach((c, i) => c.lit(view.open?.[i] ?? i < view.unlocked ? 1 : 0));
@@ -109,7 +139,7 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
       beat += dt; const p = beat % 4.6, wild = at < open ? step(0.6, 0.9, p) * (1 - step(1.5, 2.3, p)) * (calm() ? 0.15 : mode === "title" ? 1 : 0.35) : 0; shake = jumping < 0 ? wild : 0;
       for (let i = 0; i < count; i++) { const s = i === at ? shake : 0; canvases[i]?.stir(i === at ? 0.10 + shake : 0); frameMove(i, Math.sin(time * 47) * 0.012 * s, Math.abs(Math.sin(time * 39)) * 0.018 * s, Math.sin(time * 31) * 0.016 * s); }
       // Walls and floors go along with the camera, always on their own grid. So do the six lights.
-      const middle = Math.round(camera.position.x / BAY); for (let i = 0; i < PIECES; i++) { const x = (middle + i - (PIECES >> 1)) * BAY; put(walls, i, x, 0, 0); put(floors, i, x, 0, 0); put(floors, i + PIECES, x, 0, 6.58); }
+      const middle = Math.round(camera.position.x / BAY); for (let i = 0; i < PIECES; i++) { const x = (middle + i - (PIECES >> 1)) * BAY; put(walls, i, x, 0, 0); put(floors, i, x, 0, 0); put(floors, i + PIECES, x, 0, 6.58); } for (let i = 0; i < NEAR; i++) put(floors, PIECES * 2 + i, (middle + i - 1) * BAY, 0, 13.16); put(roof, 0, middle * BAY, 0, 0);
       const first = Math.max(0, Math.min(count - 6, Math.round(camera.position.x / SPACE) - 2)); for (let i = 0; i < 6; i++) { const n = first + i, on = n < count ? (n < open ? 1 : 0.5) : 0; look.uSpot.value[i].set(n * SPACE, 3.6, 1.35, on * (n === at ? 0.85 - 0.10 * shake * Math.sin(time * 40) : 0.6)); look.uSpotLook.value[i].set(2.9, 1.95, 1.05, 2.7); }
       for (let i = 0; i < COMING.length; i++) for (const s of [-1, 1]) shadeUnder([(open + i) * SPACE + s * 1.1, 0, 1.75], 0.24, 0.8); for (let i = 0; i < count; i++) shadeUnder([(i + 0.5) * SPACE, 0, 1], 0.75, 0.7);
       cast.frame(dt, state, [], 1, time); contact.frame(state, 1);
@@ -133,7 +163,7 @@ export async function createMuseum(tier: Tier, rest: (done: number) => Promise<v
       ...views.slice(1).map(async (name) => { const t = await photo(name); if (gone) { t.dispose(); return; } photos.push(t); LEVELS.forEach((l, i) => { if (viewOf(l) === name) canvases[i].photo(t); }); }),
       ...[...special].map(async ([w, mesh]) => { const g = await loadFrame(w); if (gone) { g.dispose(); return; } mesh.geometry.dispose(); mesh.geometry = g; }),
     ]).then(() => {}).catch((e) => { rest_ = undefined; throw e; }),
-    dispose() { gone = true; cast.clear(); contact.dispose(); for (const mesh of special.values()) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, ...photos]) x.dispose(); relief.dispose(); pack.dispose(); },
+    dispose() { gone = true; cast.clear(); contact.dispose(); for (const mesh of [...special.values(), roof]) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, ...photos]) x.dispose(); relief.dispose(); pack.dispose(); },
   };
   goals(); return self;
 }

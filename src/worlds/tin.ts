@@ -4,10 +4,10 @@ import type { Pose, PropSpec, WorldSpec } from "../contract.ts";
  * A toy town of cardboard and printed tin inside an open box, with a cardboard volcano behind it.
  *
  * The trick: sheets of card lie flat on the ground, each with the ring of a tin can. Grab pulls it up into a wall (`on`).
- * A wall stops lava, and the lava cools there.
+ * A wall stops lava, and the lava cools there. It is a little higher than a hero, and no higher, so that the player sees over it how full the robot is.
  */
 function card(id: string, at: Pose, ring: [number, number], up = false, w = 4.6): PropSpec {
-  return { id, kind: "tab", pos: [ring[0], 0, ring[1]], r: 1.5, start: up, solid: { look: "card-wall", w, d: 0.5, h: 2.6, off: null, on: at } };
+  return { id, kind: "tab", pos: [ring[0], 0, ring[1]], r: 1.5, start: up, solid: { look: "card-wall", w, d: 0.5, h: 1.95, off: null, on: at } };
 }
 
 export const tin: WorldSpec = {

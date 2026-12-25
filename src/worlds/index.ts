@@ -6,7 +6,11 @@ import { tin } from "./tin.ts";
 
 export type Level = { world: WorldId; round: 1 | 2 | 3 };
 /** Finished levels in playing order. A level that is not here cannot be reached. */
-export const LEVELS: Level[] = [{ world: "painting", round: 1 }, { world: "comic", round: 1 }, { world: "popup", round: 1 }, { world: "painting", round: 2 }];
+export const LEVELS: Level[] = [
+  { world: "painting", round: 1 }, { world: "comic", round: 1 }, { world: "popup", round: 1 },
+  { world: "painting", round: 2 }, { world: "comic", round: 2 }, { world: "popup", round: 2 },
+  { world: "painting", round: 3 }, { world: "comic", round: 3 }, { world: "popup", round: 3 },
+];
 /** Artworks that hang covered with a cloth in the museum. */
 export const COMING: WorldId[] = ["tin"];
 export const WORLDS: Partial<Record<WorldId, WorldSpec>> = { painting, comic, popup, tin };

@@ -1,6 +1,6 @@
 /**
- * The walls of card that fold up, in all their states: flat, up, with a lump of cooled lava in them, and burned down to a stub with ash.
- * The rules say which one (PropState.lava). This part adds the time between: the lump swells and cools, and the hole eats its way outward.
+ * The walls of card that fold up, in all their states: flat, up, scorched where lava has hit them, and burned down to a stub with ash. The lump itself belongs to the robot (bosses/robot.ts).
+ * The rules say which one (PropState.lava). This part adds the time between: the scorch spreads, and the hole eats its way outward.
  */
 import { DynamicDrawUsage, InstancedBufferAttribute, Matrix4, type InstancedMesh, type Texture } from "three";
 import type { GameEvent, GameState, WorldSpec } from "../../../contract.ts";
@@ -10,11 +10,11 @@ import { createCast } from "./cast.ts";
 import { toy } from "./toy.ts";
 import { buildCard } from "./town.ts";
 
-/** Seconds until a lump has its size, until it is cold, and until a wall is burned. Then until a new sheet has dropped to the ground, and from how high in meters. */
-const SWELL = 0.35, COOL = 2.6, BURN = 1.5, DROP = 0.45, ABOVE = 1.6;
+/** Seconds until the scorch has its size, until the edge of the hole is cold, and until a wall is burned. Then until a new sheet has dropped to the ground, and from how high in meters. */
+const SWELL = 0.35, COOL = 1.3, BURN = 1.5, DROP = 0.45, ABOVE = 1.6;
 export function createCards(spec: WorldSpec, print: Texture, grain: Texture): { meshes: InstancedMesh[]; frame(dt: number, state: GameState, events: GameEvent[]): void; dispose(): void } {
   const moving = createMoving(spec), { w, h } = spec.props[0].solid!, shape = buildCard(w, h), material = toy(print, grain, { MOVES: "1" }), cards = movingMesh(moving.things, shape, material); cards.mesh.name = "cards";
-  /** x: 0 to 1 how big the lump is, y: 0 to 1 how far the wall is burned, z: 0 to 1 how hot it still is. */
+  /** x: 0 to 1 how far the scorch has spread, y: 0 to 1 how far the wall is burned, z: 0 to 1 how hot it still is. */
   const lava = new InstancedBufferAttribute(new Float32Array(moving.things.length * 3), 3); lava.setUsage(DynamicDrawUsage); shape.setAttribute("aLava", lava);
   const cast = createCast(moving.things, w, h), up = moving.things.map(({ spec: p }) => { const { pos, turn } = p.solid!.on!; return put(pos[0], pos[1], pos[2], turn); }), flat = up.map((m) => m.clone().multiply(new Matrix4().makeRotationX(-Math.PI / 2))), low = new Matrix4();
   /** Seconds since a new sheet came in the place of a burned one. */
@@ -24,8 +24,8 @@ export function createCards(spec: WorldSpec, print: Texture, grain: Texture): { 
     frame(dt, state, events) {
       moving.frame(dt, state, events);
       moving.things.forEach((t, i) => {
-        const now = state.props.find((p) => p.id === t.spec.id)?.lava ?? 0, before = lava.getY(i), lump = now ? Math.min(1, lava.getX(i) + dt / SWELL) : 0, burnt = now > 1 ? Math.min(1, before + dt / BURN) : 0;
-        const hot = !now ? 1 : now > 1 && burnt < 1 ? 1 : Math.max(0, lava.getZ(i) - dt / COOL); lava.setXYZ(i, lump, burnt, hot);
+        const now = state.props.find((p) => p.id === t.spec.id)?.lava ?? 0, before = lava.getY(i), scorch = now ? Math.min(1, lava.getX(i) + dt / SWELL) : 0, burnt = now > 1 ? Math.min(1, before + dt / BURN) : 0;
+        const hot = !now ? 1 : now > 1 && burnt < 1 ? 1 : Math.max(0, lava.getZ(i) - dt / COOL); lava.setXYZ(i, scorch, burnt, hot);
         // A burned wall does not fall over. Its stub stays where it stood.
         if (now > 1) t.at.copy(up[i]);
         // A new sheet drops down flat. It never stands there first, whatever the rules say about `on` in the same step.

@@ -1,6 +1,7 @@
 import type { WorldSound } from "../kinds.ts";
 import { HERO, HERO_CHORDS, later } from "../music/motif.ts";
 import { drops, drum, figure, ground, hold, sing, tune } from "../music/score.ts";
+import { inCrowd } from "./moment.ts";
 import { painting as place } from "../../worlds/painting.ts";
 
 const fountain = place.solids.find((s) => s.id === "fountain")!.pos;
@@ -38,6 +39,7 @@ export const painting: WorldSound = {
   },
   air(d) { d.bed("night", 1); d.bed("fountain", 1, fountain); },
   tell(d, e, s) {
+    if (e.type === "squashed" && inCrowd(e, s)) return true;
     if (e.type === "propOn") { d.say("lanternOn", "reward", { from: e.pos }); d.notes("celesta", [79, 84, 88], 0.07, { gain: 0.8, delay: 0.1 }); return true; }
     if (e.type === "propOff") { d.say("lanternOff", "crook", { from: e.pos }); d.notes("celesta", [79, 74], 0.12, { gain: 0.5 }); return true; }
     // The kick went through him, and now the sign points at a lantern. So does the ear.

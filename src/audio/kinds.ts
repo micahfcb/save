@@ -7,8 +7,8 @@ import type { Play } from "./voices.ts";
 export type Desk = {
   /** Plays a sound, a little different each time. `from` is where it happens, `delay` in seconds. */
   say(name: string, group: Play["group"], more?: Partial<Play> & { from?: V3; delay?: number }): void;
-  /** An endless sound at a place, 0 to 1. Call it in every frame. */
-  bed(name: string, level: number, from?: V3, rate?: number): void;
+  /** An endless sound at a place, 0 to 1. Call it in every frame. In the group "danger" no warning makes it smaller. */
+  bed(name: string, level: number, from?: V3, rate?: number, group?: "world" | "danger"): void;
   /** Notes of the chord that sounds now, near these MIDI heights, `gap` seconds apart. */
   notes(inst: string, near: number[], gap: number, more?: { gain?: number; delay?: number; length?: number; group?: Play["group"] }): void;
   /** Lowers the music and the world for a big moment. */

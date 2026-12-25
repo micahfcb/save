@@ -5,8 +5,8 @@ import { put } from "../../home/models.ts";
 import { dice } from "../painting/plan.ts";
 import { INKS } from "./prints.ts";
 import type { Stream } from "./lava.ts";
-import { HIGH, LUMP_AT, WALL } from "./size.ts";
-import { ASH, Bench, box, CARD, CUT, FLUTE, ink, LUMP, rounded, TAPE, TIN, torn, WOOL, type P2, type Style } from "./shape.ts";
+import { HIGH, WALL } from "./size.ts";
+import { ASH, Bench, box, CARD, CUT, FLUTE, ink, rounded, TAPE, TIN, torn, WOOL, type P2, type Style } from "./shape.ts";
 
 const RAW: Style = { is: CARD }, painted = (hex: string, paint = 1): Style => ({ is: CARD, tint: ink(hex), paint }), enamel = (hex: string): Style => ({ is: TIN, tint: ink(hex) });
 const turned = (x: number, y: number, z: number, about: "x" | "y" | "z", a: number) => new Matrix4()[`makeRotation${about.toUpperCase() as "X" | "Y" | "Z"}`](a).setPosition(x, y, z);
@@ -114,17 +114,16 @@ export function buildTown(spec: WorldSpec): { shape: BufferGeometry; streams: St
   for (const s of spec.solids) { const w = s.shape.kind === "box" ? s.shape.w : s.shape.r * 2, d = s.shape.kind === "box" ? s.shape.d : s.shape.r * 2; make[s.look](s, put(s.pos[0], 0, s.pos[2], s.turn), w, d); }
   carton(b); edge(b); const streams = volcano(b); return { shape: b.done(), streams };
 }
-const LUMP_R = 0.56;
-/** The wall that folds up: a sheet with a painted front, a torn upper edge, tape, two struts behind, and its cut waves. The foot is the origin. */
+/** How far the piece torn out of the upper edge reaches: half its width above and below, and its depth. The player looks through it at the robot. */
+const GAP = { top: 0.86, foot: 0.42, deep: 0.5 };
+/** The wall that folds up: a sheet with a painted front, a torn upper edge with a gap in the middle, tape, and its cut waves. The foot is the origin. */
 export function buildCard(w: number, h: number): BufferGeometry {
-  const b = new Bench(), k = w / 2, line: P2[] = [[-k, 0], [k, 0], [k, h - 0.18], ...torn([k, h - 0.12], [-k, h - 0.05], 22, 0.1, 3), [-k, h - 0.1]];
+  const b = new Bench(), k = w / 2, line: P2[] = [[-k, 0], [k, 0], [k, h - 0.18], ...torn([k, h - 0.12], [GAP.top, h - 0.02], 8, 0.08, 3), ...torn([GAP.top, h - 0.04], [GAP.foot, h - GAP.deep], 5, 0.07, 6), ...torn([GAP.foot, h - GAP.deep], [-GAP.foot, h - GAP.deep + 0.04], 6, 0.07, 7), ...torn([-GAP.foot, h - GAP.deep], [-GAP.top, h], 5, 0.07, 8), ...torn([-GAP.top, h], [-k, h - 0.05], 8, 0.08, 5), [-k, h - 0.1]];
   b.sheet(line, 0.2, { is: CARD, paint: 0.97, print: "cover" }, RAW);
   // The upper sheet is torn off at a corner, and the waves inside lie open.
-  b.place(new Matrix4().makeTranslation(0, 0, 0.108)).sheet([[k - 1.5, h - 0.2], ...torn([k - 1.5, h - 0.3], [k - 0.08, h - 1.15], 12, 0.12, 9), [k - 0.06, h - 1.1], [k - 0.06, h - 0.2]], 0, { is: CARD, paint: 1, tint: ink("#dcc39b") });
-  b.place(new Matrix4().makeTranslation(k - 0.62, h - 0.62, 0.13).multiply(new Matrix4().makeRotationZ(Math.PI / 2))).waves(0.7, 6, 0.03, (q) => ({ y: 0.5 - q, z: 0, ny: 0, nz: 1 }), { is: FLUTE });
-  for (const x of [-k + 0.9]) b.place(new Matrix4().makeTranslation(x, h - 0.5, 0.115)).sheet([[-0.8, 0], [0.8, 0.1], ...torn([0.8, 0.1], [0.78, 0.5], 5, 0.05, 2), [0.78, 0.5], [-0.8, 0.4], ...torn([-0.8, 0.4], [-0.8, 0], 5, 0.05, 4)], 0, { is: TAPE });
-  // Cooled lava: a round dark lump, right for a kick. It sticks through the card, so both sides see it. It has no size until the rules say so.
-  b.place(new Matrix4().makeTranslation(...LUMP_AT)).lathe(Array.from({ length: 10 }, (_, i): P2 => { const a = i / 9 * Math.PI; return [Math.max(0.001, Math.sin(a) * LUMP_R * (1 + 0.05 * Math.sin(i * 4.1))), -Math.cos(a) * LUMP_R * 0.94]; }), 16, { is: LUMP });
+  b.place(new Matrix4().makeTranslation(0, 0, 0.108)).sheet([[k - 1.2, h - 0.2], ...torn([k - 1.2, h - 0.27], [k - 0.08, h - 0.9], 10, 0.1, 9), [k - 0.06, h - 0.86], [k - 0.06, h - 0.2]], 0, { is: CARD, paint: 1, tint: ink("#dcc39b") });
+  b.place(new Matrix4().makeTranslation(k - 0.48, h - 0.5, 0.13).multiply(new Matrix4().makeRotationZ(Math.PI / 2))).waves(0.5, 5, 0.03, (q) => ({ y: 0.5 - q, z: 0, ny: 0, nz: 1 }), { is: FLUTE });
+  b.place(new Matrix4().makeTranslation(-k + 0.7, h - 0.5, 0.115)).sheet([[-0.6, 0], [0.6, 0.08], ...torn([0.6, 0.08], [0.58, 0.42], 5, 0.05, 2), [0.58, 0.42], [-0.6, 0.34], ...torn([-0.6, 0.34], [-0.6, 0], 5, 0.05, 4)], 0, { is: TAPE });
   // Flakes of ash, hidden until the wall is burned.
   const r = dice(41); for (let i = 0; i < 80; i++) { const x = (r() - 0.5) * w * 1.1, z = (r() - 0.5) * (r() < 0.4 ? 2.4 : 1.1), s = 0.07 + r() * 0.16, a = r() * 6; b.place(new Matrix4().makeTranslation(x, 0.05 + r() * 0.05, z).multiply(new Matrix4().makeRotationY(a))).quad([-s, 0, s * 0.7], [s, 0.03 * r(), s * 0.6], [s * 0.7, 0.05 * r(), -s * 0.7], [-s * 0.8, 0.02, -s * 0.5], { is: ASH }); }
   return b.done();

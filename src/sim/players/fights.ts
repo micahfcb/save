@@ -141,4 +141,37 @@ function pitch(k: Kit): void {
   else if (dist(b.pos) < 6) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
 }
 
-export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch };
+function robot(k: Kit): void {
+  const { s, a, style, dist, goTo, go, shootAt, noticed } = k;
+  const b = s.boss!;
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  const near = (list: { pos: V3 }[]) => list.sort((p, q) => dist(p.pos) - dist(q.pos))[0];
+  const lumps = b.parts!.slice(4);
+  const lump = near(lumps.filter((p) => p.act === "ready"));
+  // A dark lump with a mark on it: that is easy to see.
+  if (lump) {
+    if (a.kind === "sprinkle" && k.swap("ball", 0.3)) return;
+    if (a.kind !== "sprinkle") shootAt(lump.pos, s.target === -2 - b.parts!.indexOf(lump as never), "lump");
+    return;
+  }
+  noticed("lump", false);
+  const arrow = (s.hint === "tab" || s.hint === "cover") && s.hintAt !== null;
+  if (!k.knows && !noticed("arrow", arrow, style.react * 2)) {
+    shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");
+    return;
+  }
+  if (style.plan && dist(b.pos) < 6.5 && s.bombBack >= 1 && k.swap("bomb", 4)) return;
+  // Behind a wall. The planner takes a clean one, the others stay where they are.
+  const walls = k.props.map((p, i) => ({ pos: p.pos, i, up: s.props[i].on > 0.5, lava: s.props[i].lava ?? 0 }));
+  const good = walls.filter((p) => p.lava !== 2 && !(style.plan && p.lava === 1));
+  const wall = good.sort((p, q) => dist(p.pos) + (p.up ? 0 : 2) - dist(q.pos) - (q.up ? 0 : 2))[0];
+  if (wall) goTo(wall.pos, 0.6);
+  else if (dist(b.pos) < 6) go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
+
+}
+
+export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot };
