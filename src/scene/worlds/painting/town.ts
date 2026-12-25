@@ -8,6 +8,7 @@ import type { GameEvent, Solid, Tier, WorldSpec } from "../../../contract.ts";
 import { merged, put } from "../../home/models.ts";
 import { around, drawArc } from "../../home/ring.ts";
 import { SHADE, TIERS, look, type Pack } from "../../kit.ts";
+import { createAway } from "../away.ts";
 import type { Canvas } from "./painter.ts";
 import { dice, noise, Strokes, ink } from "./plan.ts";
 
@@ -66,15 +67,6 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** Is a tall thing close to the eye, or between the eye and the hero? The bouncy walls are part of the game, so they stay longer. */
-function near(s: Solid, eye: Vector3, hero: { x: number; y: number; z: number }, more: number): boolean {
-  const c = Math.cos(s.turn), n = Math.sin(s.turn), [w, d] = s.shape.kind === "box" ? [s.shape.w / 2, s.shape.d / 2] : [s.shape.r, s.shape.r];
-  const way = (x: number, y: number, z: number) => { const dx = x - s.pos[0], dz = z - s.pos[2]; return Math.hypot(Math.max(0, Math.abs(dx * c + dz * n) - w), Math.max(0, Math.abs(dz * c - dx * n) - d), Math.max(0, y - s.h)); };
-  if (way(eye.x, eye.y, eye.z) < (s.bouncy ? 2.8 : 4.7) + more) return true;
-  for (let k = 0.15; k < 0.95; k += 0.1) if (way(eye.x + (hero.x - eye.x) * k, eye.y + (hero.y - eye.y) * k, eye.z + (hero.z - eye.z) * k) < 0.15 + more * 0.4) return true;
-  return false;
-}
-
 export type Town = { root: Group; frame(dt: number, events: GameEvent[], eye: Vector3): void; setTier(t: Tier): void; dispose(): void };
 
 /** Far houses fill the corners of the frame. x, z, heading, size. The camera never gets there. */
@@ -102,7 +94,7 @@ export function createTown(pack: Pack, painted: { color: Texture; relief: Textur
     body.setAttribute("aHouse", new BufferAttribute(house, 1)); return body;
   });
 
-  const uniforms = { ...look, uColor: { value: painted.color }, uRelief: { value: painted.relief }, uKick: { value: new Vector4(0, 0, 0, 99) }, uKickWay: { value: new Vector3(0, 0, 1) }, uGone: { value: tall.map(() => 0) } };
+  const away = createAway(tall), uniforms = { ...look, uColor: { value: painted.color }, uRelief: { value: painted.relief }, uKick: { value: new Vector4(0, 0, 0, 99) }, uKickWay: { value: new Vector3(0, 0, 1) }, uGone: { value: away.gone } };
   const material = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: DoubleSide, defines: { HOUSES: tall.length } });
   bodies.forEach((body, i) => { const mesh = new Mesh(body, material); mesh.name = "town"; if (i === bodies.length - 1) drawArc(mesh, ring); root.add(mesh); });
 
@@ -118,10 +110,7 @@ export function createTown(pack: Pack, painted: { color: Texture; relief: Textur
   return {
     root, setTier: amount,
     frame(dt, events, eye) {
-      // A house or tree near the camera, or between it and the hero, vanishes as a whole, and comes back a little later than it went.
-      const hero = look.uSee.value, gone = uniforms.uGone.value;
-      tall.forEach((s, i) => { const away = gone[i] > 0.5 ? 0.8 : 0, hide = near(s, eye, hero, away); gone[i] = Math.max(0, Math.min(1, gone[i] + (hide ? dt : -dt) / 0.22)); });
-      uniforms.uKick.value.w += dt;
+      away.frame(dt, eye); uniforms.uKick.value.w += dt;
       for (const e of events) if (e.type === "bounce" || e.type === "ballBounce") { const wall = spec.solids.filter((s) => s.bouncy).sort((a, b) => Math.hypot(a.pos[0] - e.pos[0], a.pos[2] - e.pos[2]) - Math.hypot(b.pos[0] - e.pos[0], b.pos[2] - e.pos[2]))[0]; if (!wall) continue; const k = (e.pos[0] - wall.pos[0]) * Math.sin(wall.turn) - (e.pos[2] - wall.pos[2]) * Math.cos(wall.turn) > 0 ? -1 : 1; uniforms.uKick.value.set(e.pos[0], 0, e.pos[2], 0); uniforms.uKickWay.value.set(Math.sin(wall.turn) * k, 0, -Math.cos(wall.turn) * k); }
     },
     dispose() { for (const b of bodies) b.dispose(); material.dispose(); tufts.forEach((m) => m.dispose()); },

@@ -1,7 +1,7 @@
 /** What to do, played by small things of clay on a golden dish. The element around it, or itself, names the one that shows: `data-sign`. */
 import { Pic } from "./pic.tsx";
 
-export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | News;
+export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lump" | "pepper" | "fling" | "hole" | News;
 /** What a boss does more in his second and third round: boss and round. */
 export type News = "ghost-2" | "ghost-3" | "word-2" | "word-3" | "pitch-2" | "pitch-3" | "robot-2" | "robot-3";
 export const ALL_NEWS: News[] = ["ghost-2", "ghost-3", "word-2", "word-3", "pitch-2", "pitch-3", "robot-2", "robot-3"];
@@ -22,6 +22,9 @@ const STORIES: Record<Sign, React.ReactNode> = {
   raise: <><Pic name="bed" /><Pic name="card" className="stand" /><Pic name="can-ring" className="tab" /><Pic name="hand" className="hand" /></>,
   cover: <><Pic name="bed" /><Pic name="robot-1" className="robot" /><Pic name="card" className="card" /><Pic name="lava" className="lava" /><Pic name="lamine" className="me" /></>,
   lump: <><Pic name="bed" /><Pic name="robot-1" className="robot" /><Pic name="card" className="card" /><Pic name="lump" className="lump" /><Pic name="ball" className="ball" /></>,
+  pepper: <><Pic name="bed" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /></>,
+  fling: <><Pic name="bed" /><Dizzy name="crook-sneak" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /></>,
+  hole: <><Pic name="bed" className="dish" /><Pic name="hole" className="rim" /><Pic name="lamine" className="me" /></>,
   pull: <><Pic name="bed" /><Pic name="flag" className="foot" /><Pic name="flag" className="flag" /><Pic name="hand" className="hand" /></>,
   mouth: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,
   back: <><Pic name="bed" /><Pic name="field" className="field" /><Pic name="ball" className="ball" /></>,

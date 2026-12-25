@@ -29,7 +29,13 @@ void main() { vec4 q = modelMatrix * vec4(position, 1.); vW = q.xyz; vN = vec3(0
 #else
 // Two things that were hit: place on the ground, how far they reach, and how strongly they swing now. Then which way.
 uniform vec4 uBump[2]; uniform vec2 uBumpWay[2];
+// The hole that trembles before the sock comes up: place, how far it reaches, how strongly.
+uniform vec4 uShake;
+// Tall things that must vanish: place, how far they reach, and how much is gone (away.ts).
+uniform vec4 uGone[TALL]; varying float vGone;
 attribute vec2 aMeter, aKind; attribute vec4 aTint; varying vec4 vTint; varying vec2 vKind;
+// A pepper that counts now. 0: like all cloth. 0.5: the hero could kick it, so it never opens for what is behind it. 1: it flies, see below.
+varying float vStar;
 void main() {
   mat4 at = modelMatrix;
   #ifdef USE_INSTANCING
@@ -38,12 +44,21 @@ void main() {
   vec4 q = at * vec4(position, 1.);
   // A stuffed thing gives way, gets lower and wider, and wobbles back.
   for (int i = 0; i < 2; i++) { vec2 v = q.xz - uBump[i].xy; float k = uBump[i].w * (1. - smoothstep(uBump[i].z, uBump[i].z + .3, length(v))); q.xz += v * k * .30 + uBumpWay[i] * k * q.y * .55; q.y *= 1. - k * .42; }
+  if (uShake.w > 0.) { vec2 v = q.xz - uShake.xy; float r = length(v), k = uShake.w * (1. - smoothstep(uShake.z, uShake.z + .25, r)), beat = uTime * 34. + atan(v.y, v.x) * 7.; q.xz += v / max(r, .01) * k * .06 * sin(beat); q.y += k * .13 * (.6 + sin(beat + 1.6)) * step(0., q.y); }
+  vGone = 0.; for (int i = 0; i < TALL; i++) if (distance(q.xz, uGone[i].xy) < uGone[i].z) vGone = uGone[i].w;
+  vStar = 0.;
+  #ifdef USE_INSTANCING_COLOR
+  vStar = instanceColor.z; if (vStar > .4) vGone = 0.;
+  #endif
+  if (vGone > .99) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vW = q.xyz; vN = normalize(mat3(at) * normal); vMeter = aMeter; vTint = aTint; vKind = aKind;
   #ifdef USE_INSTANCING_COLOR
   // A pepper is green while it grows. x: how ripe, y: how much it calls the player.
   if (aKind.y > 2.5) { vTint.rgb = mix(vec3(.13, .42, .16), aTint.rgb, instanceColor.x) * (1. + instanceColor.y * .6); vKind.y = 0.; }
   #endif
  gl_Position = projectionMatrix * viewMatrix * q;
+  // Nothing covers a flying pepper: it keeps its place in the picture, but counts as nearer to the eye than it is.
+  if (vStar > .9) { vec4 near = projectionMatrix * viewMatrix * vec4(mix(q.xyz, cameraPosition, .45), 1.); gl_Position.z = near.z / near.w * gl_Position.w; }
 }
 #endif`;
 const FRAGMENT = /* glsl */ `
@@ -53,7 +68,7 @@ uniform sampler2D uFibers; varying vec3 vW, vN; varying vec2 vMeter;
 #ifdef GROUND
 uniform sampler2D uQuilt;
 #else
-varying vec4 vTint; varying vec2 vKind;
+varying vec4 vTint; varying vec2 vKind; varying float vGone, vStar;
 #endif
 const vec3 CREAM = vec3(.88, .78, .60), INK = vec3(.10, .20, .22);
 /** Tilts a normal by a height in meters, without a second look into a picture. */
@@ -67,7 +82,8 @@ void main() {
   float is = 0., extra = 0.; vec2 at = vMeter;
   #else
   // Holes and leaves are too low to hide anybody.
-  if (vW.y > .6) shadeSee(vW);
+  if (vW.y > .6 && vStar < .4) shadeSee(vW);
+  if (vGone > shadeGrain(gl_FragCoord.xy) * .98 + .01) discard;
   float is = vKind.x, extra = vKind.y;
   // On a strand, a stitch or a hem the fibers follow the thing itself, so they need a scale in meters.
   vec2 at = is < .5 ? vMeter : is < 1.5 ? vMeter * .22 : is < 2.5 ? vMeter * vec2(1., .16) : is < 3.5 ? vMeter * .3 : vMeter;
@@ -120,9 +136,13 @@ void main() {
   // Loose fibers stand out from every edge and catch the sun from behind. This is what makes it wool and not paint.
   float edge2 = pow(1. - max(dot(normalize(vN), view), 0.), 2.4), back = .35 + .65 * max(dot(-view, uKey), 0.);
   col += (base * .65 + .12) * (uFillUp * .5 + uKeyColor * back) * edge2 * wool * (.35 + 1.0 * f.b) * open * FUZZ;
+  #ifndef GROUND
+  // A light edge around a flying pepper, so that it stands out from the red tongue and the pale yarn.
+  if (vStar > .9) col = mix(col * 1.15, vec3(1.25, 1.08, .80), smoothstep(.52, .70, 1. - abs(dot(normalize(vN), view))));
+  #endif
   if (gloss > 0.) { vec3 r = reflect(-view, n); col += (skyMirror(r, .35) * (.05 + .5 * pow(1. - ndv, 4.))) * gloss * open; }
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export const wool = (fibers: Texture, defines: Record<string, string> = {}, quilt?: Texture) => new ShaderMaterial({ name: "wool", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, defines: { FUZZ: "1.", ...defines }, uniforms: { ...look, uFibers: { value: fibers }, uBump: { value: [new Vector4(), new Vector4()] }, uBumpWay: { value: [new Vector2(), new Vector2()] }, ...(quilt ? { uQuilt: { value: quilt } } : {}) } });
+export const wool = (fibers: Texture, defines: Record<string, string> = {}, quilt?: Texture) => new ShaderMaterial({ name: "wool", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, defines: { FUZZ: "1.", ...defines }, uniforms: { ...look, uFibers: { value: fibers }, uBump: { value: [new Vector4(), new Vector4()] }, uBumpWay: { value: [new Vector2(), new Vector2()] }, uShake: { value: new Vector4() }, uGone: { value: [] as Vector4[] }, ...(quilt ? { uQuilt: { value: quilt } } : {}) } });

@@ -1,9 +1,10 @@
 import { hyp } from "./math.ts";
-import { STEP, type GameEvent, type Hint } from "../contract.ts";
+import { STEP, type GameEvent, type Hint, type V3 } from "../contract.ts";
 import { placeToThrow } from "./aim.ts";
 import { aimWorld } from "./carry.ts";
 import { rests } from "./crooks/shield.ts";
 import { covers } from "./danger.ts";
+import { cast, isFree } from "./ground.ts";
 import { tabPays } from "./props.ts";
 import { BALL } from "./tuning.ts";
 import { active, flatDist, isTurned, units, type Skill, type World } from "./world.ts";
@@ -74,6 +75,13 @@ function learn(w: World, e: GameEvent): void {
 
 const open = (w: World, h: string) => w.hints[h].done < ENOUGH[h];
 
+/** Does something solid stand between these two places? What he lies on or in does not count. */
+function walled(w: World, from: V3, to: V3): boolean {
+  if (!isFree(w.ground, to[0], to[2], 0.3)) return false;
+  const d = flatDist(from, to) || 1;
+  return cast(w.ground, from[0], from[2], (to[0] - from[0]) / d, (to[2] - from[2]) / d, d, 0.3, "walk") < d - 0.3;
+}
+
 function choose(w: World): Hint | null {
   const s = w.state;
   const a = active(w);
@@ -88,18 +96,19 @@ function choose(w: World): Hint | null {
     return s.aim?.lock && open(w, "letGo") ? "letGo" : open(w, "spin") ? "spin" : null;
   }
   if (open(w, "dodge") && s.warnings.some((d) => covers(d, a.pos[0], a.pos[2], 0.5))) return "dodge";
+  const lies = s.phase === "boss" ? w.boss?.hint(w) : null;
+  // A boss who can be lifted, and nobody comes: the hint returns after a moment, however often he has done it. At once when a wall stands before him.
+  w.lies = lies?.hint === "grab" ? w.lies + STEP : 0;
+  if (w.lies > 0 && w.lies <= 2 && walled(w, a.pos, lies!.at!)) w.lies = 3;
+  if (w.lies > 2) {
+    s.hintAt = lies!.at;
+    return "grab";
+  }
   if (s.button === "grab" && s.prop) {
     // At a tab there is nobody to grab.
     if (!open(w, "tab")) return null;
     s.hintAt = w.spec.props.find((p) => p.id === s.prop)!.pos;
     return "tab";
-  }
-  const lies = s.phase === "boss" ? w.boss?.hint(w) : null;
-  // A boss who can be lifted, and nobody comes: the hint returns after a moment, however often he has done it.
-  w.lies = lies?.hint === "grab" ? w.lies + STEP : 0;
-  if (w.lies > 2) {
-    s.hintAt = lies!.at;
-    return "grab";
   }
   if (s.button === "grab") return open(w, "grab") ? "grab" : null;
   // A lid is down, for a moment: the plain kick, and not another hero.

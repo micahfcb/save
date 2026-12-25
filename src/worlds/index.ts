@@ -1,5 +1,6 @@
 import type { WorldId, WorldSpec } from "../contract.ts";
 import { comic } from "./comic.ts";
+import { felt } from "./felt.ts";
 import { painting } from "./painting.ts";
 import { popup } from "./popup.ts";
 import { tin } from "./tin.ts";
@@ -10,8 +11,8 @@ export const LEVELS: Level[] = [
   { world: "painting", round: 1 }, { world: "comic", round: 1 }, { world: "popup", round: 1 },
   { world: "painting", round: 2 }, { world: "comic", round: 2 }, { world: "popup", round: 2 },
   { world: "painting", round: 3 }, { world: "comic", round: 3 }, { world: "popup", round: 3 },
-  { world: "tin", round: 1 },
+  { world: "tin", round: 1 }, { world: "felt", round: 1 },
 ];
 /** Artworks that hang covered with a cloth in the museum. */
-export const COMING: WorldId[] = ["felt"];
-export const WORLDS: Partial<Record<WorldId, WorldSpec>> = { painting, comic, popup, tin };
+export const COMING: WorldId[] = ["mosaic"];
+export const WORLDS: Partial<Record<WorldId, WorldSpec>> = { painting, comic, popup, tin, felt };

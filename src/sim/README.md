@@ -18,13 +18,14 @@
 - `hero.ts`, `ball.ts`, `bombs.ts`, `carry.ts`, `aim.ts` (one path for the drawn line and the throw), `jail.ts` (stars).
 - `caught.ts`, `turned.ts`, `lunge.ts`, `danger.ts` (warnings; what is drawn is what hits), `attack.ts` (one queue: whose turn it is to attack).
 - `pals.ts`, `partner.ts`, `units.ts` (moving, keeping apart), `crowd.ts` (helpers and cheerers), `haul.ts` (pals bring the other dizzy ones along), `clear.ts` (nobody stays inside a boss). In a wave the helpers stay about 2 m from the played hero and out of the picture between him and the camera.
+- `peppers.ts`: world 5. A kick picks a ripe pepper. In a wave it knocks down whoever is in its way, at the boss it flies into his mouth. `w.grown` says how ripe each one is, `state.peppers` holds those in the air.
 - `cheek.ts`: `state.cheeky` rises slowly when the player only hammers the button or is away, and the crooks then dare more. The same file helps quietly in every round: each time the played hero is turned, and while few are left, everything takes its time. In rounds 2 and 3 fewer attack at once then (`CROWD` in `attack.ts`). `tests/sim-help*.test.ts` hold the result.
 - `steer.ts`, `field.ts` (the way round walls), `ground.ts`, `props.ts` (doors and tabs), `lamps.ts`, `waves.ts`, `hints.ts`.
 - `players/` plays for tests. `node tests/balance.ts --seeds 200` prints the table; `--world comic --round 2` picks the level; `--trial '{"attackGap":1}'` tries a number.
 
 - `players/` has a `slow` one too: a careful beginner with long breaks. That one must win round 1 of every world. `none`, `masher`, `tapper` and `holder` must not win.
 - A throw passes over doors and stands where it is high enough (`flightHeight` in `aim.ts`). Where no throw reaches the jail, `hint` is `move` and `hintAt` a place that works.
-- A dizzy boss (`act` "dizzy") is in reach `HERO.bossReach` earlier. After 2 s the hint `grab` calls.
+- A dizzy boss (`act` "dizzy") is in reach `HERO.bossReach` earlier. After 2 s the hint `grab` calls, and at once when something solid stands between him and the hero. `show` in `bosses/boss.ts` names places that helpers and the partner must not cover, such as a lump that cools.
 
 ## A new world
 1. Write its `WorldSpec` in `src/worlds/<id>.ts` and add it to `WORLDS` and `LEVELS` in `src/worlds/index.ts`.

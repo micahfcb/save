@@ -15,10 +15,10 @@ const HINTS: Record<string, string> = {
   move: "Drag to fly!", kick: "Kick the ball!", grab: "Grab him!", spin: "Hold to spin!", letGo: "Let go now!", swap: "Switch heroes!",
   rescue: "Touch your friend!", lantern: "Kick a lantern!", lure: "Stay near the light!", dodge: "Fly away!",
   door: "Flip the door!", nose: "Kick his nose!", wall: "Stand by a wall!", pull: "Pull it out!", mouth: "Kick in his mouth!", tab: "Pull the tab!",
-  ring: "Pull the ring!", raise: "Pull a wall up!", cover: "Hide behind the wall!", lump: "Kick the dark lump!",
+  ring: "Pull the ring!", raise: "Pull a wall up!", cover: "Hide behind the wall!", lump: "Kick the dark lump!", pepper: "Kick the red pepper!",
 };
-/** Only a ball will do: he sticks in sprinkles, his mouth is open, or his own ball lies there. Then whoever holds the bomb has to switch. */
-const needsBall = (s: Pick<GameState, "hint" | "boss">): boolean => s.hint === "mouth" || s.hint === "lump" || ((s.hint === "kick" || s.hint === "rescue") && s.boss?.act === "stuck") || (s.hint === "kick" && s.boss?.id === "pitch");
+/** Only a ball will do: he sticks in sprinkles, his mouth is open, his own ball lies there, or a pepper has to fly. Then whoever holds the bomb has to switch. */
+const needsBall = (s: Pick<GameState, "hint" | "boss">): boolean => s.hint === "mouth" || s.hint === "lump" || s.hint === "pepper" || ((s.hint === "kick" || s.hint === "rescue") && s.boss?.act === "stuck") || (s.hint === "kick" && s.boss?.id === "pitch");
 /** What to ask for now. */
 export const hintNow = (s: Pick<GameState, "hint" | "button" | "boss" | "partner">): Hint | null => (s.button === "bomb" && s.partner !== null && needsBall(s) ? "swap" : s.hint);
 /** The same hint has other words in the tin town: there it is a ring, and against the robot the wall is what counts. */
@@ -26,7 +26,7 @@ export const hintKey = (hint: Hint, s: Pick<GameState, "phase" | "setup">): stri
 export const hintLine = (hint: Hint, button: Button): string | null => (hint === "kick" && button === "bomb" ? "Throw the bomb!" : HINTS[hint] ?? null);
 
 /** What the player did, and the hints that it answers. Their line has nothing more to say then. */
-const ANSWERS: Record<string, string[]> = { kick: ["kick", "lantern", "nose", "mouth"], bombThrown: ["kick"], grab: ["grab"], propOn: ["door", "tab", "ring", "raise", "lantern"], propOff: ["door", "tab", "ring"], stick: ["cover"], back: ["lump"], pull: ["pull", "tab"], gulp: ["mouth"], swap: ["swap"], rescued: ["rescue"], toss: ["spin", "letGo"] };
+const ANSWERS: Record<string, string[]> = { kick: ["kick", "lantern", "nose", "mouth"], bombThrown: ["kick"], grab: ["grab"], propOn: ["door", "tab", "ring", "raise", "lantern"], propOff: ["door", "tab", "ring", "pepper"], stick: ["cover"], back: ["lump"], taste: ["pepper"], pull: ["pull", "tab"], gulp: ["mouth"], swap: ["swap"], rescued: ["rescue"], toss: ["spin", "letGo"] };
 export const answered = (what: string): string[] => (ANSWERS[what] ?? []).map((h) => hintLine(h as Hint, what === "bombThrown" ? "bomb" : "kick")!);
 
 export type Tip = { pic: string; line: string; /** A small story instead of the picture. */ sign?: Sign };
@@ -34,6 +34,7 @@ const LAMP: Tip = { pic: "lantern-lit", line: "Kick a lantern first!", sign: "la
 const NOSE: Tip = { pic: "nose", line: "Kick his nose!", sign: "nose" }, WALL: Tip = { pic: "letter-b", line: "Stand by a wall!", sign: "wall" };
 const PULL: Tip = { pic: "flag", line: "Pull the flag out!", sign: "pull" }, BACK: Tip = { pic: "ball", line: "Kick the ball back!", sign: "back" };
 const HIDE: Tip = { pic: "card", line: "Hide behind the wall!", sign: "cover" }, LUMP: Tip = { pic: "lump", line: "Kick the dark lump!", sign: "lump" };
+const FEED: Tip = { pic: "pepper", line: "Kick him a pepper!", sign: "pepper" }, HOLE: Tip = { pic: "hole", line: "Leave the shaking hole!", sign: "hole" };
 /** What to try after each kind of defeat, by what turned the last hero. The next loss of the same kind shows the next one. */
 const TIPS: Record<string, Tip[]> = {
   sack: [{ pic: "crook-grabber", line: "Dodge the big sack!" }, BOMB],
@@ -42,6 +43,7 @@ const TIPS: Record<string, Tip[]> = {
   stamp: [AWAY, NOSE], ink: [NOSE, AWAY], charge: [WALL, AWAY], whip: [AWAY, WALL],
   poke: [AWAY, PULL], ball: [BACK, AWAY],
   lava: [HIDE, LUMP], rock: [AWAY, HIDE],
+  bite: [AWAY, FEED], spit: [AWAY, FEED], pop: [HOLE, FEED],
 };
 /** What is new in the later rounds of a boss: from which stage on, and what turned the hero who did not know it. */
 export type Fresh = Tip & { sign: News; stage: number; by: string };

@@ -44,10 +44,17 @@ export type BossRules = {
   turn(w: World, id: number, heading: number): void;
   /** For things that Grab pulls and nobody carries away. True when this was one. */
   pull?(w: World, id: number): boolean;
+  /** Places that the player has to see now, such as a lump that cools. Helpers and the partner stay beside them, as the camera looks. */
+  show?(w: World): readonly V3[];
   /** Would a pull at the tab of this stand bring him down now? With `now` it does. */
   tab?(w: World, prop: number, now: boolean): boolean;
   /** The tab of this stand cannot be pulled now. */
   fixed?(w: World, prop: number): boolean;
+  /**
+   * World 5. open: a kick from (x, z) would pick a pepper from this plant, and it would reach him now. mouth: where it goes. taste: it is there. False when he cannot
+   * swallow yet, then it waits a moment.
+   */
+  pepper?: { open(w: World, prop: number, x: number, z: number): boolean; mouth(w: World): V3; taste(w: World): boolean };
   carried(w: World, id: number): void;
   thrown(w: World, id: number): void;
   /** Thrown or dropped, and not into the jail. */

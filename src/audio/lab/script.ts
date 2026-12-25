@@ -118,6 +118,19 @@ const robotStage = (t: number, n: number, last: boolean): Item[] => [
   { t: t + 13, do: (g) => { const b = g.boss!; b.act = "dizzy"; b.parts![4].act = "none"; return [{ type: "ballHit", unit: -1, pos: b.pos, row: 1 }, { type: "dizzy", unit: -1, pos: b.pos }, { type: "boss", what: "full", pos: b.pos, stage: n }]; } }, ...catchOne(t + 14, -1, "jail", false, -1).filter((i) => i.t > t + 15.7),
   ...(last ? [] : [act(t + 19.4, "slip"), act(t + 21.4, "stroll", { stage: n + 1 })]),
 ];
+const sockStage = (t: number, n: number, last: boolean): Item[] => {
+  const pepper = (at: number): Item[] => [
+    { t: at, do: () => [{ type: "kick", unit: 0 }] }, { t: at + 0.3, do: () => [{ type: "propOff", id: "pepper-1", pos: [3, 0, 3] }] },
+    { t: at + 0.9, do: (g) => { const b = g.boss!; b.act = "swallow"; b.t = b.x.gulp = 0; b.x.ate = 2; return [{ type: "ballHit", unit: -1, pos: b.pos, row: 1 }, { type: "boss", what: "taste", pos: b.pos, stage: n }]; } },
+    ...[0.3, 0.6, 0.9, 1.1].map((s) => ({ t: at + 0.9 + s, do: (g: GameState) => { g.boss!.x.gulp = s / 1.2; } })), act(at + 2.1, "sick", { x: { ate: 0 } }),
+  ];
+  return [
+    warn(t + 0.1, 900 + n, "shake", true, 1.4, "m1"), act(t + 1.5, "up"), act(t + 2.1, "look"), warn(t + 2.9, 910 + n, n === 2 ? "load" : "aim", false, 1.6, "m0"), act(t + 4.5, n === 2 ? "spit" : "bite"),
+    act(t + 5, "hungry"), ...(n === 1 ? [act(t + 6, "swallow", { x: { ate: 1, gulp: 0 } }), act(t + 7.2, "burp"), act(t + 8.8, "down")] : [...pepper(t + 5.4), act(t + 8.8, "down")]), ...pepper(t + 10.4),
+    { t: t + 13.7, do: (g) => { const b = g.boss!; b.act = "dizzy"; return [{ type: "dizzy", unit: -1, pos: b.pos }, { type: "boss", what: "full", pos: b.pos, stage: n }]; } }, ...catchOne(t + 14, -1, "jail", false, -1).filter((i) => i.t > t + 15.7),
+    ...(last ? [] : [act(t + 19.4, "slip"), act(t + 20.9, "under", { stage: n + 1 })]),
+  ];
+};
 /** The parts of the robot by the rules. */
 export const ROBOT = ["shot", "high1", "high2", "high3", "lump1", "lump2", "lump3", "lump4", "lump5"];
 /** A boss as the sound sees him. */
@@ -125,7 +138,7 @@ export const bossAt = (id: Boss["id"], act: string, parts: readonly string[] = [
 /** The bosses of the worlds, and how they begin. */
 const SHOWS = {
   painting: { boss: "ghost", stage: ghostStage, parts: [], intro: ["rise", "show", "startled"] }, comic: { boss: "word", stage: wordStage, parts: ["b", "o", "s1", "s2"], intro: ["rise", "sneeze", "march"] },
-  popup: { boss: "pitch", stage: pitchStage, parts: ["flag1", "flag2", "flag3", "flag4", "ball"], intro: ["rise", "show", "drift"] }, tin: { boss: "robot", stage: robotStage, parts: ROBOT, intro: ["rise", "show", "stroll"] },
+  popup: { boss: "pitch", stage: pitchStage, parts: ["flag1", "flag2", "flag3", "flag4", "ball"], intro: ["rise", "show", "drift"] }, tin: { boss: "robot", stage: robotStage, parts: ROBOT, intro: ["rise", "show", "stroll"] }, felt: { boss: "sock", stage: sockStage, parts: ["spit", "thread"], intro: ["rise", "show", "hungry"] },
 } as const;
 
 export function wholeLevel(world: keyof typeof SHOWS = "painting"): Scene {

@@ -12,18 +12,18 @@ import { around, drawArc } from "./ring.ts";
 export const FRAME = 33;
 const GOLD = new Color(2.7, 1.45, 0.42), EMBER = new Color(0.16, 0.2, 0.42), LIT = new Color(3.4, 2.1, 0.8);
 
-export type Homely = { root: Group; frame(dt: number, state: GameState, events: GameEvent[], time: number, eye?: Vector3): void; dispose(): void };
+export type Homely = { root: Group; frame(dt: number, state: GameState, events: GameEvent[], time: number, eye?: Vector3): void; /** How much of the jail is gone, 0 to 1, for a world where the camera may stand in it. */ hideJail(k: number): void; dispose(): void };
 
 /** `gloss`: how much the clay shines. Less under a strong lamp from the front. */
 export function createHome(home: Home, spec: WorldSpec, gloss = 0.42): Homely {
-  home.clay.uniforms.uGloss.value = home.lantern.uniforms.uGloss.value = gloss;
+  home.clay.uniforms.uGloss.value = home.lantern.uniforms.uGloss.value = gloss; home.clay.uniforms.uAway.value = 0;
   const root = new Group(), made: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T): T => { made.push(x); return x; };
 
   // The jail and the two halves of its door.
   const { pos, turn } = spec.jail, at = put(pos[0], pos[1], pos[2], turn), out3 = new Vector3(0, 0, 1).applyAxisAngle(new Vector3(0, 1, 0), Math.PI - turn);
   const jail = new Mesh(keep(merged([{ geometry: home.geometry("jail"), at }])), home.clay), door = new InstancedMesh(home.geometry("leaf"), home.clay, 2); jail.name = "jail"; door.name = "door"; door.frustumCulled = false; root.add(jail, door); made.push(door);
   const doorX = pos[0] + out3.x * 2.35, doorZ = pos[2] + out3.z * 2.35, /** Half the doorway. */ HALF = 1.78, WIDE = 2.0;
-  let angle = 0, speed = 0, rattle = 9;
+  let angle = 0, speed = 0, rattle = 9, away = 0;
   /** Both halves hang on posts beside the doorway and open toward the square. */
   const hang = (a: number, shiver: number) => { for (const s of [-1, 1]) door.setMatrixAt((s + 1) / 2, new Matrix4().makeRotationY(Math.PI - turn + (s > 0 ? Math.PI + a : -a) + shiver).setPosition(doorX + out3.z * s * HALF, 0.02, doorZ - out3.x * s * HALF)); door.instanceMatrix.needsUpdate = true; };
   hang(0, 0);
@@ -48,6 +48,7 @@ export function createHome(home: Home, spec: WorldSpec, gloss = 0.42): Homely {
 
   return {
     root,
+    hideJail(k) { away = k; home.clay.uniforms.uAway.value = k; jail.visible = door.visible = k < 0.99; },
     frame(dt, state, events, time, eye) {
       // The door swings open softly. It shuts with its whole weight, jumps back a little, and rattles.
       const goal = state.jail.door * WIDE; rattle += dt; if (events.some((e) => e.type === "jailed")) angle = Math.max(angle, 1.2);
@@ -57,7 +58,7 @@ export function createHome(home: Home, spec: WorldSpec, gloss = 0.42): Homely {
       home.clay.uniforms.uLock.value = state.phase === "won" && state.boss?.parts ? 1.05 : 0;
       hang(angle, Math.exp(-rattle * 9) * Math.sin(rattle * 70) * 0.03);
       // A warm lamp hangs in the jail, and it flickers a little.
-      const inside = 0.8 + 0.06 * Math.sin(time * 7.3) * Math.sin(time * 3.1); look.uSpot.value[5].set(pos[0], 3.5, pos[2], inside); look.uSpotLook.value[5].set(2.9, 1.5, 0.5, 4.6); glows.set(lamps.length, pos[0], 3.8, pos[2], 1.5, inside * 0.55);
+      const inside = 0.8 + 0.06 * Math.sin(time * 7.3) * Math.sin(time * 3.1); look.uSpot.value[5].set(pos[0], 3.5, pos[2], inside); look.uSpotLook.value[5].set(2.9, 1.5, 0.5, 4.6); glows.set(lamps.length, pos[0], 3.8, pos[2], 1.5, inside * 0.55 * (1 - away));
       lamps.forEach((p, i) => {
         const s = state.props.find((x) => x.id === p.id), on = s?.on ?? 0, left = s?.left ?? 1; swing[i] += dt;
         for (const e of events) if ((e.type === "propOn" || e.type === "propOff") && e.id === p.id) swing[i] = 0;

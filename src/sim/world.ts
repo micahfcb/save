@@ -135,6 +135,9 @@ export type World = {
   /** Seconds that each lantern still burns, and for doors and stands if they are on. By place in `props`. */
   lamps: number[];
   turnedOn: boolean[];
+  /** How far the pepper of each plant has grown, 1 ripe, and the last kick that made one swing. See peppers.ts. */
+  grown: number[];
+  swung: number;
   hints: Record<string, Skill>;
   /** Where somebody who carries a crook should go to throw, when nothing can be reached from here. See hints.ts. */
   lead: { at: V3 | null; t: number; next: number };

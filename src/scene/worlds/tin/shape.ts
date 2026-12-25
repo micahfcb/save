@@ -27,6 +27,8 @@ const WHITE = [1, 1, 1];
 export class Bench {
   private p: number[] = []; private n: number[] = []; private uv: number[] = []; private m: number[] = []; private t: number[] = []; private k: number[] = []; private index: number[] = [];
   private at = new Matrix4(); private turn = new Matrix3(); private v = new Vector3();
+  /** How many corners it has so far. */
+  get size(): number { return this.p.length / 3; }
   /** Everything after this is placed there. */
   place(at: Matrix4): this { this.at.copy(at); this.turn.getNormalMatrix(at); return this; }
 

@@ -174,4 +174,26 @@ function robot(k: Kit): void {
 
 }
 
-export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot };
+function sock(k: Kit): void {
+  const { s, a, style, dist, goTo, go, press, shootAt, noticed } = k;
+  const b = s.boss!;
+  if (b.act === "dizzy") {
+    if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
+    return;
+  }
+  noticed("bossDizzy", false);
+  if (a.kind === "sprinkle" && k.swap("ball", 0.3)) return;
+  const arrow = s.hint === "pepper" && s.hintAt ? s.hintAt : null;
+  const up = !["under", "shake", "down", "slip"].includes(b.act);
+  // Until he has seen the arrow he tries the ball.
+  if (!noticed("arrow", arrow !== null, k.knows ? 0 : style.react * 2)) {
+    if (!k.knows && up) shootAt(b.pos, dist(b.pos) < 10 && facing(k, b.pos) < 0.2, "vain");
+    else if (dist(b.pos) < 5 && b.act !== "under") go(a.pos[0] - b.pos[0], a.pos[2] - b.pos[2]);
+    return;
+  }
+  const marked = s.prop != null && s.button === "kick";
+  if (!marked && (dist(arrow!) > 1.4 || facing(k, arrow!) > 0.5)) goTo(arrow!, 1.2);
+  if (noticed("pepper", marked && s.ball.state === "ready", style.react * 0.7)) press();
+}
+
+export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot, sock };

@@ -15,21 +15,22 @@ const HILLS: [number, number, number, number, readonly number[], number][] = [
 ];
 const around = (a: number, r: number): [number, number] => [Math.sin(a) * r, -Math.cos(a) * r];
 
-function tree(s: Sewing, h: number, color: readonly number[], sides: number): void {
+function tree(s: Sewing, h: number, color: readonly number[], fine: boolean): void {
+  const sides = fine ? 24 : 12, rows = fine ? 3 : 2;
   s.lathe([[0.22, -0.3], [0.18, h * 0.3]], 6, { is: YARN, dye: BIRCH }, (t, run) => [run, t * 6]);
-  for (let i = 0; i < 3; i++) { const y = h * (0.18 + i * 0.25), r = h * (0.30 - i * 0.075), top = y + h * 0.36; s.surface(sides, 3, (u, v) => { const a = u * TAU, k = 1 - v, e = r * k * (1 + 0.10 * Math.cos(a * 8) * k); return { p: [Math.cos(a) * e, y + (top - y) * v ** 0.85, Math.sin(a) * e], m: [u * 24, v * 5] }; }, { is: HEM, dye: color, open: 0.8 + i * 0.1 }, [0, y, 0]); }
+  for (let i = 0; i < 3; i++) { const y = h * (0.18 + i * 0.25), r = h * (0.30 - i * 0.075), top = y + h * 0.36; s.surface(sides, rows, (u, v) => { const a = u * TAU, k = 1 - v, e = r * k * (1 + 0.10 * Math.cos(a * 8) * k); return { p: [Math.cos(a) * e, y + (top - y) * v ** 0.85, Math.sin(a) * e], m: [u * 24, v * 5] }; }, { is: HEM, dye: color, open: 0.8 + i * 0.1 }, [0, y, 0]); }
 }
 /** A ball of cut yarn: round, with short thick ends that stand out all over. */
 function pompom(s: Sewing, r: number, color: readonly number[], fine: boolean, roll: () => number): void {
   s.lathe([[0.16, -0.3], [0.14, r * 1.3]], 6, { is: YARN, dye: BIRCH }, (t, run) => [run, t * 6]); const from = s.mark();
-  s.surface(fine ? 20 : 14, fine ? 11 : 8, (u, v) => { const a = u * TAU, e = v * Math.PI; return { p: [Math.sin(e) * Math.cos(a) * r, r * 1.9 - Math.cos(e) * r, Math.sin(e) * Math.sin(a) * r], m: [a * r, e * r] }; }, { is: FELT, dye: color }, [0, r * 1.9, 0]); s.fluff(from, fine ? 260 : 80, 0.24, roll, fine ? 0.028 : 0.04);
+  s.surface(fine ? 20 : 11, fine ? 11 : 7, (u, v) => { const a = u * TAU, e = v * Math.PI; return { p: [Math.sin(e) * Math.cos(a) * r, r * 1.9 - Math.cos(e) * r, Math.sin(e) * Math.sin(a) * r], m: [a * r, e * r] }; }, { is: FELT, dye: color }, [0, r * 1.9, 0]); s.fluff(from, fine ? 260 : 80, 0.24, roll, fine ? 0.028 : 0.04);
 }
 /** A flower of felt with a button in its middle, sewn on. */
 function flower(s: Sewing, at: Matrix4, size: number, color: readonly number[], fine: boolean): void {
-  s.place(at, false).pad(bumps(size * 0.62, size * 0.62, 5, 0.62, fine ? 6 : 4), 0.24, { is: FELT, dye: color }, 0.26); s.place(at.clone().multiply(new Matrix4().makeRotationX(Math.PI / 2)), false).lathe([[size * 0.30, 0.10], [size * 0.27, 0.22], [size * 0.18, 0.18], [0, 0.18]], fine ? 12 : 8, { is: SHELL, dye: SUN });
+  s.place(at, false).pad(bumps(size * 0.62, size * 0.62, 5, 0.62, fine ? 6 : 3), 0.24, { is: FELT, dye: color }, 0.26); s.place(at.clone().multiply(new Matrix4().makeRotationX(Math.PI / 2)), false).lathe([[size * 0.30, 0.10], [size * 0.27, 0.22], [size * 0.18, 0.18], [0, 0.18]], fine ? 12 : 8, { is: SHELL, dye: SUN });
 }
 export function buildHills(fine: boolean): BufferGeometry {
-  const s = new Sewing(), r = dice(9), sides = fine ? 34 : 22; s.place(new Matrix4(), false);
+  const s = new Sewing(), r = dice(9), sides = fine ? 24 : 15; s.place(new Matrix4(), false);
   // The hoop: two rings of birch with the cloth between them, and the brass screw that closes them.
   const wood: Style = { is: WOOD, dye: BIRCH }, long = fine ? 96 : 60, hoop = (a: number, h: number, w: number): P2[] => [[a, 0], [a, h - 0.12], [a + 0.12, h], [a + w - 0.12, h], [a + w, h - 0.12], [a + w, 0]];
   s.lathe(hoop(CLOTH - 0.5, 0.95, 0.55), long, wood, (t, run, q) => [t * q * TAU, run]); s.lathe([[CLOTH, 0.8], [CLOTH + 0.09, 1.2], [CLOTH + 0.18, 0.8]], long, { is: FELT, dye: dye("#a9cdbd") }); s.lathe(hoop(CLOTH + 0.14, 1.45, 0.7), long, wood, (t, run, q) => [t * q * TAU, run]);
@@ -41,12 +42,12 @@ export function buildHills(fine: boolean): BufferGeometry {
     const ground = pattern === 2 ? color.map((c) => c * 0.52) : color;
     /** A point of the hill: `q` around it, `e` from its foot (0) to its top. */
     const on = (q: number, e: number): V3 => { const k = 1 + 0.05 * Math.sin(q * 3 + a * 5), c = Math.cos(e) ** 0.8 * w * k; return [Math.cos(q) * c, Math.sin(e) * h, Math.sin(q) * c * 0.62]; };
-    s.surface(sides, fine ? 9 : 6, (u, v) => ({ p: on(u * TAU, Math.min(v, 0.9999) * Math.PI / 2), m: [u * n, v * (w + h) * 0.72 / stitch], style: { is: KNIT, dye: ground, extra: pattern === 1 ? 1 : 0, open: 0.62 + 0.38 * Math.min(1, v * 2.4) } }), { is: KNIT, dye: color }, [0, 0, 0]);
-    /** The side that looks to the middle of the quilt. */
-    const front = Math.atan2(-z / 0.62, -x);
+    /** The side that looks to the middle of the quilt. Nobody ever sees the other side, so the hill is open there. */
+    const front = Math.atan2(-z / 0.62, -x), OPEN = 0.68;
+    s.surface(sides, fine ? 9 : 6, (u, v) => ({ p: on(front + (u - 0.5) * TAU * OPEN, Math.min(v, 0.9999) * Math.PI / 2), m: [u * n * OPEN, v * (w + h) * 0.72 / stitch], style: { is: KNIT, dye: ground, extra: pattern === 1 ? 1 : 0, open: 0.62 + 0.38 * Math.min(1, v * 2.4) } }), { is: KNIT, dye: color }, [0, 0, 0]);
     if (pattern === 2) for (let c = -3; c <= 3; c++) for (const side of [0, Math.PI]) {
       // A cable: two thick cords that cross over each other again and again on their way up.
-      const steps = fine ? 32 : 18, cord: V3[] = Array.from({ length: steps + 1 }, (_, k) => { const e = 0.08 + k / steps * 0.98, turn = k / steps * TAU * 3.5 + side, p = on(front + c * 0.46 + Math.sin(turn) * 0.40 / (w * Math.cos(e) ** 0.8), e), out = 0.16 + 0.24 * Math.cos(turn), l = Math.hypot(p[0] / w, p[1] / h, p[2] / w / 0.62); return [p[0] * (1 + out / l / w), p[1] + out * 0.6, p[2] * (1 + out / l / w / 0.62)]; });
+      const steps = fine ? 32 : 14, cord: V3[] = Array.from({ length: steps + 1 }, (_, k) => { const e = 0.08 + k / steps * 0.98, turn = k / steps * TAU * 3.5 + side, p = on(front + c * 0.46 + Math.sin(turn) * 0.40 / (w * Math.cos(e) ** 0.8), e), out = 0.16 + 0.24 * Math.cos(turn), l = Math.hypot(p[0] / w, p[1] / h, p[2] / w / 0.62); return [p[0] * (1 + out / l / w), p[1] + out * 0.6, p[2] * (1 + out / l / w / 0.62)]; });
       s.tube(cord, 0.34, fine ? 6 : 4, { is: KNIT, dye: color });
     }
     else if (!pattern) for (let c = 0; c < (fine ? 4 : 2); c++) {
@@ -57,7 +58,7 @@ export function buildHills(fine: boolean): BufferGeometry {
   // Trees stand just outside the hoop and on the shoulders of the hills. Behind the start they are low, so that the camera sees over them.
   for (let i = 0; i < 26; i++) {
     const a = (i + 0.5 + (r() - 0.5) * 0.7) / 26 * TAU - Math.PI, back = Math.abs(a) > 2.3, q = 26 + r() * 2.6, [x, z] = around(a, q); if (Math.abs(a) < 0.16) continue; s.place(put(x, 0.05, z, r() * 6));
-    if (i % 3 === 0) pompom(s, back ? 0.8 : 1.1 + r() * 0.5, [CORAL, CREAM, PEACH][i % 9 / 3], fine, r); else tree(s, back ? 2.4 : 3.6 + r() * 1.8, i % 3 === 1 ? LEAF : TEAL, fine ? 24 : 12);
+    if (i % 3 === 0) pompom(s, back ? 0.8 : 1.1 + r() * 0.5, [CORAL, CREAM, PEACH][i % 9 / 3], fine, r); else tree(s, back ? 2.4 : 3.6 + r() * 1.8, i % 3 === 1 ? LEAF : TEAL, fine);
   }
   // The sun is sewn on the sky behind the hills. Its rays are threads that run down to the hoop.
   const sun: V3 = [15, 9.5, -50]; s.place(put(...sun), false).pad(Array.from({ length: 40 }, (_, i): P2 => [Math.cos(i / 40 * TAU) * 3.9, Math.sin(i / 40 * TAU) * 3.9]), 0.8, { is: FELT, dye: SUN.map((c) => c * 1.95), extra: 2 }, 0.9);
@@ -65,7 +66,7 @@ export function buildHills(fine: boolean): BufferGeometry {
   s.place(new Matrix4(), false); for (let i = 0; i < 11; i++) { const a = -0.62 + i * 0.19, [x, z] = around(a, CLOTH + 0.45); s.tube([[sun[0] - 0.4 + i * 0.1, sun[1] + 1, sun[2] + 0.5], [x, 1.45, z]], 0.05, 4, { is: FLOSS, dye: SUN.map((c) => c * 1.7), extra: 2 }); }
   // Clouds of loose wool hang on two threads each.
   for (const [a, far, y, w] of [[-0.30, 50, 11, 5], [-0.72, 48, 12, 4], [0.72, 50, 12.5, 4.6], [1.3, 48, 11.5, 5], [-1.35, 48, 12, 4.4], [2.2, 48, 12, 5], [-2.3, 48, 12, 5], [3.1, 48, 12, 4]] as const) {
-    const [x, z] = around(a, far); s.place(put(x, y, z, a + Math.PI), false).pad(bumps(w, w * 0.42, 9, 0.22), 1.1, { is: FELT, dye: WHITE.map((c) => c * 1.7), extra: 2 }, 0.6); for (const o of [-0.5, 0.5]) s.tube([[o * w, w * 0.4, 0], [o * w, 30, 0]], 0.04, 3, { is: FLOSS, dye: WHITE });
+    const [x, z] = around(a, far); s.place(put(x, y, z, a + Math.PI), false).pad(bumps(w, w * 0.42, 9, 0.22, fine ? undefined : 4), 1.1, { is: FELT, dye: WHITE.map((c) => c * 1.7), extra: 2 }, 0.6); for (const o of [-0.5, 0.5]) s.tube([[o * w, w * 0.4, 0], [o * w, 30, 0]], 0.04, 3, { is: FLOSS, dye: WHITE });
   }
   // The clamp that closes the outer ring: two blocks with a gap between them, and a brass screw with a big fluted knob.
   const [bx, bz] = around(-0.44, CLOTH + 0.5), clamp = put(bx, 0, bz, Math.PI - 0.44), brass: Style = { is: SHELL, dye: [0.80, 0.47, 0.12] }, dark: Style = { is: SHELL, dye: [0.10, 0.06, 0.05] }, set = (x: number, y: number, z: number) => s.place(clamp.clone().multiply(new Matrix4().makeTranslation(x, y, z)), false);

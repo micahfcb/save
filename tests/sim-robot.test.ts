@@ -173,3 +173,33 @@ test("a player who switches to the bomb hero, flies near him and presses, makes 
   assert.ok(has(l, "bombThrown"));
   assert.equal(boss(w).act, "stuck");
 });
+
+test("friends and the partner keep off a lump that cools, as the camera looks", () => {
+  const w = fight();
+  run(w, 14, {}, () => lump(w).act === "hot");
+  const p = lump(w).pos;
+  // The partner and four helpers stand right before it. The rest of the team is still far away.
+  const partner = units(w).find((u) => u.id === w.state.partner)!;
+  const pals = [partner, ...units(w).filter((u) => u.role === "helper" && u !== active(w) && u !== partner).slice(0, 4)];
+  assert.equal(pals.length, 5);
+  pals.forEach((u, i) => put(u, p[0] - 0.8 + 0.4 * i, p[2] + 1.2 + 0.4 * i));
+  run(w, 1);
+  assert.equal(lump(w).act, "hot");
+  for (const u of pals) assert.ok(Math.abs(u.pos[0] - p[0]) > 1 || u.pos[2] - p[2] > 3.8 || u.pos[2] < p[2] - 1, `${u.kind} at ${u.pos}, the lump at ${p}`);
+});
+
+test("a wall between the hero and the dizzy robot: the hint to grab him comes at once, and stays", () => {
+  const w = fight();
+  // He has grabbed somebody before, so the hint is learned.
+  w.hints.grab.done = 9;
+  boss(w).pos[2] = -5;
+  run(w, 14, {}, () => lump(w).act === "ready");
+  run(w, 3, tap, () => boss(w).act === "dizzy");
+  put(active(w), 0, 3.8);
+  run(w, 0.05);
+  assert.equal(w.state.hint, "grab");
+  assert.deepEqual(w.state.hintAt, boss(w).pos);
+  put(active(w), 0, -0.5);
+  run(w, 0.05);
+  assert.equal(w.state.hint, "grab", "also when he has come round the wall");
+});

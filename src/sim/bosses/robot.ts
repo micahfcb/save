@@ -617,6 +617,10 @@ export const robot: BossRules = {
     const b = boss(w);
     return !gone(b) && !this.fixed!(w, i);
   },
+  show(w) {
+    const b = boss(w);
+    return early(b) ? [] : lumps(b).filter((p) => p.act === "hot" || p.act === "ready").map((p) => p.pos);
+  },
   posOf: (w, id) => (id === BOSS ? boss(w).pos : parts(boss(w))[-2 - id].pos),
   turn(w, _id, heading) {
     boss(w).heading = heading;

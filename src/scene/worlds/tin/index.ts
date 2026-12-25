@@ -4,13 +4,14 @@ import { createHome } from "../../home/index.ts";
 import { loadHome } from "../../home/models.ts";
 import { SHADE, TIERS, look } from "../../kit.ts";
 import type { V3 } from "../../../contract.ts";
+import { createAway } from "../away.ts";
 import type { WorldModule } from "../types.ts";
 import { createCards } from "./cards.ts";
 import { createGround, paintGround } from "./ground.ts";
 import { createLava } from "./lava.ts";
 import { printSheet } from "./prints.ts";
 import { makeGrain, toy } from "./toy.ts";
-import { buildRings, buildTown } from "./town.ts";
+import { buildRings, buildTown, tallOf } from "./town.ts";
 import { WALL } from "./size.ts";
 
 /** Toward the lamp on the table: from the left and a little from the front, low, so that the houses throw long shade across the street. */
@@ -39,21 +40,21 @@ export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, rest
     const print = keep(printSheet(side, smooth)); await rest(0.2); const grain = keep(makeGrain(smooth)); await rest(0.3);
     const floor = keep(paintGround(side, low ? 4 : 8, spec, KEY)); floor.wrapS = floor.wrapT = MirroredRepeatWrapping; await rest(0.5);
     const { shape, streams } = buildTown(spec); keep(shape); await rest(0.7); const homeModels = await loading, home = keep(createHome(homeModels, spec, 0.3));
-    const still = keep(toy(print, grain)), town = new Mesh(shape, still); town.name = "town";
+    const tall = tallOf(spec), away = createAway(tall), still = keep(toy(print, grain)), town = new Mesh(shape, keep(toy(print, grain, { HOUSES: `${tall.length}` }, { uGone: { value: away.gone } }))); town.name = "town";
     const ground = keep(createGround(floor, grain, WALL + 1)), lava = keep(createLava(streams, grain)), rings = new Mesh(keep(buildRings(spec)), still); rings.name = "rings";
     const cards = keep(createCards(spec, print, grain)); await rest(0.95);
     const dome = keep(new SphereGeometry(120, 24, 12)), room = new Mesh(dome, keep(new ShaderMaterial({ side: BackSide, depthWrite: false, uniforms: { ...look }, vertexShader: "varying vec3 vP; void main() { vP = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }", fragmentShader: ROOM }))); room.name = "room"; room.frustumCulled = false; room.renderOrder = -1;
     root.add(room, ground.mesh, town, rings, lava.mesh, ...cards.meshes, home.root);
     const bytes = 2 * side * side * 4 * 4 / 3 + 256 * 256 * 4 * 4 / 3 + homeModels.bytes;
     return {
-      root, bytes, glow: 0.11,
+      root, bytes, glow: 0.11, opens: true,
       light() {
         GLOW.forEach((g, i) => { look.uSpot.value[i].set(...g.at, g.power); look.uSpotLook.value[i].set(...g.color, g.far); });
         look.uKey.value.set(...KEY); look.uKeyColor.value.setRGB(2.2, 1.5, 0.80); look.uFillUp.value.setRGB(0.18, 0.17, 0.34); look.uFillDown.value.setRGB(0.20, 0.12, 0.11); look.uFront.value.setRGB(0.14, 0.12, 0.16);
         look.uRimColor.value.setRGB(1.5, 1.1, 0.7); look.uHazeColor.value.setRGB(0.18, 0.13, 0.22); look.uHazeKey.value.setRGB(0.42, 0.27, 0.18); look.uHaze.value.set(0.005, 28, 0.25);
         look.uSkyLow.value.setRGB(0.62, 0.44, 0.34); look.uSkyHigh.value.setRGB(0.13, 0.10, 0.17); look.uGrade.value.set(1.06, 1.08, 0.34, 1); look.uShadeInk.value.set(0.035, 0.016, 0.045, 0);
       },
-      frame(dt, state, events, _alpha, time) { cards.frame(dt, state, events); home.frame(dt, state, events, time); GLOW.forEach((g, i) => { look.uSpot.value[i].w = g.power * (1 + 0.10 * Math.sin(time * 1.3 + i * 2) + 0.05 * Math.sin(time * 3.1 + i)); }); },
+      frame(dt, state, events, _alpha, time, eye) { away.frame(dt, eye); cards.frame(dt, state, events); home.frame(dt, state, events, time); GLOW.forEach((g, i) => { look.uSpot.value[i].w = g.power * (1 + 0.10 * Math.sin(time * 1.3 + i * 2) + 0.05 * Math.sin(time * 3.1 + i)); }); },
       setTier() {}, dispose: free,
     };
   } catch (e) { await loading.catch(() => {}); free(); throw e; }

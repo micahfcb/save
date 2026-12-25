@@ -17,6 +17,8 @@ export type WorldPicture = {
   frame(dt: number, state: GameState, events: GameEvent[], alpha: number, time: number, eye: Vector3): void;
   /** Houses and trees vanish by themselves when they come close to the camera, so it need not climb over them. */
   opens?: boolean;
+  /** The jail vanishes too when the camera would stand in it. Without this the camera climbs there. */
+  jailOpens?: boolean;
   /** Every texture that is not reached through a material, and the bytes that the world holds on the graphics card. */
   bytes: number;
   /** Strength of the glow around bright things on the high tier. 0.12 when it is not given. Print does not glow. */

@@ -47,8 +47,8 @@ export function loadHome(tier: Tier): Promise<Home> {
 const tinted = (m: ShaderMaterial) => { m.vertexColors = true; return m; };
 /** Big prints of fingers and thumbs show that somebody pressed these blocks by hand. */
 export const matte = (relief: Texture, more: Partial<ClayOptions> = {}) => tinted(clay({ side: FrontSide, vertexColors: true, relief, grain: "uv", grainScale: 9, grainDepth: 1.7, gloss: 0.42, rim: 0.25, vertexHead: "attribute float aGlow;", vertexMain: "glow = aGlow * 3.2;", fragmentColor: SEE, ...more }));
-/** The padlock is a part of the door (the only copies of this clay). `uLock`: how far it hangs lower, in meters. */
-const LOCK: Partial<ClayOptions> = { uniforms: { uLock: { value: 0 } }, vertexHead: "attribute float aGlow; uniform float uLock;", vertexMain: `glow = aGlow * 3.2;
+/** The jail. The padlock is a part of the door (the only copies of this clay). `uLock`: how far it hangs lower, in meters. `uAway`: 0 the jail stands there, 1 it is gone. */
+const LOCK: Partial<ClayOptions> = { uniforms: { uLock: { value: 0 }, uAway: { value: 0 } }, fragmentHead: "uniform float uAway;", fragmentColor: `${SEE} if (uAway > shadeGrain(gl_FragCoord.xy) * .98 + .01) discard;`, vertexHead: "attribute float aGlow; uniform float uLock;", vertexMain: `glow = aGlow * 3.2;
   #ifdef USE_INSTANCING
   if (position.x > 1.3 && position.y > 1.6 && position.y < 2.7 && (position.z > .155 || color.r > color.b * 2.)) p.y -= uLock;
   #endif` };

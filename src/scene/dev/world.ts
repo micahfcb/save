@@ -223,7 +223,7 @@ async function pick(name: string, at = [0.1, 0.45, 0.6, 0.8, 1.1, 2, 3.4, 4.05, 
   const s = SCENES.sock(), b = s.boss!, from = WORLDS.felt!.props[plant].pos, mouth: V3 = [b.pos[0] - 0.7, 2.9, b.pos[2] + 1.9], KICK = 0.4, FLY = 0.55; b.parts = []; last = s; bench.follow!.cut(s); bench.follow!.heading = s.units[0].heading; bench.follow!.still = true; for (let i = 0; i < 40; i++) scene.frame(1 / 30, s, [], 1);
   for (let i = 0, k = 0; k < at.length; i++) {
     const t = i / 60, fly = (t - KICK) / FLY, p = s.props[plant]; s.prop = t < KICK ? p.id : null; p.on = t < KICK || t > KICK + FLY + grow ? 1 : 0; p.left = p.on ? 1 : Math.max(0, (t - KICK - FLY) / grow);
-    b.parts = fly >= 0 && fly < 1 ? [{ id: "pepper", pos: [from[0] + (mouth[0] - from[0]) * fly, 1.1 + (mouth[1] - 1.1) * fly + Math.sin(fly * Math.PI) * 0.9, from[2] + (mouth[2] - from[2]) * fly], heading: 0, act: "fly", t: 0, dur: 1 }] : [];
+    s.peppers = fly >= 0 && fly < 1 ? [{ id: p.id, pos: [from[0] + (mouth[0] - from[0]) * fly, 1.1 + (mouth[1] - 1.1) * fly + Math.sin(fly * Math.PI) * 0.9, from[2] + (mouth[2] - from[2]) * fly], heading: 0 }] : [];
     const act = fly < 1 ? "hungry" : t < KICK + FLY + 1 ? "swallow" : "sick"; if (act !== b.act) { b.act = act; b.t = 0; } b.t += 1 / 60; s.time += 1 / 60; scene.frame(1 / 60, s, [], 1); if (t >= at[k]) await send(`${name}-${k++}`);
   }
   return name;

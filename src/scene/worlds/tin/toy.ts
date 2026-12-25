@@ -30,7 +30,14 @@ attribute vec2 aMeter, aKind; attribute vec4 aTint; varying vec4 vTint; varying 
 #ifdef MOVES
 attribute vec4 aMove; attribute vec3 aLava; varying vec3 vLava, vAt;
 #endif
+#ifdef HOUSES
+attribute float aHouse; uniform float uGone[HOUSES]; varying float vGone;
+#endif
 void main() {
+  #ifdef HOUSES
+  // A house that is quite gone costs nothing.
+  vGone = aHouse > .5 ? uGone[int(aHouse - .5)] : 0.; if (vGone > .99) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  #endif
   mat4 at = modelMatrix; vReady = 0.; vec3 p = position;
   #ifdef MOVES
   // After a hit the card bends and shivers.
@@ -50,6 +57,9 @@ varying vec4 vTint; varying vec2 vKind;
 #endif
 #ifdef MOVES
 varying vec3 vLava, vAt;
+#endif
+#ifdef HOUSES
+varying float vGone;
 #endif
 const float WALL = ${WALL.toFixed(1)}, HIGH = ${HIGH.toFixed(1)};
 const vec3 KRAFT = vec3(.605, .385, .185);
@@ -76,7 +86,11 @@ float lampAt(vec3 p) {
 vec3 raised(vec3 n, float h) { vec3 x = dFdx(vW), y = dFdy(vW), a = cross(y, n), b = cross(n, x); float k = dot(x, a); return normalize(abs(k) * n - sign(k) * (dFdx(h) * a + dFdy(h) * b)); }
 void main() {
   #ifndef GROUND
-  shadeSee(vW); vec4 tint = vTint; float is = vKind.x, paint = vKind.y;
+  shadeSee(vW);
+  #ifdef HOUSES
+  if (vGone > shadeGrain(gl_FragCoord.xy) * .98 + .01) discard;
+  #endif
+  vec4 tint = vTint; float is = vKind.x, paint = vKind.y;
   #else
   vec4 tint = vec4(1.); float is = 0., paint = 0.;
   #endif
@@ -134,4 +148,4 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export const toy = (print: Texture, grain: Texture, defines: Record<string, string> = {}) => new ShaderMaterial({ name: "toy", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, defines, uniforms: { ...look, uPrint: { value: print }, uGrain: { value: grain } } });
+export const toy = (print: Texture, grain: Texture, defines: Record<string, string> = {}, more: Record<string, { value: unknown }> = {}) => new ShaderMaterial({ name: "toy", vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, defines, uniforms: { ...look, uPrint: { value: print }, uGrain: { value: grain }, ...more } });

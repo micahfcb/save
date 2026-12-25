@@ -15,7 +15,7 @@ function yarn(s: Sewing, r: number, color: readonly number[], seed: number, fine
   for (let i = 0; i < 9; i++) {
     const up = 1 - (i + 0.5) / 9 * 2, turn = i * 2.4 + roll() * 0.7, wide = i < 2 ? 0.95 : 0.36 + roll() * 0.2, R = r * (0.95 + i * 0.0075), flat = Math.sqrt(1 - up * up); axis.set(Math.cos(turn) * flat, up, Math.sin(turn) * flat); a.set(0.3, 1, 0.2).cross(axis).normalize(); b.crossVectors(axis, a);
     const shade = 0.90 + roll() * 0.16, st: Style = { is: YARN, dye: color.map((c) => c * shade) };
-    s.surface(sides, i < 2 ? 6 : 3, (u, v) => { const t = (v - 0.5) * 2 * wide, c = Math.sqrt(Math.max(0, 1 - t * t)), k = u * TAU, lift = R * (1 - 0.018 * (Math.abs(v - 0.5) * 2) ** 4); p.copy(axis).multiplyScalar(t).addScaledVector(a, Math.cos(k) * c).addScaledVector(b, Math.sin(k) * c); return { p: [p.x * lift, y + p.y * lift, p.z * lift], m: [k * r, Math.asin(Math.max(-1, Math.min(1, t))) * r / 0.105] }; }, st, [0, y, 0]);
+    s.surface(sides, (i < 2 ? 6 : 3) - (fine ? 0 : 1), (u, v) => { const t = (v - 0.5) * 2 * wide, c = Math.sqrt(Math.max(0, 1 - t * t)), k = u * TAU, lift = R * (1 - 0.018 * (Math.abs(v - 0.5) * 2) ** 4); p.copy(axis).multiplyScalar(t).addScaledVector(a, Math.cos(k) * c).addScaledVector(b, Math.sin(k) * c); return { p: [p.x * lift, y + p.y * lift, p.z * lift], m: [k * r, Math.asin(Math.max(-1, Math.min(1, t))) * r / 0.105] }; }, st, [0, y, 0]);
   }
   // The loose end lies on the quilt.
   const end: V3[] = Array.from({ length: fine ? 26 : 14 }, (_, i) => { const k = i / (fine ? 25 : 13); return [r * 0.5 + k * 2.4 + Math.sin(k * 9) * 0.22, 0.07 + 0.5 * (1 - k) ** 6, r * 0.5 + Math.sin(k * 6.5) * 0.7]; }); s.tube(end, 0.065, 5, { is: YARN, dye: color });
@@ -58,10 +58,11 @@ function hole(s: Sewing, sides: number): void {
 export const FOOT = -0.8, HANG: V3 = [0, 1.86, 0.8];
 /** The leaves of a pepper plant. Stem and pepper move (peppers.ts). */
 function plant(s: Sewing, at: Matrix4, seed: number, fine: boolean): void {
-  s.place(at); const r = dice(seed), steps = fine ? 6 : 4;
+  s.place(at); const r = dice(seed), steps = fine ? 6 : 3;
+  // The tip keeps a little width (0.99): a point has no slope, so its light would be black.
   for (let i = 0; i < 7; i++) {
     const a = i / 7 * TAU + r() * 0.4, long = 1.05 + r() * 0.35, wide = 0.30 + r() * 0.08, rise = 0.32 + r() * 0.25, c = Math.cos(a), n = Math.sin(a), bx = 0, bz = -0.75;
-    s.surface(4, steps, (u, v) => { const k = v, w = wide * Math.sin(Math.PI * Math.min(1, 0.10 + k * 0.92)) ** 0.8, o = (u - 0.5) * 2, d = 0.12 + k * long, y = 0.05 + rise * Math.sin(k * 2.6) + Math.abs(o) * 0.10 * Math.sin(k * 3.1); return { p: [bx + c * d - n * o * w, y, bz + n * d + c * o * w], m: [k * long / 0.16, (1 - Math.abs(o)) * w / 0.16 + 0.05] }; }, { is: HEM, dye: i % 2 ? SAGE : LEAF }, [bx, -3, bz]);
+    s.surface(4, steps, (u, v) => { const k = v, w = wide * Math.sin(Math.PI * Math.min(0.99, 0.10 + k * 0.92)) ** 0.8, o = (u - 0.5) * 2, d = 0.12 + k * long, y = 0.05 + rise * Math.sin(k * 2.6) + Math.abs(o) * 0.10 * Math.sin(k * 3.1); return { p: [bx + c * d - n * o * w, y, bz + n * d + c * o * w], m: [k * long / 0.16, (1 - Math.abs(o)) * w / 0.16 + 0.05] }; }, { is: HEM, dye: i % 2 ? SAGE : LEAF }, [bx, -3, bz]);
   }
 }
 /** The stem that carries the pepper. Its foot is the origin, and it bends toward +z. */
@@ -72,13 +73,13 @@ export function stem(fine: boolean): BufferGeometry {
 export function pepper(fine: boolean): BufferGeometry {
   const s = new Sewing(); s.place(new Matrix4(), false);
   const way = (k: number): V3 => [0.13 * Math.sin(k * 3) + 0.03, -0.10 - 1.42 * k, -0.62 * k * k * k], thick = (k: number) => 0.35 * Math.min(1, k * 7) ** 0.4 * Math.max(0, 1 - k ** 1.7) ** 0.75 * (1 + 0.09 * Math.cos(k * 8));
-  s.surface(fine ? 24 : 16, fine ? 16 : 10, (u, v) => { const c = way(v), r = thick(v), a = u * TAU, k = 1 + 0.05 * Math.cos(a * 3); return { p: [c[0] + Math.cos(a) * r * k, c[1], c[2] + Math.sin(a) * r * k], m: [v * 8, 0.04 + Math.min(u, 1 - u) * TAU * 0.4 / 0.16] }; }, { is: HEM, dye: PEPPER, extra: 3 }, [0.02, -0.55, 0.03]);
+  s.surface(fine ? 24 : 13, fine ? 16 : 9, (u, v) => { const c = way(v), r = thick(v), a = u * TAU, k = 1 + 0.05 * Math.cos(a * 3); return { p: [c[0] + Math.cos(a) * r * k, c[1], c[2] + Math.sin(a) * r * k], m: [v * 8, 0.04 + Math.min(u, 1 - u) * TAU * 0.4 / 0.16] }; }, { is: HEM, dye: PEPPER, extra: 3 }, [0.02, -0.55, 0.03]);
   s.surface(fine ? 20 : 15, 3, (u, v) => { const a = u * TAU, r = v * (0.30 + 0.12 * Math.cos(a * 5)), c = 0.08 - v * v * 0.24; return { p: [Math.cos(a) * r, c, Math.sin(a) * r], m: [Math.cos(a) * r, Math.sin(a) * r] }; }, { is: FELT, dye: LEAF }, [0, -1, 0]);
   s.tube([[0, 0.04, 0], [0, 0.16, 0.0], [0.03, 0.28, 0.02]], 0.085, 6, { is: FELT, dye: LEAF }).fluff(0, fine ? 520 : 70, 0.08, dice(3), 0.0045); return s.done();
 }
 export function buildThings(spec: WorldSpec, fine: boolean): BufferGeometry {
-  const s = new Sewing(), sides = fine ? 40 : 26, dyes = [PEACH, CREAM, PEACH], r = dice(77), many = fine ? 1 : 0.4; let ball = 0, reel = 0;
-  for (const [x, z] of HOLES) { const from = s.mark(); hole(s.place(put(x, 0, z), false), fine ? 48 : 30); s.fluff(from, 260 * many, 0.09, r, 0.006); }
+  const s = new Sewing(), sides = fine ? 40 : 22, dyes = [PEACH, CREAM, PEACH], r = dice(77), many = fine ? 1 : 0.4; let ball = 0, reel = 0;
+  for (const [x, z] of HOLES) { const from = s.mark(); hole(s.place(put(x, 0, z), false), fine ? 48 : 26); s.fluff(from, 260 * many, 0.09, r, 0.006); }
   for (const o of spec.solids) {
     const at = put(...o.pos, o.turn), from = s.mark(); s.place(at);
     if (o.look === "yarn" && o.shape.kind === "round") yarn(s, o.shape.r * 1.04, dyes[ball], 5 + ball++, fine);

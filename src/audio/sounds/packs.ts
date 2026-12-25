@@ -1,11 +1,13 @@
 import type { Recipe } from "../render/recipe.ts";
 import { comicSounds } from "./comic.ts";
+import { feltSounds } from "./felt.ts";
 import { clayDrums, game, screens } from "./game.ts";
 import { paintingBand, workshop } from "./orchestra.ts";
 import { ghostSounds, paintingSounds } from "./painting.ts";
 import { pitchSounds } from "./pitch.ts";
 import { popupSounds } from "./popup.ts";
 import { robotSounds } from "./robot.ts";
+import { sockSounds } from "./sock.ts";
 import { throats } from "./throats.ts";
 import { tinSounds } from "./tin.ts";
 import { wordSounds } from "./word.ts";
@@ -18,9 +20,11 @@ export const PACKS = {
   "world.comic": comicSounds,
   "world.popup": popupSounds,
   "world.tin": tinSounds,
+  "world.felt": feltSounds,
   "boss.ghost": ghostSounds,
   "boss.word": wordSounds,
   "boss.pitch": pitchSounds,
   "boss.robot": robotSounds,
+  "boss.sock": sockSounds,
 } satisfies Record<string, Recipe[]>;
 export type PackId = keyof typeof PACKS;

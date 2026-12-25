@@ -203,18 +203,18 @@ def bench(b):
 
 def block(b, x, z, heading, wide, v, first, roof):
     """Eight metres of a stand: a printed front, five steps with a strip of people on each, two cut side walls and a roof."""
-    b.at(x, 0, z, heading); lo, step, deep, n = 1.5, .95, 1.35, 5; w = wide / 2; top = lo + step * (n - 1)
-    b.quad((-w, 0, 0), (w, 0, 0), (w, lo, 0), (-w, lo, 0), f"front{v}", 5, 2); tabs(b, -w, w, 0, .5)
+    b.at(x, 0, z, heading); lo, step, deep, n = 1.5, .95, 1.35, 5; w = wide / 2; cut = 4 if b.fine else 2; top = lo + step * (n - 1)
+    b.quad((-w, 0, 0), (w, 0, 0), (w, lo, 0), (-w, lo, 0), f"front{v}", 5 if b.fine else 3, 2 if b.fine else 1); tabs(b, -w, w, 0, .5)
     for i in range(n):
-        y, d = lo + step * i, -deep * i; b.quad((-w, y, d), (w, y, d), (w, y, d - deep), (-w, y, d - deep), "cream", 4, 1)
-        if i: b.quad((-w, y - step, d), (w, y - step, d), (w, y, d), (-w, y, d), f"row{v}", 4, 1)
+        y, d = lo + step * i, -deep * i; b.quad((-w, y, d), (w, y, d), (w, y, d - deep), (-w, y, d - deep), "cream", cut, 1)
+        if i: b.quad((-w, y - step, d), (w, y - step, d), (w, y, d), (-w, y, d), f"row{v}", cut, 1)
         people(b, 7, -w + .2, w - .2, y + .02, d - .55, 1.55, first + i * 3)
     back = -deep * n; side = [(0, 0), (.16, 0), (.16, lo + .2)]
     for i in range(1, n): side += [(-deep * i + .16, lo + .2 + step * (i - 1)), (-deep * i + .16, lo + .2 + step * i)]
     side += [(back + .35, top + .2), (back + .35, top + 3.3), (back - .1, top + 3.3), (back - .1, 0)]
     for sx in (-1, 1): b.card(side, (sx * (w + .03), 0, 0), Z, Y, .12 if b.fine else 0, "white", "white", 2.2 if b.fine else 9)
     for sx in (-1, 1): x = sx * (w - .35); b.card([(0, 0), (4.4, 0), (.7, 3.1), (0, 3.1)], (x, 0, .02), Z, Y, .12, "cream", "cream", 2.2); lo_, hi_ = sorted((x, x - sx)); b.quad((lo_, .035, 4.2), (hi_, .035, 4.2), (hi_, .035, .7), (lo_, .035, .7), "white")
-    b.quad((-w, top, back), (w, top, back), (w, top + 3.2, back), (-w, top + 3.2, back), "deep", 4, 3)
+    b.quad((-w, top, back), (w, top, back), (w, top + 3.2, back), (-w, top + 3.2, back), "deep", cut, 3 if b.fine else 2)
     if roof:
         a, c = np.array([0, top + 3.1, back - .2]), np.array([0, top + 3.9, back + 4.6]); v2 = (c - a) / np.linalg.norm(c - a); L = np.linalg.norm(c - a); b.thin = .8; b.card(rect(-w - .1, 0, w + .1, L), a, (-1, 0, 0), v2, .12, f"roof{v}", f"roof{v}", 2.0); b.card(scallops(-w - .1, w + .1, 0, .75, 9), c + np.array([0, .02, .06]), X, Y, .08 if b.fine else 0, "white", "white"); b.thin = .35
 

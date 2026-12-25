@@ -3,7 +3,7 @@
  * toward where the hero flies. It never follows the spin. While a crook is carried it comes round until the jail is in view,
  * and with a boss it keeps hero and boss in the picture. Where a house stands in its way it climbs until it looks over the roof.
  * A boss who shows his trick at one place gets a closer view of it (STAGE), and over a raised wall the camera climbs until the player can read him (SIGN).
- * For a wide boss it stands farther back (WIDE).
+ * For a wide boss it stands farther back (WIDE). On an upright screen it makes room for the pepper that the hero can kick to the boss, and for its flight.
  */
 import { PerspectiveCamera, Vector3 } from "three";
 import { HERO_H, STEP, type Boss, type BossId, type GameEvent, type GameState, type Solid, type Unit, type V3, type WorldSpec } from "../contract.ts";
@@ -16,12 +16,12 @@ export const headingTo = (a: V3 | Vector3, b: V3 | Vector3) => { const p = a ins
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 
 /** Is this place inside a house or the jail? Lower things do not reach up to the camera. */
-function inside(w: WorldSpec, free: boolean, x: number, y: number, z: number): boolean {
+function inside(w: WorldSpec, free: boolean, jailFree: boolean, x: number, y: number, z: number): boolean {
   const { jail } = w, box = (s: Pick<Solid, "pos" | "turn" | "shape" | "h">) => {
     const dx = x - s.pos[0], dz = z - s.pos[2], c = Math.cos(s.turn), n = Math.sin(s.turn), room = 0.7; if (s.h < 3.2 || y > s.h + 0.5) return false;
     return s.shape.kind === "round" ? Math.hypot(dx, dz) < s.shape.r + room : Math.abs(dx * c + dz * n) < s.shape.w / 2 + room && Math.abs(dz * c - dx * n) < s.shape.d / 2 + room;
   };
-  return (!free && w.solids.some(box)) || box({ ...jail, shape: { kind: "box", w: jail.w, d: jail.d } });
+  return (!free && w.solids.some(box)) || (!jailFree && box({ ...jail, shape: { kind: "box", w: jail.w, d: jail.d } }));
 }
 /** A piece of a boss that is not on the ground. */
 const GONE = new Set(["jailed", "carried", "flying"]), /** How high a piece is, with room above it. */ PIECE = 3;
@@ -32,14 +32,20 @@ export const EASY = new Set(["dizzy", "glued", "wedged", "tangled"]);
 /** From how far away an attacking piece counts, in meters. */
 const NEARBY = 10;
 const STEEP = [0, 0.15, 0.3, 0.45, 0.6];
-/** The entrance of a boss whose trick happens beside him: the middle of it, the headings to choose from (the first with the fewest heroes in the way), what of it nobody may hide, how much steeper than usual the camera looks, what must fit in (width and height in meters), and the seconds of the way in and of the way back to the hero. */
-const STAGE: Partial<Record<BossId, { at: V3; headings: number[]; keep: V3[]; climb: number; fit: [number, number]; go: number; back: number }>> = { robot: { at: [-6.9, 1.7, -4.3], headings: [0.12, -0.2, 0.4, -0.5, 0.65], keep: [[-7.45, 0, -2.6], [-7.45, 0, -2.6], [-4.8, 0, -6]], climb: 0.1, fit: [10, 5.8], go: 1.5, back: 1.7 } };
+/** The entrance of a boss whose trick happens beside him: the middle of it, the headings to choose from (the first with the fewest heroes in the way), what of it nobody may hide, how much steeper than usual the camera looks, what must fit in (width and height in meters), the seconds of the way in and of the way back to the hero, and whether he looks at the hero, so that his face must be seen from there. */
+type Stage = { at: V3; headings: number[]; keep: V3[]; climb: number; fit: [number, number]; go: number; back: number; face?: boolean };
+const STAGE: Partial<Record<BossId, Stage>> = {
+  robot: { at: [-6.9, 1.7, -4.3], headings: [0.12, -0.2, 0.4, -0.5, 0.65], keep: [[-7.45, 0, -2.6], [-7.45, 0, -2.6], [-4.8, 0, -6]], climb: 0.1, fit: [10, 5.8], go: 1.5, back: 1.7 },
+  sock: { at: [4, 2.4, -6.2], headings: [1.45, 1.75, -1.45, -1.75], keep: [[4.2, 0, -4.8], [5.6, 0, -10.6]], climb: 0, fit: [7.5, 8.2], go: 1.5, back: 1.4, face: true },
+};
 /** What the player has to read on a boss before he attacks: how far before him and how high it is. For the robot it is the window in his belly. */
 const SIGN: Partial<Record<BossId, { out: number; high: number }>> = { robot: { out: 0.75, high: 1.05 } };
 /** A wide boss with long lines needs a wider view: so many meters farther back in his fight. The Pitch is 9 m wide, and his flags reach 17 m. */
 const WIDE: Partial<Record<BossId, number>> = { pitch: 2.4 }, /** So far from the edge of the arena the wider view ends, before the scenery stands in it. */ EDGE = 1.5;
 /** How much the camera climbs at most to look over a raised wall, and in which steps it tries. Meanwhile it goes back a little, so that the hero stays in the picture. */
 const PEEK = 0.24, PEEK_STEP = 0.04, PEEK_ROOM = 6;
+/** On an upright screen: room beside a pepper and beside the hero, how far the camera goes back at most, and how long it waits when the mark goes (meters, seconds). */
+const PEPPER = { room: 1.1, edge: 0.75, back: 5, wait: 0.5 };
 const soft = (x: number) => { const k = Math.max(0, Math.min(1, x)); return k * k * (3 - 2 * k); };
 
 export type Follow = {
@@ -54,15 +60,15 @@ export type Follow = {
   hero: Vector3;
   /** The place of the boss that walls must not hide, first of all a piece that attacks. And how much: 0 without a boss, 1 in the fight. */
   show: Vector3; fight: number;
-  /** Houses make room for the camera by themselves. Only the jail never does. */
-  free: boolean;
+  /** Houses make room for the camera by themselves. The jail does so only where `jailFree` is on. */
+  free: boolean; jailFree: boolean;
   /** For staged pictures: the heading stays. */
   still: boolean;
 };
 
 export function createFollow(world: () => WorldSpec | null, limit: number): Follow {
-  const camera = new PerspectiveCamera(FOV, 1.6, 0.25, 160), focus = new Vector3(), goal = new Vector3(), lead = new Vector3(), aim = new Vector3(), hero = new Vector3(), boss = new Vector3(), mid = new Vector3(), prey = new Vector3(), threat = new Vector3(), spot = new Vector3();
-  let /** The heading of the entrance that runs now. */ view: number | null = null, far = FAR, /** How much of `steep` is for the sign of the boss. */ over = 0, far2 = FAR, /** The distance and the middle (`mid`) of this picture. In an entrance they are between those of the hero and those of the stage. */ away = FAR, push = 9, fov = FOV, shake = 0, side = 0, time = 0, /** How much steeper than usual the camera looks down. */ steep = 0, /** The free part of a boss in pieces that the camera looks at. */ piece = "", alarm = false, /** The side of the picture where the jail stands while the hero carries. It keeps the jail clear of the crook over his head. */ lean = 0;
+  const camera = new PerspectiveCamera(FOV, 1.6, 0.25, 160), focus = new Vector3(), goal = new Vector3(), lead = new Vector3(), aim = new Vector3(), hero = new Vector3(), boss = new Vector3(), mid = new Vector3(), prey = new Vector3(), threat = new Vector3(), spot = new Vector3(), pepper = new Vector3();
+  let /** The heading of the entrance that runs now. */ view: number | null = null, far = FAR, /** How much of `steep` is for the sign of the boss. */ over = 0, far2 = FAR, /** The distance and the middle (`mid`) of this picture. In an entrance they are between those of the hero and those of the stage. */ away = FAR, push = 9, fov = FOV, shake = 0, side = 0, time = 0, /** How much steeper than usual the camera looks down. */ steep = 0, /** The free part of a boss in pieces that the camera looks at. */ piece = "", alarm = false, /** The side of the picture where the jail stands while the hero carries. It keeps the jail clear of the crook over his head. */ lean = 0, /** Seconds since there was a pepper to make room for. */ since = 9;
   const heroOf = (s: GameState): Unit | undefined => s.units.find((u) => u.id === s.active);
   /** Where the boss is. When he fell into pieces, it is the piece the hero most likely goes for: the nearest, and a dizzy one first. It keeps to it for a while. */
   const findBoss = (b: Boss, dt: number) => {
@@ -82,8 +88,8 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
   };
   /** Would a big piece of the boss hide the hero from here? */
   const masked = (more: number, b: Boss) => {
-    // The pieces of the robot are lumps of lava. They hide nobody.
-    if (b.id === "robot") return false;
+    // The pieces of the robot are lumps of lava, and those of the sock are yarn. They hide nobody.
+    if (b.id === "robot" || b.id === "sock") return false;
     const eye = arm(more, spot), bx = eye.x - hero.x, bz = eye.z - hero.z, long = Math.hypot(bx, bz) || 1, chest = hero.y + 0.8;
     return (b.parts ?? []).some((p) => {
       if (GONE.has(p.act)) return false; const dx = p.pos[0] - hero.x, dz = p.pos[2] - hero.z, along = (dx * bx + dz * bz) / long;
@@ -91,7 +97,7 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
     });
   };
   /** The flattest view that no house stands in, and no piece of the boss. */
-  const clear = (w: WorldSpec, b: Boss | null) => STEEP.find((more) => !(b && masked(more, b)) && ![0.4, 0.55, 0.7, 0.85, 1].some((k) => { const p = arm(more, spot, away, k); return inside(w, self.free, p.x, p.y, p.z); })) ?? STEEP[STEEP.length - 1];
+  const clear = (w: WorldSpec, b: Boss | null) => STEEP.find((more) => !(b && masked(more, b)) && ![0.4, 0.55, 0.7, 0.85, 1].some((k) => { const p = arm(more, spot, away, k); return inside(w, self.free, self.jailFree, p.x, p.y, p.z); })) ?? STEEP[STEEP.length - 1];
   /** How much the camera climbs, so that no raised wall hides the sign of the boss. */
   const peek = (w: WorldSpec, s: GameState, b: Boss) => {
     const sign = SIGN[b.id]; if (!sign) return 0; const x = b.pos[0] + Math.sin(b.heading) * sign.out, z = b.pos[2] - Math.cos(b.heading) * sign.out;
@@ -108,6 +114,12 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
     const x = -Math.sin(self.heading), z = Math.cos(self.heading), r = w.radius - EDGE, along = mid.x * x + mid.z * z, k = along * along + r * r - mid.x * mid.x - mid.z * mid.z;
     return k > 0 ? Math.max(0, Math.min(most, (Math.sqrt(k) - along) / Math.cos(HEIGHT) - FAR)) : 0;
   };
+  /** Where the pepper is that the hero can kick to the boss, or that flies to him. Only on an upright screen: on a wide one it is in the picture anyway. */
+  const pepperOf = (w: WorldSpec, s: GameState, dt: number): V3 | null => {
+    since += dt; if (camera.aspect >= 1 || s.phase !== "boss") return null;
+    const plant = w.props.find((p) => p.id === s.prop && p.kind === "pepper"), at = s.peppers?.[0]?.pos ?? plant?.pos; if (at) { since = 0; pepper.fromArray(at); }
+    return since < PEPPER.wait ? [pepper.x - hero.x, 0, pepper.z - hero.z] : null;
+  };
   /** 0 to 1: how much the picture belongs to the entrance of the boss. It is back at the hero before the fight begins. */
   const onStage = (s: GameState) => {
     const b = s.boss, stage = b && STAGE[b.id]; if (!stage || s.phase !== "bossIntro") return 0;
@@ -116,10 +128,10 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
   /** How far the camera is from the stage, so that everything fits in. */
   const roomFor = ({ fit }: { fit: [number, number] }) => Math.max(fit[1] / 2, fit[0] / 2 / camera.aspect) / Math.tan(fov * Math.PI / 360);
   /** From which side the entrance is seen best: with the fewest heroes before it. */
-  const sideOf = (s: GameState, stage: NonNullable<(typeof STAGE)["robot"]>) => {
+  const sideOf = (s: GameState, stage: Stage) => {
     const d = roomFor(stage), count = (h: number) => { const ex = stage.at[0] - Math.sin(h) * d, ez = stage.at[2] + Math.cos(h) * d; let n = 0;
       for (const k of stage.keep) { const dx = k[0] - ex, dz = k[2] - ez, long = Math.hypot(dx, dz); for (const u of s.units) { if (u.side !== "hero") continue; const x = u.pos[0] - ex, z = u.pos[2] - ez, along = (x * dx + z * dz) / long; if (along > 0 && along < long && Math.abs(x * dz - z * dx) / long < 0.4 + 0.12 * (long - along)) n++; } }
-      return n; };
+      return n + (stage.face ? 2 * Math.cos(h - s.boss!.heading) : 0); };
     return stage.headings.reduce((a, h) => (count(h) < count(a) ? h : a));
   };
   const place = () => {
@@ -131,7 +143,7 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
   };
   const self: Follow = {
-    camera, heading: 0, hero, show: new Vector3(), fight: 0, free: false, still: false,
+    camera, heading: 0, hero, show: new Vector3(), fight: 0, free: false, jailFree: false, still: false,
     cut(state) { const u = heroOf(state); if (u) self.look(u.pos); },
     look(at) {
       const w = world();
@@ -159,7 +171,13 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
       if (self.still) turn = side = 0; side += (turn - side) * ease(5, dt); self.heading += side * dt;
       const reach = Math.min(1.6, speed * 0.28); goal.set(speed > 0.3 ? u.vel[0] / speed * reach : 0, 0, speed > 0.3 ? u.vel[2] / speed * reach : 0); const aside = lean * 1.15 * Math.min(1, camera.aspect / 1.3); if (carries) goal.set(Math.cos(self.heading) * aside, 0, Math.sin(self.heading) * aside);
       if (fight) { const k = 0.22; goal.set(Math.max(-3, Math.min(3, (boss.x - hero.x) * k)), 0, Math.max(-3, Math.min(3, (boss.z - hero.z) * k))); }
-      lead.lerp(goal, ease(3, dt)); far += (far2 - far) * ease(2.6, dt);
+      const near = fight && w && !carries ? pepperOf(w, state, dt) : null;
+      if (near) {
+        // Hero and pepper stand left and right of the middle, and the camera goes back until both fit in. If they are too far apart, the hero stays in the picture.
+        const c = Math.cos(self.heading), n = Math.sin(self.heading), aside = near[0] * c + near[2] * n, ahead = near[0] * n - near[2] * c, wide = Math.tan(fov * Math.PI / 360) * camera.aspect, most = Math.max(0, far * wide - PEPPER.edge), more = Math.max(-most, Math.min(most, aside / 2)) - (goal.x * c + goal.z * n);
+        goal.x += c * more; goal.z += n * more; far2 = Math.max(far2, Math.min(FAR + PEPPER.back, (Math.abs(aside) / 2 + PEPPER.room) / wide - Math.min(0, ahead)));
+      }
+      lead.lerp(goal, ease(near ? 4.5 : 3, dt)); far += (far2 - far) * ease(near ? 4.5 : 2.6, dt);
       const kx = ease(9, dt); focus.x += (hero.x + lead.x - focus.x) * kx; focus.z += (hero.z + lead.z - focus.z) * kx; focus.y += (hero.y + 0.75 - focus.y) * ease(4, dt);
       mid.copy(focus); away = far + over * PEEK_ROOM; mid.x -= lead.x * over * 1.6; mid.z -= lead.z * over * 1.6; if (show && stage) { mid.lerp(prey.fromArray(stage.at).setY(stage.at[1] - LIFT), show); away += (roomFor(stage) - away) * show; }
       if (w) { const house = clear(w, fight), sign = fight && !carries && !show ? peek(w, state, fight) : 0, goal2 = Math.max(house, sign, show && stage ? stage.climb : 0); steep += (goal2 - steep) * ease(house > steep ? 7 : 2, dt); over += (sign - over) * ease(2, dt); }

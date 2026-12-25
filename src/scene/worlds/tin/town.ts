@@ -1,5 +1,5 @@
 /** Builds the things of the town at the bench: houses and cans of tin, a tower of boxes, the volcano, and the walls of the open box around it all. */
-import { Matrix4, type BufferGeometry } from "three";
+import { BufferAttribute, Matrix4, type BufferGeometry } from "three";
 import type { Solid, V3, WorldSpec } from "../../../contract.ts";
 import { put } from "../../home/models.ts";
 import { dice } from "../painting/plan.ts";
@@ -105,14 +105,19 @@ function edge(b: Bench): void {
   }
 }
 
+/** Lower things never hide anybody. */
+export const tallOf = (spec: WorldSpec): Solid[] => spec.solids.filter((s) => s.h > 3.2);
+
+/** Every corner of a tall thing knows its number in `tallOf`, from 1, so that it can vanish (see away.ts). */
 export function buildTown(spec: WorldSpec): { shape: BufferGeometry; streams: Stream[] } {
-  const b = new Bench(); let cans = 0;
+  const b = new Bench(), tall = tallOf(spec), ends: number[] = []; let cans = 0;
   const make: Record<string, (s: Solid, at: Matrix4, w: number, d: number) => void> = {
     "tin-garage": (s, at, w, d) => tinHouse(b, at, w, d, s.h, "garage"), "tin-house": (s, at, w, d) => tinHouse(b, at, w, d, s.h, "house"), "card-tower": (s, at) => cardTower(b, at),
     "tin-tank": (s, at, w) => tank(b, at, w / 2, s.h), can: (s, at, w) => can(b, at, w / 2, s.h, cans++ % 2 ? "can2" : "can"), drum: (s, at, w) => drum(b, at, w / 2, s.h),
   };
-  for (const s of spec.solids) { const w = s.shape.kind === "box" ? s.shape.w : s.shape.r * 2, d = s.shape.kind === "box" ? s.shape.d : s.shape.r * 2; make[s.look](s, put(s.pos[0], 0, s.pos[2], s.turn), w, d); }
-  carton(b); edge(b); const streams = volcano(b); return { shape: b.done(), streams };
+  for (const s of spec.solids) { const w = s.shape.kind === "box" ? s.shape.w : s.shape.r * 2, d = s.shape.kind === "box" ? s.shape.d : s.shape.r * 2; make[s.look](s, put(s.pos[0], 0, s.pos[2], s.turn), w, d); ends.push(b.size); }
+  carton(b); edge(b); const streams = volcano(b), shape = b.done(), house = new Float32Array(shape.getAttribute("position").count);
+  spec.solids.forEach((s, i) => house.fill(tall.indexOf(s) + 1, ends[i - 1] ?? 0, ends[i])); shape.setAttribute("aHouse", new BufferAttribute(house, 1)); return { shape, streams };
 }
 /** How far the piece torn out of the upper edge reaches: half its width above and below, and its depth. The player looks through it at the robot. */
 const GAP = { top: 0.86, foot: 0.42, deep: 0.5 };

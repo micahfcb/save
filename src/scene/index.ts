@@ -55,7 +55,7 @@ export const createScene: CreateScene = (canvas, firstTier) => {
   }
   /** `seen`: the state as it is drawn. In the jump the heroes are elsewhere, and the camera already waits at their place. */
   function drawLevel(dt: number, state: GameState, events: Parameters<ReturnType<CreateScene>["frame"]>[2], alpha: number, seen = state): void {
-    if (!level) return; if (shown !== "level") { shown = "level"; level.world.light(); picture.glow = level.world.glow ?? GLOW; follow.free = !!level.world.opens; }
+    if (!level) return; if (shown !== "level") { shown = "level"; level.world.light(); picture.glow = level.world.glow ?? GLOW; follow.free = !!level.world.opens; follow.jailFree = !!level.world.jailOpens; }
     follow.frame(dt, state, events, alpha); const h = follow.hero; look.uSee.value.set(h.x, h.y + 0.8, h.z, 1.9); const b = follow.show; look.uSeeBoss.value.set(b.x, b.y + 1.3, b.z, follow.fight * 2.3);
     // In a fixed view nothing stands before the camera, so nothing needs a hole.
     const fixed = shots.frame(dt, state, level.spec, follow.camera); if (fixed) { seen = fixed; look.uSee.value.w = look.uSeeBoss.value.w = 0; }

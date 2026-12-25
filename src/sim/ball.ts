@@ -5,6 +5,7 @@ import { cast, met } from "./ground.ts";
 import { dirX, dirZ, distToLine, headingOf, turnTo, wrap, hyp } from "./math.ts";
 import type { Spot } from "./bosses/boss.ts";
 import { lightLamp } from "./lamps.ts";
+import { knock, pepperPays } from "./peppers.ts";
 import { doorAhead, flip } from "./props.ts";
 import { BALL, BOMB, CROOK_R, SHIELD } from "./tuning.ts";
 import { active, at, isAwake, isFit, say, setAct, units, type Body, type World } from "./world.ts";
@@ -95,6 +96,13 @@ export function aimKick(w: World, u: Body): number | null {
         w.state.prop = p.id;
       }
     }
+  }
+  for (let i = 0; i < w.spec.props.length; i++) {
+    const p = w.spec.props[i];
+    if (p.kind !== "pepper" || !pepperPays(w, i, u.pos[0], u.pos[2]) || !look(p.pos[0], p.pos[2], 0, 0, 0.5, 0.1)) continue;
+    found = null;
+    shot.at = "prop";
+    w.state.prop = p.id;
   }
   if (shot.at === null) {
     // Nobody to hit, so perhaps a door. Its whole length counts, and the mark is what the ball would meet.
@@ -263,6 +271,13 @@ function fly(w: World): void {
   }
   if (prop >= 0 && w.spec.props[prop].kind === "door") {
     flip(w, prop);
+    k.hit = true;
+    goBack(w);
+    return;
+  }
+  for (let i = 0; i < w.spec.props.length; i++) {
+    const p = w.spec.props[i];
+    if (p.kind !== "pepper" || distToLine(p.pos[0], p.pos[2], x, z, tx, tz) > 0.5 + BALL.r || !knock(w, i, dx, dz)) continue;
     k.hit = true;
     goBack(w);
     return;

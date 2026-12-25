@@ -1,4 +1,4 @@
-import { STEP } from "../contract.ts";
+import { STEP, type V3 } from "../contract.ts";
 import { makeDizzy } from "./crooks/state.ts";
 import { makeWay } from "./crowd.ts";
 import { out, wayOut } from "./danger.ts";
@@ -100,6 +100,7 @@ export function stepPals(w: World): void {
       if (goTo(w, u, m.gx, m.gz, PAL_SPEED, 0.4)) u.heading = headingOf(goal.pos[0] - u.pos[0], goal.pos[2] - u.pos[2]);
     } else {
       slot(w, u, mine);
+      beside(w, u);
       if (goTo(w, u, m.gx, m.gz, PAL_SPEED + 1, 0.7)) u.heading = a.heading;
     }
     u.act = m.wx || m.wz ? "move" : "idle";
@@ -128,6 +129,42 @@ function apartFrom(w: World, u: Body, a: Body): void {
   }
   m.gx = a.pos[0] + x;
   m.gz = a.pos[2] + z;
+}
+
+/** What a boss has to show (see `show` in bosses/boss.ts): so far before it and behind it, as the camera looks, and so far to each side. */
+const SHOWN = { front: 4, back: 1.2, side: 1.4 };
+/** How far before such a place somebody is, and how far to its side. */
+const seen = { front: 0, side: 0 };
+function lookAt(w: World, p: V3, x: number, z: number): typeof seen {
+  const cos = Math.cos(w.camera);
+  const sin = Math.sin(w.camera);
+  seen.front = (z - p[2]) * cos - (x - p[0]) * sin;
+  seen.side = (x - p[0]) * cos + (z - p[2]) * sin;
+  return seen;
+}
+const shows = (w: World) => (w.state.phase === "boss" ? w.boss?.show?.(w) : undefined) ?? [];
+/** To which side somebody has to leave who covers such a place, or 0. */
+function covering(w: World, u: Body): number {
+  for (const p of shows(w)) {
+    const { front, side } = lookAt(w, p, u.pos[0], u.pos[2]);
+    if (front < SHOWN.front && front > -SHOWN.back && Math.abs(side) < SHOWN.side) return side >= 0 ? 1 : -1;
+  }
+  return 0;
+}
+/** Keeps the goal of `u` out of there, and on his own side: whoever wants to pass waits beside it. A little farther out, so nobody walks to and fro at the edge. */
+export function beside(w: World, u: Body): void {
+  const m = u.mind;
+  for (const p of shows(w)) {
+    const { front, side } = lookAt(w, p, u.pos[0], u.pos[2]);
+    const own = side >= 0 ? 1 : -1;
+    const here = front < SHOWN.front && front > -SHOWN.back;
+    const g = lookAt(w, p, m.gx, m.gz);
+    if (!here && (g.front >= SHOWN.front || g.front <= -SHOWN.back)) continue;
+    const more = own * (SHOWN.side + 0.4) - g.side;
+    if (more * own <= 0) continue;
+    m.gx += Math.cos(w.camera) * more;
+    m.gz += Math.sin(w.camera) * more;
+  }
 }
 
 /** Nobody stands in the picture: not close to the played hero, not on his line to the target, not beside one who winds up. */
@@ -172,6 +209,11 @@ function makeRoom(w: World, u: Body, a: Body): boolean {
       ax = (-lz / l) * s;
       az = (lx / l) * s;
     }
+  }
+  const by = covering(w, u);
+  if (by) {
+    ax = Math.cos(w.camera) * by;
+    az = Math.sin(w.camera) * by;
   }
   if (!ax && !az && d < ROOM.hero) {
     ax = x / d;

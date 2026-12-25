@@ -153,14 +153,15 @@
 /* Two seconds at the start of the fight: the ball flies into the lantern, the light spreads, and in it he turns solid. */
 .lesson { --w: calc(var(--u) * 52); position: absolute; left: max(calc(var(--u) * 3.5), calc(var(--safe-l) + var(--u))); top: calc(var(--u) * 19); width: var(--w); height: calc(var(--w) * .5); opacity: 0; visibility: hidden; isolation: isolate; }
 .lesson.right { left: auto; right: max(calc(var(--u) * 3.5), calc(var(--safe-r) + var(--u))); }
-.lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"], .lesson[data-kind="stand"], .lesson[data-kind="card"] { --time: 3s; } .lesson[data-kind="robot"] { --time: 6s; } .lesson[data-kind="pitch"] { --time: 4.6s; }
+.lesson[data-kind="word"] { --time: 3.4s; } .lesson[data-kind="order"], .lesson[data-kind="stand"], .lesson[data-kind="card"] { --time: 3s; } .lesson[data-kind="robot"] { --time: 6s; } .lesson[data-kind="sock"] { --time: 5s; } .lesson[data-kind="pitch"] { --time: 4.6s; }
 .lesson.on { visibility: visible; animation: lesson var(--time, 2s) linear both; }
 .lesson > span { position: absolute; inset: 0; display: none; }
-.lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order, .lesson[data-kind="stand"] .for-stand, .lesson[data-kind="pitch"] .for-pitch, .lesson[data-kind="card"] .for-card, .lesson[data-kind="robot"] .for-robot { display: block; }
+.lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order, .lesson[data-kind="stand"] .for-stand, .lesson[data-kind="pitch"] .for-pitch, .lesson[data-kind="card"] .for-card, .lesson[data-kind="robot"] .for-robot, .lesson[data-kind="sock"] .for-sock { display: block; }
 .lesson[data-kind="news"] { --time: 6s; --w: calc(var(--u) * 25); height: var(--w); font-size: calc(var(--u) * 2); } .lesson.on[data-kind="news"] .for-news { display: block; } .lesson[data-kind="news"] b, .lesson[data-kind="news"]::before { display: none; }
 .lesson:not([data-kind="ghost"]) b { background: linear-gradient(#f4e7c6, #9fd0ea); box-shadow: inset 0 0 calc(var(--u) * 1.4) rgba(60, 30, 20, .55); }
 .lesson:not([data-kind="ghost"]) b i { display: none; }
 .lesson[data-kind="card"] b, .lesson[data-kind="robot"] b { background: linear-gradient(#cdb6ea 58%, #a98fd0 59%, #8f78b8); }
+.lesson[data-kind="sock"] b { background: linear-gradient(#bfe6f2 46%, #7fd0bb 47%, #58b39f); }
 .lesson[data-kind="stand"] b, .lesson[data-kind="pitch"] b { background: linear-gradient(#bfe3ea 38%, #8fcf93 39%, #5fae6d); }
 /* A small picture in a brass frame, so nobody takes the ghost in it for a second one. */
 .lesson::before { content: ""; position: absolute; inset: calc(var(--u) * -2.2); z-index: -2; border: calc(var(--u) * 3.2) solid transparent; border-image: var(--plate) 46 60 fill / 1; border-image-width: calc(var(--u) * 3) calc(var(--u) * 4); }
@@ -217,6 +218,20 @@
 @keyframes l-r-lava { 0%, 35% { transform: translate(170%, -26%) scale(.3); opacity: 0; } 36% { opacity: 1; } 43% { transform: none; opacity: 1; } 45% { transform: scale(.8, 1.24); } 48%, 56% { transform: none; opacity: 1; } 62%, 100% { transform: none; opacity: 0; } }
 @keyframes l-r-lump { 0%, 54% { transform: none; opacity: 0; } 61%, 72% { transform: none; opacity: 1; } 81% { transform: translate(180%, -34%) rotate(260deg); opacity: 1; } 83%, 100% { transform: translate(180%, -34%) scale(.4); opacity: 0; } }
 @keyframes l-r-ball { 0%, 62% { transform: translate(-260%, 110%); opacity: 0; } 63% { opacity: 1; } 72% { transform: none; opacity: 1; } 80%, 100% { transform: translate(-130%, 150%); opacity: 0; } }
+/* Kick the pepper, he swallows it, gets green and hangs over the rim, and a hand lifts him out. */
+.lesson .for-sock { overflow: hidden; border-radius: calc(var(--u) * 1.6); }
+.lesson .for-sock .hole { width: 50%; height: 100%; left: 47%; top: 26%; } .lesson .for-sock .front { clip-path: inset(62% 0 0 0); }
+.lesson .for-sock .up, .lesson .for-sock .down { width: 42%; height: 84%; left: 51%; top: 4%; transform-origin: 50% 92%; } .lesson .for-sock .down { opacity: 0; }
+.lesson .for-sock .pepper { width: 24%; height: 48%; left: 12%; top: 22%; }
+.lesson .for-sock .ball { width: 14%; height: 28%; left: 9%; top: 56%; }
+.lesson .for-sock .hand { width: 20%; height: 40%; left: 62%; top: 22%; opacity: 0; }
+.lesson.on .for-sock .up { animation: l-s-up 5s linear both; } .lesson.on .for-sock .down { animation: l-s-down 5s linear both; } .lesson.on .for-sock .pepper { animation: l-s-pepper 5s linear both; }
+.lesson.on .for-sock .ball { animation: l-s-ball 5s linear both; } .lesson.on .for-sock .hand { animation: l-s-hand 5s linear both; }
+@keyframes l-s-ball { 0%, 6% { transform: translate(-190%, 120%); } 20% { transform: none; opacity: 1; } 32%, 100% { transform: translate(-170%, 130%); opacity: 0; } }
+@keyframes l-s-pepper { 0%, 19% { transform: none; } 22% { transform: scale(1.1, .88); } 30% { transform: translate(100%, -20%) rotate(150deg) scale(.9); } 39% { transform: translate(196%, 22%) rotate(320deg) scale(.6); opacity: 1; } 42%, 100% { transform: translate(198%, 26%) rotate(350deg) scale(.2); opacity: 0; } }
+@keyframes l-s-up { 0%, 18% { transform: none; } 32% { transform: scale(.96, 1.06); } 42% { transform: scale(1.14, .84); filter: none; } 48% { transform: scale(.94, 1.08); filter: none; } 56%, 64% { transform: rotate(-3deg); filter: none; opacity: 1; } 65%, 100% { transform: rotate(-3deg); opacity: 0; } }
+@keyframes l-s-down { 0%, 63% { opacity: 0; } 64% { transform: rotate(-3deg); opacity: 1; } 69% { transform: scale(1.1, .88); } 74% { transform: rotate(6deg); } 79% { transform: rotate(-6deg); } 86% { transform: none; } 97%, 100% { transform: translateY(-34%) scale(.92); opacity: 1; } }
+@keyframes l-s-hand { 0%, 74% { transform: translate(-20%, -90%); opacity: 0; } 77% { opacity: 1; } 83% { transform: none; } 86% { transform: scale(.84); } 97%, 100% { transform: translateY(-72%) scale(.84); opacity: 1; } }
 /* Pull the flag, he falls on his back, a ball into his mouth, and he folds up small. */
 .lesson .for-pitch .up { width: 42%; height: 84%; left: 50%; top: 2%; transform-origin: 50% 76%; }
 .lesson .for-pitch .field { width: 40%; height: 80%; left: 51%; top: 10%; transform-origin: 50% 92%; opacity: 0; }

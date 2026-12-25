@@ -22,6 +22,7 @@ import { stepDoor } from "./jail.ts";
 import { stepLamps } from "./lamps.ts";
 import { tableFor } from "./levels/index.ts";
 import { stepPals } from "./pals.ts";
+import { stepPeppers } from "./peppers.ts";
 import { stepPartner } from "./partner.ts";
 import { stepTurned } from "./turned.ts";
 import { stepProps } from "./props.ts";
@@ -60,8 +61,9 @@ export function createWorld(setup: LevelSetup, trial: Partial<Tune> = {}): World
     held: { action: false, swap: false }, press: { left: 0, as: "none" }, pulls: 0, lies: 0, camera: 0,
     kick: { id: 0, range: 0, gone: 0, row: 0, hit: false, t: 0, dur: 0, by: 0, at: 0 },
     aim: createAim(), shot: { heading: 0, at: null }, spin: { turned: 0, grace: 0 }, wait: { chosen: false, x: 0, z: 0 },
-    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
+    flights: [], hauls: [], pile: { crook: 0, t: 0, gap: 0 }, attack: { running: 0, gap: 0, next: 0, prey: 0, left: 0, side: 1, last: 0, first: !!setup.first, wall: 0, bold: false, slow: 0 }, door: { shut: 0 }, lonely: 0, cheek: createCheek(), mercy: 0, trial, cheeky: 0, visit: { id: 0, empty: 0, left: 0 }, seats: seats(spec, ground), clap: 0, bossWas: [0, 0, 0], lamps: spec.props.map(() => 0), turnedOn: spec.props.map((p) => !!p.start), grown: spec.props.map(() => 1), swung: 0, hints: createHints(!!setup.first), lead: { at: null, t: 0, next: 0 }, walked: 0,
   };
+  if (spec.props.some((p) => p.kind === "pepper")) state.peppers = [];
   if (!w.boss) throw new Error(`No rules for the boss ${spec.boss}`);
   addUnit(w, "hero", "lamine", start[0], 0.9, start[2]);
   addUnit(w, "hero", "sprinkle", start[0] + 2.2, 0.9, start[2] + 0.6);
@@ -124,6 +126,7 @@ export function step(w: World, input: Input): void {
     if (!over && s.boss) stepClear(w);
   }
   stepLamps(w);
+  stepPeppers(w);
   stepProps(w);
   stepDoor(w, (s.phase === "release" && s.jail.inside === 0) || doorWanted(w));
   if (!over && s.phase !== "release") {

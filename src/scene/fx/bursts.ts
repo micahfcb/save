@@ -11,6 +11,7 @@ const DUST: Throw = { shape: "puff", clay: "dust", size: 0.36, life: 0.5, drag: 
 const kinds = {
   dust: DUST, bigDust: { ...DUST, size: 0.8, life: 0.8, drag: 3.5 }, plumDust: { ...DUST, clay: "plum", size: 0.42 } as Throw, creamDust: { ...DUST, clay: "cream", size: 0.3 } as Throw,
   crumb: { shape: "chunk", clay: "gold", size: 0.17, life: 0.55, gravity: 14, spin: 14 } as Throw, creamCrumb: { shape: "chunk", clay: "cream", size: 0.15, life: 0.5, gravity: 14, spin: 14 } as Throw, redCrumb: { shape: "chunk", clay: "orange", size: 0.19, life: 0.6, gravity: 14, spin: 14 } as Throw, plumCrumb: { shape: "chunk", clay: "plum", size: 0.17, life: 0.6, gravity: 14, spin: 14 } as Throw,
+  pepperBit: { shape: "chunk", clay: "red", size: 0.11, life: 0.5, gravity: 14, spin: 14 } as Throw, leafBit: { shape: "chunk", clay: "mint", size: 0.11, life: 0.5, gravity: 14, spin: 14 } as Throw,
   brick: { shape: "chunk", clay: "brick", size: 0.3, life: 0.9, gravity: 16, spin: 12 } as Throw, mint: { shape: "chunk", clay: "mint", size: 0.15, life: 0.5, gravity: 10, spin: 10 } as Throw,
   bang: { shape: "star", clay: "cream", size: 1.9, life: 0.16, spin: 0, faces: true } as Throw, goldBang: { shape: "star", clay: "gold", size: 1.7, life: 0.2, spin: 0, faces: true } as Throw, hugeBang: { shape: "star", clay: "gold", size: 3, life: 0.2, spin: 0, faces: true } as Throw,
 } satisfies Record<string, Throw>;
@@ -62,7 +63,7 @@ export class Bursts {
       case "rescued": this.star(kinds.goldBang, e.pos, 1); this.rods(18, e.pos, 0.8, 3, 6); this.spray(kinds.plumCrumb, 6, e.pos, 0.9, 3.4, 3); this.ring(e.pos[0], e.pos[2], 2.4, 0.4, TINT.gold); return 0.05;
       case "joined": if (who) { this.rods(8, who.pos, 1, 2, 5); this.bits.toss(STARS[0], who.pos[0], 1.4, who.pos[2], any(-0.6, 0.6), 3.4, 0); } return 0;
       case "propOn": this.spray(kinds.crumb, 9, e.pos, 2.4, 2.2, 3); this.ring(e.pos[0], e.pos[2], 4.2, 0.5, TINT.gold); return 0;
-      case "propOff": this.spray(kinds.plumDust, 6, e.pos, 2.4, 1.4, 1.4); return 0;
+      case "propOff": this.off(this.spec.props.find((p) => p.id === e.id)?.kind, e.pos); return 0;
       case "won": for (const u of s.units) if (u.side === "hero") this.rods(6, u.pos, 1.8, 2.4, 6); return 0;
       case "boss": return this.boss(e.what, e.pos, s);
       default: return 0;
@@ -76,6 +77,12 @@ export class Bursts {
     const b = this.count(10 * k); for (let i = 0; i < b; i++) { const side = i % 2 ? 1 : -1; this.bits.toss(kinds.brick, p[0] + sx * side * half + nx * 0.4, any(1, 4), p[2] + sz * side * half + nz * 0.4, nx * any(1.5, 5) + sx * side * any(0, 3), any(2, 6), nz * any(1.5, 5) + sz * side * any(0, 3)); }
     for (let i = 0; i < Math.min(5, stars); i++) { const side = stars > 1 ? (i / (stars - 1)) * 2 - 1 : 0; this.bits.toss(STARS[i], front[0], 2.4, front[2], sx * side * 3.4 + nx * 1.6, 6.4 - Math.abs(side), sz * side * 3.4 + nz * 1.6); }
     if (stars > 2) this.rods(8 * stars, front, 2, 5, 8); return 0.07 + stars * 0.012;
+  }
+  /** A lamp goes out in purple smoke. A picked pepper leaves small bits below it, so that nothing covers its flight. A door, a tab or a wall stirs up a little pale dust at its foot. */
+  private off(kind: string | undefined, p: V3): void {
+    if (kind === "lantern") this.spray(kinds.plumDust, 6, p, 2.4, 1.4, 1.4);
+    else if (kind === "pepper") { this.spray(kinds.pepperBit, 6, p, 0.9, 2.6, 1.6); this.spray(kinds.leafBit, 6, p, 0.8, 2.2, 1.4); }
+    else this.spray(kinds.creamDust, 7, p, 0.2, 2.2, 0.6);
   }
   private boss(what: string, p: V3, s: GameState): number {
     if (what === "boo") { this.ring(p[0], p[2], 5.2, 0.45, TINT.cream); this.ring(p[0], p[2], 3.4, 0.35, TINT.danger); this.rays("cream", p, 1.8, 12, 13); this.spray(kinds.creamDust, 14, p, 0.4, 7, 0.8, 1); return 0.05; }

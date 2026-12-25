@@ -3,7 +3,7 @@
  * With the real rules: `await go("start", "comic", { from: { wave: 3, bossStage: 2 } })`, `await go("until", "apart")`, `await go("roll", "name", 8, 6)`.
  * Address: ?tier=low|mid|high&w=844&h=390&dpr=1.
  */
-import { InstancedBufferGeometry, InstancedMesh, Mesh, type Object3D } from "three";
+import { InstancedBufferGeometry, InstancedMesh, Mesh, type Object3D, Vector3 } from "three";
 import type { GameEvent, GameState, LevelSetup, Tier, V3, WorldId } from "../../../contract.ts";
 import { createGame } from "../../../sim/index.ts";
 import { PLAYERS } from "../../../sim/players/index.ts";
@@ -61,6 +61,14 @@ const jobs: Record<string, (...a: never[]) => Promise<unknown>> = {
     await send(t.c, name); return { end: game.state.phase, seconds: +(n / 60).toFixed(1), log: log.join(" | ") };
   },
   async roll(name: string, count = 8, every = 6, cols = 4, crop = 1, wide = 480) { const t = table(count, cols, crop, wide); for (let i = 0; i < count; i++) { for (let j = 0; j < (i ? every : 1); j++) one(); const b = game.state.boss; t.add(`${b?.act} ${b?.parts?.map((p) => p.act).join(" ") ?? ""}`); } return send(t.c, name); },
+  /** Plays a whole fight and counts how often the mouth of the sock is outside of the picture while he is up. Also the longest time in one go, and where the hero stood then. */
+  async mouth(limit = 200) {
+    let up = 0, out = 0, row = 0, worst = 0, at = "", n = 0; const p = new Vector3(), by: Record<string, number> = {};
+    while (game.state.phase !== "won" && game.state.phase !== "lost" && n < limit * 60) {
+      one(n % 2 === 0); const b = game.state.boss; if (b && n % 2 === 0 && ["look", "aim", "load", "hungry", "swallow", "sick", "dizzy"].includes(b.act)) { up++; const eye = bench.follow!.camera, a = Math.PI - b.heading; eye.updateMatrixWorld(); p.set(b.pos[0] + Math.sin(a) * 1.5, 2.7, b.pos[2] + Math.cos(a) * 1.5).project(eye); if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1) { out++; row++; by[b.act] = (by[b.act] ?? 0) + 1; if (row > worst) { worst = row; const u = game.state.units.find((q) => q.id === game.state.active)!; at = `${b.act} stage ${b.stage}, hero ${u.pos[0].toFixed(1)} ${u.pos[2].toFixed(1)}, sock ${b.pos[0]} ${b.pos[2]}, eye ${eye.position.toArray().map((v) => v.toFixed(1)).join(" ")}, y ${p.y.toFixed(2)}`; } } else row = 0; }
+      if (++n % 240 === 0) await new Promise((r) => setTimeout(r));
+    } return { end: game.state.phase, seconds: Math.round(n / 60), out: `${Math.round((100 * out) / Math.max(1, up))}%`, longest: +(worst / 30).toFixed(1), at, by };
+  },
   async shot(name: string) { return send(canvas, name); },
   /** Runs a whole fight and notes the most that the boss costs, and whether anything is compiled or uploaded on the way. */
   async fight(limit = 240) {

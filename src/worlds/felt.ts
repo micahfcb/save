@@ -1,7 +1,7 @@
 import type { PropSpec, Solid, WorldSpec } from "../contract.ts";
 
 /**
- * A land of felt and yarn, stretched in an embroidery hoop. NOT in `WORLDS` yet: the rules of the sock are not written.
+ * A land of felt and yarn, stretched in an embroidery hoop.
  *
  * The sock comes up out of five holes. A pepper that is kicked into his open mouth makes him sick, so every hole has
  * two or three peppers within one kick (14 m) and nothing between them. Cover stands between the holes, and the way to the jail is free of both.
@@ -20,7 +20,7 @@ export const felt: WorldSpec = {
   radius: 22,
   jail: { pos: [0, 0, -17], turn: Math.PI, w: 9, d: 6, h: 6.5, doorW: 4.6 },
   solids: [
-    yarn("yarn-1", -5.2, 0.6, 1.45, 0.3), yarn("yarn-2", 5.4, 1.2, 1.45, 2.1), yarn("yarn-3", -14.6, 11.4, 1.7, 1.2),
+    yarn("yarn-1", -5.2, 0.6, 1.3, 0.3), yarn("yarn-2", 5.4, 1.2, 1.3, 2.1), yarn("yarn-3", -14.6, 11.4, 1.7, 1.2),
     { id: "spool-1", look: "spool", pos: [-15.6, 0, -8.6], turn: 0, shape: { kind: "round", r: 1.35 }, h: 3.6 },
     { id: "spool-2", look: "spool", pos: [15.8, 0, -8.4], turn: 0, shape: { kind: "round", r: 1.35 }, h: 3.6 },
     { id: "button-1", look: "button", pos: [14.2, 0, 10.6], turn: Math.PI + 0.75, shape: { kind: "box", w: 3.5, d: 0.8 }, h: 3.4 },

@@ -36,7 +36,7 @@ export type Solid = {
 export type Pose = { pos: V3; turn: number };
 export type PropSpec = {
   id: string;
-  /** "lantern": a kick lights it. "door": a kick flips it. "tab": Grab pulls it (button "grab", see GameState.prop). */
+  /** "lantern": a kick lights it. "door": a kick flips it. "tab": Grab pulls it (button "grab", see GameState.prop). "pepper": a kick picks it. */
   kind: string;
   pos: V3;
   r: number;
@@ -146,7 +146,7 @@ export type Boss = {
   parts?: { id: string; pos: V3; heading: number; act: string; t: number; dur: number }[];
 };
 
-export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. */ on: number; /** Seconds left, 0 to 1. */ left: number; /** A wall of card in world 4: 1 a lump of cooled lava sticks in it, 2 it is burned and stops nothing. */ lava?: number; /** 0 to 1: the lump has just landed and glows, or it is dark and can be kicked. */ cool?: number };
+export type PropState = { id: string; /** Lantern: 0 dark, 1 lit. Door and tab: 0 the place `off`, 1 the place `on`, and between them for 0.25 s. Pepper: 1 ripe, 0 picked. */ on: number; /** Seconds left, 0 to 1. Pepper: how far the new one has grown. */ left: number; /** A wall of card in world 4: 1 a lump of cooled lava sticks in it, 2 it is burned and stops nothing. */ lava?: number; /** 0 to 1: the lump has just landed and glows, or it is dark and can be kicked. */ cool?: number };
 
 export type Phase = "intro" | "wave" | "release" | "bossIntro" | "boss" | "won" | "lost";
 export type Button = "kick" | "bomb" | "grab" | "toss" | "none";
@@ -184,6 +184,8 @@ export type GameState = {
   warnings: Warning[];
   props: PropState[];
   boss: Boss | null;
+  /** World 5: peppers in the air, at most 3, in the waves too. `id` is the plant that it came from, `pos` its middle. */
+  peppers?: { id: string; pos: V3; heading: number }[];
   jail: { inside: number; /** 0 shut, 1 open. */ door: number };
   /**
    * The end of a wave (phase "release", about 2 s): the last one is shut in, then all run out of the door together (act "move"), stand in rows and say sorry (act "sorry"), and join.
@@ -193,7 +195,7 @@ export type GameState = {
   sorry?: { at: V3; heading: number; w: number; t: number; dur: number; units: number[] } | null;
   /**
    * What turned the last hero, for the tip after a loss: "sack" (a grabber), "mask" (a turned hero), and from the bosses
-   * "swoop", "boo" (ghost), "stamp", "ink", "charge", "whip" (word), "poke", "ball" (pitch). null while nobody was turned.
+   * "swoop", "boo" (ghost), "stamp", "ink", "charge", "whip" (word), "poke", "ball" (pitch), "lava", "rock" (robot), "bite", "spit", "pop" (sock). null while nobody was turned.
    */
   turnedBy?: string | null;
   /** Crooks still free in this wave. */
@@ -224,6 +226,8 @@ export type GameEvent =
   | { type: "sorry"; unit: number; pos: V3 } | { type: "joined"; unit: number; total: number }
   | { type: "wave"; wave: number } | { type: "waveDone"; wave: number }
   | { type: "propOn"; id: string; pos: V3 } | { type: "propOff"; id: string; pos: V3 }
+  /** A kick at a pepper that could not reach the boss now. */
+  | { type: "pepperSwing"; id: string; pos: V3 }
   | { type: "boss"; what: string; pos: V3; stage: number }
   /** A button did nothing, and why: the ball or the bomb is away, nobody can swap in, or the hands are full. */
   | { type: "refused"; why: "ball" | "bomb" | "partner" | "hands" }

@@ -387,6 +387,25 @@ def lava_ball(hot):
         handmade(joined([ball(.17, (-.56, -.44, .30), (.8, 1.5, .8)), ball(.13, (.60, -.52, .30), (.8, 1.6, .8))], skin), .010, 4, .006)
 
 
+def pepper():
+    """A fat red pepper that hangs from its stalk. The sock cannot stand it."""
+    way = [(-.10, .34, .40), (-.12, .12, .42), (-.08, -.12, .38), (.02, -.36, .31), (.17, -.56, .22), (.33, -.70, .13), (.45, -.76, .07)]
+    handmade(joined([ball(r, (x, y, .4)) for x, y, r in way], clay(hexa("#e0261c"), .3, 1, .5)), .022, 6, .02)
+    handmade(joined([ball(.15, (-.10 + .27 * math.cos(a), .60 + .05 * math.sin(a * 2), .4 + .27 * math.sin(a)), (1.2, .55, 1.2)) for a in [i * math.tau / 6 for i in range(6)]] + [ball(.24, (-.10, .64, .4), (1.1, .5, 1.1)), ball(.08, (-.09, .76, .4), (.9, 1.5, .9)), ball(.07, (-.04, .88, .4), (.9, 1.5, .9))], clay(hexa("#3f9a45"), .5, 1, .4)), .012, 5, .01)
+
+
+def knit_hole():
+    """A hole in the quilt with a thick knitted rim, seen a little from above."""
+    ring = lambda r, z, y=0, n=40, squeeze=.46: [(r * math.cos(a), y + r * squeeze * math.sin(a), z) for a in [math.tau * i / n for i in range(n)]]
+    joined([slab(ring(.74, 0, .02)[:], .05)], clay(hexa("#4a1f35"), .8, .6, .3))
+    joined([slab(ring(.56, 0, .08)[:], .06)], clay(hexa("#241020"), .9, .4, .3))
+    handmade(joined([coil(ring(.80, .20), .19, closed=True)], clay(hexa("#d9727f"), .75, 1, .3)), .016, 8, .012)
+    for i in range(26):
+        a = math.tau * i / 26
+        c, s = math.cos(a), math.sin(a)
+        joined(rolled([(c * .70, s * .70 * .46, .37), (math.cos(a + .10) * .92, math.sin(a + .10) * .92 * .46, .36)], .034), clay(hexa("#f3e6cf"), .7, .8, .3))
+
+
 # name: (maker, width of the view, width on the page, height or None, tilt)
 THINGS = {
     "star-on": (star_on, 2.2, 150, None, 12), "star-off": (star_off, 2.3, 150, None, 6),
@@ -405,6 +424,8 @@ THINGS = {
     "nose": (nose, 2.0, 120, None, 0), "peg": (peg, 2.2, 80, None, 0), "door": (comic_door, 2.0, 140, None, 0), "door-post": (comic_post, 2.0, 100, None, 0), "flag": (corner_flag, 2.2, 110, None, 0),
     "stand": (paper_stand, 2.3, 180, None, 0), "tab": (pull_tab, 2.0, 120, None, 0), "field": (field_open, 2.05, 180, None, 0),
     "card": (card_wall, 2.2, 180, None, 0), "can-ring": (can_ring, 2.1, 120, None, 0), "lava": (lambda: lava_ball(True), 2.1, 120, None, 0), "lump": (lambda: lava_ball(False), 2.1, 120, None, 0),
+    "pepper": (pepper, 2.1, 120, None, 0),
+    "hole": (knit_hole, 2.15, 150, None, 0),
     "cape": (lambda: cape(TEAL), 1.9, 90, None, 10),
     "ring": (ring, 2.2, 240, None, 0), "ring-bed": (ring_bed, 2.2, 240, None, 0),
 }

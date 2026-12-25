@@ -18,7 +18,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
       <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump"]} /></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lump", "pepper", "fling"]} /></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, and in its light he turns solid. */}
       <div className="lesson"><b><i /></b>
         <span className="for-ghost"><Pic name="lantern" className="off" /><Pic name="lantern-lit" className="lit" /><Pic name="ghost-1" className="ghost" /><Pic name="ball" className="ball" /></span>
@@ -31,6 +31,8 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
         <span className="for-robot"><Pic name="robot-1" className="up" /><Pic name="robot-dizzy" className="down" /><Pic name="card" className="card" /><Pic name="can-ring" className="ring" /><Pic name="hand" className="hand" /><Pic name="lava" className="lava" /><Pic name="lump" className="lump" /><Pic name="lamine" className="me" /><Pic name="ball" className="ball" /></span>
         {/* His flag sticks in the ground. Pull it out: he falls over, and a ball goes into his mouth. */}
         <span className="for-pitch"><Pic name="pitch-1" className="up" /><Pic name="field" className="field" /><Pic name="pitch-dizzy" className="small" /><Pic name="flag" className="foot" /><Pic name="flag" className="flag" /><Pic name="hand" className="hand" /><Pic name="ball" className="ball" /></span>
+        {/* A pepper flies into his open mouth, he turns green, and a hand takes him. */}
+        <span className="for-sock"><Pic name="hole" className="hole" /><Pic name="sock-1" className="up" /><Pic name="sock-dizzy" className="down" /><Pic name="hole" className="hole front" /><Pic name="pepper" className="pepper" /><Pic name="ball" className="ball" /><Pic name="hand" className="hand" /></span>
         {/* The second and third round of a boss: only what is new. */}
         <Story className="for-news" signs={ALL_NEWS} />
         {/* B, O, S, S go to jail in this order. */}

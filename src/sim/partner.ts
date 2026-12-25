@@ -4,7 +4,7 @@ import { stepSlam } from "./carry.ts";
 import { makeWay } from "./crowd.ts";
 import { cast, isFree } from "./ground.ts";
 import { dirX, dirZ, headingOf, turnTo, hyp } from "./math.ts";
-import { jumpAside, lineTo } from "./pals.ts";
+import { beside, jumpAside, lineTo } from "./pals.ts";
 import { goTo } from "./steer.ts";
 import { TOSS } from "./tuning.ts";
 import { active, isFit, type Body, type World } from "./world.ts";
@@ -88,9 +88,10 @@ export function stepPartner(w: World, u: Body): void {
     const to = w.state.phase === "boss" ? lineTo(w, a, true) : null;
     const c = to ? headingOf(to[0] - a.pos[0], to[1] - a.pos[2]) : w.camera;
     const side = (u.pos[0] - a.pos[0]) * Math.cos(c) + (u.pos[2] - a.pos[2]) * Math.sin(c) >= 0 ? 1 : -1;
-    const x = a.pos[0] + Math.cos(c) * side * 2 + dirX(c) * (to ? -0.3 : 0.4);
-    const z = a.pos[2] + Math.sin(c) * side * 2 + dirZ(c) * (to ? -0.3 : 0.4);
-    if (goTo(w, u, x, z, 8, 0.8)) u.heading = turnTo(u.heading, a.heading, 5 * STEP);
+    m.gx = a.pos[0] + Math.cos(c) * side * 2 + dirX(c) * (to ? -0.3 : 0.4);
+    m.gz = a.pos[2] + Math.sin(c) * side * 2 + dirZ(c) * (to ? -0.3 : 0.4);
+    beside(w, u);
+    if (goTo(w, u, m.gx, m.gz, 8, 0.8)) u.heading = turnTo(u.heading, a.heading, 5 * STEP);
   }
   u.act = m.wx || m.wz ? "move" : "idle";
 }

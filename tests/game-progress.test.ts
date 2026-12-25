@@ -78,8 +78,15 @@ test("a save with the first four levels goes on in the order of ten", () => {
 });
 
 test("whoever has won all nine levels finds the robot open, and the covered picture is none of the levels", () => {
-  const nine = LEVELS.filter((l) => l.world !== "tin"); assert.equal(nine.length, 9); assert.deepEqual(LEVELS[9], { world: "tin", round: 1 });
+  const nine = LEVELS.filter((l) => ["painting", "comic", "popup"].includes(l.world)); assert.equal(nine.length, 9); assert.deepEqual(LEVELS[9], { world: "tin", round: 1 });
   const p = repaired({ pals: 37, streak: 3, losses: {}, levels: Object.fromEntries(nine.map((l) => [`${l.world}-${l.round}`, [true, true, false]])) });
-  assert.equal(nextLevel(p), 9); assert.ok(LEVELS.every((_, i) => isOpen(p, i))); assert.equal(p.pals, 37); assert.ok(nine.every((l) => starsOf(p, l) === 2)); assert.equal(starsOf(p, LEVELS[9]), 0);
+  assert.equal(nextLevel(p), 9); assert.deepEqual(LEVELS.map((_, i) => isOpen(p, i)), LEVELS.map((_, i) => i <= 9)); assert.equal(p.pals, 37); assert.ok(nine.every((l) => starsOf(p, l) === 2)); assert.equal(starsOf(p, LEVELS[9]), 0);
   assert.equal(setupFor(p, 9, 1).world, "tin"); assert.equal(levelAfter(p, 8), 9); assert.ok(COMING.every((w) => !LEVELS.some((l) => l.world === w)));
+});
+
+test("whoever has won all ten levels finds the sock open, and keeps everything", () => {
+  const ten = LEVELS.slice(0, 10); assert.deepEqual(LEVELS[10], { world: "felt", round: 1 });
+  const p = repaired({ pals: 41, streak: 4, losses: {}, levels: Object.fromEntries(ten.map((l) => [`${l.world}-${l.round}`, [true, false, true]])) });
+  assert.equal(nextLevel(p), 10); assert.ok(LEVELS.every((_, i) => isOpen(p, i))); assert.equal(p.pals, 41); assert.ok(ten.every((l) => starsOf(p, l) === 2)); assert.equal(starsOf(p, LEVELS[10]), 0);
+  assert.equal(levelAfter(p, 9), 10); assert.equal(setupFor(p, 10, 1).world, "felt");
 });

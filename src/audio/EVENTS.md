@@ -163,6 +163,36 @@ The paper crowd rustles all the time and leans forward for a danger or a spin. I
 
 Small clocks tick all the time and do not agree. In the rest of the music the spring runs down, then somebody turns the key. The robot walks with a tick and a clank.
 
+## World 5, the land of felt, and the sock
+
+| Event | Role | Layers | LUFS | Peak dB | Seconds |
+|---|---|---|---|---|---|
+| felt pepper off | success | a kick picks it: the stem snaps, off it whistles, two notes. It whirrs in the air until it lands (`state.peppers`) | -18.3 | -7.9 | 0.6 |
+| felt pepper on | quiet | a new one swells, pip | -25.6 | -11.1 | 0.3 |
+| felt pepper swings | quiet | `pepperSwing`: leaves, and the stem nods. Not now | -26.4 | -8.2 | 0.2 |
+| felt pepper bounce | success | a cushion: soft, springy, and all its pins jingle | -20.1 | -6.1 | 0.5 |
+| warn shake | danger | a woodpecker under the carpet: four knocks, each higher and nearer | -13.5 | -3.3 | 1.3 |
+| warn bite | danger | hungry jaws: nyam-nyam, nyam-nyam, nyam-nyam, then four fast ones | -13.4 | -2.7 | 1.6 |
+| warn spit | danger | he fills his cheeks: hoop, hoop, and then it trembles behind his lips. The same when he spits the ball | -13.6 | -6.1 | 1.6 |
+| sock rise | sign | something trembles in the hole, at 1 s he shoots up like a slide whistle, three notes on the comb | -18.8 | -8.4 | 2.2 |
+| sock show | sign | entrance: "wah-ooh", food! | -21.8 | -10.5 | 0.8 |
+| sock up | counter | plop, a slide whistle up, a spring | -20 | -9.7 | 0.4 |
+| sock bite | counter | hamm! | -20.8 | -8.3 | 0.5 |
+| sock spit | counter | p-too, and it spins | -19.8 | -8.6 | 0.4 |
+| sock hungry | sign | "aaah?" The mouth is open, and the music brightens | -22.6 | -11.3 | 0.9 |
+| sock swallow | counter | the ball or the yarn: glp, six glugs down the sleeve, "mmm" | -22.3 | -8.7 | 2 |
+| sock burp | success | five rumbles, a wait, a long wobbling burp as the ball comes out, and a very small one after it | -18.9 | -9.3 | 1.5 |
+| sock tastes a pepper | success | three notes, glp, "uh-oh", and a sizzle that rises with `x.gulp` until he is green. It is in the group of the dangers, so nothing covers it | -16.3 | -5.2 | 2.5 |
+| sock sick | success | as on a small boat: up, down, up, down, hic! And some buttons fall out. In the entrance he shakes himself after it | -20.1 | -9.2 | 1.2 |
+| sock pat | quiet | a ball at his wool: fump, and it tickles | -24.2 | -8.7 | 0.6 |
+| sock yum | success | sprinkles: crunch, "mmm-mmm", three notes | -20.3 | -8.5 | 1.2 |
+| sock down | counter | zip, and only the hole is left | -23.7 | -13 | 0.4 |
+| sock full | success | seven notes up, "wo-o-oah" | -17.4 | -6.4 | 1.3 |
+| sock wake | counter | "ho ho ho" | -23.3 | -10.6 | 0.5 |
+| sock slip | counter | he pulls himself through a crack in the floor, "ho ho ho" | -20.6 | -11.4 | 1.6 |
+
+A mild wind, two small birds and a sewing machine three houses away. In the rest of the music the thread is at its end, a new one goes in, and the pedal starts again.
+
 A warning that is stopped, by a kick for example, falls silent at once.
 
 `won` and `lost` are music: a fanfare with cheers, or eight soft beats, then silence, then a few drops. `boss` events and `boss.act` go to the file of the boss. Without an event: hidden crooks giggle now and then from where they are, the fountain, the night.
