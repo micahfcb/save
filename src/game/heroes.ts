@@ -42,12 +42,10 @@ export const placesFor = (team: StarKind[]): Places => ({ who: Array.from({ leng
 const change = (p: Places, a: number, b: number): Places => { const swap = <T>(all: T[]) => all.map((x, i) => (i === a ? all[b] : i === b ? all[a] : x)); return { ...p, who: swap(p.who), since: swap(p.since) }; };
 /** A tap on a hero in the five: he goes to the front, and is the one who is played first. */
 export const leads = (p: Places, hero: StarKind): Places => { const at = p.who.indexOf(hero); return at > 0 ? change(p, 0, at) : p; };
-/** A tap on a card: in or out. When all places are taken, he gets the one whose hero has waited there longest, so a tap never does nothing. */
+/** A tap on a card. Whoever is in the team goes to the front, so a tap never throws anybody out. Whoever is not in it takes a free place, or else the place whose hero has waited longest, but never the front one: nobody loses the hero he wants to play. */
 export function tapped(p: Places, hero: StarKind): Places {
-  const at = p.who.indexOf(hero), taps = p.taps + 1, put = (i: number, k: StarKind | null): Places => ({ who: p.who.map((x, j) => (j === i ? k : x)), since: p.since.map((x, j) => (j === i ? taps : x)), taps });
-  // Without the first one, the next one goes to the front, so somebody always starts.
-  if (at >= 0) { const next = at ? -1 : p.who.findIndex((k, i) => i > 0 && k !== null), out = put(at, null); return next < 0 ? out : change(out, 0, next); }
-  const free = p.who.indexOf(null);
-  return put(free >= 0 ? free : p.since.indexOf(Math.min(...p.since)), hero);
+  if (p.who.includes(hero)) return leads(p, hero);
+  const free = p.who.indexOf(null), taps = p.taps + 1, at = free >= 0 ? free : p.since.indexOf(Math.min(...p.since.slice(1)), 1);
+  return { who: p.who.map((x, i) => (i === at ? hero : x)), since: p.since.map((x, i) => (i === at ? taps : x)), taps };
 }
 export const chosen = (p: Places): StarKind[] => p.who.filter((k) => k !== null);

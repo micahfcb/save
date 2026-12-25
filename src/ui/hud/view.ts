@@ -11,6 +11,7 @@ import { beside, besideMouth, captionSpot, clearSide, lowSpot, centerIn, offButt
 import { hidden } from "./sight.ts";
 import { boxAt, keepOf } from "./keep.ts";
 import { hitHim, lidNext } from "./lid.ts";
+import { isNew, mayPick, powerNext } from "./power.ts";
 import { plantForHim, plantToShow } from "./plant.ts";
 import { LETTERS, createHold, goalsOf, type Goal, isDue, placesOf } from "./goal.ts";
 
@@ -104,18 +105,14 @@ export class HudView implements HudHandle {
     if (s.wave !== this.wave) { this.wave = s.wave; this.inside = 0; }
     const hero = s.units.find((u) => u.id === s.active);
     for (const e of events) this.event(e, s);
-    const calm = this.newPower(this.newButton(lidNext(this.steady(s, dt), hero)), hero);
+    const calm = this.newPower(this.newButton(lidNext(this.steady(s, dt), hero)));
     this.trick(calm, hero, dt); this.buttons(s, hero, dt); this.row(s); this.ways(calm, hero, dt); this.help(calm, hero, dt);
     toggle(this.p.root, "watch", s.phase === "release"); if (this.frames < 3 && ++this.frames === 3) this.p.root.classList.remove("blank");
     toggle(this.p.root, "resting", s.phase === "won" || s.phase === "lost");
   }
 
-  /** A boss who became a hero has a button with a new picture. Until it was used once, it pulses, and the hand taps it when the power would reach somebody. */
-  private newPower(s: GameState, hero: Unit | undefined): GameState {
-    const news = s.phase === "wave" && s.button === "power" && !!hero && this.p.knows?.("power") === false; toggle(this.el.action, "first", news && (s.powerBack ?? 1) >= 1);
-    if (!news || s.target === null || (s.powerBack ?? 1) < 1 || s.grabs !== "none" || (s.hint !== null && s.hint !== "move" && s.hint !== "kick" && !(s.hint === "swap" && !s.hintAt))) return s;
-    return { ...s, hint: "kick", hintAt: null };
-  }
+  /** A boss who became a hero has a button with a new picture. Until it was used once, it pulses, and the hand taps it: as soon as the power would reach somebody, and else after a moment in which nothing else has to be said. */
+  private newPower(s: GameState): GameState { const known = this.p.knows?.("power"); toggle(this.el.action, "first", isNew(s, known)); return powerNext(s, known, this.lesson > 0); }
   /** What the attack button shows. In a fight with a boss the power of a hero is a kick, so there the picture turns over to the ball: once for all to see, and later only when the rules have stayed with it for a moment. */
   private attack(s: GameState, hero: Unit | undefined, dt: number): "kick" | "bomb" | "power" {
     const own = hero?.kind === "sprinkle" ? "bomb" : !hero || hero.kind === "lamine" || hero.kind === "pal" ? "kick" : "power";
@@ -336,9 +333,9 @@ export class HudView implements HudHandle {
   private nearest<T extends { pos: V3 }>(all: T[], to: V3): T | null { let best: T | null = null; for (const x of all) if (!best || flat(x.pos, to) < flat(best.pos, to)) best = x; return best; }
 
   /** One hint: a hand on the control, or a sign above the thing in the world. The line below it is also spoken. */
-  /** With three heroes or more, whoever has never tapped a portrait sees it once in each level: the hand taps one whom the switch button does not reach. -1: not now. */
+  /** With three heroes or more, whoever has never tapped a portrait sees it once in each level, from wave 2 on: the hand taps one whom the switch button does not reach. A new power is learned first. -1: not now. */
   private newHero(s: GameState, dt: number): number {
-    if (this.p.knows?.("pick") !== false || this.offer > OFFER || s.phase !== "wave" || s.hint || s.grabs !== "none" || this.lesson > 0) return -1;
+    if (this.p.knows?.("pick") !== false || this.offer > OFFER || !mayPick(s, this.p.knows("power")) || this.lesson > 0) return -1;
     this.idle += dt; if (this.idle < TRY) return -1;
     for (let i = 4; i >= 0; i--) { const u = this.member(s, i); if (u && u.id !== s.active && u.id !== s.partner && u.act !== "turned" && u.kind !== "pal") { this.offer += dt; return i; } }
     return -1;

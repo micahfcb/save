@@ -56,7 +56,7 @@
 .grip.lit::after { content: ""; position: absolute; inset: -42%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 224, 130, .95) 50%, rgba(255, 190, 70, .5) 72%, rgba(255, 180, 60, 0)); }
 .grip.lit.down { transform: scale(1.1); }
 /* The grab is so close that its glow would lie over the attack. The glow of a new power lies below both. */
-.action:not(.first) { z-index: 1; }
+.action:not(.first) { z-index: 1; } /* With no number at all, its glow would fall behind the picture of the world. */ .action.first { z-index: 0; }
 
 .swap { width: calc(var(--u) * 16); height: calc(var(--u) * 16); right: max(calc(var(--u) * 40), calc(var(--safe-r) + var(--u) * 37)); bottom: max(calc(var(--u) * 6.5), calc(var(--safe-b) + var(--u) * 2)); transition: transform .2s var(--settle), opacity .2s; }
 .swap > .face { inset: 5% 8% 11%; width: 84%; height: 84%; border-radius: 12% 12% 50% 50%; }

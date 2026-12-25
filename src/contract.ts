@@ -329,7 +329,7 @@ export type Audio = {
   place(where: "title" | "gallery" | WorldId | null): void;
   /** `camera` is Scene.camera(), so that left and right are right. */
   frame(dt: number, state: GameState | null, events: GameEvent[], camera?: number): void;
-  /** `join` when a boss becomes a hero (2.3 s), `pick` and `drop` when his card is tapped for the team. */
+  /** `join` when a boss becomes a hero (2.3 s), `pick` when he is tapped for the team. `drop` is not used now: a tap never throws anybody out. */
   ui(s: UiSound | `${"join" | "pick" | "drop"}:${StarKind}`): void;
   pause(on: boolean): void;
 };

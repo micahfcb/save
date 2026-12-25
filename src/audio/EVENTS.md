@@ -270,7 +270,7 @@ Each one keeps the throat that he had as a boss, but smaller and brighter. `hup`
 - Each one whom the power reaches is a step up on the kalimba, as with balls in a row.
 - `powerBack` full again: wood, air and two notes, -23. Not during a warning, and not because of a switch.
 - After the win he becomes a hero in the picture, at the times of `JOIN` in `src/scene/joining.ts` (a copy in `heroes.ts`, a test compares them): 1.15 s foff and glitter, 1.4 s once round with a cape that flaps, 2.05 s two feet of clay and two notes of the win chord. Each begins in its own frame. The first tap or page ends them, so his fanfare is alone. Nobody joins: nothing is heard. They stand 3 to 5 dB over the win music in their best band (`lab.winning()`).
-- `ui("join:ghost")`: his fanfare in the key of the moment, "here I am", a cheer. 2.3 s, -16, the music steps back. `pick:` a tap and "here I am", `drop:` the sound of "back".
+- `ui("join:ghost")`: his fanfare in the key of the moment, "here I am", a cheer. 2.3 s, -16, the music steps back. `pick:` a tap and "here I am", `drop:` the sound of "back" (not used now: a tap never throws anybody out).
 
 ## Lines and views
 

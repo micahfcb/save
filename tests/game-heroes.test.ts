@@ -43,14 +43,27 @@ test("a broken team in the save is put right", () => {
   assert.deepEqual(p.team, ["ghost", "sock"]); assert.deepEqual(p.met, ["ghost"]);
   assert.equal("team" in repaired({ team: ["ghost"] }), false); assert.deepEqual(repaired(null), fresh());
 });
-test("a tap on a card always does something", () => {
-  let p = placesFor(["lamine", "sprinkle", "ghost", "word", "pitch"]);
-  p = tapped(p, "sock"); assert.deepEqual(chosen(p), ["lamine", "sprinkle", "sock", "word", "pitch"]);
-  p = tapped(p, "robot"); assert.deepEqual(chosen(p), ["lamine", "sprinkle", "sock", "robot", "pitch"], "not the one who has just come");
-  p = tapped(p, "lamine"); assert.deepEqual(p.who, ["sprinkle", null, "sock", "robot", "pitch"], "somebody always stands in front");
-  p = tapped(p, "ghost"); assert.deepEqual(chosen(p), ["sprinkle", "ghost", "sock", "robot", "pitch"]);
-  p = leads(p, "robot"); assert.deepEqual(chosen(p), ["robot", "ghost", "sock", "sprinkle", "pitch"], "a tap below brings him to the front");
-  assert.equal(leads(p, "robot"), p); assert.equal(leads(p, "word"), p);
+test("a tap on a card: in the team he goes to the front, and nobody is thrown out", () => {
+  const start = placesFor(["lamine", "sprinkle", "ghost", "word", "pitch"]);
+  let p = tapped(start, "word"); assert.deepEqual(p.who, ["word", "sprinkle", "ghost", "lamine", "pitch"]);
+  assert.equal(tapped(p, "word"), p, "the front hero only calls again");
+  p = tapped(p, "sock"); assert.deepEqual(p.who, ["word", "sprinkle", "sock", "lamine", "pitch"], "the one who has waited longest leaves, and never the front hero");
+  p = tapped(p, "robot"); assert.deepEqual(p.who, ["word", "sprinkle", "sock", "lamine", "robot"], "not the one who has just come");
+  p = tapped(p, "robot"); assert.deepEqual(p.who, ["robot", "sprinkle", "sock", "lamine", "word"]);
+  assert.deepEqual(tapped(p, "ghost").who, ["robot", "sprinkle", "sock", "lamine", "ghost"]);
+  assert.equal(leads(p, "robot"), p); assert.equal(leads(p, "pitch"), p);
+});
+test("a free place is filled first, and no tap makes the team smaller or takes the front hero away", () => {
+  assert.deepEqual(tapped(placesFor(["sock", "ghost"]), "word").who, ["sock", "ghost", "word", null, null]);
+  const all = ["lamine", "sprinkle", ...BOSSES] as const;
+  for (const team of [["sock", "ghost"], ["ghost", "lamine", "sprinkle", "word", "pitch"]] as const) {
+    let p = placesFor([...team]);
+    for (let i = 0; i < 300; i++) {
+      const k = all[(i * 7 + (i >> 3)) % all.length], was = p, had = p.who.includes(k); p = tapped(p, k);
+      assert.ok(chosen(p).length >= chosen(was).length && p.who.includes(k)); assert.equal(new Set(chosen(p)).size, chosen(p).length);
+      assert.equal(p.who[0], had ? k : was.who[0]);
+    }
+  }
 });
 test("a press cannot skip the moment in which a boss joins", () => {
   const was = JOINING.ready; assert.equal(LANDED, JOIN.land); JOINING.ready = ["ghost"];

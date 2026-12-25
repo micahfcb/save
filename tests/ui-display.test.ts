@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mayPick, powerNext } from "../src/ui/hud/power.ts";
 import { CUT, LEAST, LONGEST, REST, createLines, quiet } from "../src/ui/hud/lines.ts";
 import { lampToLight } from "../src/ui/hud/lamp.ts";
 import { painting } from "../src/worlds/painting.ts";
@@ -292,4 +293,16 @@ test("the picture of a sign never lies below one of the three buttons: it goes t
     }
     assert.equal(seen.size, 4); assert.equal(clearSide(w * 0.3, h * 0.6, "up", w, h, u), "up", "away from the buttons nothing changes");
   }
+});
+
+test("a new power is shown first, then a tap on a portrait, and never both", () => {
+  const s = (more: object) => ({ phase: "wave", wave: 1, phaseT: 5, button: "power", powerBack: 1, target: null, grabs: "none", hint: null, hintAt: null, ...more }) as unknown as GameState;
+  const shows = (more: object, known = false, film = false) => powerNext(s(more), known, film).hint;
+  assert.equal(shows({}), "kick", "also while nobody is near");
+  assert.equal(shows({ phaseT: 0.5 }), null); assert.equal(shows({ phaseT: 0.5, target: 7 }), "kick", "at once when it would reach somebody");
+  assert.equal(shows({}, true), null, "used once"); assert.equal(shows({ button: "kick" }), null, "somebody else is played");
+  assert.equal(shows({ hint: "move" }), "move"); assert.equal(shows({ hint: "dodge", target: 7 }), "dodge"); assert.equal(shows({ grabs: "grab", target: 7 }), null); assert.equal(shows({}, false, true), null, "a film shows");
+  assert.equal(mayPick(s({}), true), false, "not in wave 1"); assert.equal(mayPick(s({ wave: 2 }), true), true);
+  assert.equal(mayPick(s({ wave: 2 }), false), false, "the power is not learned"); assert.equal(mayPick(s({ wave: 2, button: "kick" }), false), true);
+  for (const wave of [1, 2, 3]) for (const button of ["kick", "power"]) for (const known of [true, false]) for (const hint of [null, "swap", "dodge", "kick"]) { const x = powerNext(s({ wave, button, hint }), known, false); assert.ok(!(x.hint && mayPick(x, known))); }
 });
