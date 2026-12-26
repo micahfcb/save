@@ -34,6 +34,9 @@ function within(b: Bulk, px: number, pz: number): boolean {
   return Math.abs(z * fx - x * fz) < b.half && f < b.front - 1e-6 && f > -b.back + 1e-6;
 }
 
+/** Seconds. A wall that walks sideways would catch whoever steps just past its end again and again: the way out has to be free this much later too. */
+const SOON = 0.35;
+
 const to = { x: 0, z: 0 };
 /** The short way out of this one: the front, the back, or away from the middle. */
 function exit(b: Bulk, px: number, pz: number, front: boolean): void {
@@ -66,12 +69,17 @@ function wayOut(w: World, u: Body, b: Bulk, bulks: readonly Bulk[], r: number): 
   const front = (x - b.x) * dirX(b.heading) + (z - b.z) * dirZ(b.heading) > BEHIND;
   exit(b, x, z, front);
   if (open(w, u, bulks, r)) return;
-  for (let d = TRY.first; d < TRY.last; d += TRY.step) {
-    for (let k = 0; k < TRY.around; k++) {
-      const h = b.heading + (k * TAU) / TRY.around;
-      to.x = x + dirX(h) * d;
-      to.z = z + dirZ(h) * d;
-      if (open(w, u, bulks, r)) return;
+  const v = w.state.boss!.vel;
+  const walks = b.half > 0 && hyp(v[0], v[2]) > 1;
+  for (let later = walks ? SOON : 0; later >= 0; later -= SOON) {
+    for (let d = TRY.first; d < TRY.last; d += TRY.step) {
+      for (let k = 0; k < TRY.around; k++) {
+        const h = b.heading + (k * TAU) / TRY.around;
+        to.x = x + dirX(h) * d;
+        to.z = z + dirZ(h) * d;
+        if (later > 0 && bulks.some((o) => within(o, to.x - v[0] * later, to.z - v[2] * later))) continue;
+        if (open(w, u, bulks, r)) return;
+      }
     }
   }
   exit(b, x, z, front);
