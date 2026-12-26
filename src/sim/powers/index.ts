@@ -1,15 +1,8 @@
 import { STEP, type BossId, type StarKind } from "../../contract.ts";
 import { active, at, isFit, say, units, type Body, type World } from "../world.ts";
-import { dragon } from "./dragon.ts";
-import { ghost } from "./ghost.ts";
-import { octopus } from "./octopus.ts";
-import { pitch } from "./pitch.ts";
-import { robot } from "./robot.ts";
 import { type Power, type Shot, type Use } from "./shared.ts";
-import { heldBy, sock, spill } from "./sock.ts";
-import { vacuum } from "./vacuum.ts";
-import { word } from "./word.ts";
-import { scribble } from "./scribble.ts";
+import { POWERS } from "./all.ts";
+import { spill } from "./sock.ts";
 
 /**
  * The powers of the boss heroes, against crooks only. Against bosses and things they kick like Super Lamine (hero.ts asks for that first), so no boss needs to know who is in the team.
@@ -25,10 +18,13 @@ import { scribble } from "./scribble.ts";
  *   vacuum   suck, heap         all in a cone, into one heap before him
  *   dragon   poke, back         a long poke through all, and the wind blows the others away
  */
-export const POWERS: Partial<Record<BossId, Power>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon, scribble };
+export { POWERS };
 export const powerOf = (u: Body): Power | undefined => (u.side === "hero" ? POWERS[u.kind as BossId] : undefined);
 /** Every kind that can be in a team now. */
 export const STARS: StarKind[] = ["lamine", "sprinkle", ...(Object.keys(POWERS) as BossId[])];
+
+/** Whom a shot has caught, and who has no other hold. */
+const heldBy = (w: World, s: Shot): Body[] => (POWERS[s.kind]!.holds && s.units ? s.units.map((id) => w.byId.get(id)!) : []);
 
 export const powerReady = (w: World, u: Body) => (w.power.left.get(u.id) ?? 0) <= 0;
 /** After `findTarget`, and only when it has found somebody (moves.ts): he turns to the marked one, or to the lid that will stop him. */
@@ -53,7 +49,7 @@ export function stepPowers(w: World): void {
     shot.t += STEP;
     // Some hold it themselves: when he is hit, it is over.
     const held = heldBy(w, shot);
-    if ((shot.kind === "ghost" || shot.kind === "scribble" || shot.kind === "sock" || shot.kind === "vacuum" || shot.kind === "dragon") && (u.act === "squashed" || u.act === "turned")) {
+    if (POWERS[shot.kind]!.tied && (u.act === "squashed" || u.act === "turned")) {
       for (const c of held) spill(w, c);
       shot.act = "";
     } else POWERS[shot.kind]!.step(w, shot);

@@ -15,7 +15,7 @@ const SPEED = FAR / POKE;
 const WIND = { r: 2.6, speed: 13 };
 
 export const dragon: Power = {
-  again: 2.4, reach: { range: FAR, speed: SPEED, ground: true, lids: true },
+  again: 2.4, tied: true, reach: { range: FAR, speed: SPEED, ground: true, lids: true },
   start(w, u, use, goal) {
     if (goal) {
       const [x, z] = ahead(u, goal, SPEED);

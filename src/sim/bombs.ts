@@ -1,3 +1,4 @@
+import { thingsOf } from "./levels/idea.ts";
 import { STEP, type Bomb } from "../contract.ts";
 import { makeStuck, tough } from "./crooks/state.ts";
 import { pushOut } from "./ground.ts";
@@ -15,7 +16,7 @@ export function throwBomb(w: World, u: Body): void {
   const id = w.state.target;
   if (id !== null) {
     const c = id < 0 ? undefined : w.byId.get(id);
-    const s = id < 0 ? w.boss!.spots(w).find((p) => p.id === id) : undefined;
+    const s = id < 0 ? thingsOf(w)?.spots?.(w).find((p) => p.id === id) : undefined;
     if (c || s) {
       const x = (c ? c.pos[0] + c.vel[0] * BOMB.flight : s!.x + s!.vx * BOMB.flight) - u.pos[0];
       const z = (c ? c.pos[2] + c.vel[2] * BOMB.flight : s!.z + s!.vz * BOMB.flight) - u.pos[2];
@@ -60,7 +61,7 @@ export function stepBombs(w: World): void {
         caught++;
       }
     }
-    if (w.boss && w.state.boss && w.boss.bomb(w, b.pos[0], b.pos[2], BOMB.r, b.aimed)) caught++;
+    if (thingsOf(w)?.bomb?.(w, b.pos[0], b.pos[2], BOMB.r, b.aimed)) caught++;
     say(w, { type: "bombBurst", pos: at(b.pos), caught });
   }
   for (let i = s.patches.length - 1; i >= 0; i--) {

@@ -10,10 +10,9 @@ import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run as play } from "../src/sim/players/run.ts";
 import { WORLDS } from "../src/worlds/index.ts";
 import type { World } from "../src/sim/world.ts";
-import { active, input, put, roundsOf, run, setup, units } from "./help/sim.ts";
+import { READY, active, input, put, roundsOf, run, setup, units } from "./help/sim.ts";
 
-const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt", "mosaic", "chalk", "origami", "crayon"];
-const PALS: Partial<Record<WorldId, number>> = { painting: 3, comic: 18, popup: 33, tin: 42, felt: 42, mosaic: 42, chalk: 42, origami: 42, crayon: 42 };
+const PALS = Object.fromEntries(READY.map((w) => [w, { painting: 3, comic: 18, popup: 33 }[w as "painting"] ?? 42])) as Record<WorldId, number>;
 
 for (const world of READY) test(`${world}: whoever only stands there, or only hammers the button, loses in the end`, () => {
   for (const who of ["none", "masher"]) {

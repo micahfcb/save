@@ -15,7 +15,7 @@ const FAR = 8;
 const HAND = 1.4;
 
 export const sock: Power = {
-  again: 2, reach: { range: FAR, speed: SPEED, ground: true, lids: true },
+  again: 2, tied: true, holds: true, reach: { range: FAR, speed: SPEED, ground: true, lids: true },
   start(w, u, use, goal) {
     if (goal) {
       const [x, z] = ahead(u, goal, SPEED);
@@ -99,5 +99,3 @@ export function spill(w: World, c: Body): void {
   makeDizzy(w, c);
   say(w, { type: "plop", unit: c.id, pos: at(c.pos) });
 }
-/** Whom the sock or the vacuum has caught, and who has no other hold. */
-export const heldBy = (w: World, s: Shot): Body[] => (((s.kind === "scribble" || s.kind === "sock") || s.kind === "vacuum") && s.units ? s.units.map((id) => w.byId.get(id)!) : []);

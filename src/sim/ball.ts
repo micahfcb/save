@@ -1,3 +1,4 @@
+import { thingsOf } from "./levels/idea.ts";
 import { HOVER, STEP, type HeroKind } from "../contract.ts";
 import { blow, rests } from "./crooks/shield.ts";
 import { makeDizzy } from "./crooks/state.ts";
@@ -177,8 +178,9 @@ function fly(w: World): void {
     makeDizzy(w, u);
     domino(w, u);
   }
-  if (w.boss && w.state.boss) {
-    const r = w.boss.ball(w, x, z, tx, tz);
+  const things = thingsOf(w);
+  if (things?.ball) {
+    const r = things.ball(w, x, z, tx, tz);
     if (r === "hit" || r === "pass") k.hit = true;
     if (r === "hit" || r === "blocked" || r === "swallowed") {
       goBack(w);

@@ -1,3 +1,4 @@
+import { thingsOf } from "./levels/idea.ts";
 import { HERO_H, STEP, type V3 } from "../contract.ts";
 import { aimBest, flightHeight, type AimWorld } from "./aim.ts";
 import { choosePartner, mend } from "./caught.ts";
@@ -14,7 +15,7 @@ const posOf = (w: World, id: number): V3 => (id < 0 ? w.boss!.posOf(w, id) : w.b
 
 export function grab(w: World, u: Body, id: number): void {
   setAct(u, "grab", HERO.grabTime);
-  if (id < 0 && w.boss!.pull?.(w, id)) {
+  if (id < 0 && (thingsOf(w)?.pull?.(w, id) || !w.state.boss)) {
     say(w, { type: "grab", unit: u.id, victim: id });
     return;
   }

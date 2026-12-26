@@ -1,7 +1,8 @@
 /** What is kept between visits: stars, pals, switches, and how it went lately. Pure, so it can be tested without a page. */
-import type { BossId, GameState, LevelSetup, StarKind, Volumes } from "../contract.ts";
+import type { BossId, GameState, LevelSetup, StarKind, Volumes, WorldId } from "../contract.ts";
 import { createStore } from "../store.js";
 import { COMING, LEVELS, WORLDS, type Level } from "../worlds/index.ts";
+import { BOSS_SIGNS } from "../ui/bosses/index.ts";
 import { joinedOf, namesOf, teamOf, withNew } from "./heroes.ts";
 
 /** Finished, six or more trick throws, no hero turned. */
@@ -33,7 +34,9 @@ export type Progress = {
   /** Has used the power of a boss who became a hero. */
   power?: true;
   /** Has seen the ending. It comes only once, also when its photo could not be kept. */
-  ended?: true;
+  ended?: true | number;
+  /** So many levels hung in the hall when it was last seen. Then new ones are announced. */
+  hall?: number;
   /** The heroes who were chosen for the team, the played one first. Not there: nobody has chosen yet. */
   team?: StarKind[];
   /** Bosses who have joined, and whose welcome was shown. */
@@ -45,6 +48,8 @@ export const keyOf = (l: Level): string => `${l.world}-${l.round}`;
 const things = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 const count = (x: unknown, least: number, most: number, other: number): number => (Number.isFinite(x) ? Math.min(most, Math.max(least, Math.round(x as number))) : other);
 
+/** So many levels there were before the game grew. */
+const NINE = 9;
 /** Every value is put right by itself: a save with one broken value loses only that one. */
 export function repaired(raw: unknown): Progress {
   const s = things(raw), base = fresh(), v = things(s.volumes), levels: Progress["levels"] = {}, losses: Progress["losses"] = {};
@@ -60,13 +65,13 @@ export function repaired(raw: unknown): Progress {
     levels, losses, pals: count(s.pals, FIRST_PALS, MOST_PALS, FIRST_PALS), streak: count(s.streak, -99, 99, 0),
     volumes: { music: on("music"), effects: on("effects"), voice: on("voice") },
     ...begunOf(things(s.begun)),
-    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }), ...(s.power === true && { power: true as const }), ...(s.ended === true && { ended: true as const }),
+    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }), ...(s.power === true && { power: true as const }), ...(s.ended === true ? { ended: true as const } : Number.isInteger(s.ended) && (s.ended as number) >= NINE && (s.ended as number) < 99 ? { ended: s.ended as number } : {}), ...(Number.isInteger(s.hall) && (s.hall as number) > 0 && (s.hall as number) < 99 && { hall: s.hall as number }),
     ...heroesOf(s),
   };
 }
 function begunOf(b: Record<string, unknown>): Pick<Progress, "begun"> {
   if (typeof b.key !== "string") return {};
-  return { begun: { key: b.key, wave: count(b.wave, 1, 99, 1), tricks: count(b.tricks, 0, 999, 0), turned: count(b.turned, 0, 999, 0), ...(Number.isFinite(b.bossStage) && { bossStage: count(b.bossStage, 1, 3, 1) }) } };
+  return { begun: { key: b.key, wave: count(b.wave, 1, 99, 1), tricks: count(b.tricks, 0, 999, 0), turned: count(b.turned, 0, 999, 0), ...(Number.isFinite(b.bossStage) && { bossStage: count(b.bossStage, 1, BOSS_SIGNS[WORLDS[b.key.split("-")[0] as WorldId]?.boss as BossId]?.marks?.of ?? 3, 1) }) } };
 }
 function heroesOf(s: Record<string, unknown>): Pick<Progress, "team" | "met"> {
   const team = namesOf(s.team).slice(0, 5), met = namesOf(s.met).filter((k): k is BossId => k !== "lamine" && k !== "sprinkle");
@@ -97,8 +102,12 @@ export const levelAfter = (p: Progress, index: number, levels: Level[] = LEVELS)
   return !done && next !== index ? next : index + 1 < levels.length ? index + 1 : null;
 };
 export const starsOf = (p: Progress, l: Level): number => (p.levels[keyOf(l)] ?? []).filter(Boolean).length;
-/** Every artwork is won, and none is still under a cloth: now the ending comes, once. */
-export const isFinale = (p: Progress, levels: Level[] = LEVELS, covered: number = COMING.length): boolean => !p.ended && !covered && levels.every((l) => keyOf(l) in p.levels);
+/** The ending was seen when there were so many levels. The first saves only know that it was seen: that was with nine. */
+const endedWith = (p: Progress): number => (p.ended === true ? NINE : p.ended ?? 0);
+/** Levels have come since this player was here last, and one of them is the next to play. */
+export const hasNew = (p: Progress, levels: Level[] = LEVELS): boolean => { const next = nextLevel(p, levels); return Object.keys(p.levels).length > 0 && levels.length > (p.hall ?? NINE) && next >= (p.hall ?? NINE) && !(keyOf(levels[next]) in p.levels); };
+/** Every artwork is won, and none is still under a cloth: now the ending comes, once. Whoever has seen it with fewer pictures sees the one with all of them too. */
+export const isFinale = (p: Progress, levels: Level[] = LEVELS, covered: number = COMING.length): boolean => endedWith(p) < levels.length && !covered && levels.every((l) => keyOf(l) in p.levels);
 /** Artworks on the walls: the levels, and the ones under a cloth. */
 export const places = (): number => LEVELS.length + COMING.length;
 

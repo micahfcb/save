@@ -1,5 +1,7 @@
 /** The view during play. React lays the pieces out once. After that `HudView` moves them, without React, in the frame of the game. */
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
+import type { BossId } from "../../contract.ts";
+import { ART } from "../bosses/art.ts";
 import { Pic } from "../pic.tsx";
 import { ALL_NEWS, Dizzy, Story } from "../Story.tsx";
 import { HudView, type HudHandle, type HudParts } from "./view.ts";
@@ -11,7 +13,7 @@ const Ring = () => <span className="energy"><Pic name="energy" className="whole"
 const LINE = <svg className="line" viewBox="0 0 52 26"><path d="M-10 22.2H27A12.5 5 0 0 0 27 12.2A12.5 5 0 0 0 27 22.2A12.5 5 0 0 0 27 12.2A12.5 5 0 0 0 27 22.2A12.5 5 0 0 0 27 12.2A12.5 5 0 0 0 27 22.2" /></svg>;
 const Beads = () => <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /><Pic name="beads-lock" className="part lock" /></span>;
 
-export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<HudParts, "root">; /** A menu stands in front. */ away: boolean }) {
+export function Hud({ ref, parts, away, boss }: { ref: Ref<HudHandle>; /** The boss of this level: his own signs and film. */ boss?: BossId; parts: Omit<HudParts, "root">; /** A menu stands in front. */ away: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => new HudView({ ...parts, root: root.current! }), [parts]);
   useLayoutEffect(() => { root.current!.classList.toggle("away", away); }, [away]);
@@ -22,7 +24,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
       <div className="edge crook-way"><Pic name="pointer" />{["sneak", "shield", "dasher", "grabber"].map((k) => <Pic key={k} name={`crook-${k}`} className={`what c-${k}`} />)}</div>
       <div className="edge goal-way"><Pic name="pointer" /><img className="what" alt="" draggable={false} /></div>
       <div className="edge lamp-way"><Pic name="pointer" /><Pic name="lantern" className="what" /></div>
-      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lift", "shelter", "wait", "close", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid", "hit", "round", "rub", "stick", "bait"]} /></div>
+      <div className="marker"><Pic name="marker" /><Story className="lamp-sign" signs={["lamp", "door", "nose", "peg", "wall", "tab", "fall", "pull", "mouth", "grab", "pop", "flop", "raise", "cover", "lift", "shelter", "wait", "close", "lump", "pepper", "fling", "candy", "thread", "trick", "goal", "lid", "hit", "round", "rub", "stick", "bait"]} boss={boss} /></div>
       {/* A turned friend, while the large sign shows a pepper that he can kick now. */}
       <div className="marker mate"><Pic name="marker" /></div>
       {/* The trick of the ghost without a word: the ball lights the lantern, the hero stands in its light, the ghost flies at him, and in the light he turns solid. */}
@@ -57,6 +59,7 @@ export function Hud({ ref, parts, away }: { ref: Ref<HudHandle>; parts: Omit<Hud
           <span className="run him"><span><Pic name="vacuum-right" className="to-right" /><Pic name="vacuum-left" className="to-left" /><Pic name="vacuum-dizzy" className="down" /></span></span><Pic name="lamine" className="run me" /><Pic name="chalk-plug" className="plug" /><Pic name="hand" className="hand" /></span>
         {/* The second and third round of a boss: only what is new. */}
         <Story className="for-news" signs={ALL_NEWS} />
+        {boss && ART[boss]?.film && <span className={`for-own for-${boss}`}>{ART[boss].film}</span>}
         {/* B, O, S, S go to jail in this order. */}
         <span className="for-order"><Pic name="jail" className="cell" />{["b", "o", "s", "s"].map((c, i) => <Pic key={i} name={`letter-${c}`} className={`l${i}`} />)}</span>
       </div>

@@ -134,6 +134,7 @@ export function step(w: World, input: Input): void {
   stepBombs(w);
   stepPowers(w);
   stepFlights(w);
+  if (!over && s.phase === "wave") w.level.idea?.step?.(w);
   if (s.boss && w.boss) {
     w.boss.step(w);
     if (!over && s.boss) stepClear(w);

@@ -1,5 +1,4 @@
 import { buf, dice, peak, samples, SR, type Buf } from "./dsp.ts";
-import { LEVELS } from "./levels.ts";
 import { momentary } from "./loudness.ts";
 import type { Made, Recipe } from "./recipe.ts";
 
@@ -19,9 +18,9 @@ export function take(r: Recipe, n: number): Buf {
   for (let i = 0; i < out; i++) x[end - 1 - i] *= i / out;
   return x;
 }
-export function make(r: Recipe): Made {
+/** `loud` keeps the loudness of each take at full level: measuring is slow. A sound that is missing there is measured now. */
+export function make(r: Recipe, loud: Record<string, number[]> = {}): Made {
   const takes = Array.from({ length: r.takes ?? 1 }, (_, n) => take(r, n));
-  // levels.ts keeps the loudness of each take at full level: measuring is slow. A sound that is missing there is measured now.
-  const gains = takes.map((x, n) => 10 ** ((r.lufs - (LEVELS[r.name]?.[n] ?? momentary(x, SR))) / 20));
+  const gains = takes.map((x, n) => 10 ** ((r.lufs - (loud[r.name]?.[n] ?? momentary(x, SR))) / 20));
   return { name: r.name, takes, gains, note: r.note, loop: r.loop };
 }

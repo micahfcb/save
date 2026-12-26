@@ -1,4 +1,6 @@
 /** What to do, played by small things of clay on a golden dish. The element around it, or itself, names the one that shows: `data-sign`. */
+import type { BossId } from "../contract.ts";
+import { ART } from "./bosses/art.ts";
 import { Pic } from "./pic.tsx";
 
 export type Sign = "lamp" | "door" | "nose" | "peg" | "wall" | "away" | "tab" | "pull" | "mouth" | "back" | "fall" | "grab" | "pop" | "flop" | "raise" | "cover" | "lift" | "shelter" | "wait" | "close" | "lump" | "pepper" | "fling" | "hole" | "candy" | "thread" | "yarn" | "trick" | "goal" | "lid" | "hit" | "round" | "rub" | "stick" | "bait" | Exclude<News, "sock-2" | "sock-3">;
@@ -54,6 +56,10 @@ const STORIES: Record<Sign, React.ReactNode> = {
   "robot-3": <><Pic name="bed" className="dish" /><Pic name="robot-1" className="him" /><Pic name="card" className="card" /><Pic name="lava" className="one" /><Pic name="lava" className="two" /><Pic name="lamine" className="me" /></>,
   away: <><Pic name="bed" className="dish" /><i /><Pic name="lamine" /></>,
 };
-export const Story = ({ signs, only, className = "" }: { signs: Sign[]; /** Shows this one, whatever is around it. */ only?: Sign; className?: string }) => (
-  <span className={`story ${className}`} data-sign={only}>{signs.map((n) => <span key={n} className={`s-${n}`}>{STORIES[n]}</span>)}</span>
+/** `boss`: the stories of his own file, see `bosses/art.ts`. The display shows one of them by the class `shown`. */
+export const Story = ({ signs, only, boss, className = "" }: { signs: Sign[]; /** Shows this one, whatever is around it. */ only?: string; boss?: BossId; className?: string }) => (
+  <span className={`story ${className}`} data-sign={only}>{signs.map((n) => <span key={n} className={`s-${n}`}>{STORIES[n]}</span>)}
+    {boss && Object.entries(ART[boss]?.signs ?? {}).map(([n, art]) => <span key={`own-${n}`} data-own={n} className={`own s-${boss}-${n}${only === n ? " shown" : ""}`}>{art}</span>)}</span>
 );
+/** Is it one of the shared stories? */
+export const isShared = (sign: string): sign is Sign => sign in STORIES;

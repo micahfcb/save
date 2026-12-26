@@ -1,23 +1,89 @@
 /** All words of the game. At most four short words on a line, and never without a picture beside them. */
 import type { News, Sign } from "./Story.tsx";
 import type { BossId, Button, GameState, Hint, StarKind, WorldId } from "../contract.ts";
+import { BOSS_SIGNS, ownHint, signsOf } from "./bosses/index.ts";
 
 export const WORLD_NAMES: Record<WorldId, string> = {
   painting: "Ghost Town", comic: "Comic City", popup: "Pop-Up Park", tin: "Toy Box", felt: "Sock Land",
   mosaic: "Glass Sea", chalk: "Chalk Board", origami: "Paper Land", stitch: "Pixel Palace", crayon: "Crayon Wall",
+  bathroom: "Bubble Bath",
+  storm: "Zap City",
+  space: "Star Room",
+  bedroom: "Night Bedroom",
+  songland: "Laca Land",
+  snowglobe: "Snow Globe",
+  racetrack: "Race Track",
+  court: "Hoop Court",
+  noodlebar: "Noodle Street",
+  clockwork: "Clock Tower",
+  building: "Big Dig",
+  tapestry: "Banner Castle",
+  mirrors: "Mirror Fair",
+  lunchbox: "Lunch Box",
+  stage: "Rock Stage",
+  blocks: "Block Town",
+  snowbowl: "Snow Bowl",
+  pool: "Splash Pool",
+  playground: "Swing Park",
+  orbits: "Planet Park",
+  bang: "The Big Bang",
 };
 export const BOSS_NAMES: Record<BossId, string> = {
   ghost: "The Ghost", word: "The Boss Word", pitch: "The Soccer Field", robot: "The Lava Robot", sock: "The Sock Monster",
   octopus: "The Octopus", vacuum: "The Vacuum", dragon: "The Paper Dragon", glitch: "The Glitch King", scribble: "The Scribble",
+  plop: "King Plop",
+  zap: "Zap",
+  blackhole: "The Black Hole",
+  spider: "The Robo Spider",
+  lacabaca: "Lacabaca",
+  gift: "The Grumpy Gift",
+  turbo: "Turbo",
+  hoop: "Hoopzilla",
+  ramen: "Slurp",
+  clock: "Tick Tock",
+  digger: "Digger Dan",
+  crest: "King Stripes",
+  copycat: "The Copycat",
+  nugget: "Sir Nugget",
+  rocker: "Loud Larry",
+  tower: "The Block Boss",
+  cheese: "The Big Cheese",
+  splash: "Captain Splash",
+  swinger: "The Swing King",
+  quasar: "Quasar",
+  bigbang: "The Big Bang",
 };
 
 /** The names of the heroes: said when a card is tapped, and written under it. */
 export const HERO_NAMES: Record<StarKind, string> = {
   lamine: "Super Lamine", sprinkle: "Super Sprinkle", ghost: "Ghost", word: "Boss Word", pitch: "Soccer Field", robot: "Lava Robot", sock: "Sock Monster",
   octopus: "Octopus", vacuum: "Vacuum", dragon: "Paper Dragon", glitch: "Glitch King", scribble: "Scribble",
+  plop: "King Plop",
+  zap: "Zap",
+  blackhole: "Black Hole",
+  spider: "Robo Spider",
+  lacabaca: "Lacabaca",
+  gift: "Grumpy Gift",
+  turbo: "Turbo",
+  hoop: "Hoopzilla",
+  ramen: "Slurp",
+  clock: "Tick Tock",
+  digger: "Digger Dan",
+  crest: "King Stripes",
+  copycat: "Copycat",
+  nugget: "Sir Nugget",
+  rocker: "Loud Larry",
+  tower: "Block Boss",
+  cheese: "Big Cheese",
+  splash: "Captain Splash",
+  swinger: "Swing King",
+  quasar: "Quasar",
+  bigbang: "Big Bang",
 };
 /** Under the group photo at the end of the hall. */
 export const EVERYBODY = "All together!";
+/** Said when a level has come since the last visit. */
+export const NEW_PICTURE = "A new picture!";
 /** Said about the hero in the first place of the team. */
 export const JOINS = "He joins your team!", ALL_JOIN = "They join your team!";
 
@@ -29,20 +95,22 @@ const HINTS: Record<string, string> = {
   candy: "Throw sprinkles at him!", thread: "Pull the red thread!", goal: "Hit the gong!",
   round: "Fly around the chalk!", nearly: "Nearly!", rub: "Run over the lines!", stick: "Throw sprinkles at him!",
 };
+type Level = Partial<Pick<GameState, "setup">>;
 /** Only a ball will do: he sticks in sprinkles, his mouth is open, his own ball lies there, or a pepper has to fly. Then whoever holds the bomb has to switch. */
-const needsBall = (s: Pick<GameState, "hint" | "boss">): boolean => s.hint === "nose" || s.hint === "mouth" || s.hint === "lump" || s.hint === "pepper" || ((s.hint === "kick" || s.hint === "rescue") && s.boss?.act === "stuck") || (s.hint === "kick" && s.boss?.id === "pitch");
+const needsBall = (s: Pick<GameState, "hint" | "boss"> & Level): boolean => !!ownHint(s, s.hint)?.ball || s.hint === "nose" || s.hint === "mouth" || s.hint === "lump" || s.hint === "pepper" || ((s.hint === "kick" || s.hint === "rescue") && s.boss?.act === "stuck") || (s.hint === "kick" && s.boss?.id === "pitch");
 export const POWER_LINE = "Use your power!", /** The first time that there are more heroes than the switch button shows. */ PICK_LINE = "Tap a hero!";
 /** What to ask for now. */
-export const hintNow = (s: Pick<GameState, "hint" | "button" | "boss" | "partner">): Hint | null => (s.button === "bomb" && s.partner !== null && needsBall(s) ? "swap" : s.hint);
+export const hintNow = (s: Pick<GameState, "hint" | "button" | "boss" | "partner"> & Level): Hint | null => (s.button === "bomb" && s.partner !== null && needsBall(s) ? "swap" : s.hint);
 /** The same hint has other words in the tin town: there it is a ring, and against the robot the wall is what counts. The sock has a thread and no flag. Whoever is the bait in the light has done right, so he is not sent away. */
 export const hintKey = (hint: Hint, s: Pick<GameState, "phase" | "setup"> & { boss?: GameState["boss"] }): string => (hint === "dodge" && s.boss?.id === "ghost" && s.boss.x.lured && (s.boss.act === "aim" || s.boss.act === "swoop") ? "jump" : hint === "tab" && s.setup.world === "tin" ? (s.phase === "boss" ? "raise" : "ring") : hint === "pull" && s.setup.world === "felt" ? "thread" : hint);
 export const hintLine = (hint: Hint, button: Button): string | null => (hint === "kick" && button === "bomb" ? "Throw the bomb!" : hint === "kick" && button === "power" ? POWER_LINE : HINTS[hint] ?? null);
 
 /** What the player did, and the hints that it answers. Their line has nothing more to say then. */
 const ANSWERS: Record<string, string[]> = { kick: ["kick", "lantern", "nose", "mouth"], bombThrown: ["kick"], grab: ["grab"], propOn: ["door", "tab", "ring", "raise", "lift", "lantern"], propOff: ["door", "tab", "ring", "pepper", "close"], stick: ["cover", "shelter"], back: ["lump"], taste: ["pepper", "close"], yum: ["candy"], thread: ["thread"], pull: ["pull", "tab"], gulp: ["mouth"], bong: ["goal"], nearly: ["round"], tight: ["round"], rub: ["rub"], glue: ["stick"], swap: ["swap"], rescued: ["rescue"], toss: ["spin", "letGo"] };
-export const answered = (what: string): string[] => what === "power" ? [POWER_LINE] : (ANSWERS[what] ?? []).map((h) => hintLine(h as Hint, what === "bombThrown" ? "bomb" : "kick")!);
+export const answered = (what: string, s?: Level): string[] => what === "power" ? [POWER_LINE] : [...Object.values((s && signsOf(s)?.hints) ?? {}).filter((h) => h.done?.includes(what)).map((h) => h.line), ...oldAnswers(what)];
+const oldAnswers = (what: string): string[] => (ANSWERS[what] ?? []).map((h) => hintLine(h as Hint, what === "bombThrown" ? "bomb" : "kick")!);
 
-export type Tip = { pic: string; line: string; /** A small story instead of the picture. */ sign?: Sign };
+export type Tip = { pic: string; line: string; /** A small story instead of the picture. */ sign?: Sign | (string & {}); /** The sign is in the art of this boss. */ boss?: BossId };
 const LAMP: Tip = { pic: "lantern-lit", line: "Kick a lantern first!", sign: "lamp" }, BAIT: Tip = { pic: "lantern-lit", line: "Stand in the light!", sign: "bait" }, AWAY: Tip = { pic: "marker", line: "Leave the red ground!", sign: "away" }, BOMB: Tip = { pic: "bomb", line: "Bombs make them stick!" };
 const NOSE: Tip = { pic: "nose", line: "Kick his nose!", sign: "nose" }, WALL: Tip = { pic: "letter-b", line: "Stand by a wall!", sign: "wall" };
 const PULL: Tip = { pic: "flag", line: "Pull the flag out!", sign: "pull" }, BACK: Tip = { pic: "ball", line: "Kick the ball back!", sign: "back" };
@@ -97,5 +165,5 @@ const cleaner = (by: string, s?: Pick<GameState, "setup" | "boss">): Tip[] | nul
 /** From his second stage on a flag of the Pitch only holds in a stand, so to walk away is not enough any more. */
 const pitch = (by: string, s?: Pick<GameState, "setup" | "boss">): Tip[] | null => (s?.boss?.id === "pitch" && by === "poke" && s.boss.stage > 1 ? [SHELTER, AWAY, PULL] : null);
 /** A danger without a tip of its own is one to walk away from. Without a known cause the tip is one that is always true. */
-export const tipFor = (by: string | null | undefined, times: number, s?: Pick<GameState, "setup" | "boss">): Tip => { const n = s && newsOf(s), old = by ? [...(by === "pop" && s?.boss?.stage === 3 && s.setup.round > 1 ? [YARN] : []), ...(pitch(by, s) ?? goalie(by, s) ?? cleaner(by, s) ?? TIPS[by] ?? [AWAY])] : [BOMB], all = n && by && n.by.split(" ").includes(by) ? [n, ...old] : old; return all[Math.max(0, times) % all.length]; };
-export const ALL_TIPS: Tip[] = [...new Set([...Object.values(TIPS).flat(), ...Object.values(NEWS), AWAY, BOMB, YARN, SHELTER])];
+export const tipFor = (by: string | null | undefined, times: number, s?: Pick<GameState, "setup" | "boss">): Tip => { const own = by && s?.boss ? BOSS_SIGNS[s.boss.id]?.tips?.[by] : undefined; if (own?.length) { const tip = own[Math.max(0, times) % own.length]; return { ...tip, boss: s!.boss!.id }; } const n = s && newsOf(s), old = by ? [...(by === "pop" && s?.boss?.stage === 3 && s.setup.round > 1 ? [YARN] : []), ...(pitch(by, s) ?? goalie(by, s) ?? cleaner(by, s) ?? TIPS[by] ?? [AWAY])] : [BOMB], all = n && by && n.by.split(" ").includes(by) ? [n, ...old] : old; return all[Math.max(0, times) % all.length]; };
+export const ALL_TIPS: Tip[] = [...new Set([...Object.values(TIPS).flat(), ...Object.values(NEWS), ...Object.values(BOSS_SIGNS).flatMap((x) => Object.values(x.tips ?? {}).flat()), AWAY, BOMB, YARN, SHELTER])];

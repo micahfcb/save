@@ -26,12 +26,12 @@ import { letterB, letterO, letterS } from "./word.ts";
 
 /** Seconds and loudness of the lines, as for the two children. */
 const LINES = { hup: [0.3, -26], ha: [0.5, -21], cheer: [0.95, -19], oof: [0.45, -22], uhoh: [0.6, -21], hi: [0.8, -20] } as const;
-const lines = (who: string, make: Record<keyof typeof LINES, Recipe["make"]>): Recipe[] => (Object.keys(LINES) as (keyof typeof LINES)[]).map((k) => ({ name: `${who}.${k}`, seconds: LINES[k][0], lufs: LINES[k][1], takes: k === "cheer" ? 2 : 1, make: make[k] }));
+export const lines = (who: string, make: Record<keyof typeof LINES, Recipe["make"]>): Recipe[] => (Object.keys(LINES) as (keyof typeof LINES)[]).map((k) => ({ name: `${who}.${k}`, seconds: LINES[k][0], lufs: LINES[k][1], takes: k === "cheer" ? 2 : 1, make: make[k] }));
 /** Finished notes on one tape: [recipe, seconds, level]. */
 const tape = (o: Buf, r: Rng, list: readonly (readonly [Recipe, number, number])[]) => { for (const [x, at, gain] of list) { const b = buf(x.seconds); x.make(b, r, 0); add(o, level(b), gain, at); } };
 type Player = (midi: number) => Recipe;
 /** Ta-ta-ta TAAA, in C: a call of his brass, and a run of bells on top. The director moves it to the key of the moment. */
-const fanfare = (who: string, brass: Player, bell: Player): Recipe => ({ name: `${who}.fanfare`, seconds: 1.75, lufs: -17, make(o, r) {
+export const fanfare = (who: string, brass: Player, bell: Player): Recipe => ({ name: `${who}.fanfare`, seconds: 1.75, lufs: -17, make(o, r) {
   tape(o, r, [[brass(67), 0, 0.8], [brass(72), 0.15, 0.85], [brass(76), 0.3, 0.9], [brass(64), 0.46, 0.6], [brass(72), 0.46, 0.7], [brass(79), 0.46, 1], ...[84, 88, 91, 96].map((m, i) => [bell(m), 0.5 + 0.075 * i, 0.55] as const)]); drive(o, 1.3); } });
 const letter = (m: number) => (m > 80 ? letterS(m) : m > 60 ? letterO(m) : letterB(m));
 const letters = (o: Buf, r: Rng, list: readonly (readonly [number, number, number])[]) => tape(o, r, list.map(([m, at, gain]) => [letter(m), at, gain] as const));

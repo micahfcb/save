@@ -98,8 +98,11 @@ export class Director {
   ending(t: number, heroes: readonly BossId[]) { this.show.frame(t, heroes); }
 
   get world() { return this.site; }
-  /** With the world comes its band. */
-  set world(w: WorldSound | null) { this.site = w; this.player.band = w?.band ?? {}; }
+  /** With the world comes its band. On a slow net it may come when the level has begun, and then the band falls in. */
+  set world(w: WorldSound | null) {
+    const late = w && !this.site && this.inLevel; this.site = w; this.player.band = w?.band ?? {};
+    if (late && (this.phase === "intro" || this.phase === "wave") && !this.player.wanted) this.player.change(w.music, "now");
+  }
 
   // ---------------------------------------------------------- ways to sound
 
@@ -127,7 +130,7 @@ export class Director {
     for (const [g, db] of [["music", 13], ["world", 12], ["reward", 12], ["action", 12], ["crook", 12], ["voice", 12], ["slam", 11]] as const) this.mixer.duck(g, db, seconds);
     this.mixer.update();
     // A danger is never far away for the ear. It is the only sound without chance: a child learns it by heart.
-    const voice = this.voices.play(name, { group: "danger", take: 0, rate: Math.max(0.75, Math.min(1.35, (CUES[name] ?? 1.3) / seconds)), gain: 0.6 + 0.4 * w.gain, pan: w.pan });
+    const voice = this.voices.play(name, { group: "danger", take: 0, rate: Math.max(0.75, Math.min(1.35, (this.boss?.cues?.[name] ?? CUES[name] ?? 1.3) / seconds)), gain: 0.6 + 0.4 * w.gain, pan: w.pan });
     if (voice) this.cues.push({ name, voice, ids: [id] });
   }
 

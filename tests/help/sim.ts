@@ -1,10 +1,13 @@
 import type { CrookKind, Input, LevelSetup, WorldId } from "../../src/contract.ts";
 import { createWorld, step } from "../../src/sim/index.ts";
-import { LEVEL_TABLES } from "../../src/sim/levels/index.ts";
+import { LEVEL_TABLES } from "../../src/sim/levels/all.ts";
+import { WORLDS } from "../../src/worlds/index.ts";
 import { headingOf } from "../../src/sim/math.ts";
 import type { Tune } from "../../src/sim/tuning.ts";
 import { active, addUnit, setAct, units, type Body, type World } from "../../src/sim/world.ts";
 
+/** All worlds that have rules, also those that no level uses yet. `WORLD=bathroom node --test tests/sim-*.test.ts` checks one of them. */
+export const READY = (process.env.WORLD?.split(",") ?? Object.keys(WORLDS)) as WorldId[];
 export const setup = (more: Partial<LevelSetup> = {}): LevelSetup => ({ world: "painting", round: 1, seed: 7, pals: 3, losses: 0, help: 0, ...more });
 /** The rounds that this world has. `roundOf`: this round, or the last one before it that exists. */
 export const roundsOf = (world: WorldId) => LEVEL_TABLES[world]!.map((_, i) => (i + 1) as LevelSetup["round"]);

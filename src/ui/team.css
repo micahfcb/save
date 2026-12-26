@@ -6,8 +6,21 @@
 .card.press { width: calc(var(--s) * 23.5); animation: pop .3s var(--settle) both; }
 .cards.many .card { width: calc(var(--s) * 21.5); }
 .card.press::before { inset: 0; }
+/* Several pages: large arrows at both sides, and one bead for each page between the cards and the shelf. A new page slides in as a whole. */
+.cards.paged { left: calc(var(--s) * 22); right: calc(var(--s) * 22); grid-template-columns: repeat(var(--cols), calc(var(--s) * 22)); gap: 0 calc(var(--s) * 1.2); pointer-events: auto; touch-action: none; animation: leaf .26s var(--out) both; }
+.cards.paged .card { width: calc(var(--s) * 22); animation: none; }
+.upright .cards.paged { left: calc(var(--s) * 3); right: calc(var(--s) * 3); grid-template-columns: repeat(3, calc(var(--s) * 48)); }
+.upright .cards.paged .card { width: calc(var(--s) * 40); }
+@keyframes leaf { from { opacity: 0; transform: translateX(calc(var(--s) * 5)); } }
+.press.leafs { position: absolute; z-index: 2; top: calc((100% - max(calc(var(--s) * 3), var(--safe-b)) - var(--s) * 32) / 2 - var(--s) * 5); animation: rise .32s var(--out) both; }
+.press.leafs.left { left: max(calc(var(--s) * 3), var(--safe-l)); } .press.leafs.right { right: max(calc(var(--s) * 3), var(--safe-r)); }
+.upright .press.leafs { top: auto; bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 38); }
+.upright .cards.paged { bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 62); }
+.leaves { position: absolute; left: 50%; translate: -50% 0; bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 32); display: flex; gap: calc(var(--s) * 1.6); }
+.leaves i { width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); border-radius: 50%; background: radial-gradient(circle at 36% 30%, #b9b2c6, #7d7592 62%, #57506a); }
+.leaves .here { background: radial-gradient(circle at 36% 30%, #ffe9a6, #f0b23a 58%, #a9660f); scale: 1.35; }
 /* The large areas around the button and the places below end where the cards begin. */
-.cards { z-index: 1; pointer-events: none; } .cards .card { pointer-events: auto; }
+.cards { z-index: 1; } .cards:not(.paged) { pointer-events: none; } .cards .card { pointer-events: auto; }
 .places .main::before { inset: 0; }
 /* The dish is a tile: wider than high. */
 .card.press > img:first-child { filter: brightness(.72) saturate(.75); transition: filter .2s; }

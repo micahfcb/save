@@ -1,7 +1,9 @@
 /** Pictures of the interface. All are photographs of clay: src `art/ui`, and portraits of the real models in `pictures/cast`. */
 import { useSyncExternalStore, type CSSProperties } from "react";
-import type { WorldId } from "../contract.ts";
+import type { BossId, WorldId } from "../contract.ts";
 import { asset } from "../asset.ts";
+import { WORLDS } from "../worlds/index.ts";
+import { BOSS_SIGNS } from "./bosses/index.ts";
 
 /** Pieces that exist only in one of the two folders. A name of the cast falls back to the piece of the workshop. */
 const CAST: Record<string, string> = {
@@ -9,18 +11,18 @@ const CAST: Record<string, string> = {
   lamine: "ball", sprinkle: "bomb", "pal-1": "cape", "pal-2": "cape", "pal-3": "cape", "pal-4": "cape",
   "crook-sneak": "hood-free", "crook-shield": "hood-free", "crook-dasher": "hood-free", "crook-grabber": "hood-free",
   "lamine-turned": "hood-free", "sprinkle-turned": "hood-free", "pal-turned": "hood-free",
-  ...Object.fromEntries(["ghost", "word", "pitch", "robot", "sock", "octopus", "vacuum", "dragon", "scribble"].flatMap((boss) => ["1", "2", "3", "dizzy"].map((m) => [`${boss}-${m}`, `ghost-${m}`]))),
+  ...Object.fromEntries(Object.values(WORLDS).map((w) => w.boss).flatMap((boss) => ["1", "2", "3", "dizzy"].map((m) => [`${boss}-${m}`, `ghost-${m}`]))),
   "octopus-left": "ghost-1", "octopus-right": "ghost-1", "vacuum-left": "ghost-1", "vacuum-right": "ghost-1",
 };
 /** A hero with a name has two portraits: his face, and the one with the mask. Until those of a boss hero are there, he shows the face he had as a boss. */
 export const portrait = (who: string, turned = false): string => (who === "lamine" || who === "sprinkle" || who.startsWith("pal") ? (turned ? `${who.startsWith("pal") ? "pal" : who}-turned` : who) : `hero-${who}${turned ? "-turned" : ""}`);
 /** What his attack button shows: his own move. */
 const POWER: Record<string, string> = { lamine: "ball", sprinkle: "bomb", ghost: "boo", word: "roll-b", pitch: "balls", robot: "splat", sock: "gobble", octopus: "fist", vacuum: "nozzle", dragon: "blower", scribble: "crayon-loop" };
-export const powerPic = (who: string): string => POWER[who] ?? "star-on";
+export const powerPic = (who: string): string => POWER[who] ?? BOSS_SIGNS[who as BossId]?.power ?? "star-on";
 /** All pictures of a team, for the level and for the page where it is chosen. */
 export const teamPictures = (team: string[]): string[] => team.flatMap((k) => [portrait(k), portrait(k, true), powerPic(k)]);
 /** The same, and what the films of their powers need. */
-export const filmPictures = (team: string[]): string[] => [...teamPictures(team), "card", "candy"];
+export const filmPictures = (team: string[]): string[] => [...teamPictures(team), "card", "candy", ...team.flatMap((k) => BOSS_SIGNS[k as BossId]?.powerFilm ?? [])];
 /** The four faces of a boss: his three stages, and dizzy. */
 export const facesOf = (boss: string): string[] => ["1", "2", "3", "dizzy"].map((m) => `${boss}-${m}`);
 const missing = new Set<string>(), HERO = /^hero-([a-z]+?)(-turned)?$/;
@@ -60,7 +62,7 @@ const LATE = new Set(["jail", "energy-low", "alert", "crook-shield", "beads-lock
 const OF_WORLD: Partial<Record<WorldId, string[]>> = { comic: ["letter-b", "letter-o", "letter-s", "nose", "peg", "door", "door-post"], popup: ["flag", "stand", "tab", "field", "pitch-1", "pitch-dizzy"], tin: ["card", "can-ring", "lava", "lump", "robot-1", "robot-dizzy"], felt: ["pepper", "hole", "sock-1", "sock-2", "sock-dizzy", "candy", "thread", "tie", "yarn"], mosaic: ["gong", "gloves", "goal", "halo", "octopus-1", "octopus-2", "octopus-left", "octopus-dizzy"], crayon: ["doodle", ...facesOf("scribble")], origami: ["paper-wing", "candy"], chalk: ["chalk-stick", "chalk-plug", "vacuum-1", "vacuum-left", "vacuum-right", "vacuum-dizzy"] };
 const ONLY: Record<string, string[]> = {};
 for (const [w, all] of Object.entries(OF_WORLD)) for (const n of all) (ONLY[n] ??= []).push(w);
-export const picturesOf = (world: WorldId): string[] => OF_WORLD[world] ?? [];
+export const picturesOf = (world: WorldId): string[] => OF_WORLD[world] ?? BOSS_SIGNS[WORLDS[world]?.boss as BossId]?.pictures ?? [];
 const worlds = new Set<string>();
 /** After their preload the pictures of a world may show. */
 export function showWorld(world: WorldId): void { if (!worlds.has(world)) { worlds.add(world); for (const f of waiting) f(); } }

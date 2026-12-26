@@ -59,6 +59,14 @@
 .label { position: absolute; left: 50%; bottom: max(calc(var(--s) * 4), var(--safe-b)); translate: -50% 0; display: grid; justify-items: center; gap: calc(var(--s) * 1); animation: rise .3s var(--out) both; }
 /* The way through the museum: gold beads are done, the large one that breathes is next, a ring stands where the player is. */
 .path { position: absolute; left: 50%; top: calc(max(var(--s) * 3.5, var(--safe-t)) + var(--s) * 3); translate: -50% 0; display: flex; align-items: center; gap: calc(var(--s) * 1.9); padding: calc(var(--s) * 1.8) calc(var(--s) * 2.6); border-radius: calc(var(--s) * 5); background: rgba(24, 14, 38, .62); }
+.path { touch-action: none; } .beads-row { position: relative; display: flex; align-items: center; gap: inherit; min-height: calc(var(--s) * 5); cursor: pointer; }
+/* The finger may be a little beside the beads. */
+.beads-row::before { content: ""; position: absolute; inset: calc(var(--s) * -4) calc(var(--s) * -1.5); }
+.path .room { position: relative; white-space: nowrap; flex: none; height: calc(var(--s) * 8); padding: 0 calc(var(--s) * 2.6); border-radius: calc(var(--s) * 4); font: inherit; font-size: calc(var(--s) * 4.2); color: #fff4d8; background: linear-gradient(#6d6484, #4a4260); box-shadow: 0 calc(var(--s) * .4) 0 rgba(10, 4, 20, .6); }
+.path .room::before { content: ""; position: absolute; inset: calc(var(--s) * -3) 0; }
+.path .room:active { transform: translateY(6%); }
+.path .room.all { color: var(--ink); background: linear-gradient(#ffe39a, #e0a336); } .path .room.calls { background: linear-gradient(#f4715a, #b8301d); animation: bead 1.4s ease-in-out infinite; animation-name: call; }
+@keyframes call { 50% { transform: scale(1.06); } }
 .path i { width: calc(var(--s) * 3.4); height: calc(var(--s) * 3.4); border-radius: 50%; background: radial-gradient(circle at 36% 30%, #8d8799, #57506a 62%, #3b3450); }
 .path .done { background: radial-gradient(circle at 36% 30%, #ffe9a6, #f0b23a 58%, #a9660f); }
 .path .open { background: radial-gradient(circle at 36% 30%, #ffffff, #e2d3b8 60%, #a28f74); }

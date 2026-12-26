@@ -1,4 +1,5 @@
 import type { Boss, BossId, GameState, Input, PropSpec, Unit, V3 } from "../../contract.ts";
+import { OWN_FIGHTS } from "./fights/all.ts";
 import type { Style } from "./hands.ts";
 
 /** What the scripted players know about each boss. Stepping out of dangers, grabbing, throwing and rescue are in hands.ts. */
@@ -25,6 +26,8 @@ export type Kit = {
   /** When something was last so. */
   last: Record<string, number>;
 };
+/** What the scripted player does in one step of the fight. */
+export type Fight = (k: Kit) => void;
 
 function ghost(k: Kit): void {
   const { s, a, style, dist, goTo, go, press, noticed, shootAt } = k;
@@ -346,4 +349,5 @@ function scribble(k: Kit): void {
   if (dot) goTo(dot.pos, 0.2);
 }
 
-export const FIGHTS: Partial<Record<BossId, (k: Kit) => void>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon, scribble };
+/** The first nine are above. Everybody after them has a file of his own: `fights/<boss>.ts`. */
+export const FIGHTS: Partial<Record<BossId, Fight>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon, scribble, ...OWN_FIGHTS };

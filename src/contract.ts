@@ -18,8 +18,10 @@ export const MAX_CROOKS = 34;
 export type V3 = [number, number, number];
 export type Tier = "low" | "mid" | "high";
 
-export type WorldId = "painting" | "comic" | "popup" | "tin" | "felt" | "mosaic" | "chalk" | "origami" | "stitch" | "crayon";
-export type BossId = "ghost" | "word" | "pitch" | "robot" | "sock" | "octopus" | "vacuum" | "dragon" | "glitch" | "scribble";
+export type WorldId = "painting" | "comic" | "popup" | "tin" | "felt" | "mosaic" | "chalk" | "origami" | "stitch" | "crayon"
+  | "bathroom" | "storm" | "space" | "bedroom" | "songland" | "snowglobe" | "racetrack" | "court" | "noodlebar" | "clockwork" | "building" | "tapestry" | "mirrors" | "lunchbox" | "stage" | "blocks" | "snowbowl" | "pool" | "playground" | "orbits" | "bang";
+export type BossId = "ghost" | "word" | "pitch" | "robot" | "sock" | "octopus" | "vacuum" | "dragon" | "glitch" | "scribble"
+  | "plop" | "zap" | "blackhole" | "spider" | "lacabaca" | "gift" | "turbo" | "hoop" | "ramen" | "clock" | "digger" | "crest" | "copycat" | "nugget" | "rocker" | "tower" | "cheese" | "splash" | "swinger" | "quasar" | "bigbang";
 
 /** The layout of a world. Rules, picture and map read the same one. */
 export type Solid = {
@@ -59,6 +61,8 @@ export type WorldSpec = {
   bossStart: V3;
   /** World 6: the partner waits on the other side, behind a crook with a lid and before the goal of the octopus. */
   across?: boolean;
+  /** The photo of this world for the museum: where the camera stands, and where it looks. Only the test page of the picture reads it. */
+  photo?: [V3, V3];
   /** World 7: the played hero draws a line of chalk. In the first wave the sneaks follow it, see GameState.trail. */
   trail?: boolean;
 };
@@ -231,6 +235,8 @@ export type GameState = {
   brief?: boolean;
   /** World 5: peppers in the air, at most 3, in the waves too. `id` is the plant that it came from, `pos` its middle. */
   peppers?: { id: string; pos: V3; heading: number }[];
+  /** In the waves: the small things of the idea of this level (src/sim/levels/idea.ts), such as a chain to pull. `target` and `grabTarget` name them as -2 for `parts[0]`, -3 for `parts[1]` ... */
+  idea?: { x: Record<string, number>; parts: NonNullable<Boss["parts"]> } | null;
   /** World 7, first wave of round 1: the line of chalk, oldest dot first, and the last one is the played hero. At the boss it is in `boss.parts` (id "line"). At most 24. */
   trail?: TrailDot[];
   jail: { inside: number; /** 0 shut, 1 open. */ door: number };

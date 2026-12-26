@@ -1,5 +1,6 @@
 import type { BossId, GameState, StarKind } from "../contract.ts";
 import { JOINING } from "../game/heroes.ts";
+import { LEVEL_SOUNDS } from "./levels/all.ts";
 import type { PackId } from "./sounds/packs.ts";
 
 /**
@@ -16,6 +17,7 @@ export const HEROES: Partial<Record<BossId, { pack: PackId; land?: string; hit?:
   vacuum: { pack: "hero.vacuum", hit: true },
   dragon: { pack: "hero.dragon", hit: true },
   scribble: { pack: "hero.scribble", hit: true },
+  ...Object.fromEntries((Object.keys(LEVEL_SOUNDS) as BossId[]).map((id) => [id, { pack: `hero.${id}` as const, land: LEVEL_SOUNDS[id]!.land, hit: LEVEL_SOUNDS[id]!.hit }])),
 };
 /** The packs of these heroes. The children are always there. */
 export const packsOf = (team: readonly StarKind[] = []): PackId[] => team.flatMap((k) => HEROES[k as BossId]?.pack ?? []);

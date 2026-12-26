@@ -11,7 +11,7 @@ import { JOIN } from "../src/scene/joining.ts";
 import { Mixer } from "../src/audio/mixer.ts";
 import { BOSSES, WORLDS } from "../src/audio/places.ts";
 import type { Recipe } from "../src/audio/render/recipe.ts";
-import { PACKS } from "../src/audio/sounds/packs.ts";
+import { BOSS_OF, DEMOS, LATE, packs as PACKS, type Place } from "../src/audio/lab/everything.ts";
 import { listener } from "../src/audio/speech.ts";
 import type { Store } from "../src/audio/store.ts";
 import type { Play } from "../src/audio/voices.ts";
@@ -22,17 +22,15 @@ const param = () => ({ value: 1, setValueAtTime() {}, setTargetAtTime() {}, line
 const node = (): unknown => ({ gain: param(), frequency: param(), Q: param(), pan: param(), playbackRate: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n, start() {}, stop() {} });
 const ctx = { get currentTime() { return clock.t; }, destination: {}, createGain: node, createWaveShaper: node, createDynamicsCompressor: node, createBufferSource: node, createBiquadFilter: node, createStereoPanner: node } as unknown as BaseAudioContext;
 /** Only what a player has in this world: the title, the game, this place and its boss. */
-const stock = (where: Place) => { const recipes = ([...PACKS.museum, ...PACKS.game, ...PACKS[`world.${where}`], ...PACKS[`boss.${BOSS_OF[where]}`], ...packsOf(Object.keys(HEROES) as BossId[]).flatMap((p) => PACKS[p])]) as Recipe[];
+const stock = (where: Place) => { const recipes = ([...PACKS.museum!, ...PACKS.game!, ...PACKS[`world.${where}`]!, ...PACKS[`boss.${BOSS_OF[where]!}`]!, ...packsOf(Object.keys(HEROES) as BossId[]).flatMap((p) => PACKS[p]!)]) as Recipe[];
 const sounds = new Map(recipes.map((r) => [r.name, { takes: Array.from({ length: r.takes ?? 1 }, () => ({ duration: r.seconds })), gains: Array(r.takes ?? 1).fill(1), note: r.note, loop: r.loop }]));
 const store = { get: (n: string) => sounds.get(n), zones: (i: string) => recipes.filter((r) => r.name.startsWith(`${i}.`)).map((r) => r.note).filter((n) => n !== undefined) } as unknown as Store;
 return { sounds, store }; };
 
-const BOSS_OF = { painting: "ghost", comic: "word", popup: "pitch", tin: "robot", felt: "sock", mosaic: "octopus", chalk: "vacuum", origami: "dragon", crayon: "scribble" } as const;
-type Place = keyof typeof BOSS_OF;
 function desk(where: Place = "painting") {
   clock.t = 0;
   const { sounds, store } = stock(where), d = new Director(ctx, store), hits: { t: number; name: string; p: Play }[] = [], missing = new Set<string>(), play = d.voices.play.bind(d.voices);
-  d.world = WORLDS[where]!; d.boss = BOSSES[BOSS_OF[where]]!;
+  d.world = WORLDS[where]!; d.boss = BOSSES[BOSS_OF[where]!]!;
   d.voices.play = (name, p) => { if (!sounds.has(name)) missing.add(name); hits.push({ t: clock.t, name, p }); return play(name, p); };
   const frame = (s: GameState | null, e: GameEvent[] = []) => { d.frame(s, e, 0); d.tick(0.1); clock.t += STEP; };
   return { d, hits, missing, frame, named: (n: string) => hits.filter((h) => h.name.startsWith(n)) };
@@ -124,7 +122,7 @@ test("a boss who joins puffs, whirls and lands with the picture. The page ends i
   assert.equal(run([], []).at.length, 0); assert.equal(run(["word"], []).at.length, 0); assert.equal(run(["ghost"], ["ghost"]).at.length, 0, "he is in the team already");
 });
 test("the ending follows the second of the picture: nine pictures, nine shouts, one photo. A press jumps to the click, and nothing that was left out is heard", () => {
-  const heroes = Object.keys(HEROES) as BossId[];
+  const heroes = (Object.keys(HEROES) as BossId[]).filter((id) => !LATE.includes(id));
   const run = (press = Infinity) => { const k = desk(); k.d.place("gallery"); k.d.tick(0.1); let x = -1; for (let i = 0; i < 15 / STEP && x < ENDING.end; i++) { x = x < 0 ? 0 : x > press && x < ENDING.flash ? ENDING.flash : x + STEP; k.d.ending(x, heroes); k.d.tick(0.1); clock.t += STEP; } k.d.ending(-1, heroes); return k; };
   const all = run(); assert.equal(all.named("photo.shine").length, heroes.length); assert.equal(all.named("photo.click").length, 1); for (const h of heroes) assert.equal(all.named(`${h}.ha`).length, 1, h);
   assert.deepEqual([...all.missing], []); assert.equal(all.d.player.wanted, "museum");
@@ -136,8 +134,8 @@ const dangers = (k: ReturnType<typeof desk>) => k.hits.filter((h) => h.p.group =
 test("the boss says whose warning it is: by act and id, not by place", () => {
   /** A warning at `at`, made by the boss (kept under `mark`) or by somebody else, while he does `act`. */
   const cue = (where: Place, act: string, mark: string | null, ring: boolean, who?: [number, string], at: [number, number, number] = [9, 0, 9]) => {
-    const k = desk(where), s = still("won", where), parts = { painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"], tin: ROBOT, felt: ["spit", "thread"], mosaic: OCTOPUS, chalk: [], origami: [], crayon: SCRIBBLE }[where];
-    s.boss = bossAt(BOSS_OF[where], act, parts); k.frame(s); k.hits.length = 0;
+    const k = desk(where), s = still("won", where), parts = ({ painting: [], comic: ["b", "o", "s1", "s2"], popup: ["flag1", "flag2", "flag3", "flag4", "ball"], tin: ROBOT, felt: ["spit", "thread"], mosaic: OCTOPUS, chalk: [], origami: [], crayon: SCRIBBLE } as Partial<Record<Place, string[]>>)[where] ?? [];
+    s.boss = bossAt(BOSS_OF[where]!, act, parts); k.frame(s); k.hits.length = 0;
     if (mark) s.boss.x[mark] = 7; if (who) { s.boss.parts![who[0]].act = who[1]; at = [...s.boss.parts![who[0]].pos]; }
     s.warnings = [{ id: 7, pos: at, t: 0, dur: 1.5, shape: ring ? { kind: "ring", r: 0.5 } : { kind: "line", to: p, w: 1 } }]; k.frame(s, [{ type: "warn", id: 7 }]); return dangers(k);
   };
@@ -190,10 +188,10 @@ test("the spin climbs, note by note", () => {
   const notes = k.named("pizz").map((h) => h.p.note!);
   assert.ok(notes.length >= 5 && notes.every((n, i) => !i || n > notes[i - 1]), notes.join());
 });
-for (const where of ["painting", "comic", "popup", "tin", "felt", "mosaic", "chalk", "origami", "crayon"] as const) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
-  const k = desk(where), l = wholeLevel(where), seen = new Set<string | null>(); let most = 0, quiet = 0;
+for (const where of Object.keys(BOSS_OF) as Place[]) test(`a whole level in ${where}: music for each part, silence between, at most 24 voices, nothing missing`, () => {
+  const k = desk(where), l = wholeLevel(where, DEMOS[where]), seen = new Set<string | null>(); let most = 0, quiet = 0;
   for (let t = 0; t < l.seconds; t += STEP) { k.frame(l.state, l.step(t)); seen.add(k.d.player.playing); if (!k.d.player.playing) quiet += STEP; most = Math.max(most, k.d.voices.list.filter((v) => v.start <= clock.t && v.end > clock.t).length); }
-  for (const id of [where, "release", BOSS_OF[where], "win"]) assert.ok(seen.has(id), id);
+  for (const id of [where, "release", BOSS_OF[where]!, "win"]) assert.ok(seen.has(id), id);
   assert.ok(quiet > 5, `${quiet.toFixed(1)} s of silence`); assert.ok(most <= 24, `${most} voices`); assert.deepEqual([...k.missing], []);
 });
 test("the museum plays without a level, and a level that ends gives its beds back", () => {

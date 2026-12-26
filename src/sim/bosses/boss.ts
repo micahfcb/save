@@ -22,6 +22,8 @@ export type BossRules = {
   intro: number;
   /** His show is a part of the fight, because he can be hit in it already. So it is never left out. */
   whole?: boolean;
+  /** Names of his own events (`what`) that mean: the player has got on with him. Then a learned sign rests again (hints.ts). A hit, a grab and the jail count anyway. */
+  progress?: readonly string[];
   create(w: World, stage: number): Boss;
   /** Moves and attacks, also during the intro. */
   step(w: World): void;

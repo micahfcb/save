@@ -16,7 +16,7 @@ const PULL = 0.25;
 const KNOT = 0.4;
 
 export const scribble: Power = {
-  again: 2.8, reach: { range: LOOP.far, speed: 25, ground: true, lids: false },
+  again: 2.8, tied: true, holds: true, reach: { range: LOOP.far, speed: 25, ground: true, lids: false },
   start(w, u, use, goal) {
     busy(u, DRAW);
     const first = goal ?? inReach(w, u, scribble, undefined)[0];

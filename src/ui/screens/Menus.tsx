@@ -5,7 +5,7 @@ import type { Goals } from "../../game/progress.ts";
 import { buildId } from "../../shell.js";
 import { Pic, portrait } from "../pic.tsx";
 import { Plate, Press, Screen, Shelf, Sounds, Stars, useSwipe } from "../parts.tsx";
-import { Story } from "../Story.tsx";
+import { Story, isShared } from "../Story.tsx";
 import type { Tip } from "../words.ts";
 
 /** The coil that is laid while a place is built. `p` 0 to 1. */
@@ -34,8 +34,26 @@ export function Title({ ready, busy, onPlay, onSettings }: { /** 0 to 1. */ read
 export type Place = { name: string; stars: boolean[]; state: "open" | "locked" | "covered" | "photo" };
 /** What each picture on the walls is by now, for the row of beads. */
 export type Bead = "done" | "next" | "open" | "locked" | "photo";
-export function Gallery({ place, at, count, pals, path, busy, photo, onMove, onNext, onPlay, onLook, onBack, onSettings }: {
-  place: Place; at: number; count: number; pals: number; path: Bead[]; busy: number | null; /** The group photo, which hangs in the last place. */ photo: string | null; /** Shows it large. */ onLook(): void; onMove(way: 1 | -1): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; onSettings(): void;
+/** Up to so many beads stand in one row. A longer hall is cut into rooms of ten: the beads of this room, and a plate with its numbers for each other one. */
+const ROW = 14, ROOM = 10;
+/** The way through the hall. A finger on the beads goes to that picture, also while it slides along. A plate goes to the first picture of its room that is still to be played. */
+function Way({ path, at, onJump }: { path: Bead[]; at: number; onJump(to: number): void }) {
+  const row = useRef<HTMLDivElement>(null), held = useRef(false), rooms = path.length <= ROW ? [0] : Array.from({ length: Math.max(1, Math.round(path.length / ROOM)) }, (_, i) => i * ROOM), end = (i: number) => rooms[i + 1] ?? path.length;
+  const slide = (e: React.PointerEvent) => {
+    let best = at, near = Infinity; for (const el of row.current!.querySelectorAll<HTMLElement>("i")) { const r = el.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d < near) { near = d; best = Number(el.dataset.at); } }
+    if (best !== at) onJump(best);
+  };
+  return (
+    <div className="path">
+      {rooms.map((from, i) => at >= from && at < end(i)
+        ? <div key={from} ref={row} className="beads-row" role="slider" aria-label="Picture" aria-valuemin={1} aria-valuemax={path.length} aria-valuenow={at + 1} onPointerDown={(e) => { held.current = true; e.currentTarget.setPointerCapture(e.pointerId); slide(e); }} onPointerMove={(e) => { if (held.current) slide(e); }} onPointerUp={() => { held.current = false; }} onPointerCancel={() => { held.current = false; }}>
+            {path.slice(from, end(i)).map((b, k) => <i key={k} data-at={from + k} className={`${b} ${from + k === at ? "here" : ""}`} />)}</div>
+        : <button key={from} type="button" className={`room ${path.slice(from, end(i)).includes("next") ? "calls" : path.slice(from, end(i)).every((b) => b === "done" || b === "photo") ? "all" : ""}`} aria-label={`Pictures ${from + 1} to ${end(i)}`} onClick={() => { const open = path.slice(from, end(i)).findIndex((b) => b === "next" || b === "open"); onJump(from + Math.max(0, open)); }}>{from + 1}–{Math.min(end(i), from + ROOM)}</button>)}
+    </div>
+  );
+}
+export function Gallery({ place, at, count, pals, path, busy, photo, onJump, onMove, onNext, onPlay, onLook, onBack, onSettings }: {
+  place: Place; at: number; count: number; pals: number; path: Bead[]; busy: number | null; /** The group photo, which hangs in the last place. */ photo: string | null; /** Shows it large. */ onLook(): void; onMove(way: 1 | -1): void; /** Far away with one step. */ onJump(to: number): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; onSettings(): void;
 }) {
   const play = useContext(Sounds), move = (way: 1 | -1) => { if (at + way >= 0 && at + way < count) { play("swipe"); onMove(way); } }, go = useRef(move);
   go.current = move;
@@ -53,7 +71,7 @@ export function Gallery({ place, at, count, pals, path, busy, photo, onMove, onN
       <div className="team" role="img" aria-label={`${pals} friends in the team`}><Pic name="pal-1" /><b>{pals}</b></div>
       {at > 0 && <Press pic="b-left" label="Picture before" size={18} className="side left" sound={null} onTap={() => move(-1)} />}
       {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="side right" sound={null} onTap={() => move(1)} />}
-      {path.length > 1 && <div className="path" aria-hidden="true">{path.map((b, i) => <i key={i} className={`${b} ${i === at ? "here" : ""}`} />)}</div>}
+      {path.length > 1 && <Way path={path} at={at} onJump={(to) => { play("swipe"); onJump(to); }} />}
       <div className="label" key={at}>
         {place.state === "open" && <Stars got={place.stars} size={13} />}
         <Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>
@@ -100,7 +118,7 @@ export function Lost({ tip: t, first, onAgain, onGallery }: { tip: Tip; /** A he
     <Screen name="lost">
       <Shelf>
         <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
-        <div className="tip">{t.sign ? <Story signs={[t.sign]} only={t.sign} /> : <Pic name={t.pic === "lamine-turned" ? portrait(first, true) : t.pic} />}<Plate>{t.line}</Plate></div>
+        <div className="tip">{t.sign ? <Story signs={isShared(t.sign) ? [t.sign] : []} only={t.sign} boss={t.boss} /> : <Pic name={t.pic === "lamine-turned" ? portrait(first, true) : t.pic} />}<Plate>{t.line}</Plate></div>
         <Press pic="go-again" label="Again" size={34} main className="breathes" sound="enter" onTap={onAgain} />
       </Shelf>
     </Screen>

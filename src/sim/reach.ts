@@ -1,3 +1,4 @@
+import { thingsOf } from "./levels/idea.ts";
 import { STEP } from "../contract.ts";
 import { grab } from "./carry.ts";
 import { cast } from "./ground.ts";
@@ -5,7 +6,7 @@ import { headingOf, hyp } from "./math.ts";
 import { pullTab, tabPays } from "./props.ts";
 import { HERO } from "./tuning.ts";
 import { walk } from "./units.ts";
-import { BOSS, flatDist, isLoose, say, setAct, units, type Body, type World } from "./world.ts";
+import { BOSS, active, flatDist, isLoose, say, setAct, units, type Body, type World } from "./world.ts";
 
 /** The grab button: whom or what it would take, and the dart to him. The hero needs to stand near, but not to steer or to look there. */
 
@@ -30,10 +31,11 @@ export function takes(w: World, u: Body): typeof found {
     best = d;
     found.id = c.id;
   }
-  if (w.boss && w.state.boss) {
-    const id = w.boss.grab(u.pos[0], u.pos[2], HERO.dart + (w.state.boss.act === "dizzy" ? HERO.bossReach : 0), w);
+  const things = thingsOf(w);
+  if (things?.grab) {
+    const id = things.grab(u.pos[0], u.pos[2], HERO.dart + (w.state.boss?.act === "dizzy" ? HERO.bossReach : 0), w);
     if (id !== null) {
-      const p = w.boss.posOf(w, id);
+      const p = things.posOf!(w, id);
       const d = flatDist(p, u.pos) - (id === BOSS ? HERO.bossReach : 0);
       if (d < best && free(w, u, p[0], p[2], bend + HERO.bossReach)) {
         best = d;
@@ -69,7 +71,7 @@ export function take(w: World, u: Body, id: number | null, prop: number): void {
   if (c) c.dur = Math.max(c.dur, c.t + w.dart.left + 0.1);
   stepDart(w, u);
 }
-const placeOf = (w: World, id: number | null, prop: number) => (id === null ? w.spec.props[prop].pos : id < 0 ? w.boss!.posOf(w, id) : w.byId.get(id)!.pos);
+const placeOf = (w: World, id: number | null, prop: number) => (id === null ? w.spec.props[prop].pos : id < 0 ? thingsOf(w)?.posOf?.(w, id) ?? active(w).pos : w.byId.get(id)!.pos);
 const near = (w: World, u: Body, id: number | null, prop: number) =>
   hyp(placeOf(w, id, prop)[0] - u.pos[0], placeOf(w, id, prop)[2] - u.pos[2]) <= (id === null ? w.spec.props[prop].r : HERO.grabReach + (id === BOSS ? HERO.bossReach : 0));
 
@@ -86,7 +88,7 @@ export function stepDart(w: World, u: Body): void {
     if (id === null) {
       setAct(u, "grab", HERO.grabTime);
       pullTab(w, prop);
-    } else if (id < 0 ? w.boss!.grab(u.pos[0], u.pos[2], HERO.grabReach + HERO.bossReach + 0.5, w) === id : isLoose(w.byId.get(id)!)) grab(w, u, id);
+    } else if (id < 0 ? thingsOf(w)?.grab?.(u.pos[0], u.pos[2], HERO.grabReach + HERO.bossReach + 0.5, w) === id : isLoose(w.byId.get(id)!)) grab(w, u, id);
     else miss(w, u);
     return;
   }

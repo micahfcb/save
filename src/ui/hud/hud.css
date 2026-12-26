@@ -127,7 +127,7 @@
 .stages i { width: calc(var(--u) * 6.4); aspect-ratio: 1; background: var(--star-off) center / contain; position: relative; }
 /* A first play brings the stars late, so nothing asks for them before the fight. */
 .boss:not(.on) .stages i { background: none; }
-.boss:not([data-id="scribble"]) .stages i:nth-child(4) { display: none; } .boss[data-id="scribble"] .stages { gap: calc(var(--u) * .6); }
+.stages i.none { display: none; } .boss.four .stages { gap: calc(var(--u) * .6); }
 .stages i.done::after { content: ""; position: absolute; inset: 2%; background: var(--star-on) center / contain no-repeat; }
 .stages i.now { animation: breathe 1.4s ease-in-out infinite; }
 
@@ -207,6 +207,7 @@
 .lesson.on { visibility: visible; animation: lesson var(--time, 2s) linear both; }
 .lesson > span { position: absolute; inset: 0; display: none; }
 .lesson[data-kind="ghost"] .for-ghost, .lesson[data-kind="word"] .for-word, .lesson[data-kind="order"] .for-order, .lesson[data-kind="stand"] .for-stand, .lesson[data-kind="pitch"] .for-pitch, .lesson[data-kind="card"] .for-card, .lesson[data-kind="robot"] .for-robot, .lesson[data-kind="sock"] .for-sock:not(.for-candy, .for-thread), .lesson[data-kind="candy"] .for-candy, .lesson[data-kind="thread"] .for-thread, .lesson[data-kind="octopus"] .for-octopus, .lesson[data-kind="lid"] .for-lid, .lesson[data-kind="vacuum"] .for-vacuum, .lesson[data-kind="duck"] .for-duck { display: block; }
+.lesson[data-kind="own"] { --time: var(--own); } .lesson[data-kind="own"] .for-own { display: block; }
 .lesson[data-kind="news"] { --time: 6s; --w: calc(var(--u) * 25); height: var(--w); font-size: calc(var(--u) * 2); } .lesson.on[data-kind="news"] .for-news { display: block; } .lesson[data-kind="news"] b, .lesson[data-kind="news"]::before { display: none; }
 .lesson:not([data-kind="ghost"]) b { background: linear-gradient(#f4e7c6, #9fd0ea); box-shadow: inset 0 0 calc(var(--u) * 1.4) rgba(60, 30, 20, .55); }
 .lesson:not([data-kind="ghost"]) b i { display: none; }

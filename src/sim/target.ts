@@ -1,3 +1,4 @@
+import { thingsOf } from "./levels/idea.ts";
 import { cast } from "./ground.ts";
 import { headingOf, hyp, wrap } from "./math.ts";
 import { pepperPays } from "./peppers.ts";
@@ -98,8 +99,9 @@ export function findTarget(w: World, u: Body, how: Reach): void {
     }
     offer(`c${c.id}`, c.id, null, "crook", (c.act === "windup" || c.act === "lunge") && way.d < TARGET.danger ? ORDER.attacker : ORDER.any);
   }
-  if (s.boss && w.boss) {
-    for (const p of w.boss.spots(w)) {
+  const things = thingsOf(w)?.spots?.(w);
+  if (things) {
+    for (const p of things) {
       if (!reaches(w, u, how, p.x, p.z, p.vx, p.vz, how.ground ? p.r : 0, 9, p, how.ground ? how.range : Math.max(how.range, p.far ?? 0))) continue;
       // A bomb does not mind a boss who shows no soft place.
       offer(`b${p.id}`, p.id, null, "boss", ORDER.any, p.sure || !how.ground);

@@ -62,18 +62,18 @@ export function Stars({ got, size, late = 0 }: { got: boolean[]; size: number; /
   );
 }
 
-/** A swipe to the side over the picture, for the gallery. One finger, and no small movement. */
-export function useSwipe(onSwipe: (way: 1 | -1) => void) {
+/** A swipe to the side, over the picture of the gallery or over the cards of the team. One finger, and no small movement. Over a card the swipe goes first, when it turned a page (`true`): then the card is not tapped. */
+export function useSwipe(onSwipe: (way: 1 | -1) => boolean | void) {
   const from = useRef<{ id: number; x: number; y: number } | null>(null);
   return {
-    onPointerDown(e: React.PointerEvent) { if (!from.current && !(e.target as Element).closest("button")) { const [x, y] = toStage(e.clientX, e.clientY); from.current = { id: e.pointerId, x, y }; } },
-    onPointerUp(e: React.PointerEvent) {
+    onPointerDownCapture(e: React.PointerEvent) { if (!from.current) { const [x, y] = toStage(e.clientX, e.clientY); from.current = { id: e.pointerId, x, y }; } },
+    onPointerUpCapture(e: React.PointerEvent) {
       const f = from.current;
       if (!f || f.id !== e.pointerId) return;
       from.current = null;
       const [x, y] = toStage(e.clientX, e.clientY), dx = x - f.x;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(y - f.y) * 1.3) onSwipe(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(y - f.y) * 1.3 && onSwipe(dx < 0 ? 1 : -1)) e.stopPropagation();
     },
-    onPointerCancel(e: React.PointerEvent) { if (from.current?.id === e.pointerId) from.current = null; },
+    onPointerCancelCapture(e: React.PointerEvent) { if (from.current?.id === e.pointerId) from.current = null; },
   };
 }

@@ -29,6 +29,12 @@ export type Power = {
   again: number;
   /** Whom it reaches: see target.ts. */
   reach: Reach;
+  /** He holds it himself: when he is hit, it is over. */
+  tied?: boolean;
+  /** `units` of its shot are caught in it. They fall out dizzy when it ends early. */
+  holds?: boolean;
+  /** It also gets a crook who holds his lid before him. Only the tests ask: they check it. */
+  over?: boolean;
   start(w: World, u: Body, use: Use, goal: Body | undefined): void;
   step(w: World, s: Shot): void;
 };

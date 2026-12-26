@@ -14,7 +14,7 @@ export function still(phase: GameState["phase"] = "wave", world: WorldId = "pain
     props: [], boss: null, jail: { inside: 0, door: 0 }, left: 0, score: { stars: 0, tricks: 0, turned: 0, caught: 0 }, hint: null, events: [],
   };
 }
-type Item = { t: number; do: (s: GameState) => GameEvent[] | void };
+export type Item = { t: number; do: (s: GameState) => GameEvent[] | void };
 export type Scene = { state: GameState; seconds: number; step(t: number): GameEvent[] };
 /** Runs a list of moments on the fixed steps of the game. */
 export function scene(state: GameState, seconds: number, items: Item[]): Scene {
@@ -71,11 +71,11 @@ const free = (t: number, ids: number[]): Item[] => [
     { t: t + 1, do: (s: GameState): GameEvent[] => { find(s, id).act = "sorry"; return [{ type: "sorry", unit: id, pos: [0, 0, -12] }]; } },
     { t: t + 2.1, do: (s: GameState): GameEvent[] => { const u = find(s, id); u.side = "hero"; u.kind = "pal"; u.act = "cheer"; return [{ type: "joined", unit: id, total: 5 + i }]; } }]),
 ];
-const warn = (t: number, id: number, act: string, ring: boolean, dur: number, mark = "mark"): Item => ({ t, do: (s) => { s.boss!.act = act; s.boss!.x[mark] = id; s.warnings.push({ id, shape: ring ? { kind: "ring", r: 5 } : { kind: "line", to: [0, 0, 6], w: 2 }, pos: s.boss!.pos, t: 0, dur }); return [{ type: "warn", id }]; } });
-const act = (t: number, a: string, more: Partial<NonNullable<GameState["boss"]>> = {}, e: GameEvent[] = []): Item => ({ t, do: (s) => { Object.assign(s.boss!, more, { act: a }); return e; } });
+export const warn = (t: number, id: number, act: string, ring: boolean, dur: number, mark = "mark"): Item => ({ t, do: (s) => { s.boss!.act = act; s.boss!.x[mark] = id; s.warnings.push({ id, shape: ring ? { kind: "ring", r: 5 } : { kind: "line", to: [0, 0, 6], w: 2 }, pos: s.boss!.pos, t: 0, dur }); return [{ type: "warn", id }]; } });
+export const act = (t: number, a: string, more: Partial<NonNullable<GameState["boss"]>> = {}, e: GameEvent[] = []): Item => ({ t, do: (s) => { Object.assign(s.boss!, more, { act: a }); return e; } });
 const lamp = (t: number, on: boolean): Item => ({ t, do: () => [{ type: on ? "propOn" : "propOff", id: "lantern-1", pos: [-6.5, 0, -5] }] });
 
-const tells = (t: number, what: string, change?: (b: Boss) => void): Item => ({ t, do: (s) => { const b = s.boss!; change?.(b); return [{ type: "boss", what, pos: b.pos, stage: b.stage }]; } });
+export const tells = (t: number, what: string, change?: (b: Boss) => void): Item => ({ t, do: (s) => { const b = s.boss!; change?.(b); return [{ type: "boss", what, pos: b.pos, stage: b.stage }]; } });
 const lines = (t: number, id: number, part: number, act: string, mark: string, dur: number): Item => ({ t, do: (s) => { const p = s.boss!.parts![part]; p.act = act; s.boss!.x[mark] = id; s.warnings.push({ id, shape: { kind: "line", to: [0, 0, 8], w: 1.4 }, pos: [...p.pos], t: 0, dur }); return [{ type: "warn", id }]; } });
 const part = (i: number, a: string) => (b: Boss) => { b.parts![i].act = a; };
 
@@ -198,8 +198,10 @@ const SHOWS = {
   origami: { boss: "dragon", stage: dragonStage, parts: [], intro: ["enter", "still", "still"] },
 } as const;
 
-export function wholeLevel(world: keyof typeof SHOWS = "painting"): Scene {
-  const s = still("intro", world), show = SHOWS[world];
+/** The fight of a later level: three stages of 21 s each, as the sound hears them. It lies beside his sounds, in levels/<boss>/demo.ts. */
+export type Demo = { boss: Boss["id"]; stage(t: number, n: number, last: boolean): Item[]; parts: readonly string[]; intro: readonly [string, string, string]; /** Single events for the desk and the tests: they change the state, and give back what the rules would tell. */ moments: Record<string, (s: GameState) => GameEvent[]>; /** Sounds that must answer in the same moment. */ contacts: readonly string[]; /** Acts and events that are silent on purpose. */ silent?: readonly string[] };
+export function wholeLevel(world: WorldId = "painting", show: Omit<Demo, "moments" | "contacts" | "silent"> = SHOWS[world as keyof typeof SHOWS]): Scene {
+  const s = still("intro", world);
   return scene(s, 194, [
     phase(3.2, "wave", (g) => { g.wave = 1; crooks(g, 3, 10, ["sneak", "shield", "dasher"]); return [{ type: "wave", wave: 1 }]; }),
     ...catchOne(6, 10, "miss"), ...catchOne(12, 10, "jail"), { t: 18.6, do: () => [{ type: "kick", unit: 0 }] }, { t: 19, do: (g) => [{ type: "ballBlocked", pos: g.units[6].pos, why: "shield" }] },

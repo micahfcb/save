@@ -1,10 +1,11 @@
 /** The heroes with a name: who is in the team, and who has joined it. Pure, so it can be tested without a page. */
 import type { BossId, GameState, StarKind } from "../contract.ts";
 import { LEVELS, WORLDS } from "../worlds/index.ts";
+import { HEROES_READY } from "./all.ts";
 import type { Progress } from "./progress.ts";
 
 /** Bosses who join when they are beaten. Each one needs his power in the rules and his model first. Nobody in the list: the game is as it was with two heroes. */
-export const JOINING: { ready: BossId[] } = { ready: ["ghost", "word", "pitch", "robot", "sock", "octopus", "vacuum", "dragon", "scribble"] };
+export const JOINING: { ready: BossId[] } = { ready: [...HEROES_READY] };
 export const FIVE = 5, CHILDREN: StarKind[] = ["lamine", "sprinkle"];
 const ALL: StarKind[] = [...CHILDREN, ...Object.values(WORLDS).map((w) => w.boss)];
 
@@ -36,6 +37,14 @@ export function withNew(p: Progress, hero: BossId): Progress {
   return { ...p, team: [hero, ...p.team.filter((k) => k !== oldest)] };
 }
 
+/** So many cards stand on one page of the team, and so many when they are cut into several. */
+const ONE_PAGE = 12, CARDS = 10;
+/** The cards of the team page, in pages of about the same length. The newest hero is on the last one. */
+export function pagesOf(known: StarKind[]): StarKind[][] {
+  const n = known.length <= ONE_PAGE ? 1 : Math.ceil(known.length / CARDS), pages: StarKind[][] = [];
+  for (let i = 0, from = 0; i < n; i++) { const many = Math.ceil((known.length - from) / (n - i)); pages.push(known.slice(from, from + many)); from += many; }
+  return pages;
+}
 /** The five places while somebody chooses, and the one that is being filled now. The first one is played at the start. */
 export type Places = { who: (StarKind | null)[]; at: number };
 /** Nobody chosen yet: five empty places, filled one after the other. */

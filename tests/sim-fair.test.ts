@@ -7,9 +7,8 @@ import { createGame, createWorld, step } from "../src/sim/index.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run } from "../src/sim/players/run.ts";
 import type { World } from "../src/sim/world.ts";
-import { active, input, roundOf, setup, units } from "./help/sim.ts";
+import { READY, active, input, roundOf, setup, units } from "./help/sim.ts";
 
-const READY: WorldId[] = ["painting", "comic", "popup", "tin", "felt", "mosaic", "chalk", "origami", "crayon"];
 
 /** Somebody who does nothing but step out of dangers, and only `react` seconds after one has reached him. */
 function dodger(w: World, react: number) {

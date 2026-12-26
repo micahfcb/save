@@ -5,8 +5,9 @@
 import type { Audio, BossId, LevelSetup, UiSound, Volumes, WorldId } from "../contract.ts";
 import { LEVELS, WORLDS as PLACES } from "../worlds/index.ts";
 import { Director } from "./director.ts";
+import { LEVEL_SOUNDS } from "./levels/all.ts";
 import { HEROES, isTeam, packsOf, type TeamSound } from "./heroes.ts";
-import { BOSSES, WORLDS } from "./places.ts";
+import { BOSSES, load, WORLDS } from "./places.ts";
 import { orders } from "./render/order.ts";
 import type { PackId } from "./sounds/packs.ts";
 import { listener } from "./speech.ts";
@@ -27,10 +28,11 @@ export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the 
 
   /** Only the sounds of this world, its boss and the bosses in the team stay in memory. */
   const settle = (id: WorldId) => {
-    const world = WORLDS[id] ?? null, boss = BOSSES[PLACES[id]?.boss as BossId] ?? null;
-    if (director) { director.world = world; director.boss = boss; }
-    const want = [world?.pack, boss?.pack, ...packsOf(setup?.team)].filter((p) => p !== undefined);
-    for (const p of [...asked]) if (p !== "museum" && p !== "game" && !want.includes(p)) { asked.delete(p); delete work[p]; ready.delete(p); for (const n of names.get(p) ?? []) store.drop(n); names.delete(p); }
+    const who = PLACES[id]?.boss as BossId, world = WORLDS[id] ?? null, boss = BOSSES[who] ?? null, later = LEVEL_SOUNDS[who] ? [`world.${id}` as const, `boss.${who}` as const] : [];
+    if (director) { if (director.world !== world) director.world = world; director.boss = boss; }
+    if (later.length && !boss) void load(who).then(() => { if (BOSSES[who] && where === id) settle(id); });
+    const want = [...(later.length ? later : [world?.pack, boss?.pack]), ...packsOf(setup?.team)].filter((p) => p !== undefined);
+    for (const p of [...asked]) if (p !== "museum" && p !== "game" && !want.includes(p)) { asked.delete(p); delete work[p]; ready.delete(p); const own = names.get(p) ?? []; names.delete(p); for (const n of own) if (![...names.values()].some((l) => l.includes(n))) store.drop(n); } // a shout may belong to a whole hero too
     for (const p of want) if (!asked.has(p)) order(p);
   };
   /** All bosses in the order of the hall, for the ending. */
@@ -89,9 +91,9 @@ export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the 
       if (ctx.state === "running") director?.ui(s);
       else void ctx.resume().then(() => director?.ui(s)).catch(() => {}); // the very first tap is heard too
     },
-    /** The ending in the museum, every frame: `scene.ending()`, or below 0. Call it with 0 while the picture still loads, then the voices of all heroes are ready in time. */
+    /** The ending in the museum, every frame: `scene.ending()`, or below 0. Call it with 0 while the picture still loads, then the shouts of all heroes are ready in time. */
     ending(t) {
-      if (t >= 0) for (const p of packsOf(everybody)) if (!asked.has(p)) order(p);
+      if (t >= 0) for (const id of everybody) { const whole = HEROES[id]?.pack, shout = `shout.${id}` as const; if (whole && !asked.has(whole) && !asked.has(shout)) order(shout); }
       if (ctx?.state === "running" && !held) director?.ending(t, everybody);
     },
     pause(on) { held = on; director?.mixer.hold(on); if (on) { director?.voices.cut(false); director?.voices.hush(); } },

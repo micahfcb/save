@@ -1,4 +1,5 @@
 import type { GameState, Hint, Solid, V3 } from "../../contract.ts";
+import { BOSS_SIGNS, ownHint } from "../bosses/index.ts";
 
 /** The chalk world: whoever follows the yellow line is led round a violet stick. */
 
@@ -8,11 +9,12 @@ const AWAKE = new Set(["enter", "follow", "still", "swell", "suck", "gulp", "spi
 const DRAWS = new Set(["enter", "still", "walk", "ready", "draw", "admire", "stare", "stamp", "untangle"]);
 /** Nothing that the large button could hit now does any good, so it does not invite anybody. */
 export const useless = (s: Pick<GameState, "phase" | "boss" | "button" | "target" | "prop">): boolean =>
-  s.phase === "boss" && (s.boss?.id === "vacuum" ? AWAKE.has(s.boss.act) : s.boss?.id === "scribble" && DRAWS.has(s.boss.act)) && (s.button === "kick" || s.button === "bomb") && (s.target === null || s.target < 0) && !s.prop;
+  s.phase === "boss" && (s.boss?.id === "vacuum" ? AWAKE.has(s.boss.act) : s.boss?.id === "scribble" ? DRAWS.has(s.boss.act) : !!s.boss && !!BOSS_SIGNS[s.boss.id]?.deaf?.(s.boss)) && (s.button === "kick" || s.button === "bomb") && (s.target === null || s.target < 0) && !s.prop;
 
 /** What the player had to do before a danger came is still the thing to do. The floor shows the danger, so the sign and the words stay, and do not take turns with it. Null: it is over, or was something else. */
 export function lasting(s: GameState, before: { hint: Hint; at: V3 } | null, hero: V3): { hint: Hint; at: V3 } | null {
   const b = s.boss; if (!before || !b || s.phase !== "boss" || s.hint !== "dodge") return null;
+  if (ownHint(s, before.hint)?.lasts?.(s)) return before;
   if (before.hint === "round") return b.id === "vacuum" && AWAKE.has(b.act) && b.act !== "tight" && b.act !== "pop" ? before : null;
   if (before.hint !== "rub") return null;
   let at: V3 | null = null; const far = (p: V3) => Math.hypot(p[0] - hero[0], p[2] - hero[2]);

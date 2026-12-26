@@ -4,7 +4,7 @@ import { HERO } from "../src/audio/music/motif.ts";
 import { after, loss, museum, release, win } from "../src/audio/music/pieces.ts";
 import { calm, chord, type Band, type Bar, type Mood, type Score } from "../src/audio/music/score.ts";
 import type { Recipe } from "../src/audio/render/recipe.ts";
-import { PACKS } from "../src/audio/sounds/packs.ts";
+import { packs as PACKS } from "../src/audio/lab/everything.ts";
 import { BOSSES, WORLDS } from "../src/audio/places.ts";
 
 const PLACES = Object.values(WORLDS), OF_PLACES = PLACES.map((w) => w.music), FIGHTS = Object.values(BOSSES).map((b) => b.music), COMMON = [museum, release, win, loss, after];

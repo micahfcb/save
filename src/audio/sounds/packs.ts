@@ -1,3 +1,6 @@
+import type { BossId, WorldId } from "../../contract.ts";
+import { LEVEL_SOUNDS } from "../levels/all.ts";
+import { LEVELS } from "../render/levels.ts";
 import type { Recipe } from "../render/recipe.ts";
 import { chalkSounds } from "./chalk.ts";
 import { comicSounds } from "./comic.ts";
@@ -22,7 +25,7 @@ import { tinSounds } from "./tin.ts";
 import { vacuumSounds } from "./vacuum.ts";
 import { wordSounds } from "./word.ts";
 
-/** What is made when. The first two are ready for the title, the others while a level is prepared: only the band, the place and the boss of this level, and the bosses who are heroes in the team. A new world or boss adds one line. */
+/** What is made when. The first two are ready for the title, the others while a level is prepared: only the band, the place and the boss of this level, and the bosses who are heroes in the team. The levels from 10 on are in levels/. */
 export const PACKS = {
   museum: [...screens, ...workshop, ...clayDrums],
   game: [...game, ...energy, ...throats],
@@ -53,5 +56,16 @@ export const PACKS = {
   "hero.vacuum": vacuumHero,
   "hero.dragon": dragonHero,
   "hero.scribble": scribbleHero,
-} satisfies Record<string, Recipe[]>;
-export type PackId = keyof typeof PACKS;
+} satisfies Partial<Record<PackId, Recipe[]>>;
+export type PackId = "museum" | "game" | `world.${WorldId}` | `boss.${BossId}` | `hero.${BossId}` | `shout.${BossId}`;
+
+/** The recipes of a pack, and how loud each one is at full level. A later level brings both with it. "shout" is only what a hero calls in the ending: his `ha` and his `cheer`, out of his own pack. */
+export async function recipesOf(pack: PackId): Promise<{ list: Recipe[]; loud: Record<string, number[]> }> {
+  if (pack.startsWith("shout.")) { const { list, loud } = await recipesOf(pack.replace("shout", "hero") as PackId); return { list: list.filter((r) => /\.(ha|cheer)$/.test(r.name)), loud }; }
+  const here = (PACKS as Partial<Record<PackId, Recipe[]>>)[pack];
+  if (here) return { list: here, loud: LEVELS };
+  const [kind, id] = pack.split(".") as ["world" | "boss" | "hero", string], late = kind === "world" ? Object.values(LEVEL_SOUNDS).find((l) => l.world === id) : LEVEL_SOUNDS[id as BossId];
+  if (!late) return { list: [], loud: {} };
+  const { packs, loud } = await late.recipes();
+  return { list: packs[kind], loud };
+}

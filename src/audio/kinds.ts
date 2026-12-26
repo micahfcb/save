@@ -44,6 +44,8 @@ export type BossSound = {
   warn(b: Boss, w: Warning): string | null;
   /** He begins another act, or the rules tell of something in an event "boss" (`what`). Each name comes once per change. "chat" now and then: he may say something. */
   act(d: Desk, act: string, b: Boss, from: V3): void;
+  /** Seconds from the start of each of his warnings to the moment that it hurts, as in sounds/cues.ts. */
+  cues?: Record<string, number>;
   /** Endless sounds, in every frame. */
   air?(d: Desk, b: Boss): void;
   /** Things that begin in the middle of an act and have no event. When one of them becomes true, `act` gets its name, once in 2.5 s at most: some flicker while somebody walks along an edge. */

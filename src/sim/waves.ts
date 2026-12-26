@@ -65,6 +65,7 @@ export function startWave(w: World, wave: number): void {
   w.attack.next = 0;
   w.attack.gap = 2;
   setPhase(w, "wave");
+  w.level.idea?.start(w, wave);
   say(w, { type: "wave", wave });
 }
 
@@ -207,6 +208,7 @@ export const skipRelease = (w: World): void => endRelease(w);
 
 export function startBossIntro(w: World, stage: number): void {
   const s = w.state;
+  if (s.idea) s.idea = null;
   s.boss = w.boss!.create(w, stage);
   w.bossWas = at(s.boss.pos);
   s.left = 0;

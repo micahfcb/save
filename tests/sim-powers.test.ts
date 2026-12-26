@@ -90,7 +90,7 @@ test("a lid stops word, pitch, sock, octopus and dragon with a clang, and not gh
     setAct(c[0], "hunt");
     c[0].heading = Math.PI;
     const l = run(w, 1.2, press);
-    const over = kind === "scribble" || kind === "ghost" || kind === "robot" || kind === "vacuum";
+    const over = POWERS[kind]!.over ?? (kind === "scribble" || kind === "ghost" || kind === "robot" || kind === "vacuum");
     assert.equal(down(c) === 1, over, kind);
     assert.equal(l.all.some(({ e }) => e.type === "ballBlocked"), !over, kind);
   }

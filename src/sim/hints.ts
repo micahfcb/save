@@ -88,7 +88,7 @@ const STALE = 40;
 const PROGRESS = new Set(["apart", "letter", "pull", "gulp", "back", "hurt", "taste", "yum", "thread", "bong"]);
 function stepStale(w: World): void {
   const s = w.state;
-  const on = s.events.some((e) => (e.type === "ballHit" && e.unit === BOSS) || (e.type === "grab" && e.victim === BOSS) || (e.type === "jailed" && e.boss) || (e.type === "boss" && PROGRESS.has(e.what)));
+  const on = s.events.some((e) => (e.type === "ballHit" && e.unit === BOSS) || (e.type === "grab" && e.victim === BOSS) || (e.type === "jailed" && e.boss) || (e.type === "boss" && (PROGRESS.has(e.what) || !!w.boss?.progress?.includes(e.what))));
   w.stale = s.phase !== "boss" || on ? 0 : w.stale + STEP;
 }
 
@@ -128,6 +128,11 @@ function choose(w: World): Hint | null {
     return s.aim?.lock && open(w, "letGo") ? "letGo" : open(w, "spin") ? "spin" : null;
   }
   const lies = s.phase === "boss" ? w.boss?.hint(w) : null;
+  const idea = s.phase === "wave" ? w.level.idea?.hint?.(w) : null;
+  if (idea?.first) {
+    s.hintAt = idea.at;
+    return idea.hint;
+  }
   if (lies?.first) {
     s.hintAt = lies.at;
     return lies.hint;
@@ -180,6 +185,10 @@ function choose(w: World): Hint | null {
   if (open(w, "move") && w.walked < 3) return "move";
   if (open(w, "swap") && s.partner !== null && s.wave >= 2 && s.phaseT > 5 && a.kind !== "sprinkle") return "swap";
   if (open(w, "kick") && s.button === "kick" && s.ball.state === "ready") return s.target !== null ? "kick" : "move";
+  if (idea) {
+    s.hintAt = idea.at;
+    return idea.hint;
+  }
   // The trick of a world, when somebody stands before it for the first times.
   if (s.prop && s.setup.round === 1) {
     const p = w.spec.props.find((q) => q.id === s.prop)!;

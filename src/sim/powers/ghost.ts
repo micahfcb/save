@@ -14,7 +14,7 @@ const R = 2.8;
 const STOP = 1;
 
 export const ghost: Power = {
-  again: 3, reach: { range: 8, speed: SPEED, ground: false, lids: false },
+  again: 3, tied: true, reach: { range: 8, speed: SPEED, ground: false, lids: false },
   start(w, u, use, goal) {
     const d = goal ? hyp(goal.pos[0] - u.pos[0], goal.pos[2] - u.pos[2]) : 0;
     if (goal) u.heading = headingOf(goal.pos[0] - u.pos[0], goal.pos[2] - u.pos[2]);

@@ -1,5 +1,6 @@
 /** What the player has to reach, and may not see: the arrow at the edge shows the way to it. The rules of each boss name his parts. */
 import type { Boss, GameState, V3 } from "../../contract.ts";
+import { BOSS_SIGNS } from "../bosses/index.ts";
 
 export type Goal = { key: string; /** The picture in the arrow. */ face: string; at: V3; /** Metres from the hero. */ far: number; /** Seconds out of sight until the arrow comes. */ after: number; /** It attacks now. */ hot?: boolean; /** It lies flat on the floor. */ low?: boolean };
 
@@ -32,6 +33,7 @@ export function goalsOf(s: GameState, hero: V3): Goal[] {
     // He shoots at the hero, so it is good to know from where.
     add(2, "robot", "robot-1", b.pos, ROBOT.has(b.act) ? 0.4 : 2);
   }
+  const seek = !GONE.has(b.act) && b.act !== "dizzy" ? BOSS_SIGNS[b.id]?.seek?.(b) : null; if (seek) add(2, b.id, `${b.id}-1`, b.pos, seek.after, seek.hot);
   return all.sort((x, y) => x.rank - y.rank || x.far - y.far);
 }
 

@@ -8,6 +8,7 @@ import { BOSSES, WORLDS } from "../places.ts";
 import type { Buf } from "../render/dsp.ts";
 import { integrated, momentary, truePeak } from "../render/loudness.ts";
 import { realLevel } from "./play.ts";
+import { DEMOS } from "./everything.ts";
 import { BOSS_OF, ready, record, RATE, type Place, type Tape } from "./record.ts";
 import { bossAt, JAIL, OCTOPUS, ROBOT, SCRIBBLE, scene, still, wholeLevel, type Scene } from "./script.ts";
 
@@ -26,7 +27,7 @@ const silence = (x: Float32Array, floor = 0.002) => { let best = 0, run = 0; for
 export const work = async () => Object.fromEntries((await ready).map(([p, ms]) => [p, r1(ms)]));
 
 const music = (where: Place): [string, Score, Partial<Mood>][] => {
-  const w = WORLDS[where]!.music, b = BOSSES[BOSS_OF[where]]!.music;
+  const w = WORLDS[where]!.music, b = BOSSES[BOSS_OF[where]!]!.music;
   return [
     ["title", museum, { rest: true }], ["gallery", museum, {}], ["intro", w, {}], ["wave 1", w, { wave: 1, crooks: 3 }], ["last crook", w, { wave: 1, crooks: 1 }], ["wave 2", w, { wave: 2, crooks: 5 }], ["wave 3, danger", w, { wave: 3, crooks: 7, danger: 1 }],
     ["release", release, {}], ["boss shows himself", b, { stage: -1 }], ["boss 1", b, { stage: 1 }], ["boss 2", b, { stage: 2 }], ["boss 3", b, { stage: 3 }], ["boss 3, open", b, { stage: 3, open: true }], ...[2, 3].flatMap((round): [string, Score, Partial<Mood>][] => (where === "felt" ? [[`round ${round}, intro`, w, { round }], [`round ${round}, wave 3`, w, { wave: 3, crooks: 7, danger: 1, round }], [`round ${round}, boss 1`, b, { stage: 1, round }], [`round ${round}, boss 3`, b, { stage: 3, round }]] : [])), ["win", win, {}], ["loss", loss, {}], ["after", after, {}],
@@ -50,12 +51,13 @@ const attack = (act: string, kind: "line" | "ring", dur = 1.6, mark = "mark", wh
   const b = s.boss!; b.act = act; b.x[mark] = 5; if (part) b.parts![part[0]].act = part[1];
   s.warnings.push({ id: 5, pos: part ? [...b.parts![part[0]].pos] : [0, 0, 0], t: 0, dur, shape: kind === "ring" ? { kind, r: 4 } : { kind, to: [0, 0, 8], w: 1 } }); return [{ type: "warn", id: 5 }];
 }, on[where], where);
-const on: Record<Place, (s: GameState) => void> = { painting: ghostOn("drift"), comic: (s) => { s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); }, popup: (s) => { s.boss = bossAt("pitch", "drift", ["flag1", "flag2", "flag3", "flag4", "ball"]); }, tin: (s) => { s.boss = bossAt("robot", "stroll", ROBOT); }, felt: (s) => { s.boss = bossAt("sock", "look", ["spit", "thread"]); }, mosaic: (s) => { s.boss = bossAt("octopus", "guard", OCTOPUS); Object.assign(s.boss.x, { hits: 1, need: 1 }); }, chalk: (s) => { s.boss = bossAt("vacuum", "still", Array.from({ length: 12 }, () => "line")); Object.assign(s.boss.x, { tight: 0, show: 0 }); }, crayon: (s) => { s.boss = bossAt("scribble", "still", SCRIBBLE); Object.assign(s.boss.x, { left: 3, drawing: 0, drawn0: 0.5, drawn1: 0, rub: 0.5, fig: 1 }); }, origami: (s) => { s.boss = bossAt("dragon", "still"); } };
+const on: Record<string, (s: GameState) => void> = { ...Object.fromEntries(Object.entries(DEMOS).map(([w, d]) => [w, (s: GameState) => { s.boss = bossAt(d.boss, d.intro[2], d.parts); }])), painting: ghostOn("drift"), comic: (s) => { s.boss = bossAt("word", "march", ["b", "o", "s1", "s2"]); }, popup: (s) => { s.boss = bossAt("pitch", "drift", ["flag1", "flag2", "flag3", "flag4", "ball"]); }, tin: (s) => { s.boss = bossAt("robot", "stroll", ROBOT); }, felt: (s) => { s.boss = bossAt("sock", "look", ["spit", "thread"]); }, mosaic: (s) => { s.boss = bossAt("octopus", "guard", OCTOPUS); Object.assign(s.boss.x, { hits: 1, need: 1 }); }, chalk: (s) => { s.boss = bossAt("vacuum", "still", Array.from({ length: 12 }, () => "line")); Object.assign(s.boss.x, { tight: 0, show: 0 }); }, crayon: (s) => { s.boss = bossAt("scribble", "still", SCRIBBLE); Object.assign(s.boss.x, { left: 3, drawing: 0, drawn0: 0.5, drawn1: 0, rub: 0.5, fig: 1 }); }, origami: (s) => { s.boss = bossAt("dragon", "still"); } };
 const flap = (lift: number) => () => { const s = attack("lift", lift === 4 ? "ring" : "line", 1.5, "m0", "origami")(); s.state.boss!.x.lift = lift; return s; };
 const tells = (where: Place, what: string, change?: (s: GameState) => void) => one((s) => { change?.(s); return [{ type: "boss", what, pos: s.boss!.pos, stage: 1 }]; }, on[where], where);
 /** The third trick in a row and so on. */
 const trick = (row: number, route: "bounce" | "partner") => one((s) => { s.score.streak = row; return [{ type: "jailed", pos: JAIL, route, boss: false, left: 2, stars: Math.min(4, row + 1) }]; });
 export const MOMENTS: Record<string, () => Scene> = {
+  ...Object.fromEntries(Object.entries(DEMOS).flatMap(([w, d]) => Object.entries(d.moments).map(([name, make]) => [`${d.boss}, ${name}`, one(make, on[w], w as Place)]))),
   kick: one([{ type: "kick", unit: 0 }]), juggle: one([{ type: "juggle", unit: 0 }]), ballHit: one([{ type: "ballHit", unit: 10, pos: near, row: 0 }]), "ballHit, third in a row": one([{ type: "ballHit", unit: 10, pos: near, row: 2 }]), "ballBlocked shield": one([{ type: "ballBlocked", pos: near, why: "shield" }]), "lid crook rests": () => scene(quiet(still("won")), 4, [{ t: 0.5, do: (s) => { s.units.push({ ...s.units[0], id: 10, side: "crook", kind: "shield", act: "rest", t: 0, dur: 2.6, pos: near }); } }, { t: 2.46, do: (s) => { s.units.at(-1)!.t = 1.96; } }]), "ballBlocked ghost": one([{ type: "ballBlocked", pos: near, why: "ghost" }]), "ballBlocked wall": one([{ type: "ballBlocked", pos: near, why: "wall" }]),
   ballBounce: one([{ type: "ballBounce", pos: near }]), ballBack: one([{ type: "ballBack" }]), bombThrown: one([{ type: "bombThrown", unit: 1 }]), "bombBurst, none": one([{ type: "bombBurst", pos: near, caught: 0 }]), "bombBurst, two": one([{ type: "bombBurst", pos: near, caught: 2 }]),
   dizzy: one([{ type: "dizzy", unit: 10, pos: near }]), wokeUp: one([{ type: "wokeUp", unit: 10 }]), grab: one([{ type: "grab", unit: 0, victim: 10 }]), spinTurn: one([{ type: "spinTurn", turns: 1 }]), "lock jail": one([{ type: "lock", on: "jail" }]), "lock bounce": one([{ type: "lock", on: "bounce" }]), "lock partner": one([{ type: "lock", on: "partner" }]),
@@ -154,7 +156,7 @@ const phases = (t: Tape, end: number): [string, number, number][] => { const cut
 let last: Tape | null = null;
 /** `how` picks a player, a seed and a round for the real rules. Without it the scripted level runs. */
 export async function session(how: Parameters<typeof realLevel> | null = null, where: Place = "painting") {
-  const played = !!how, s = how ? realLevel(...how) : wholeLevel(where), t = (last = await record(s, s.seconds)), mark: [string, number, number][] = played ? phases(t, s.seconds) : [["intro", 0, 3.2], ["wave 1", 3.2, 39.9], ["release 1", 39.9, 42], ["wave 2", 42, 90.9], ["release 2", 90.9, 93], ["wave 3", 93, 116], ["boss intro", 118.6, 123.4], ["boss 1", 123.4, 144.4], ["boss 2", 144.4, 165.4], ["boss 3", 165.4, 185], ["won", 186, 194]];
+  const played = !!how, s = how ? realLevel(...how) : wholeLevel(where, DEMOS[where]), t = (last = await record(s, s.seconds)), mark: [string, number, number][] = played ? phases(t, s.seconds) : [["intro", 0, 3.2], ["wave 1", 3.2, 39.9], ["release 1", 39.9, 42], ["wave 2", 42, 90.9], ["release 2", 90.9, 93], ["wave 3", 93, 116], ["boss intro", 118.6, 123.4], ["boss 1", 123.4, 144.4], ["boss 2", 144.4, 165.4], ["boss 3", 165.4, 185], ["won", 186, 194]];
   let top = 0, over = 0; for (const v of t.mix) { const a = Math.abs(v); if (a > top) top = a; if (a > 0.815) over++; }
   const slams = t.events.filter(({ e }) => e.type === "jailed").map(({ t: at, e }) => ({ at: r1(at), route: e.type === "jailed" ? e.route : "", lufs: r1(momentary(part(t.mix, at, at + 0.9), RATE)) }));
   return { seconds: s.seconds, lufs: r1(integrated(t.mix, RATE)), truePeak: r1(truePeak(t.mix)), samplePeak: r1(20 * Math.log10(top)), atCeiling: over, loss: r1(power(t.mix) - power(small(t.mix))), voices: t.voices, worstMs: r1(t.worst), usualMs: r1(t.usual),

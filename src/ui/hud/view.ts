@@ -1,6 +1,8 @@
 /** Turns the state of the game into the display. It reads the state and never changes it. */
 import { HERO_H, type Boss, type GameEvent, type GameState, type Hint, type PropSpec, type Unit, type V3, type WorldSpec } from "../../contract.ts";
 import type { Controls } from "../../game/input.ts";
+import { ownHint, signsOf } from "../bosses/index.ts";
+import type { OwnHint } from "../bosses/types.ts";
 import { fromButton, isShort, stageRow, stageSize, stageUnit } from "../size.ts";
 import { onLost, portrait, powerPic, src } from "../pic.tsx";
 import { hush, speak } from "../voice.ts";
@@ -36,7 +38,7 @@ const MOODS = ["1", "2", "3", "dizzy"];
 /** A wave begins with at most eight. One or two may join it later, and the row must not turn into a number then. */
 const HOODS = 10, BEADS = 16;
 /** Seconds of the small pictures that show a trick without a word: at the start of the fight, when the word falls apart for the first time, and at the first tab. The style sheet has the same numbers. */
-const LESSON = { ghost: 4.6, word: 3.4, order: 3, stand: 3, card: 3, pitch: 4.6, robot: 6, sock: 5, candy: 7, thread: 7, octopus: 7, lid: 6, vacuum: 8, duck: 6, danger: 9, news: 6 } as const;
+const LESSON = { ghost: 4.6, word: 3.4, order: 3, stand: 3, card: 3, pitch: 4.6, robot: 6, sock: 5, candy: 7, thread: 7, octopus: 7, lid: 6, vacuum: 8, duck: 6, danger: 9, news: 6, /** The film of a later boss brings its own time. */ own: 0 } as const;
 /** Where the arrows at the edge stand, and how far they may slide along it, in radians. */
 const EDGE = (u: number) => ({ x: 13 * u, top: (25 + stageRow()) * u, bottom: 12.5 * u }), SLIDE = [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6];
 /** Metres to a turned friend who is worth a few steps before anything else. */
@@ -50,6 +52,9 @@ const HANDS: Record<string, { on: "stick" | "action" | "grab" | "swap"; move: "d
   move: { on: "stick", move: "drag" }, dodge: { on: "stick", move: "drag" }, kick: { on: "action", move: "tap" }, grab: { on: "grab", move: "tap" },
   spin: { on: "grab", move: "hold" }, letGo: { on: "grab", move: "lift" }, swap: { on: "swap", move: "tap" }, round: { on: "stick", move: "drag" }, rub: { on: "stick", move: "drag" },
 };
+/** The same for a hint of his own. Null: the hand has nothing to do now. */
+const HAND_OF = { stick: HANDS.move, action: HANDS.kick, grab: HANDS.grab, hold: HANDS.spin, swap: HANDS.swap };
+const handOf = (own: OwnHint, s: GameState) => { const h = typeof own.hand === "function" ? own.hand(s) : own.hand; return h ? HAND_OF[h] : undefined; };
 export const palFace = (look: number) => `pal-${(((look % 4) + 4) % 4) + 1}`;
 /** The portrait of a hero of the team. */
 const faceOf = (u: Pick<Unit, "kind" | "look">, turned = false) => (u.kind === "pal" && !turned ? palFace(u.look) : portrait(u.kind, turned));
@@ -84,7 +89,7 @@ function find(root: HTMLElement) {
     action: q(".action"), grab: q(".grip"), swap: q(".swap"), swapFace: q<HTMLImageElement>(".swap .face"), power: q<HTMLImageElement>(".power-pic"), friend: q<HTMLImageElement>(".to-friend"), faces: all(".hero .own-face") as HTMLImageElement[], masks: all(".hero .turned-face") as HTMLImageElement[], stick: q(".stick"), base: q(".stick .base"), knob: q(".knob"), partsOn: q(".action .part.on"), gripOn: q(".grip .part.on"), gripLock: q(".grip .part.lock"), sureOn: q(".swap .part.on"), pauseButton: q(".pause-button"),
     hoodRow: q(".crooks"), hoods: all(".hood"), hoodCount: q(".crooks b"), team: all(".hero"),
     rings: all(".hero .energy"), boss: q(".boss"), moods: all(".mood") as HTMLImageElement[], carried: q<HTMLImageElement>(".toss-boss"), marks: all(".stages i"), jailWay: q(".jail-way"), lampWay: q(".lamp-way"), crookWay: q(".crook-way"), goalWay: q(".goal-way"), goalFace: q<HTMLImageElement>(".goal-way .what"), letters: all(".letters span"), lesson: q(".lesson"), friendWay: q(".friend-way"), friendFace: q<HTMLImageElement>(".friend-way .what"),
-    marker: q(".marker"), mate: q(".marker.mate"), hint: q(".hint"), caption: q(".caption"), words: q(".caption span"), flying: q(".flying"),
+    marker: q(".marker"), ownSigns: all(".marker .own"), mate: q(".marker.mate"), hint: q(".hint"), caption: q(".caption"), words: q(".caption span"), flying: q(".flying"),
   };
 }
 
@@ -147,11 +152,12 @@ export class HudView implements HudHandle {
 
   /** The trick of each boss, shown once, and the lantern to light. */
   private trick(s: GameState, hero: Unit | undefined, dt: number): void {
-    const b = s.phase === "boss" ? s.boss : null, fight = b?.id === "ghost" || b?.id === "word" || b?.id === "pitch" || b?.id === "robot" || b?.id === "sock" || b?.id === "octopus" || b?.id === "vacuum", apart = b?.id === "word" && b.act === "apart";
+    const b = s.phase === "boss" ? s.boss : null, fight = b?.id === "ghost" || b?.id === "word" || b?.id === "pitch" || b?.id === "robot" || b?.id === "sock" || b?.id === "octopus" || b?.id === "vacuum" || (!!b && !!signsOf(s)), film = b && signsOf(s)?.film, apart = b?.id === "word" && b.act === "apart";
     this.lesson = (fight && !fought(s)) || s.phase === "wave" ? Math.max(0, this.lesson - dt) : 0; this.vain = Math.max(0, this.vain - dt); this.spells = Math.max(0, this.spells - dt); this.peg = Math.max(0, this.peg - dt);
     // Whoever lost to him has seen the film, and the page after the loss has shown it again. His entrance is short then, and the first danger comes soon.
     const again = !!s.brief && !this.wasFight;
-    if (fight && !this.wasFight && !again && s.setup.round === 1) { this.teach(b!.id as "ghost" | "word" | "pitch" | "robot" | "sock" | "octopus" | "vacuum", b!.pos); if (b!.id === "octopus") this.news = TRICK_LINE; if (b!.id === "vacuum") this.news = ROUND_LINE; }
+    if (film && !this.wasFight && !again) { this.news = film.line; css(this.el.lesson, "--own", `${film.seconds}s`); this.teach("own", b!.pos, film.seconds); }
+    else if (fight && !signsOf(s) && !this.wasFight && !again && s.setup.round === 1) { this.teach(b!.id as "ghost" | "word" | "pitch" | "robot" | "sock" | "octopus" | "vacuum", b!.pos); if (b!.id === "octopus") this.news = TRICK_LINE; if (b!.id === "vacuum") this.news = ROUND_LINE; }
     // Whoever is in a later round knows him. The film shows what he does more, when he begins with it.
     const news = b && !this.news ? newsOf(s) : null;
     if (news) { this.news = news.line; if (!again) { data(this.el.lesson, "sign", news.sign); this.teach(news.film ?? "news", b!.pos); } }
@@ -216,8 +222,8 @@ export class HudView implements HudHandle {
   /** On a phone on its side the row of letters has the place of the films on the right. */
   private leftOnly(kind: string | undefined): boolean { const { w, h } = stageSize(); return (kind === "word" || kind === "order") && h < w && isShort(h, stageUnit()); }
   /** The picture goes to the side where he is not. */
-  private teach(kind: keyof typeof LESSON, pos: V3): void {
-    this.lesson = LESSON[kind]; this.low = 0; toggle(this.el.lesson, "low", false); toggle(this.el.lesson, "nowhere", false); const at = this.p.project(pos);
+  private teach(kind: keyof typeof LESSON, pos: V3, seconds: number = LESSON[kind]): void {
+    this.lesson = seconds; this.low = 0; toggle(this.el.lesson, "low", false); toggle(this.el.lesson, "nowhere", false); const at = this.p.project(pos);
     data(this.el.lesson, "kind", kind); toggle(this.el.lesson, "right", !this.leftOnly(kind) && !!at?.seen && at.x < stageSize().w * 0.45);
   }
 
@@ -269,7 +275,8 @@ export class HudView implements HudHandle {
       // The word has a letter for each mark: who sits in the jail, and who comes next. A wrong one shakes his head here too. It is the order of the sign above the jail.
       if (b.id === "word") { const lit = b.x.lit ?? 0; placesOf(b).forEach((part, i) => { const el = this.el.letters[i], act = b.parts?.[part]?.act; toggle(el, "in", act === "jailed"); toggle(el, "next", act !== "jailed" && i === lit); toggle(el, "hot", act === "carried"); toggle(el, "wrong", act === "back" && !isDue(b, part)); }); }
       // The Scribble has four crayons, and each kick breaks one of them.
-      const at = b.id === "scribble" ? 5 - (b.x.left ?? 4) : b.stage; this.el.marks.forEach((m, i) => { toggle(m, "done", at > i + 1); toggle(m, "now", at === i + 1); });
+      const own = signsOf(s)?.marks, of = own?.of ?? (b.id === "scribble" ? 4 : 3), at = own ? own.at(b) : b.id === "scribble" ? 5 - (b.x.left ?? 4) : b.stage; toggle(this.el.boss, "four", of === 4);
+      this.el.marks.forEach((m, i) => { toggle(m, "none", i >= of); toggle(m, "done", at > i + 1); toggle(m, "now", at === i + 1); });
       return;
     }
     // Somebody may still join a wave. Then the row grows, and a full cage stays full.
@@ -331,6 +338,8 @@ export class HudView implements HudHandle {
     const goals = hero ? goalsOf(s, hero.pos) : [], away: Goal[] = [];
     // The wall to pull up or to hide behind may lie outside of the picture. It goes before the robot himself.
     if (hero && s.phase === "boss" && s.boss?.id === "robot" && s.hintAt && (s.hint === "tab" || s.hint === "cover")) goals.unshift({ key: "wall", face: "card", at: s.hintAt, far: flat(s.hintAt, hero.pos), after: 0.3 });
+    // What a later boss asks for.
+    const own = ownHint(s, s.hint); if (hero && own?.arrow && s.hintAt && this.lesson <= 0) goals.unshift({ key: "wall", face: own.arrow, at: s.hintAt, far: flat(s.hintAt, hero.pos), after: 0.3, low: own.low });
     // The lantern that burns, as long as he is not in its light.
     if (hero && s.phase === "boss" && s.hint === "lure" && s.hintAt && !this.shines(s.hintAt, hero.pos)) goals.unshift({ key: "wall", face: "lantern-lit", at: s.hintAt, far: flat(s.hintAt, hero.pos), after: 0.3 });
     // The same for the paper stand against the Pitch.
@@ -390,7 +399,7 @@ export class HudView implements HudHandle {
     if (end) this.lesson = 0;
     const lamp = this.lamp, rule = small ? "grab" : end ? "pull" : this.feed ? "pepper" : hintNow(s), free = rule === null || rule === "lantern" || rule === "lure" || rule === "kick" || rule === "rescue";
     // Only a ball lights a lantern. The hand taps when a kick would light it now.
-    const hint: Hint | null = lamp && free ? (s.button === "bomb" && s.partner !== null ? "swap" : "lantern") : rule, hand = (hint === "candy" && s.target === -1 && s.bombBack >= 1) || (hint === "stick" && ofBoss(s.target) && s.bombBack >= 1) || (hint === "goal" && s.target === -10 && (s.button === "bomb" ? s.bombBack >= 1 : s.button === "kick" && s.ball.state === "ready")) ? HANDS.kick : (hint === "pull" && s.grabs === "grab") || (hint === "tab" && s.grabProp) ? HANDS.grab : hint === "pepper" && s.button === "kick" ? (plantForHim(s, this.p.world()) ? (s.ball.state === "ready" ? HANDS.kick : undefined) : this.farOff(s) ? HANDS.move : undefined) : hint === "lantern" && lamp && s.prop === lamp.id && s.ball.state === "ready" ? HANDS.kick : (small && s.grabs !== "grab") || (hint === "kick" && s.hintAt && s.button === "bomb" && s.bombBack < 1) ? undefined : hint ? HANDS[hint] : undefined, shown = this.p.root.dataset;
+    const hint: Hint | null = lamp && free ? (s.button === "bomb" && s.partner !== null ? "swap" : "lantern") : rule, own = hint === s.hint || (rule === "swap" && hint === "swap") ? ownHint(s, s.hint) : undefined, hand = own && hint === s.hint ? handOf(own, s) : (hint === "candy" && s.target === -1 && s.bombBack >= 1) || (hint === "stick" && ofBoss(s.target) && s.bombBack >= 1) || (hint === "goal" && s.target === -10 && (s.button === "bomb" ? s.bombBack >= 1 : s.button === "kick" && s.ball.state === "ready")) ? HANDS.kick : (hint === "pull" && s.grabs === "grab") || (hint === "tab" && s.grabProp) ? HANDS.grab : hint === "pepper" && s.button === "kick" ? (plantForHim(s, this.p.world()) ? (s.ball.state === "ready" ? HANDS.kick : undefined) : this.farOff(s) ? HANDS.move : undefined) : hint === "lantern" && lamp && s.prop === lamp.id && s.ball.state === "ready" ? HANDS.kick : (small && s.grabs !== "grab") || (hint === "kick" && s.hintAt && s.button === "bomb" && s.bombBack < 1) ? undefined : hint ? HANDS[hint] : undefined, shown = this.p.root.dataset;
     if (hand) {
       data(this.el.hint, "move", hand.move); toggle(this.el.hint, "above", hand.on === "swap" || hand.on === "grab");
       const { w, h } = stageSize(), [x, y] = hand.on === "stick" ? [w * 0.17, h * 0.66] : centerIn(this.el[hand.on], this.p.root);
@@ -403,9 +412,9 @@ export class HudView implements HudHandle {
 
     // The story of the stand helps where the tab is, so its sign stays with it.
     const sock = s.phase === "boss" && s.boss?.id === "sock", feed = this.feed;
-    const shownLesson = this.el.lesson.dataset.kind, sign = this.peg > 0 ? "peg" : lamp ? "lamp" : small ? "grab" : end ? "thread" : s.hint && (SIGNS.has(s.hint) || hitHim(s) || (s.hint === "swap" && !!s.hintAt && (sock || s.boss?.id === "octopus" || s.setup.world === "mosaic"))) ? this.signOf(s) : feed ? "pepper" : this.fling > 0 ? "fling" : this.duck > 0 && this.lesson <= 0 && ducks(s) ? "round" : "", stick = sign === "round" && hero ? stickOf(s, this.p.world().solids, hero.pos) : null, turns = s.boss?.id === "vacuum" ? s.boss.x.turns ?? 0 : 0;
-    if (sign === "round") { css(this.el.marker, "--p", beads(turns)); css(this.el.marker, "--w", String(turns >= 0 && s.boss?.id === "vacuum" ? -(s.boss.x.way || 1) : 1)); } if (sign === "rub") css(this.el.marker, "--p", beads(s.boss?.x.rub ?? 0)); if (sign === "bait") css(this.el.marker, "--p", beads(this.burns(s))); toggle(this.el.marker, "near", turns >= NEARLY); toggle(this.el.marker, "winds", sign === "round" && turns > 0.1);
-    const at = this.lesson > 0 && shownLesson !== "stand" && shownLesson !== "card" && shownLesson !== "lid" ? null : sign === "peg" ? [s.boss!.pos[0], 3.6, s.boss!.pos[2]] as V3 : lamp ? LAMP(lamp) : small ? [small.pos[0], small.pos[1] + 3.2 * small.size + 0.8, small.pos[2]] as V3 : stick ? [stick[0], SIGN_AT.round, stick[2]] as V3 : sign === "fling" ? [this.plant![0], SIGN_AT.fling, this.plant![2]] as V3 : end ? [end[0], SIGN_AT.thread, end[2]] as V3 : sign === "pepper" && feed ? [feed[0], SIGN_AT.pepper, feed[2]] as V3 : sign && s.hintAt ? [s.hintAt[0], SIGN_AT[sign] ?? 3.6, s.hintAt[2]] as V3 : hero ? this.signAt(s, hero) : null, seen = at && this.p.project(at);
+    const shownLesson = this.el.lesson.dataset.kind, sign = this.peg > 0 ? "peg" : lamp ? "lamp" : small ? "grab" : end ? "thread" : own ? (own.sign && s.hintAt ? "own" : "") : s.hint && (SIGNS.has(s.hint) || hitHim(s) || (s.hint === "swap" && !!s.hintAt && (sock || s.boss?.id === "octopus" || s.setup.world === "mosaic"))) ? this.signOf(s) : feed ? "pepper" : this.fling > 0 ? "fling" : this.duck > 0 && this.lesson <= 0 && ducks(s) ? "round" : "", stick = sign === "round" && hero ? stickOf(s, this.p.world().solids, hero.pos) : null, turns = s.boss?.id === "vacuum" ? s.boss.x.turns ?? 0 : 0;
+    if (sign === "round") { css(this.el.marker, "--p", beads(turns)); css(this.el.marker, "--w", String(turns >= 0 && s.boss?.id === "vacuum" ? -(s.boss.x.way || 1) : 1)); } if (sign === "rub") css(this.el.marker, "--p", beads(s.boss?.x.rub ?? 0)); if (own?.part) css(this.el.marker, "--p", beads(own.part(s))); if (sign === "own") this.ownSign(own!.sign!); if (sign === "bait") css(this.el.marker, "--p", beads(this.burns(s))); toggle(this.el.marker, "near", turns >= NEARLY); toggle(this.el.marker, "winds", sign === "round" && turns > 0.1);
+    const at = this.lesson > 0 && shownLesson !== "stand" && shownLesson !== "card" && shownLesson !== "lid" ? null : sign === "peg" ? [s.boss!.pos[0], 3.6, s.boss!.pos[2]] as V3 : lamp ? LAMP(lamp) : small ? [small.pos[0], small.pos[1] + 3.2 * small.size + 0.8, small.pos[2]] as V3 : stick ? [stick[0], SIGN_AT.round, stick[2]] as V3 : sign === "fling" ? [this.plant![0], SIGN_AT.fling, this.plant![2]] as V3 : end ? [end[0], SIGN_AT.thread, end[2]] as V3 : sign === "pepper" && feed ? [feed[0], SIGN_AT.pepper, feed[2]] as V3 : own && s.hintAt ? [s.hintAt[0], own.high ?? 3, s.hintAt[2]] as V3 : sign && s.hintAt ? [s.hintAt[0], SIGN_AT[sign] ?? 3.6, s.hintAt[2]] as V3 : hero ? this.signAt(s, hero) : null, seen = at && this.p.project(at);
     this.told = this.lesson > 0 || !sign || sign === "peg" ? null : small ? small.pos : lamp ? null : end ?? feed ?? s.hintAt ?? null;
     const mouth = sign === "mouth" && s.boss && hero ? this.mouthSign(s.boss, hero) : sign === "candy" && s.boss && hero ? this.headSign(s.boss, hero) ?? undefined : sign === "thread" && at && s.boss ? this.threadSign(at as V3, s.boss) : (sign === "trick" || sign === "goal") && s.boss ? this.goalSign(s.boss) : s.boss?.id === "dragon" && s.boss.x.lift === FAN && !small && hero && (s.hint === "stick" || s.hint === "kick") && s.grabs !== "toss" ? this.fanSign(s.boss, hero) : undefined; if (!SIDED.has(sign) && s.boss?.id !== "dragon") this.side = null; data(this.el.marker, "with", s.button);
     // Against the robot the sign takes a place where it hides nothing that counts. When there is none, the words and the hand are enough.
@@ -440,12 +449,14 @@ export class HudView implements HudHandle {
     this.quiet = over;
     const told = over ? null : this.spells > 0 && s.boss?.id === "word" ? NEXT_LETTER[s.boss.x.lit ?? 0] ?? null : this.news && this.lesson > 0 && hint !== "dodge" && hint !== "letGo" ? this.news : null;
     // Shoot now: whatever still says "switch" is wrong from this frame on, also when it has just begun.
-    const near = hint === "round" && turns >= NEARLY, now = hint === "goal" || hitHim(s) || near || (s.boss?.id === "dragon" && !!s.hintAt && (hint === "kick" || hint === "stick")), line = this.lines.next(dt, told ?? (hint && !this.quiet ? hintLine(near ? "nearly" : this.waits ? "wait" : hint === "pepper" && this.farOff(s) ? "close" : hint === "cover" && ofPitch(s) ? "shelter" : hint === "tab" && this.lies(s) ? "lift" : hintKey(hint, s), s.button) : !hand && pick >= 0 ? PICK_LINE : null), hint === "letGo" || hint === "dodge" || this.spells > 0 || (this.vain > 0 && hint === "lantern"), now);
+    const near = hint === "round" && turns >= NEARLY, now = hint === "goal" || hitHim(s) || near || (s.boss?.id === "dragon" && !!s.hintAt && (hint === "kick" || hint === "stick")), line = this.lines.next(dt, told ?? (own && hint === s.hint && !this.quiet ? own.line : hint && !this.quiet ? hintLine(near ? "nearly" : this.waits ? "wait" : hint === "pepper" && this.farOff(s) ? "close" : hint === "cover" && ofPitch(s) ? "shelter" : hint === "tab" && this.lies(s) ? "lift" : hintKey(hint, s), s.button) : !hand && pick >= 0 ? PICK_LINE : null), hint === "letGo" || hint === "dodge" || this.spells > 0 || (this.vain > 0 && hint === "lantern"), now);
     if (line.text && line.begins) { text(this.el.words, line.text); this.long = 0; }
     else if (now && !line.text && this.el.caption.classList.contains("on")) hush();
     const written = line.text !== null && line.text !== POWER_LINE; toggle(this.el.caption, "on", written); this.stepAside(written);
     if (line.begins) speak(line.text!, undefined, now);
   }
+  /** Only one of the stories of this boss shows. */
+  private ownSign(name: string): void { for (const el of this.el.ownSigns) toggle(el, "shown", el.dataset.own === name); }
   /** Is there room for the sign of a line: in the picture, and not under a button? It stands where `help` would put it. */
   private fits(p: V3, hero: Unit): boolean {
     const { w, h } = stageSize(), u = stageUnit(), row = stageRow(), at = this.p.project([p[0], SIGN_AT.rub, p[2]]); if (!at || !this.sees(p, hero, 0.1)) return false;
@@ -608,7 +619,7 @@ export class HudView implements HudHandle {
     // The Scribble has only laughed at it: the same.
     if (e.type === "boss" && e.what === "pat" && s.boss?.id === "scribble") { this.lines.again(hintLine("rub", s.button)!); this.shake(this.el.action); this.pop(this.el.marker); }
     // In his entrance the vacuum shows himself how it goes. The player has not done it yet, so the words still come.
-    if (s.phase !== "bossIntro") for (const line of answered(e.type === "boss" ? e.what : e.type)) this.lines.done(line);
+    if (s.phase !== "bossIntro") for (const line of answered(e.type === "boss" ? e.what : e.type, s)) this.lines.done(line);
     if (!this.folds && (e.type === "propOn" || e.type === "propOff") && this.p.world().props.find((p) => p.id === e.id)?.kind === "tab") this.folds = true;
     if (e.type === "joined") { const u = s.units.find((x) => x.id === e.unit); if (u) { const at = s.team?.indexOf(u.id) ?? -1; this.fly(palFace(u.look), u.pos, at >= 0 ? this.el.team[at] : null); } }
     else if (e.type === "jailed") { for (let i = 0, n = e.stars ?? (e.route === "jail" ? 1 : 2); i < n; i++) this.fly("star-on", e.pos, null, i - (n - 1) / 2); if (!e.boss) { this.inside++; this.pop(this.el.hoodRow); } }

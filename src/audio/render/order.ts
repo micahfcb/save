@@ -13,9 +13,9 @@ export function orders(give: (made: Made, pack: PackId) => void): Orders {
   const waiting = new Map<PackId, (ms: number) => void>();
   let worker: Worker | null = null;
   const here = async (pack: PackId) => {
-    const [{ PACKS }, { make }] = await Promise.all([import("../sounds/packs.ts"), import("./shop.ts")]);
+    const [{ recipesOf }, { make }] = await Promise.all([import("../sounds/packs.ts"), import("./shop.ts")]), { list, loud } = await recipesOf(pack).catch(() => ({ list: [], loud: {} }));
     let ms = 0;
-    for (const r of PACKS[pack]) { const t = performance.now(); give(make(r), pack); ms += performance.now() - t; await new Promise((ok) => setTimeout(ok, 4)); }
+    for (const r of list) { const t = performance.now(); give(make(r, loud), pack); ms += performance.now() - t; await new Promise((ok) => setTimeout(ok, 4)); }
     return ms;
   };
   try {

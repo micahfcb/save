@@ -1,0 +1,45 @@
+/** The Black Hole: a glutton as large as a house, with a mouth full of nothing. His voice comes from very far inside, and it arrives a little later. */
+import { between, drive, filter, hiss, hz, loop, ring, room, tone, walls, type Buf, type Rng } from "../../render/dsp.ts";
+import type { Recipe } from "../../render/recipe.ts";
+import { boing, pat, plop, squelch, tin, whoosh, wood } from "../../sounds/clay.ts";
+import { note } from "../../sounds/orchestra.ts";
+import { bossLines, throat } from "../kit.ts";
+import { whirr } from "./sounds-place.ts";
+
+export const glutton = throat({ size: 0.76, rough: 0.28, breath: 0.12, vib: [5, 0.03] }, (o, _r, l, len, at) => { const g = l.gain ?? 1; tone(o, { at, f: l.f.map(([t, v]) => [t, v * 3] as const), amp: [[0, 0], [0.04, 0.16 * g], [len * 0.7, 0.16 * g], [len, 0]] }); });
+export const hollowed = (o: Buf) => { filter(o, "band", 760, 0.9, 0.7, 0.6); drive(o, 1.6); room(o, 0.24, 0.6, 2600, 1.6); };
+const crumb = (o: Buf, r: Rng, at: number, f: number, gain = 1) => { wood(o, r, at, f, gain); ring(o, f * 2.4, [[1, 0.25 * gain, 0.05]], 1, at); };
+/** A tuba with a stomach. */
+const bellyhorn = (m: number) => note("bellyhorn", m, 1.0, -20.5, (o, r) => {
+  const f = hz(m); tone(o, { f: [[0, f * 0.86], [0.09, f]], wave: "saw", amp: [[0, 0], [0.04, 1], [0.4, 0.8], [0.85, 0]] }); tone(o, { f: [[0, f * 1.72], [0.09, f * 2]], wave: "hollow", amp: [[0, 0], [0.04, 0.6], [0.7, 0]] }); drive(o, 2); filter(o, "low", [[0, 500], [0.12, 2300 + f], [0.7, 700 + f]], 1.4); filter(o, "band", 640, 0.9, 0.6, 0.9); hiss(o, r, { f: 900, q: 1, amp: [[0, 0], [0.05, 0.15], [0.3, 0]] }); room(o, 0.22, 0.9, 3000, 1.4); });
+
+export const bossSounds: Recipe[] = [
+  bellyhorn(52), bellyhorn(64), bellyhorn(76),
+  ...bossLines("maw", glutton, 165, { finish: hollowed, gap: 0.04, long: [1.5, 1.4],
+    laugh: [[1, 0.15, "o"], [1.1, 0.15, "o"], [1.2, 0.36, "ou"]], // ho, ho, hooou
+    chat: [[[1, 0.14, "a"], [0.85, 0.14, "m"], [1, 0.14, "a"], [0.85, 0.14, "m"], [1.2, 0.36, "am"]], [[1.1, 0.4, "om"], [0.9, 0.14, "e"], [1.3, 0.34, "ea"]], [[0.8, 0.5, "uou"], [1.2, 0.3, "um"]]], // nam, nam... is there more?
+    tada: (o, r) => { glutton(o, r, { f: [[0, 120], [0.35, 190], [0.6, 170]], say: "ua" }); glutton(o, r, { at: 0.66, f: [[0, 180], [0.12, 210]], say: "a" }); glutton(o, r, { at: 0.86, f: [[0, 200], [0.12, 230], [0.36, 170]], say: "am" }); } }), // Uaaa... HAPS!
+  // He sucks the air in, three times, each breath deeper and higher, and it ends open: everything goes toward him.
+  { name: "warn.breath", seconds: 1.9, lufs: -13.5, make(o, r) { [[0, 0.38, 900], [0.46, 0.42, 1250], [0.98, 0.85, 1700]].forEach(([t, l, f]) => { hiss(o, r, { at: t, f: [[0, f * 0.45], [l, f * 1.5]], q: 2.6, amp: [[0, 0], [l * 0.3, 0.5], [l * 0.92, 1.2], [l, 0]] }); tone(o, { at: t, f: [[0, f * 0.4], [l, f * 1.1]], wave: "hollow", vib: [9, 0.05], amp: [[0, 0], [l * 0.3, 0.4], [l * 0.9, 0.9], [l, 0]] }); }); drive(o, 1.6); walls(o, 0.12); } },
+  // His cheeks are full of star crumbs: they rattle against his teeth, faster and faster.
+  { name: "warn.crumbs", seconds: 1.75, lufs: -13.5, make(o, r) { let t = 0, i = 0; while (t < 1.6) { const k = t / 1.6; crumb(o, r, t, (i % 2 ? 620 : 830) * (1 + 0.5 * k), 0.8 + 0.4 * k); t += 0.2 * (1 - k) ** 0.8 + 0.036; i++; } drive(o, 1.7); walls(o, 0.1); } },
+  // Hot, hot, hot: steam out of both ears, like two kettles that do not agree.
+  { name: "warn.hot", seconds: 1.8, lufs: -13.5, make(o, r) { for (const [d, at] of [[1, 0], [1.19, 0.12]] as const) tone(o, { at, f: [[0, 900 * d], [0.4, 1500 * d], [1.5, 1750 * d]], vib: [11, 0.05], amp: [[0, 0], [0.15, 0.4], [1.2, 0.9], [1.6, 0]] }); hiss(o, r, { f: [[0, 1800], [1.7, 4200]], q: 0.9, amp: [[0, 0], [0.3, 0.5], [1.6, 1], [1.72, 0]] }); for (let i = 0; i < 12; i++) plop(o, r, 0.03 + i * 0.13, between(r, 260, 420), 0.7); drive(o, 1.6); walls(o, 0.1); } },
+  // ------------------------------------------------ endless
+  { name: "hole.pull", seconds: 2.3, lufs: -26, loop: true, make(o, r) { whirr(o, r, 0.02, 2.2, 390, 380, 4, 0.8); hiss(o, r, { f: [[0, 620], [1, 1200], [2.3, 620]], q: 1.8, rise: 0.001, hold: 3, gain: 0.5 }); return loop(o, 2); } }, // wuo-wuo-wuo: he pulls at everything
+  { name: "hole.sways", seconds: 2.0, lufs: -22, loop: true, make(o, r) { glutton(o, r, { at: 0.05, f: [[0, 190], [0.3, 260], [0.62, 180]], say: "uou" }); glutton(o, r, { at: 0.9, f: [[0, 180], [0.3, 240], [0.62, 165]], say: "oau" }); for (let i = 0; i < 6; i++) ring(o, 1500 * [1, 1.19, 1.5][i % 3], [[1, 0.2, 0.18]], 1, 0.1 + i * 0.28); hollowed(o); return loop(o, 1.7); } }, // wuoo, wuoo, and stars fly round his head
+  // ------------------------------------------------ planets in his pull
+  { name: "planet.orbit", seconds: 0.95, lufs: -20, make(o, r) { whirr(o, r, 0, 0.9, 480, 1250, 4, 1); walls(o, 0.2); } }, // round him, always quicker
+  { name: "planet.rolls", seconds: 0.8, lufs: -22, make(o, r) { for (let i = 0; i < 9; i++) wood(o, r, i * 0.07 * 1.04 ** i, 420 - 20 * i, 0.6 - 0.05 * i); tone(o, { f: [[0, 700], [0.5, 330]], amp: [[0, 0], [0.02, 0.4], [0.5, 0]] }); walls(o, 0.2); } }, // off it goes, in the wrong direction
+  { name: "moon.cracks", seconds: 0.75, lufs: -18, make(o, r) { pat(o, r, 0, 1.2, 1.1); for (let i = 0; i < 8; i++) wood(o, r, 0.01 + i * 0.028 + r() * 0.01, between(r, 500, 1100), 0.7 - 0.06 * i); ring(o, 1320, [[1, 0.6, 0.4], [2.76, 0.2, 0.2]], 1, 0.12); drive(o, 1.6); walls(o, 0.2); } }, // the grey shell is off, and in it shines a planet
+  { name: "hole.gulp", seconds: 0.75, lufs: -17.5, takes: 2, make(o, r, n) { whoosh(o, r, 0, 0.18, 600, 2100, 0.8, 0.8); plop(o, r, 0.02, 210 + 20 * n, 1.5); glutton(o, r, { at: 0.12, f: [[0, 260], [0.1, 170], [0.3, 210]], say: "aum" }); squelch(o, r, 0.12, 0.25, 250, 900, 0.7); drive(o, 1.7); walls(o, 0.18); } }, // haps, gulp
+  { name: "hole.ouch", seconds: 1.0, lufs: -17, make(o, r) { hiss(o, r, { f: [[0, 1200], [0.12, 3600], [0.7, 1500]], q: 0.7, amp: [[0, 0], [0.01, 1.2], [0.2, 0.7], [0.75, 0]] }); glutton(o, r, { at: 0.05, f: [[0, 260], [0.16, 430], [0.6, 330]], say: "aua", vib: [13, 0.08] }); pat(o, r, 0, 1.4, 1); drive(o, 1.7); walls(o, 0.2); } }, // tssss! That was a sun
+  { name: "hole.swells", seconds: 0.85, lufs: -19, make(o, r) { tone(o, { f: [[0, 230], [0.6, 620]], wave: "hollow", vib: [18, 0.05], amp: [[0, 0], [0.05, 0.6], [0.55, 0.9], [0.62, 0]] }); for (let i = 0; i < 7; i++) squelch(o, r, i * 0.085, 0.07, 400 + 70 * i, 1100 + 120 * i, 0.6); drive(o, 1.6); walls(o, 0.16); } }, // rubber that is blown up too far: eek-eek-eek
+  { name: "hole.burp", seconds: 1.5, lufs: -15.5, make(o, r) { glutton(o, r, { f: [[0, 130], [0.15, 210], [0.6, 150], [0.9, 110]], say: "oao", rough: 0.95, vib: [19, 0.1] }); pat(o, r, 0, 2, 1.2); hiss(o, r, { f: [[0, 600], [0.2, 1500], [0.9, 500]], q: 0.8, amp: [[0, 0], [0.02, 1], [0.6, 0.6], [0.95, 0]] }); [0.15, 0.32, 0.5].forEach((t, i) => whirr(o, r, t, 0.6, 600 + 120 * i, 1100 + 200 * i, 2, 0.4)); drive(o, 2); room(o, 0.22, 0.7, 2800, 1.6); } }, // BÖÖÖRP. All planets back to their places
+  { name: "hole.belt", seconds: 1.4, lufs: -16, make(o, r) { pat(o, r, 0, 1.9, 1.4); boing(o, 0, 420, 0.3, 1); tone(o, { f: [[0, 1800], [0.25, 500]], wave: "hollow", vib: [30, 0.05], amp: [[0, 0], [0.004, 0.9], [0.25, 0]] }); [0, 1, 2, 3, 4, 5].forEach((i) => ring(o, 1320 * 1.19 ** i, [[1, 0.35, 0.5], [2.76, 0.12, 0.2]], 1, 0.05 + i * 0.06)); hiss(o, r, { f: [[0, 3600], [0.6, 1200]], q: 0.6, rise: 0.0008, fall: 0.6, gain: 1.1 }); drive(o, 1.8); room(o, 0.22, 0.9, 5000, 1.5); } }, // TWANG: a belt of light jumps open and becomes stars
+  { name: "hole.sucks", seconds: 0.85, lufs: -17, make(o, r) { whoosh(o, r, 0, 0.4, 500, 3000, 1.3, 0.85); pat(o, r, 0.4, 1.8, 1.3); plop(o, r, 0.4, 180, 1.3); glutton(o, r, { at: 0.42, f: [[0, 220], [0.25, 150]], say: "am" }); drive(o, 1.7); walls(o, 0.18); } }, // hhhhWUP: the mouth shuts
+  { name: "hole.spits", seconds: 0.9, lufs: -17, make(o, r) { hiss(o, r, { f: [[0, 2600], [0.3, 1000]], q: 0.7, rise: 0.001, fall: 0.3, gain: 1.4 }); pat(o, r, 0, 1.3, 1); for (let i = 0; i < 14; i++) crumb(o, r, 0.02 + i * 0.045 + r() * 0.015, between(r, 500, 1300), 0.7 - 0.035 * i); drive(o, 1.6); walls(o, 0.18); } }, // ptooo, and star crumbs all over the floor
+  { name: "hole.eatsball", seconds: 0.5, lufs: -19.5, make(o, r) { whoosh(o, r, 0, 0.14, 700, 2400, 0.9, 0.8); plop(o, r, 0.13, 300, 1.2); plop(o, r, 0.27, 520, 0.7); walls(o, 0.18); } }, // thank you for the ball
+  { name: "hole.pat", seconds: 0.4, lufs: -21, takes: 2, make(o, r, n) { pat(o, r, 0, 1.4, 1); boing(o, 0.003, 210 + 20 * n, 0.3, 0.8); drive(o, 1.6); walls(o, 0.2); } },
+  { name: "hole.shrinks", seconds: 0.95, lufs: -18.5, make(o, r) { tone(o, { f: [[0, 280], [0.65, 1500]], vib: [13, 0.06], amp: [[0, 0], [0.03, 0.7], [0.6, 0.5], [0.67, 0]] }); hiss(o, r, { f: [[0, 2600], [0.65, 900]], q: 1, amp: [[0, 0], [0.02, 0.6], [0.6, 0.3], [0.66, 0]] }); plop(o, r, 0.68, 600, 1); tin(o, r, 0.7, 1900, 0.3, 0.8); drive(o, 1.4); walls(o, 0.22); } }, // the air is out: fweeeep, plip. No larger than a melon
+];

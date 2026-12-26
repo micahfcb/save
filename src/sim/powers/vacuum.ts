@@ -16,7 +16,7 @@ const HEAP = 2;
 const R = 0.9;
 
 export const vacuum: Power = {
-  again: 2.8, reach: { range: CONE.far, speed: 25, ground: true, lids: false },
+  again: 2.8, tied: true, holds: true, reach: { range: CONE.far, speed: 25, ground: true, lids: false },
   start(w, u, use, goal) {
     busy(u, SUCK);
     const caught = inReach(w, u, vacuum, goal).filter((c) => c === goal || Math.abs(wrap(headingOf(c.pos[0] - u.pos[0], c.pos[2] - u.pos[2]) - u.heading)) < CONE.half);

@@ -69,8 +69,27 @@ function quietTests(): Plugin {
   return { name: 'quiet-tests', transformIndexHtml: () => [{ tag: 'script', children: QUIET, injectTo: 'head-prepend' }] }
 }
 
+// The rules of a boss are large, and a level needs only those of its own boss. Built, each of them is a file that comes with its level (`loadRules`), so the first download does not grow with the number of levels.
+// In tests and on this computer the register is used as it is: everything at once.
+function rulesLater(): Plugin {
+  return {
+    name: 'rules-later',
+    apply: 'build',
+    transform: {
+      order: 'pre',
+      handler(code, file) {
+        if (!file.endsWith('/src/sim/bosses/all.ts')) return
+        const ids = [...code.matchAll(/^import \{ (\w+) \} from/gm)].map((m) => m[1])
+        if (!ids.length || !code.includes('loadRules')) throw new Error('The register of the bosses has changed: see rulesLater in vite.config.ts')
+        return { code: `export const BOSSES = {}\nconst files = { ${ids.map((id) => `${id}: () => import('./${id}.ts')`).join(', ')} }\nexport const loadRules = async (id) => { BOSSES[id] ??= (await files[id]())[id] }\n`, map: null }
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base: './',                 // relative URLs: works under /<repo>/ and survives a rename
   build: { outDir: 'docs' },  // Pages serves main /docs; commit docs/
-  plugins: [react(), quietTests(), assetVersion(), buildId()],
+  worker: { format: 'es' },   // the sounds of a later level are a file of their own, also in the worker
+  plugins: [react(), rulesLater(), quietTests(), assetVersion(), buildId()],
 })

@@ -67,6 +67,9 @@ const SCENES: Record<string, () => GameState> = {
   },
   start: () => base([0, 0.9, 14], 0), jail: () => base([0, 0.9, -8], 0), west: () => base([-8, 0.9, 0], -1.4), east: () => base([8, 0.9, 0], 1.4), south: () => base([1, 0.9, 4], Math.PI), dark() { const s = base([0, 0.9, 10], 0); s.props.forEach((p) => { p.on = 0; }); s.jail.door = 0; return s; }, lane: () => base([-13, 0.9, 13], 0.7), doors() { const s = base([-4.5, 0.9, 8.5], -0.35); s.props.forEach((p, i) => { p.on = i % 2; }); s.prop = s.props[2]?.id; return s; }, corner: () => base([15, 0.9, 13], -0.8),
 };
+/** Later worlds bring their own moments: `scenes` in `scene/worlds/<world>/scenes.ts`, made from `base(at, heading)`. The game never loads that file. */
+const OWN = import.meta.glob<{ scenes: Record<string, (make: typeof base) => GameState> }>("../worlds/*/scenes.ts")[`../worlds/${world}/scenes.ts`];
+if (OWN) for (const [name, make] of Object.entries((await OWN()).scenes)) SCENES[name] = () => make(base);
 /** Every kind of warning at one place, to see whether it stands out from the ground there. */
 function danger(x: number, z: number): GameState {
   const s = base([x, 0.9, z + 3.2], 0), warn = (id: number, shape: GameState["warnings"][number]["shape"], at: V3) => ({ id, shape, pos: at, t: 0.6, dur: 0.9 });
@@ -90,7 +93,7 @@ const PHOTO: Partial<Record<WorldId, [V3, V3]>> = { tin: [[1.6, 6.2, 16.5], [1.5
 /** The photo of this world for its frame in the museum. It is written as view-<world>.png. Then: `cwebp -m 6 -sharp_yuv -q 76 view-<world>.png -o public/models/world/view-<world>.webp`. */
 async function photo(): Promise<string> {
   await scene.prepareLevel(setup); const s = SCENES.photo(); last = s; bench.follow!.cut(s); bench.follow!.still = true; s.units = []; for (let i = 0; i < 30; i++) scene.frame(1 / 30, s, [], 1);
-  const from = PHOTO[world]; if (from) { const eye = bench.follow!.camera; eye.position.set(...from[0]); eye.lookAt(...from[1]); eye.updateMatrixWorld(); look.uSee.value.w = look.uSeeBoss.value.w = 0; look.uHaze.value.z = 0; bench.picture!.draw(bench.space!()!, eye); }
+  const from = WORLDS[world]?.photo ?? PHOTO[world]; if (from) { const eye = bench.follow!.camera; eye.position.set(...from[0]); eye.lookAt(...from[1]); eye.updateMatrixWorld(); look.uSee.value.w = look.uSeeBoss.value.w = 0; look.uHaze.value.z = 0; bench.picture!.draw(bench.space!()!, eye); }
   const small = document.createElement("canvas"); small.width = 960; small.height = 600; small.getContext("2d")!.drawImage(canvas, 0, 0, 960, 600);
   const blob = await new Promise<Blob>((r) => small.toBlob((b) => r(b!), "image/png")); await fetch(`/__save/view-${s.setup.world}.png`, { method: "POST", body: blob }); return `${blob.size} bytes`;
 }

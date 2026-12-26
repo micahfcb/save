@@ -1,5 +1,6 @@
 import { hands, type Player, type Style } from "./hands.ts";
 import { circler, holder, masher, none, tapper } from "./lazy.ts";
+import { wander } from "./wander.ts";
 
 /** Everybody who can play for a test. The styles compare versions of the rules. They are not children. */
 export const STYLES: Record<string, Style> = {
@@ -10,7 +11,7 @@ export const STYLES: Record<string, Style> = {
   planner: { react: 0.4, wobble: 0.12, late: [0.12, 0.42], early: 0, wild: 0, dawdle: 0, dodge: 0.82, rescue: 0.8, rescueNear: 14, learn: 2, plan: true },
 };
 export const PLAYERS: Record<string, (seed: number) => Player> = {
-  none, masher, holder, tapper, circler,
+  none, masher, holder, tapper, circler, wander: wander(0), /** Goes to the arrow of the hint 7 times out of 10. */ signs: wander(0.7),
   beginner: (seed) => hands(STYLES.beginner, seed),
   slow: (seed) => hands(STYLES.slow, seed),
   average: (seed) => hands(STYLES.average, seed),
