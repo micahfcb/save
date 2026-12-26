@@ -45,7 +45,7 @@ export function RoomMap({ rooms, here, stars, pals, onRoom, onBack, onSettings }
       <Press pic="b-settings" label="Settings" size={15} className="corner right" sound="open" onTap={onSettings} />
       <p className="sums"><Pic now name="star-on" /><b>{stars}</b><Pic now name="pal-1" className="pal" /><b>{pals}</b></p>
       <div ref={field} className="tiles">
-        {wide > 0 && <div className={`lot ${door}`} style={{ "--wide": `${wide}px`, gap: GAP * unit } as React.CSSProperties}><div className="grid" style={{ gap: GAP * unit, width: cols * wide + (cols - 1) * GAP * unit + 1 }}>{rooms.map((r) => (
+        {wide > 0 && <div className={`lot door-${door}`} style={{ "--wide": `${wide}px`, gap: GAP * unit } as React.CSSProperties}><div className="grid" style={{ gap: GAP * unit, width: cols * wide + (cols - 1) * GAP * unit + 1 }}>{rooms.map((r) => (
           <Press key={r.n} pic={`panel-${r.n + 1}`} label={`Room ${r.n + 1}, ${r.won} of ${TEN}`} size={BROAD} main={r.n === here} sound="enter" className={`tile ${r.n === here ? "here" : ""} ${r.won === TEN ? "full" : ""}`} onTap={() => onRoom(r.n)}>
             {r.medals.map((m, i) => m.world && <span key={m.at} className={`mini ${m.state} ${m.isNew ? "fresh" : ""}`} style={{ "--x": i % 5, "--y": Math.floor(i / 5) } as React.CSSProperties}>{m.isNew && m.state === "shut" ? <Pic now name="parcel" /> : <img src={asset(`models/world/small-${m.world}.webp`)} alt="" draggable={false} decoding="async" />}{m.state === "done" && <Pic now name="star-on" />}</span>)}
             <Pic now name={`room-${r.n + 1}`} className="sign" />{r.isNew && <NewTag />}

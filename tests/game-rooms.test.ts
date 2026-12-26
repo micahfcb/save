@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { smallMissing } from "../scripts/register.ts";
 import type { BossId, WorldId } from "../src/contract.ts";
-import { JOINING, flown, isFreshHero, knownOf, rosterOf, surprise, usedOf } from "../src/game/heroes.ts";
+import { JOINING, begunTeam, flown, isFreshHero, isFull, knownOf, placed, placesFor, rosterOf, surprise, usedOf, withPlaces } from "../src/game/heroes.ts";
 import { afterLoss, afterWin, arrivals, erased, fresh, isNew, isOpen, openLevels, repaired, reached, settled, welcomed, type Progress } from "../src/game/progress.ts";
 import { TEN, doorOf, roomOf, roomsIn, roomsOf } from "../src/game/rooms.ts";
 import { LEVELS, WORLDS, type Level } from "../src/worlds/index.ts";
@@ -65,4 +65,11 @@ test("the dice give five different heroes, and all of them can come", () => {
   const known = knownOf(won(LEVELS, () => true)); let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, seen = new Set<string>();
   for (let i = 0; i < 300; i++) { const team = surprise(known, random); assert.equal(new Set(team).size, 5); for (const k of team) seen.add(k); }
   assert.equal(seen.size, known.length); assert.equal(new Set(surprise(known, () => 1)).size, 5); assert.deepEqual(surprise(["lamine", "sprinkle"], () => 0), ["lamine", "sprinkle"]);
+});
+test("a team that is only half chosen is there again the next time, place by place, and it is no team yet", () => {
+  const p: Progress = { ...fresh(), levels: Object.fromEntries(LEVELS.slice(0, 5).map((l) => [`${l.world}-1`, [true, false, false]])) }, [a, b] = knownOf(p).slice(2); assert.deepEqual(begunTeam(p), []);
+  const half = withPlaces(p, [null, a, null, b, null]); assert.equal(half.team, undefined); assert.deepEqual(repaired(JSON.parse(JSON.stringify(half))).half, [null, a, null, b, null]);
+  let now = placesFor(begunTeam(half)); assert.deepEqual([now.who, now.at], [[null, a, null, b, null], 0]); for (const k of knownOf(p).filter((k) => k !== a && k !== b)) if (!isFull(now)) now = placed(now, k);
+  const whole = withPlaces(half, now.who); assert.equal(whole.team?.length, 5); assert.equal(whole.half, undefined); assert.deepEqual(begunTeam(whole), whole.team);
+  assert.equal(repaired({ half: [1, "nobody"] }).half, undefined); assert.deepEqual(repaired({ half: [a, a] }).half, [a, null, null, null, null]);
 });

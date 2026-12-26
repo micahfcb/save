@@ -106,10 +106,10 @@ export class Director {
 
   // ---------------------------------------------------------- ways to sound
 
-  /** Every play is a little different: another take, up to 0.7 semitones, up to 1 dB. */
+  /** Every play is a little different: another take, up to 0.7 semitones, up to 1 dB. Only what is asked for by its `note` has exactly this height. */
   private say(name: string, group: Group, { from, delay = 0, ...p }: Partial<Play> & { from?: V3; delay?: number } = {}) {
     const w = from ? place(this.here, from) : null;
-    return this.voices.play(name, { group, ...p, at: delay ? this.ctx.currentTime + delay : p.at, rate: (p.rate ?? 1) * 2 ** ((Math.random() * 1.4 - 0.7) / 12), gain: (p.gain ?? 1) * (w?.gain ?? 1) * (0.89 + Math.random() * 0.22), pan: p.pan ?? w?.pan, cut: p.cut ?? w?.cut });
+    return this.voices.play(name, { group, ...p, at: delay ? this.ctx.currentTime + delay : p.at, rate: (p.rate ?? 1) * (p.note === undefined ? 2 ** ((Math.random() * 1.4 - 0.7) / 12) : 1), gain: (p.gain ?? 1) * (w?.gain ?? 1) * (0.89 + Math.random() * 0.22), pan: p.pan ?? w?.pan, cut: p.cut ?? w?.cut });
   }
   /** Notes of the chord of this moment. That is why nothing that is won ever clashes with the music. */
   private notes(inst: string, near: number[], gap: number, { gain = 1, delay = 0, length = 1, group = "reward" as Group } = {}) {

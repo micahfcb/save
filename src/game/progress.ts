@@ -43,6 +43,8 @@ export type Progress = {
   news?: string[];
   /** The heroes who were chosen for the team, the played one first. Not there: nobody has chosen yet. */
   team?: StarKind[];
+  /** Places of the team that were filled when somebody left the page before all five were. */
+  half?: (StarKind | null)[];
   /** Bosses who have joined, and whose welcome was shown: the last one joined last. */
   met?: BossId[];
   /** All heroes who have flown with the team, the last ones first. Whoever is not among them is new on the page of the team. */
@@ -81,9 +83,10 @@ function begunOf(b: Record<string, unknown>): Pick<Progress, "begun"> {
 }
 /** Also names that this build does not know: a picture that is away for a day is no surprise afterwards. */
 const worldsOf = (key: "seen" | "news", x: unknown): Partial<Progress> => (Array.isArray(x) ? { [key]: [...new Set(x.filter((w): w is string => typeof w === "string" && /^[a-z]{1,24}$/.test(w)))].slice(0, 400) } : {});
-function heroesOf(s: Record<string, unknown>): Pick<Progress, "team" | "met" | "used"> {
+function heroesOf(s: Record<string, unknown>): Pick<Progress, "team" | "half" | "met" | "used"> {
+  const half = Array.isArray(s.half) ? Array.from({ length: 5 }, (_, i) => namesOf([(s.half as unknown[])[i]])[0] ?? null).map((k, i, all) => (all.indexOf(k) === i ? k : null)) : [];
   const team = namesOf(s.team).slice(0, 5), met = namesOf(s.met).filter((k): k is BossId => k !== "lamine" && k !== "sprinkle");
-  return { ...(team.length > 1 && { team }), ...(met.length && { met }), ...(Array.isArray(s.used) && { used: namesOf(s.used) }) };
+  return { ...(team.length > 1 && { team }), ...(half.some(Boolean) && { half }), ...(met.length && { met }), ...(Array.isArray(s.used) && { used: namesOf(s.used) }) };
 }
 const store = createStore(fresh(), { validate: repaired });
 export const loadProgress = (): Progress => store.load() as Progress;

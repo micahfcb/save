@@ -2,8 +2,8 @@
 /* The museum behind it is dim, so the faces are what is seen. */
 .team-page { isolation: isolate; } .team-page::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(24, 16, 44, .5); animation: come .22s both; }
 /* The field between the round buttons and the shelf. How many cards stand in it, and how large they are, comes from cards.ts. */
-.field { --low: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 32); position: absolute; z-index: 1; left: max(calc(var(--s) * 20), calc(var(--safe-l) + var(--s) * 17)); right: max(calc(var(--s) * 20), calc(var(--safe-r) + var(--s) * 17)); top: max(calc(var(--s) * 2), var(--safe-t)); bottom: var(--low); display: grid; place-items: center; pointer-events: none; }
-.field.paged { top: calc(max(calc(var(--s) * 1), var(--safe-t)) + var(--s) * 10); pointer-events: auto; touch-action: none; }
+.roster { --low: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 32); position: absolute; z-index: 1; left: max(calc(var(--s) * 20), calc(var(--safe-l) + var(--s) * 17)); right: max(calc(var(--s) * 20), calc(var(--safe-r) + var(--s) * 17)); top: max(calc(var(--s) * 2), var(--safe-t)); bottom: var(--low); display: grid; place-items: center; pointer-events: none; }
+.roster.paged { top: calc(max(calc(var(--s) * 1), var(--safe-t)) + var(--s) * 10); pointer-events: auto; touch-action: none; }
 .cards { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; animation: leaf .26s var(--out) both; }
 .card.press { width: var(--card); pointer-events: auto; } .card.press::before { inset: 0; }
 @keyframes leaf { from { opacity: 0; transform: translateX(calc(var(--s) * 5)); } }
@@ -15,11 +15,11 @@
 .leaves .coin { flex: none; width: calc(var(--s) * 7.4); max-width: none; opacity: .8; } .leaves .coin.here { width: calc(var(--s) * 9.4); opacity: 1; }
 .leaves .coin::after { content: ""; position: absolute; inset: calc(var(--s) * -1.5); }
 /* A phone on its side: the shelf stands lower, so that three rows of cards fit above it. */
-.short .field { --low: calc(max(calc(var(--s) * 1), var(--safe-b)) + var(--s) * 27.6); }
+.short .roster { --low: calc(max(calc(var(--s) * 1), var(--safe-b)) + var(--s) * 27.6); }
 .short .places.shelf { bottom: max(calc(var(--s) * 1), var(--safe-b)); } .short .places .place { width: calc(var(--s) * 15.5); } .short .places .place:first-child { width: calc(var(--s) * 16); } .short .places .main { width: calc(var(--s) * 17); } /* no higher than the places: it must not cover the last row of cards */
 /* The arrow comes from the side there: above it are the cards. */
 .short .place.lit > .mark { left: -41%; top: 33%; width: 34%; height: 34%; rotate: -90deg; }
-.upright .field { left: calc(var(--s) * 4); right: calc(var(--s) * 4); top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 27); bottom: calc(var(--low) + var(--s) * 10); } .upright .field.paged { bottom: calc(var(--low) + var(--s) * 32); }
+.upright .roster { left: calc(var(--s) * 4); right: calc(var(--s) * 4); top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 27); bottom: calc(var(--low) + var(--s) * 10); } .upright .roster.paged { bottom: calc(var(--low) + var(--s) * 32); }
 .upright .press.leafs { top: auto; width: calc(var(--s) * 28); bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 38); }
 .upright .leaves { top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 7); } .upright .leaves .coin { width: calc(var(--s) * 15); } .upright .leaves .coin.here { width: calc(var(--s) * 18); }
 .places .main::before { inset: 0; }
@@ -42,6 +42,11 @@
 .place.lit > .mark { position: absolute; left: 27%; top: -48%; width: 46%; height: 46%; object-fit: contain; animation: hops .9s ease-in-out infinite; }
 @keyframes hops { 50% { transform: translateY(-16%); } }
 .place.empty > img:first-child { opacity: .6; }
+/* Play was tapped too early: here somebody is missing. */
+.place.asks { animation: asks .7s var(--out); } .place.asks.again { animation-name: asks-again; }
+@keyframes asks { 20%, 62% { transform: translateY(-26%) scale(1.06, 1.1); } 42% { transform: scale(1.1, .9); } 80% { transform: scale(1.04, .96); } }
+/* The same once more, because a new name begins from the start. */
+@keyframes asks-again { 20%, 62% { transform: translateY(-26%) scale(1.06, 1.1); } 42% { transform: scale(1.1, .9); } 80% { transform: scale(1.04, .96); } }
 .places .wait { width: calc(var(--s) * 30); margin-bottom: calc(var(--s) * 9.6); }
 
 /* A new hero, large in the middle, before rays of light. When many are welcomed, those who came before him stand in a row above. */
@@ -53,8 +58,8 @@
 .new .plate { position: absolute; left: 50%; bottom: -13%; translate: -50% 0; z-index: 5; }
 .new .rays { position: absolute; inset: -46%; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 222, 130, .55) 0 12deg, transparent 12deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 45%, transparent); mask: radial-gradient(closest-side, #000 45%, transparent); animation: rays 24s linear infinite; }
 @keyframes rays { to { rotate: 360deg; } }
-.before { position: absolute; left: 0; right: 0; top: max(calc(var(--s) * 1.5), var(--safe-t)); display: flex; justify-content: center; gap: calc(var(--s) * 1.4); }
-.before span { position: relative; width: calc(var(--s) * 13); aspect-ratio: 1; animation: pop .4s var(--settle) both; }
+.before { position: absolute; left: max(calc(var(--s) * 4), var(--safe-l)); right: max(calc(var(--s) * 4), var(--safe-r)); top: max(calc(var(--s) * 1.5), var(--safe-t)); display: flex; justify-content: center; gap: calc(var(--s) * 1.4); }
+.before span { position: relative; flex: 0 1 calc(var(--s) * 13); min-width: 0; aspect-ratio: 1; animation: pop .4s var(--settle) both; }
 .before img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .before .face { inset: 5% 9% 13%; width: 82%; height: 82%; object-fit: contain; border-radius: 0 0 50% 50%; }
 .welcome .says { font-size: calc(var(--s) * 7); min-height: calc(var(--s) * 13); margin-bottom: calc(var(--s) * 12); }

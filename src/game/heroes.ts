@@ -58,7 +58,7 @@ export function surprise(known: StarKind[], random: () => number = Math.random):
 /** The five places while somebody chooses, and the one that is being filled now. The first one is played at the start. */
 export type Places = { who: (StarKind | null)[]; at: number };
 /** Nobody chosen yet: five empty places, filled one after the other. */
-export const placesFor = (team: StarKind[]): Places => { const who: Places["who"] = Array.from({ length: FIVE }, (_, i) => team[i] ?? null); return { who, at: Math.max(0, who.indexOf(null)) }; };
+export const placesFor = (team: (StarKind | null)[]): Places => { const who: Places["who"] = Array.from({ length: FIVE }, (_, i) => team[i] ?? null); return { who, at: Math.max(0, who.indexOf(null)) }; };
 /** A tap on a place: the next hero goes there. */
 export const aimed = (p: Places, at: number): Places => (at === p.at ? p : { ...p, at });
 /** A tap on a card: that hero goes to exactly the place that is lit. If he stood in another one, the two change places. Then the light goes on to the next empty place, or stays when all are full. */
@@ -69,3 +69,7 @@ export function placed(p: Places, hero: StarKind): Places {
 }
 export const chosen = (p: Places): StarKind[] => p.who.filter((k) => k !== null);
 export const isFull = (p: Places): boolean => !p.who.includes(null);
+/** What the page of the team begins with: the places that somebody left half empty, or the team. Empty: nobody was ever chosen. */
+export const begunTeam = (p: Progress): Places["who"] => (p.half?.some(Boolean) ? p.half.map((k) => (k && knownOf(p).includes(k) ? k : null)) : p.team ? teamOf(p) : []);
+/** Keeps the places. Only five heroes are a team. */
+export function withPlaces({ half: _done, ...p }: Progress, who: Places["who"]): Progress { const all = who.filter((k) => k !== null); return all.length === FIVE ? { ...p, team: all } : { ...p, half: who }; }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Audio, BossId, Game, GameEvent, Scene, StarKind, Tier } from "./contract.ts";
 import { STEP } from "./contract.ts";
 import { createBack } from "./game/back.ts";
-import { LANDED, flown, isFreshHero, joinsNow, knownOf, mustPick, newcomers, rosterOf, teamOf } from "./game/heroes.ts";
+import { LANDED, begunTeam, flown, isFreshHero, joinsNow, knownOf, mustPick, newcomers, rosterOf, teamOf, withPlaces } from "./game/heroes.ts";
 import { createControls, type Controls } from "./game/input.ts";
 import { createLoop, type Loop } from "./game/loop.ts";
 import { erasePhoto, loadPhoto, saveFirst, savePhoto } from "./game/photo.ts";
@@ -321,7 +321,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
         {settings ? <Settings volumes={progress.volumes} onVolumes={(volumes) => keep({ ...now.current, volumes })} onErase={() => { erasePhoto(); setPhoto(null); keep(settled(erased(now.current))); setAt(0); if (page === "pause") museum("title"); }} onBack={() => setSettings(false)} />
           : page === "title" ? <Title ready={ready} busy={busy} news={arrivals(progress).length > 0 || LEVELS.some((l) => isNew(progress, l))} onSettings={() => setSettings(true)} onPlay={() => { if (first) void start(0, { jump: true }); else { g.audio?.place("gallery"); greet({ at: "gallery" }); } }} />
           : view.at === "joined" ? <Joined who={view.who} onDone={() => show(view.then)} />
-          : view.at === "team" ? <Picker known={knownOf(progress)} roster={(onePage) => rosterOf(now.current, onePage)} fresh={knownOf(progress).filter((k) => isFreshHero(progress, k))} team={progress.team ? teamOf(progress) : []} busy={busy} onTeam={(team: StarKind[]) => keep({ ...now.current, team })} onPlay={(team) => { keep({ ...now.current, team }); void start(view.index, { jump: true }); }} onBack={() => museum("gallery", view.index)} />
+          : view.at === "team" ? <Picker known={knownOf(progress)} roster={(onePage) => rosterOf(now.current, onePage)} fresh={knownOf(progress).filter((k) => isFreshHero(progress, k))} team={begunTeam(progress)} busy={busy} onTeam={(who) => keep(withPlaces(now.current, who))} onPlay={(team) => { keep(withPlaces(now.current, team)); void start(view.index, { jump: true }); }} onBack={() => museum("gallery", view.index)} />
           : page === "gallery" ? <Gallery place={spot} at={at} count={places() + (photo ? 1 : 0)} room={room} news={rooms.some((r) => r.isNew && r !== room)} photo={photo} onLook={() => setView({ at: "photo" })} onRooms={() => { if (busy !== null) endLevel(); setView({ at: "rooms" }); }} busy={busy} onNext={() => setAt(nextLevel(progress))} onMove={(way) => { if (busy !== null) endLevel(); setAt(at + way); }} onJump={(to) => { if (busy !== null) endLevel(); setAt(to); }} onPlay={() => enter(at)} onBack={() => museum("title")} />
           : page === "rooms" ? <RoomMap rooms={rooms} here={room.n} stars={LEVELS.reduce((n, l) => n + starsOf(progress, l), 0)} pals={progress.pals} onRoom={(n) => { if (n !== room.n) setAt(doorOf(rooms[n])); setView({ at: "gallery" }); }} onBack={() => setView({ at: "gallery" })} onSettings={() => setSettings(true)} />
           : page === "photo" ? <Photo file={photo!} onBack={() => setView({ at: "gallery" })} />

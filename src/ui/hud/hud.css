@@ -21,7 +21,7 @@
 .pause-button::before { inset: -22%; }
 
 /* Two large buttons that never change their place or their job: the grab is up and to the left of the attack, close to it, so the thumb rolls between them as on an old game pad. The switch is to the left of the attack. The numbers are those of BUTTONS in size.ts. Around the attack, beads fill while the ball comes back; around the hand, while a spin gathers power. */
-.big { transition: transform .2s var(--settle); }
+.play-button.big { transition: transform .2s var(--settle); }
 .action { width: calc(var(--u) * 23.5); height: calc(var(--u) * 23.5); right: max(calc(var(--u) * 6), calc(var(--safe-r) + var(--u) * 3)); bottom: max(calc(var(--u) * 5.5), calc(var(--safe-b) + var(--u) * 1)); }
 .grip { width: calc(var(--u) * 21.5); height: calc(var(--u) * 21.5); right: max(calc(var(--u) * 22.75), calc(var(--safe-r) + var(--u) * 19.75)); bottom: max(calc(var(--u) * 25), calc(var(--safe-b) + var(--u) * 20.5)); }
 .big .beads { position: absolute; inset: -9%; }

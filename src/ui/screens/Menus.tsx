@@ -25,7 +25,7 @@ export function Title({ ready, busy, news, onPlay, onSettings }: { /** 0 to 1. *
       <h1 className="lettering"><Pic name="title" /><span className="heard">Save</span></h1>
       {waits ? <div className="big-spot"><Coil p={busy ?? ready} /></div> : (
         <>
-          <Press pic="go-play" label="Play" size={34} main className="big-spot breathes" sound="enter" onTap={onPlay}>{news && <span className="post"><Pic now name="plane" /><NewTag /></span>}</Press>
+          <Press pic="go-play" label="Play" size={34} main className="big-spot breathes" sound="enter" onTap={onPlay}>{news && <span className="mail"><Pic now name="plane" /><NewTag /></span>}</Press>
           <Press pic="b-settings" label="Settings" size={15} className="corner right" sound="open" onTap={onSettings} />
         </>
       )}
@@ -50,8 +50,8 @@ export function Gallery({ place, at, count, room, news, busy, photo, onJump, onM
       <div className="swipe" {...swipe} />
       <Press pic="b-back" label="Back" size={15} className="corner left" sound="back" onTap={onBack} />
       <Press pic={`room-${room.n + 1}`} label="All rooms" size={15} className="corner right" sound="open" onTap={onRooms}>{news && <NewTag />}</Press>
-      {at > 0 && <Press pic="b-left" label="Picture before" size={18} className="side left" sound={null} onTap={() => move(-1)} />}
-      {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="side right" sound={null} onTap={() => move(1)} />}
+      {at > 0 && <Press pic="b-left" label="Picture before" size={18} className="pager left" sound={null} onTap={() => move(-1)} />}
+      {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="pager right" sound={null} onTap={() => move(1)} />}
       <Strip room={room} at={at} onJump={(to) => { play("swipe"); onJump(to); }} />
       <div className="label" key={at}>
         {place.state === "open" && <Stars got={place.stars} size={13} />}

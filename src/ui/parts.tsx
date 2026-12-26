@@ -15,14 +15,14 @@ export const units = (n: number): string => `calc(var(--s) * ${n})`;
 type PressProps = {
   pic: string; label: string; size: number; onTap(): void; sound?: UiSound | null;
   /** Gets the keys first. One per screen. */
-  main?: boolean; off?: boolean; className?: string; style?: CSSProperties; children?: ReactNode;
+  main?: boolean; off?: boolean; /** It was tapped while it is off. */ onOff?(): void; className?: string; style?: CSSProperties; children?: ReactNode;
 };
 /** It sinks at the touch, and acts when the finger lifts, so a slip can be taken back. */
-export function Press({ pic, label, size, onTap, sound = "tap", main, off, className = "", style, children }: PressProps) {
+export function Press({ pic, label, size, onTap, sound = "tap", main, off, onOff, className = "", style, children }: PressProps) {
   const play = useContext(Sounds), el = useRef<HTMLButtonElement>(null), finger = useRef(-1);
   useEffect(() => { if (main) el.current?.focus({ preventScroll: true }); }, [main]);
   const set = (down: boolean) => el.current?.classList.toggle("down", down);
-  const go = () => { if (off) { play("locked"); return; } if (sound) play(sound); onTap(); };
+  const go = () => { if (off) { play("locked"); onOff?.(); return; } if (sound) play(sound); onTap(); };
   const inside = (e: React.PointerEvent) => {
     const r = el.current!.getBoundingClientRect(), slop = r.width * 0.16;
     return e.clientX > r.left - slop && e.clientX < r.right + slop && e.clientY > r.top - slop && e.clientY < r.bottom + slop;

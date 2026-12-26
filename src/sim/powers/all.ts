@@ -23,6 +23,8 @@ import { digger } from "./digger.ts";
 import { crest } from "./crest.ts";
 import { copycat } from "./copycat.ts";
 import { nugget } from "./nugget.ts";
+import { rocker } from "./rocker.ts";
+import { cheese } from "./cheese.ts";
 import { splash } from "./splash.ts";
 import { swinger } from "./swinger.ts";
 
@@ -49,6 +51,8 @@ export const POWERS: Partial<Record<BossId, Power>> = {
   crest,
   copycat,
   nugget,
+  rocker,
+  cheese,
   splash,
   swinger,
 };
