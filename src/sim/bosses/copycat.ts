@@ -47,7 +47,7 @@ import { isFree, pushOut } from "../ground.ts";
 import { clamp, dirX, dirZ, distToLine, headingOf, hyp, turnTo } from "../math.ts";
 import { BALL } from "../tuning.ts";
 import { win } from "../waves.ts";
-import { BOSS, active, at, flatDist, partnerOf, say, units, type World } from "../world.ts";
+import { BOSS, active, at, flatDist, isTurned, partnerOf, say, units, type World } from "../world.ts";
 import { makeBulk, makeSpot, type BossRules, type Bulk, type Spot } from "./boss.ts";
 
 const R = 1;
@@ -557,10 +557,12 @@ export const copycat: BossRules = {
     if (b.x.demo) return null;
     if (open(b)) return { hint: "creamed", at: b.pos, first: true };
     if (b.act !== "copy") return null;
-    if (b.x.clue) return { hint: "stand", at: [b.x.gox, 0, b.x.goz], first: true };
+    if (b.x.clue) return { hint: "stand", at: [b.x.gox, 0, b.x.goz], first: !friendCaught(w) };
     return { hint: (b.x.other ? "other" : "lead") + (b.x.way < 0 ? "left" : ""), at: pie(b).pos };
   },
 };
+/** The words ask him to touch a friend who is caught. Until that is done no other sign may stand beside them. */
+const friendCaught = (w: World): boolean => { const a = active(w); return units(w).some((u) => u.side === "hero" && isTurned(u) && flatDist(u.pos, a.pos) < 14); };
 function clink(w: World, b: Boss, x: number, z: number): void {
   b.x.clink = 0;
   b.x.clinkx = x;

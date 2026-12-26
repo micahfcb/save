@@ -1,0 +1,45 @@
+/** Sir Nugget: a knight with a crust. He speaks grandly, and something always crumbles. */
+import { drive, filter, hiss, loop, ring, room, tone, walls, type Buf } from "../../render/dsp.ts";
+import type { Recipe } from "../../render/recipe.ts";
+import { boing, iron, pat, plop, squelch, tin, whoosh, wood } from "../../sounds/clay.ts";
+import { bossLines, throat } from "../kit.ts";
+import { crust, fork } from "./sounds-place.ts";
+
+/** The carrot horse has wheels of cucumber, but it wants hooves: ta-da-dam. */
+export const hooves = (o: Buf, r: Parameters<typeof wood>[1], at: number, beats: number, gap: number, gain = 1) => { for (let i = 0; i < beats; i++) for (const [t, f] of [[0, 520], [0.32, 440], [0.62, 600]] as const) { wood(o, r, at + (i + t) * gap, f, 0.8 * gain); pat(o, r, at + (i + t) * gap, 0.7, 0.4 * gain); } };
+/** Wet wheels on bread: iiik. */
+export const wheels = (o: Buf, at: number, len: number, a: number, b: number, gain = 1) => { for (const [k, g] of [[1, 0.5], [1.52, 0.3], [2.03, 0.2]] as const) tone(o, { at, f: [[0, a * k], [len, b * k]], wave: "hollow", vib: [31, 0.05], amp: [[0, 0], [len * 0.1, g * gain], [len * 0.85, g * gain], [len, 0]] }); };
+/** A knight in a tin helmet, and his crust cracks at each word. */
+export const knight = throat({ size: 1.06, rough: 0.2, breath: 0.1, vib: [6.5, 0.035] }, (o, r, l, len, at) => { const g = l.gain ?? 1; crust(o, r, at + len * 0.4, Math.max(0.05, len * 0.35), 0.16 * g); });
+export const helmet = (o: Buf) => { filter(o, "band", 1250, 1.3, 0.65, 0.6); drive(o, 1.5); walls(o, 0.22); };
+
+export const bossSounds: Recipe[] = [
+  ...bossLines("nugg", knight, 272, { finish: helmet, gap: 0.04, long: [1.6, 1.2], vowels: { what: "iao", woozy: "oaoao", ohno: "oai" },
+    laugh: [[1.1, 0.1, "a"], [1.1, 0.1, "a"], [1.3, 0.1, "a"], [1, 0.1, "o"], [1.4, 0.24, "oa"]], // ha-ha-ha-ho-hoa
+    chat: [[[1, 0.3, "ei"], [1.3, 0.3, "oa"]], [[1.3, 0.12, "i"], [1.3, 0.12, "i"], [1, 0.3, "au"]], [[0.9, 0.16, "a"], [1.2, 0.16, "a"], [1.5, 0.34, "ae"]]], // hey ho, to the sauce
+    tada: (o, r) => { fork(o, r, 0, 1560, 0.9); fork(o, r, 0.14, 1980, 0.9); knight(o, r, { at: 0.3, f: [[0, 280], [0.25, 420], [0.45, 380]], say: "ea" }); knight(o, r, { at: 0.82, f: [[0, 420], [0.2, 500], [0.6, 300]], say: "ao" }); } }), // ting, TING: en gaaarde
+  // ------------------------------------------------ endless
+  { name: "nugget.stands", seconds: 1.5, lufs: -26, loop: true, make(o, r) { crust(o, r, 0.02, 0.14, 0.7); tin(o, r, 0.4, 620, 0.35, 0.5); crust(o, r, 0.72, 0.1, 0.6); fork(o, r, 1.05, 1700, 0.3); wood(o, r, 1.1, 420, 0.3); return loop(o, 1.3); } }, // krk. klick. krk. ting
+  { name: "nugget.sways", seconds: 1.9, lufs: -21.5, loop: true, make(o, r) { knight(o, r, { at: 0.04, f: [[0, 280], [0.35, 370], [0.72, 240]], say: "oao" }); knight(o, r, { at: 0.92, f: [[0, 265], [0.35, 350], [0.72, 230]], say: "aoa" }); helmet(o); for (const t of [0.3, 0.8, 1.2, 1.6]) { tin(o, r, t, 560 + 90 * (t * 2 % 1), 0.4, 0.8); crust(o, r, t, 0.08, 0.5); } return loop(o, 1.74); } }, // his helmet turns without him. Kick here
+  // ------------------------------------------------ himself
+  { name: "nugget.pat", seconds: 0.45, lufs: -21, takes: 2, make(o, r, n) { crust(o, r, 0, 0.12, 1.4); wood(o, r, 0, 420 + 45 * n, 1); pat(o, r, 0, 1, 0.9); drive(o, 1.5); walls(o, 0.18); } }, // tock, and three crumbs
+  // ------------------------------------------------ he rides in, and he sneezes
+  { name: "nugget.comes", seconds: 1.6, lufs: -18, make(o, r) { hooves(o, r, 0, 4, 0.27, 1.1); wheels(o, 0.75, 0.42, 900, 620, 0.6); pat(o, r, 1.16, 1.6, 1.3); crust(o, r, 1.16, 0.2, 1.2); tin(o, r, 1.18, 520, 0.6, 0.8); drive(o, 1.6); walls(o, 0.2); } }, // ta-da-dam, ta-da-dam, ta-da-dam, iiiik
+  { name: "nugget.brakes", seconds: 0.45, lufs: -21, make(o, r) { tone(o, { f: [[0, 1050], [0.2, 720], [0.3, 640]], wave: "hollow", vib: [43, 0.05], amp: [[0, 0], [0.008, 0.6], [0.22, 0.5], [0.3, 0]] }); pat(o, r, 0.28, 1, 0.8); tin(o, r, 0.29, 900, 0.4, 0.4); walls(o, 0.18); } }, // iiiik: rubber on a lunch tray
+  { name: "nugget.sniffs", seconds: 0.95, lufs: -20, make(o, r) { knight(o, r, { f: [[0, 250], [0.3, 330]], say: "a" }); knight(o, r, { at: 0.42, f: [[0, 300], [0.36, 470]], say: "a" }); hiss(o, r, { f: [[0, 1200], [0.8, 2600]], q: 1.2, amp: [[0, 0], [0.25, 0.4], [0.35, 0.1], [0.75, 0.6], [0.85, 0]] }); helmet(o); } }, // aah... aaah...
+  { name: "nugget.sneezes", seconds: 1.0, lufs: -16.5, make(o, r) { pat(o, r, 0, 1.4, 1.1); hiss(o, r, { f: [[0, 3300], [0.12, 2300], [0.35, 1200]], q: 0.7, amp: [[0, 0], [0.004, 1.5], [0.1, 1], [0.38, 0]] }); knight(o, r, { at: 0.05, f: [[0, 560], [0.08, 620], [0.3, 300]], say: "iu", gain: 0.9 }); tin(o, r, 0.01, 620, 0.6, 1); crust(o, r, 0.02, 0.7, 2); [0.2, 0.34, 0.46].forEach((t, i) => wood(o, r, t, 480 + 80 * i, 0.4)); drive(o, 1.7); walls(o, 0.2); } }, // TSCHIUUU! And it rains crumbs
+  // ------------------------------------------------ with the fork before him
+  // The wheels spin on the spot, faster and faster.
+  { name: "warn.wheels", seconds: 1.75, lufs: -13.5, make(o, r) { for (const [k, g] of [[1, 0.7], [1.52, 0.5], [2.03, 0.3]] as const) tone(o, { f: [[0, 420 * k], [0.7, 640 * k], [1.6, 1250 * k]], wave: "hollow", vib: [33, 0.06], amp: [[0, 0], [0.012, 0.6 * g], [0.8, 0.8 * g], [1.5, 1.4 * g], [1.62, 0]] }); for (let i = 0, t = 0.001; t < 1.55; i++) { wood(o, r, t, i % 2 ? 420 : 560, 1); pat(o, r, t, 0.8, 0.6); t += 0.19 - 0.125 * (t / 1.55); } drive(o, 1.8); walls(o, 0.14); } },
+  { name: "nugget.charges", seconds: 1.05, lufs: -18, make(o, r) { hooves(o, r, 0, 5, 0.16, 1.3); whoosh(o, r, 0, 0.85, 500, 2300, 1.1, 0.4); knight(o, r, { at: 0.02, f: [[0, 330], [0.2, 480], [0.6, 440]], say: "ea", gain: 0.6 }); drive(o, 1.6); walls(o, 0.16); } }, // galopp-galopp-galopp, heaaa
+  { name: "nugget.sticks", seconds: 1.5, lufs: -17, make(o, r) { pat(o, r, 0, 1.6, 1.3); squelch(o, r, 0, 0.12, 300, 900, 0.7); fork(o, r, 0.004, 784, 0.7); let t = 0.02; for (let i = 0; i < 9; i++) { boing(o, t, 262 + 14 * (i % 2), 0.15, 1.2 - 0.11 * i); t += 0.145; } tone(o, { f: 392, wave: "saw", vib: [7, 0.05], amp: [[0, 0], [0.01, 0.35], [1.25, 0]] }); drive(o, 1.6); walls(o, 0.2); } }, // TSCHUNK, doi-oi-oi-oi-oi-oing
+  // Steel that is bent, and it does not like it.
+  { name: "warn.fork", seconds: 1.75, lufs: -13.5, make(o, r) { [0.001, 0.42, 0.76, 1.02, 1.22, 1.36].forEach((t, i) => { ring(o, 980 * 1.1 ** i, [[1, 0.9, 0.3], [2.72, 0.5, 0.14], [5.1, 0.2, 0.06]], 1, t); tone(o, { at: t, f: [[0, 700 * 1.1 ** i], [0.2, 960 * 1.1 ** i]], wave: "saw", vib: [57, 0.05], amp: [[0, 0], [0.006, 0.7], [0.16, 0.7], [0.22, 0]] }); }); hiss(o, r, { f: [[0, 1800], [1.5, 3600]], q: 1.4, amp: [[0, 0], [0.02, 0.2], [1.5, 0.5], [1.6, 0]] }); drive(o, 1.7); walls(o, 0.16); } },
+  { name: "nugget.lobs", seconds: 0.95, lufs: -19, make(o, r) { fork(o, r, 0, 880, 0.9); boing(o, 0, 330, 0.25, 1.1); pat(o, r, 0, 0.9, 0.7); tone(o, { at: 0.06, f: [[0, 900], [0.22, 1350], [0.64, 520]], wave: "hollow", vib: [8, 0.02], amp: [[0, 0], [0.04, 0.5], [0.55, 0.5], [0.65, 0]] }); drive(o, 1.5); walls(o, 0.18); } }, // twännng, wiiiuuu
+  { name: "nugget.splats", seconds: 0.5, lufs: -18, make(o, r) { pat(o, r, 0, 1.5, 1.3); squelch(o, r, 0, 0.2, 330, 1200, 1.2); plop(o, r, 0.002, 460, 1); plop(o, r, 0.16, 640, 0.4); drive(o, 1.6); walls(o, 0.18); } }, // pflatsch, peas
+  // ------------------------------------------------ now
+  { name: "nugget.crumbles", seconds: 1.5, lufs: -16.5, make(o, r) { pat(o, r, 0, 1.3, 1); crust(o, r, 0, 0.35, 2.2); crust(o, r, 0.3, 0.45, 2.4); crust(o, r, 0.7, 0.35, 1.6); for (let i = 0; i < 12; i++) wood(o, r, 0.05 + i * 0.075, 640 - 26 * i, 0.9 - 0.05 * i); tin(o, r, 0.62, 560, 0.8, 1); tin(o, r, 0.95, 640, 0.4, 0.8); drive(o, 1.7); walls(o, 0.22); } }, // krrrrschhhhh, everything. Dong. ... Oh
+  { name: "nugget.shivers", seconds: 1.75, lufs: -23, loop: true, make(o, r) { for (const at of [0.02, 0.84]) { for (let i = 0; i < 9; i++) wood(o, r, at + i * 0.05, i % 2 ? 940 : 820, 0.6); knight(o, r, { at: at + 0.06, f: [[0, 430], [0.2, 480], [0.42, 420]], say: "u", vib: [17, 0.08], rough: 0.05, gain: 0.5 }); } ring(o, 784, [[1, 0.5, 0.3], [2, 0.2, 0.15]], 1, 0.6); return loop(o, 1.6); } }, // brrrr, teeth. One shy string. Kick here
+  { name: "nugget.hit", seconds: 1.3, lufs: -16, make(o, r) { pat(o, r, 0, 1.9, 1.6); boing(o, 0.004, 294, 0.6, 1.5); boing(o, 0.03, 440, 0.4, 0.7); wood(o, r, 0, 420, 1); knight(o, r, { at: 0.07, f: [[0, 520], [0.12, 880], [0.42, 760], [0.6, 540]], say: "uiu", rough: 0.05, gain: 0.8 }); pat(o, r, 0.72, 1.3, 0.8); crust(o, r, 0.72, 0.15, 0.8); drive(o, 1.7); walls(o, 0.2); } }, // BOINGGG: uiiii! Hands on his behind
+  { name: "nugget.rolls", seconds: 1.35, lufs: -18.5, make(o, r) { for (let i = 0, t = 0; i < 9; i++) { crust(o, r, t, 0.09, 1.2); wood(o, r, t, 330 + 30 * (i % 2) + 12 * i, 0.6); t += 0.16 - 0.011 * i; } pat(o, r, 1.05, 1.5, 1.2); tin(o, r, 1.06, 560, 0.6, 0.8); fork(o, r, 1.12, 1700, 0.5); drive(o, 1.6); walls(o, 0.18); } }, // krumpel, krumpel, krumpelkrumpel: crisp again. Ting
+];

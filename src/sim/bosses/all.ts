@@ -22,6 +22,8 @@ import { clock } from "./clock.ts";
 import { digger } from "./digger.ts";
 import { crest } from "./crest.ts";
 import { copycat } from "./copycat.ts";
+import { nugget } from "./nugget.ts";
+import { splash } from "./splash.ts";
 import { swinger } from "./swinger.ts";
 
 export const BOSSES: Partial<Record<BossId, BossRules>> = {
@@ -46,6 +48,8 @@ export const BOSSES: Partial<Record<BossId, BossRules>> = {
   digger,
   crest,
   copycat,
+  nugget,
+  splash,
   swinger,
 };
 /** Here everything is there already. In the built game this gets the file of one of them. */

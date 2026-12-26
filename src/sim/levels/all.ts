@@ -22,6 +22,8 @@ import { clockwork } from "./clockwork.ts";
 import { building } from "./building.ts";
 import { tapestry } from "./tapestry.ts";
 import { mirrors } from "./mirrors.ts";
+import { lunchbox } from "./lunchbox.ts";
+import { pool } from "./pool.ts";
 import { playground } from "./playground.ts";
 
 export const LEVEL_TABLES: Partial<Record<WorldId, LevelTable[]>> = {
@@ -46,5 +48,7 @@ export const LEVEL_TABLES: Partial<Record<WorldId, LevelTable[]>> = {
   building,
   tapestry,
   mirrors,
+  lunchbox,
+  pool,
   playground,
 };

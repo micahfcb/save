@@ -156,3 +156,22 @@ test("his power: one ball bounces from head to head, up to three, and not to som
   assert.ok(row.filter((u) => u.act === "dizzy").length >= 3, row.map((u) => u.act).join());
   assert.notEqual(far.act, "dizzy");
 });
+
+test("whoever only follows the signs wins: he walks to the arrow, also while the hand taps, and presses after 0.35 s", () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const w = start(2, { seed: seed * 977, pals: 42 });
+    let lit = 0;
+    run(w, 240, () => {
+      const s = w.state, me = active(w).pos, near = s.warnings.find((q) => q.shape.kind === "ring" && Math.hypot(me[0] - q.pos[0], me[2] - q.pos[2]) < q.shape.r + 0.5), at = s.hintAt ?? (s.hint === "grab" ? s.boss?.pos : null), goal = near?.pos ?? at;
+      let move: [number, number] = [0, 0];
+      if (goal) {
+        const dx = goal[0] - me[0] || 0.1, dz = goal[2] - me[2], d = Math.hypot(dx, dz), way = near ? -1 : 1;
+        if (near || d > 0.5) move = [(dx / d) * way, (-dz / d) * way];
+      }
+      lit = s.grabs !== "none" ? lit + 1 : 0;
+      const n = lit - 21;
+      return { move, grab: n > 0 && (s.grabs === "toss" ? n % 90 < 60 : n % 36 < 10) };
+    }, () => ["won", "lost"].includes(w.state.phase));
+    assert.equal(w.state.phase, "won", `seed ${seed}: ${w.state.phase}, stage ${w.state.boss?.stage}, ${w.state.time.toFixed(0)} s`);
+  }
+});

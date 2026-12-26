@@ -17,8 +17,13 @@
 @keyframes copycat-flee { 0% { transform: none; } 20% { transform: translate(45%, -24%); } 42%, 90% { transform: translate(108%, -30%); opacity: 1; } 95%, 97% { transform: translate(108%, -30%); opacity: 0; } 98% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes copycat-hunt { 0%, 6% { transform: none; } 24% { transform: translate(52%, 0) rotate(6deg); } 42% { transform: translate(116%, 14%); } 47% { transform: translate(118%, 14%) rotate(80deg) scale(.9); } 52%, 90% { transform: translate(118%, 22%) rotate(180deg); opacity: 1; } 95%, 97% { transform: translate(118%, 22%) rotate(180deg); opacity: 0; } 98% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes copycat-slip-pie { 0%, 42% { transform: none; opacity: 1; } 48%, 92% { transform: scale(1.6, .4); opacity: .95; } 97% { opacity: 0; transform: none; } 100% { opacity: 1; } }
-/* The pie lies on his left: beside the arrow, the sign stands on the left too, so that it never hides him. Upright there is no room for that. */
-@media (orientation: landscape) { .marker.lamp.right:has(:is(.s-copycat-leadleft, .s-copycat-otherleft).shown) .lamp-sign { left: calc(var(--u) * -22); top: calc(var(--u) * -15); transform-origin: 100% 60%; } }
+/* The pie lies on his left: the sign hangs on the left of the arrow too, so that it never hides him. On a phone held upright the whole stage is turned and just as wide. Only in an upright window with a mouse there is no room. */
+.stage:not(.upright) .marker.lamp:has(:is(.s-copycat-leadleft, .s-copycat-otherleft).shown) .lamp-sign { left: calc(var(--u) * -22); top: calc(var(--u) * -15); transform-origin: 100% 60%; }
+/* And on the right of the arrow when the pie lies on his right. */
+.stage:not(.upright) .marker.lamp.left:has(:is(.s-copycat-lead, .s-copycat-other).shown) .lamp-sign { left: calc(var(--u) * 5); transform-origin: 0 60%; }
+/* The footprints lie right before the pie. So this sign hangs low beside its arrow, and the pie and he are free. */
+.marker.lamp:has(.s-copycat-stand.shown) .lamp-sign { left: calc(var(--u) * 5); top: calc(var(--u) * -9); transform-origin: 0 50%; }
+.marker.lamp.left:has(.s-copycat-stand.shown) .lamp-sign, .stage:not(.upright) .marker.lamp:has(.s-copycat-stand.shown) .lamp-sign { left: calc(var(--u) * -22); transform-origin: 100% 50%; }
 /* His power. */
 .p-copycat { --hit: .8s; } .p-copycat .me { width: 48%; } .p-copycat .bad { width: 26%; } .p-copycat .b0 { left: 46%; top: 0; } .p-copycat .b1 { left: 76%; top: 16%; --hit: 1.05s; } .p-copycat .b2 { left: 64%; top: 60%; --hit: 1.3s; }
 .p-copycat .glass { width: 22%; left: 32%; top: 34%; z-index: 3; animation: copycat-glass var(--t) linear infinite; } .p-copycat .twin { width: 34%; left: 26%; top: 34%; z-index: 4; animation: copycat-twin var(--t) linear infinite; }

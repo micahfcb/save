@@ -13,6 +13,8 @@ import { clock } from "./clock.ts";
 import { digger } from "./digger.ts";
 import { crest } from "./crest.ts";
 import { copycat } from "./copycat.ts";
+import { nugget } from "./nugget.ts";
+import { splash } from "./splash.ts";
 import { swinger } from "./swinger.ts";
 
 export const BOSS_SIGNS: Partial<Record<BossId, BossSigns>> = {
@@ -28,5 +30,7 @@ export const BOSS_SIGNS: Partial<Record<BossId, BossSigns>> = {
   digger,
   crest,
   copycat,
+  nugget,
+  splash,
   swinger,
 };

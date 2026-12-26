@@ -13,7 +13,7 @@ export const copycat: BossSigns = {
     leadleft: { line: "Into the pie!", sign: "leadleft", high: 2.4, arrow: "copycat-pie", hand: "stick", done: ["splat"] },
     otherleft: { line: "Other way round!", sign: "otherleft", high: 2.4, arrow: "copycat-pie", hand: "stick", done: ["splat"] },
     // The footprints shine on the floor.
-    stand: { line: "Stand here!", sign: "stand", high: 1.6, low: true, arrow: "marker", hand: "stick", done: ["splat"] },
+    stand: { line: "Stand here!", sign: "stand", high: 0.9, low: true, arrow: "marker", hand: "stick", done: ["splat"] },
     creamed: { line: "Kick him now!", sign: "kick", high: 4, arrow: "copycat-cream", hand: "action", done: ["ouch"], lasts: (s) => s.boss?.act === "cream" },
   },
   marks: { of: 4, at: (b) => Math.min(4, 5 - (b.x.left ?? 4)) },

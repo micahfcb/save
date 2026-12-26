@@ -23,4 +23,5 @@ export const ORDER: WorldId[] = [
   "playground",
   "clockwork",
   "mirrors",
+  "pool",
 ];

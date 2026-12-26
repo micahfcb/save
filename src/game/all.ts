@@ -23,5 +23,7 @@ export const HEROES_READY: BossId[] = [
   "digger",
   "crest",
   "copycat",
+  "nugget",
+  "splash",
   "swinger",
 ];

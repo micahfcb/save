@@ -1,0 +1,49 @@
+/* Signs of the pool. He jumps on the pump, and it goes down and up. */
+.story [class*="s-splash-"] .pump { width: 96%; height: 96%; left: 2%; top: 22%; }
+.story [class*="s-splash-"] .me, .story [class*="s-splash-"] .two { width: 54%; height: 54%; left: 23%; top: 4%; }
+.s-splash-pump .pump, .s-splash-fountain .pump { animation: splash-press 2s linear infinite; }
+.s-splash-pump .me, .s-splash-fountain .me { animation: splash-land 2s linear infinite; }
+@keyframes splash-press { 0%, 34% { transform: none; } 40% { transform: translateY(5%) scale(1.06, .84); } 48% { transform: none; } 56% { transform: translateY(5%) scale(1.06, .84); } 64% { transform: none; } 72% { transform: translateY(5%) scale(1.06, .84); } 80%, 100% { transform: none; } }
+@keyframes splash-land { 0% { transform: translate(-90%, -20%); opacity: 0; } 10% { transform: translate(-70%, -30%); opacity: 1; } 24% { transform: translate(-26%, -44%); } 38%, 42% { transform: translateY(12%); } 48% { transform: translateY(-3%); } 56% { transform: translateY(12%); } 64% { transform: translateY(-3%); } 72% { transform: translateY(12%); } 80%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+.story .s-splash-fountain .pump { width: 70%; height: 70%; left: -4%; top: 40%; } .story .s-splash-fountain .me { width: 42%; height: 42%; left: 10%; top: 24%; }
+.story .s-splash-fountain .wet { width: 78%; height: 78%; left: 32%; top: -8%; transform-origin: 50% 90%; animation: splash-gush 2s linear infinite; }
+@keyframes splash-gush { 0%, 42% { transform: scale(.2, .1); opacity: 0; } 50% { transform: scale(.7, 1.1); opacity: 1; } 58% { transform: scale(1.1, .94); } 66%, 88% { transform: none; opacity: 1; } 100% { transform: scale(1, .1); opacity: 0; } }
+/* The switch: he stays and pumps on, and the friend runs off. */
+.s-splash-stay .pump { animation: splash-press 1.2s linear infinite; }
+.s-splash-stay .me { animation: splash-pumping .6s linear infinite; }
+.story .s-splash-stay .two { left: 34%; top: 30%; animation: splash-off 2.4s linear infinite; }
+@keyframes splash-pumping { 0%, 100% { transform: none; } 50% { transform: translateY(12%); } }
+@keyframes splash-off { 0%, 20% { transform: translate(10%, 0) scale(.3); opacity: 0; } 30% { transform: translate(14%, -8%) scale(1.15); opacity: 1; } 40%, 50% { transform: translate(14%, 0); } 84% { transform: translate(112%, 26%); opacity: 1; } 94%, 100% { transform: translate(126%, 28%); opacity: 0; } }
+/* One pumps already, small and far. The other jumps on the pump that is free. */
+.story .s-splash-second .far { width: 52%; height: 52%; left: -8%; top: 4%; } .story .s-splash-second .me { width: 30%; height: 30%; left: 3%; top: -4%; animation: splash-pumping .6s linear infinite; }
+.story .s-splash-second .pump { width: 80%; height: 80%; left: 26%; top: 34%; animation: splash-press 2s linear infinite; } .story .s-splash-second .two { width: 46%; height: 46%; left: 43%; top: 18%; animation: splash-land 2s linear infinite; }
+/* The one who wants to push the friend off gets a ball. */
+.story .s-splash-guard .him { width: 78%; height: 78%; left: 16%; top: 4%; animation: splash-knock 1.6s linear infinite; }
+.story .s-splash-guard .ball { width: 36%; height: 36%; left: 0; top: 58%; animation: splash-shot 1.6s linear infinite; }
+@keyframes splash-knock { 0%, 36% { transform: none; } 44% { transform: translate(10%, -6%) rotate(20deg) scale(.94, 1.06); } 56% { transform: translate(16%, 2%) rotate(34deg); } 84% { transform: translate(16%, 2%) rotate(30deg); } 100% { transform: none; } }
+@keyframes splash-shot { 0%, 8% { transform: translate(-60%, 40%); opacity: 0; } 12% { opacity: 1; } 38% { transform: translate(70%, -80%) rotate(240deg); opacity: 1; } 58%, 100% { transform: translate(-40%, 30%); opacity: 0; } }
+
+/* The film. One jumps on the left pump: he swells a little. The other one jumps on the right pump: he gets round, whizzes off, falls down flat. The ball, and stars. */
+.lesson .for-splash { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: radial-gradient(ellipse at 50% 80%, #8feff2, #27b9d6 70%, #1c9cc6); }
+.lesson .for-splash .hose { position: absolute; width: 24%; height: 7%; left: 24%; top: 70%; border-radius: 1em; rotate: -9deg; background: repeating-linear-gradient(90deg, #ff8a26 0 12%, #fff6e2 12% 24%); } .lesson .for-splash .hose.right { left: 52%; rotate: 9deg; }
+.lesson .for-splash .pump { width: 31%; height: 62%; left: -1%; top: 47%; } .lesson .for-splash .pump.right { left: 70%; }
+.lesson .for-splash .me { width: 17%; height: 34%; left: 6%; top: 40%; } .lesson .for-splash .two { width: 17%; height: 34%; left: 77%; top: 40%; }
+.lesson .for-splash .him { width: 40%; height: 80%; left: 30%; top: 12%; } .lesson .for-splash .full { width: 46%; height: 92%; left: 27%; top: 0; opacity: 0; } .lesson .for-splash .flat { width: 46%; height: 92%; left: 27%; top: 14%; opacity: 0; }
+.lesson .for-splash .ball { width: 12%; height: 24%; left: 44%; top: 70%; opacity: 0; } .lesson .for-splash .star { width: 9%; height: 18%; left: 38%; top: 22%; opacity: 0; } .lesson .for-splash .star.s2 { left: 53%; }
+.lesson.on .for-splash .me { animation: splash-f-me 6s linear both; } .lesson.on .for-splash .two { animation: splash-f-two 6s linear both; } .lesson.on .for-splash .him { animation: splash-f-him 6s linear both; } .lesson.on .for-splash .full { animation: splash-f-full 6s linear both; } .lesson.on .for-splash .flat { animation: splash-f-flat 6s linear both; } .lesson.on .for-splash .ball { animation: splash-f-ball 6s linear both; } .lesson.on .for-splash .star { animation: splash-f-star 6s linear both; }
+.lesson.on .for-splash .pump { animation: splash-f-press .6s .9s linear 5; } .lesson.on .for-splash .pump.right { animation: splash-f-press .6s 2.1s linear 3; }
+@keyframes splash-f-press { 0%, 100% { transform: none; } 50% { transform: translateY(3%) scale(1.05, .86); } }
+@keyframes splash-f-me { 0% { transform: translate(-110%, 10%); } 8% { transform: translate(-50%, -40%); } 15% { transform: none; } 20% { transform: translateY(10%); } 25% { transform: none; } 30% { transform: translateY(10%); } 35% { transform: none; } 40% { transform: translateY(10%); } 45% { transform: none; } 50% { transform: translateY(10%); } 55%, 100% { transform: none; } }
+@keyframes splash-f-two { 0%, 21% { transform: translate(120%, 10%); } 28% { transform: translate(50%, -40%); } 35% { transform: none; } 40% { transform: translateY(10%); } 45% { transform: none; } 50% { transform: translateY(10%); } 55%, 100% { transform: none; } }
+@keyframes splash-f-him { 0%, 15% { transform: none; opacity: 1; } 22% { transform: scale(1.12, 1.02); } 28% { transform: scale(1.08); } 35% { transform: scale(1.14, 1.06); } 42% { transform: scale(1.2, 1.1); opacity: 1; } 43%, 100% { transform: scale(1.2); opacity: 0; } }
+@keyframes splash-f-full { 0%, 42% { transform: scale(.86); opacity: 0; } 43% { transform: scale(.9); opacity: 1; } 46% { transform: scale(1.1) rotate(-4deg); } 49% { transform: scale(1.06) rotate(4deg); } 52% { transform: scale(1.14) rotate(-3deg); } 56% { transform: translate(-50%, -26%) rotate(-120deg) scale(.86); } 60% { transform: translate(8%, -44%) rotate(-260deg) scale(.72); } 64% { transform: translate(52%, -8%) rotate(-420deg) scale(.6); } 68% { transform: translate(0, -10%) rotate(-640deg) scale(.5); opacity: 1; } 70%, 100% { transform: translate(0, 20%) rotate(-720deg) scale(.4); opacity: 0; } }
+@keyframes splash-f-flat { 0%, 69% { transform: translateY(-20%) scale(.6, .5); opacity: 0; } 70% { opacity: 1; } 72% { transform: scale(1.16, .7); } 75%, 83% { transform: none; } 85% { transform: scale(1.14, .7); } 89% { transform: translateY(-22%) scale(.94, 1.1); } 93%, 100% { transform: none; opacity: 1; } }
+@keyframes splash-f-ball { 0%, 75% { transform: translate(-60%, 130%); opacity: 0; } 76% { opacity: 1; } 84% { transform: translate(20%, -20%) rotate(300deg); opacity: 1; } 92%, 100% { transform: translate(120%, 130%) rotate(500deg); opacity: 0; } }
+@keyframes splash-f-star { 0%, 86% { transform: scale(.2); opacity: 0; } 90% { transform: translateY(-20%) scale(1.2); opacity: 1; } 95%, 100% { transform: none; opacity: 1; } }
+
+/* His power: three balloons in high arcs, each at another one. */
+.p-splash { --hit: .7s; } .p-splash .b0 { left: 46%; top: 2%; --hit: .62s; } .p-splash .b1 { left: 72%; top: 30%; --hit: .74s; } .p-splash .b2 { left: 44%; top: 58%; --hit: .86s; }
+.p-splash .shot { width: 24%; left: 12%; top: 26%; z-index: 2; animation: splash-t0 var(--t) linear infinite; } .p-splash .w1 { animation-name: splash-t1; filter: hue-rotate(150deg); } .p-splash .w2 { animation-name: splash-t2; filter: hue-rotate(270deg); }
+@keyframes splash-t0 { 0%, 11% { transform: scale(.4); opacity: 0; } 13% { transform: none; opacity: 1; } 20% { transform: translate(80%, -110%) rotate(140deg); } 27% { transform: translate(160%, -70%) rotate(260deg); opacity: 1; } 29% { transform: translate(160%, -70%) scale(1.9, .7); opacity: .7; } 33%, 100% { transform: translate(160%, -70%) scale(2.4, .4); opacity: 0; } }
+@keyframes splash-t1 { 0%, 14% { transform: scale(.4); opacity: 0; } 16% { transform: none; opacity: 1; } 24% { transform: translate(130%, -90%) rotate(140deg); } 32% { transform: translate(265%, 40%) rotate(260deg); opacity: 1; } 34% { transform: translate(265%, 40%) scale(1.9, .7); opacity: .7; } 38%, 100% { transform: translate(265%, 40%) scale(2.4, .4); opacity: 0; } }
+@keyframes splash-t2 { 0%, 18% { transform: scale(.4); opacity: 0; } 20% { transform: none; opacity: 1; } 28% { transform: translate(80%, -20%) rotate(140deg); } 37% { transform: translate(150%, 150%) rotate(260deg); opacity: 1; } 39% { transform: translate(150%, 150%) scale(1.9, .7); opacity: .7; } 43%, 100% { transform: translate(150%, 150%) scale(2.4, .4); opacity: 0; } }

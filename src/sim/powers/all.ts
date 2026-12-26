@@ -22,6 +22,8 @@ import { clock } from "./clock.ts";
 import { digger } from "./digger.ts";
 import { crest } from "./crest.ts";
 import { copycat } from "./copycat.ts";
+import { nugget } from "./nugget.ts";
+import { splash } from "./splash.ts";
 import { swinger } from "./swinger.ts";
 
 export const POWERS: Partial<Record<BossId, Power>> = {
@@ -46,5 +48,7 @@ export const POWERS: Partial<Record<BossId, Power>> = {
   digger,
   crest,
   copycat,
+  nugget,
+  splash,
   swinger,
 };

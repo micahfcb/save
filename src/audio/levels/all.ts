@@ -14,6 +14,8 @@ import { clock } from "./clock.ts";
 import { digger } from "./digger.ts";
 import { crest } from "./crest.ts";
 import { copycat } from "./copycat.ts";
+import { nugget } from "./nugget.ts";
+import { splash } from "./splash.ts";
 import { swinger } from "./swinger.ts";
 
 export const LEVEL_SOUNDS: Partial<Record<BossId, LevelSound>> = {
@@ -30,5 +32,7 @@ export const LEVEL_SOUNDS: Partial<Record<BossId, LevelSound>> = {
   digger,
   crest,
   copycat,
+  nugget,
+  splash,
   swinger,
 };

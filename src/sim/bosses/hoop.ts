@@ -490,6 +490,8 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     tell(w, "bend");
   },
   bend(w, b) {
+    // Whoever has come round once with a ball may go anywhere: the arrow over the ring would lead him back behind the hand.
+    if (b.x.block && b.x.held && counts(w, b)) b.x.block = 0;
     if (!b.x.block) face(b, active(w).pos[0], active(w).pos[2], 1.5);
     if (b.t < b.dur) return;
     b.x.teach = 0;
