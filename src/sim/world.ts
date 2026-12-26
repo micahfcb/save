@@ -104,7 +104,7 @@ export type World = {
   /** Clocks and aim of the boss heroes, see powers/. */
   power: PowerMind;
   /** Where the next kick would go. */
-  shot: { heading: number; at: "crook" | "boss" | "prop" | null; /** Who was meant in the last step. See target.ts. */ key: string; /** Since when he is meant. */ since: number };
+  shot: { heading: number; at: "crook" | "boss" | "prop" | null; /** Who was meant in the last step. See target.ts. */ key: string; /** Since when he is meant. */ since: number; /** The spot with `pick` that the thumb chose last, and when. */ picked: string; pickedAt: number };
   /** Seconds left while he bounces the ball on his foot. */
   juggle: number;
   spin: { turned: number; /** It began by holding on after the grab. Letting go too early only ends the spin. */ soft: boolean };

@@ -539,7 +539,7 @@ const choose = (w: World, b: Boss, i: number) => (i === b.x.home ? found(w, b) :
 
 const own = makeSpot(BOSS);
 own.sure = false;
-const spotsOf = Array.from({ length: BOXES }, (_, i) => makeSpot(-2 - i));
+const spotsOf = Array.from({ length: BOXES }, (_, i): Spot => ({ ...makeSpot(-2 - i), pick: true }));
 const some: Spot[] = [];
 const body = makeBulk(0, R);
 const walls = Array.from({ length: BOXES }, () => makeBulk(0, R));
@@ -625,7 +625,9 @@ export const gift: BossRules = {
     if (b.x.seen === w.kick.id || b.x.demo) return null;
     let pos: V3 = b.pos;
     if (INSIDE.has(b.act)) {
-      const i = boxAt(b, (p) => distToLine(p.pos[0], p.pos[2], x, z, tx, tz), R + BALL.r);
+      // The marked one is the one he gets: the ball may brush past its neighbour.
+      const meant = b.act === "guess" && w.kick.at <= -2 ? parts(b)[-2 - w.kick.at] : null;
+      const i = boxAt(b, (p) => (meant && p !== meant ? Infinity : distToLine(p.pos[0], p.pos[2], x, z, tx, tz)), R + BALL.r);
       if (i < 0) return null;
       b.x.seen = w.kick.id;
       if (b.act === "guess") {

@@ -135,3 +135,74 @@ test("his power: a small present flies over a lid and ties up all who stand near
   run(w, 2, (t) => ({ action: t < 0.1 }), () => all.some((c) => c.act === "dizzy"));
   assert.equal(all.filter((c) => c.act === "dizzy").length, PRESENT.many);
 });
+
+/** He stands so far before the row as it is laid out, points at box i with the thumb for `long`, lets go for `wait`, and presses. Which box opens? */
+function points(w: World, i: number, long: number, wait: number, far = 9): number {
+  const b = w.state.boss!;
+  const h = b.x.turn;
+  const a = put(active(w), b.x.midx - Math.sin(h) * far, b.x.midz + Math.cos(h) * far);
+  a.heading = h;
+  run(w, 0.6, { camera: h });
+  run(w, long, () => {
+    const to = Math.atan2(b.parts![i].pos[0] - a.pos[0], a.pos[2] - b.parts![i].pos[2]) - h;
+    return { move: [Math.sin(to), Math.cos(to)], camera: h };
+  });
+  run(w, wait, { camera: h });
+  run(w, 1.5, (t) => ({ action: t < 0.1, camera: h }), () => b.act !== "guess");
+  return b.act === "found" ? b.x.home : b.x.wrong;
+}
+
+test("the thumb chooses the box: pointed at for 0.3 s from the start, it opens, also when the press comes just after the thumb has let go", () => {
+  for (const bossStage of [1, 2, 3] as const)
+    for (const wait of [0, 0.5, 1.2]) {
+      let right = 0;
+      let all = 0;
+      for (let seed = 1; seed <= 4; seed++)
+        for (let i = 0; i < bossStage + 2; i++) {
+          const w = start(bossStage, { seed: seed * 977 });
+          until(w, "guess");
+          right += points(w, i, 0.3, wait) === i ? 1 : 0;
+          all++;
+        }
+      assert.ok(right >= all * 0.98, `${bossStage + 2} boxes, let go for ${wait} s: ${right} of ${all}`);
+    }
+});
+
+test("a box that is too far away gets no kick, and neither does its neighbour", () => {
+  const w = start(3);
+  until(w, "guess");
+  assert.equal(points(w, 4, 0.1, 0.1, 18), -1);
+});
+
+test("long after the thumb has let go the nearest box is meant again", () => {
+  const w = start(3);
+  const b = until(w, "guess");
+  const h = b.x.turn;
+  const far = b.parts!.findIndex((p) => (p as unknown as { slot: number }).slot === 4);
+  const near = b.parts!.findIndex((p) => (p as unknown as { slot: number }).slot === 0);
+  const p = b.parts![near].pos;
+  const a = put(active(w), p[0] - Math.sin(h) * 4, p[2] + Math.cos(h) * 4);
+  const to = Math.atan2(b.parts![far].pos[0] - a.pos[0], a.pos[2] - b.parts![far].pos[2]) - h;
+  run(w, 0.1, { move: [Math.sin(to) * 0.5, Math.cos(to) * 0.5], camera: h });
+  assert.equal(w.state.target, -2 - far);
+  run(w, 0.5, { camera: h });
+  assert.equal(w.state.target, -2 - far);
+  run(w, 1.4, { camera: h });
+  assert.equal(w.state.target, -2 - near);
+});
+
+test("the presents of the waves: of two that giggle the thumb takes the one it points at", () => {
+  const w = createWorld(setup({ world: "snowglobe" }));
+  while (w.state.phase !== "wave") step(w, input());
+  for (const u of units(w)) if (u.side === "crook") { put(u, 19, 14); u.act = "stuck"; u.dur = 99; }
+  const { parts, x } = w.state.idea!;
+  parts!.forEach((_, i) => { x[`in${i}`] = i < 2 ? 1 : 0; });
+  const [p, q] = [parts![0].pos, parts![1].pos];
+  p[0] = -1.5; q[0] = 1.5; p[2] = -3; q[2] = -4;
+  for (const [i, o] of [[0, p], [1, q], [0, p]] as const) {
+    const a = put(active(w), 0, 4);
+    const to = Math.atan2(o[0] - a.pos[0], a.pos[2] - o[2]);
+    run(w, 0.1, { move: [Math.sin(to) * 0.5, Math.cos(to) * 0.5], camera: 0 });
+    assert.equal(w.state.target, -2 - i);
+  }
+});

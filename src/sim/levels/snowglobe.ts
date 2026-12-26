@@ -43,7 +43,7 @@ function open(w: World, i: number, dizzy: boolean): void {
   if (dizzy) makeDizzy(w, u);
 }
 const some: Spot[] = [];
-const spots = PLACES.map((_, i) => makeSpot(-2 - i));
+const spots = PLACES.map((_, i): Spot => ({ ...makeSpot(-2 - i), pick: true }));
 
 const presents: WaveIdea = {
   start(w, wave) {

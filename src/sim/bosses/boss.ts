@@ -2,7 +2,7 @@ import type { Boss, Hint, V3 } from "../../contract.ts";
 import type { Body, World } from "../world.ts";
 
 /** Something that a kick or a bomb can aim at now. `sure`: it would count, so it gets the mark. A turning one has a circle: middle, and radians per second. */
-export type Spot = { id: number; x: number; z: number; vx: number; vz: number; r: number; sure: boolean; cx: number; cz: number; spin: number; /** A bomb flies so far to it, instead of `BOMB.reach`. */ far?: number };
+export type Spot = { id: number; x: number; z: number; vx: number; vz: number; r: number; sure: boolean; cx: number; cz: number; spin: number; /** A bomb flies so far to it, instead of `BOMB.reach`. */ far?: number; /** One of several that look alike, and the player has to say which: the thumb chooses by its direction alone (target.ts). */ pick?: boolean };
 export const makeSpot = (id: number): Spot => ({ id, x: 0, z: 0, vx: 0, vz: 0, r: 1, sure: true, cx: 0, cz: 0, spin: 0 });
 
 /**

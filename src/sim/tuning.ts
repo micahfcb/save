@@ -49,7 +49,7 @@ export const BALL = {
  * Whom an attack means, see target.ts. `cone`: so clearly the stick has to point at somebody, who may be `farther` times as far then.
  * Whoever was meant before counts as nearer (`keep`, `keepNear` metres), and for `stay` seconds nobody takes the mark from him. `danger`: so near an attacker is as important as what the boss needs.
  */
-export const TARGET = { cone: 35 * DEG, keepCone: 50 * DEG, farther: 1.6, keep: 0.8, keepNear: 0.3, stay: 0.4, danger: 6 };
+export const TARGET = { cone: 35 * DEG, keepCone: 50 * DEG, farther: 1.6, keep: 0.8, keepNear: 0.3, stay: 0.4, danger: 6, /** Seconds that a picked one stays meant after the thumb has let go: the press often comes just then. */ picked: 1.5 };
 export const BOMB = { reach: 5, near: 1.5, flight: 0.42, r: 2.4, stick: 3.5, back: 2.2 };
 
 export const SPIN = {

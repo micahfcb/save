@@ -63,6 +63,25 @@ function reaches(w: World, u: Body, how: Reach, x: number, z: number, vx: number
   return true;
 }
 
+/**
+ * Several that look alike stand side by side (`pick`), nearer to each other than the cone is wide. Then only the direction of the thumb chooses, not who is near or
+ * who had the mark. It stays the one for a moment after the thumb has let go, because the press often comes just then. "": he points at none of them.
+ */
+function picked(w: World, u: Body, things: readonly Spot[]): string {
+  const { shot, stick, state } = w;
+  if (stick === null) return state.time - shot.pickedAt < TARGET.picked && things.some((p) => p.pick && `b${p.id}` === shot.picked) ? shot.picked : "";
+  let off = TARGET.cone;
+  shot.picked = "";
+  for (const p of things) {
+    const o = p.pick ? Math.abs(wrap(headingOf(p.x - u.pos[0], p.z - u.pos[2]) - stick)) : Infinity;
+    if (o >= off) continue;
+    off = o;
+    shot.picked = `b${p.id}`;
+    shot.pickedAt = state.time;
+  }
+  return shot.picked;
+}
+
 /** Fills `target`, `prop` and `shot` for the played hero. */
 export function findTarget(w: World, u: Body, how: Reach): void {
   const s = w.state;
@@ -101,7 +120,10 @@ export function findTarget(w: World, u: Body, how: Reach): void {
   }
   const things = thingsOf(w)?.spots?.(w);
   if (things) {
+    const pick = picked(w, u, things);
     for (const p of things) {
+      // He has said which one. Then no other one of them is meant, also when his is too far away: better no kick than the wrong one.
+      if (pick !== "" && p.pick && `b${p.id}` !== pick) continue;
       if (!reaches(w, u, how, p.x, p.z, p.vx, p.vz, how.ground ? p.r : 0, 9, p, how.ground ? how.range : Math.max(how.range, p.far ?? 0))) continue;
       // A bomb does not mind a boss who shows no soft place.
       offer(`b${p.id}`, p.id, null, "boss", ORDER.any, p.sure || !how.ground);
