@@ -64,21 +64,37 @@ function room(w: World, a: Body, b: Body): number {
   return (a.id === w.state.active || b.id === w.state.active) && a.act !== "turned" && b.act !== "turned" ? 1.9 : 1.1;
 }
 
+const moved = (u: Body) => u.act === "carried" || u.act === "flying" || u.act === "jailed" || u.act === "catchAndSlam";
+/** The places of all bodies in one row, in step with `pos`. Every pair is looked at in every step, and almost all are far apart: this loop was 40% of the cost of the rules. */
+let xs = new Float64Array(64), zs = new Float64Array(64);
+
 /** Keeps bodies apart. The played hero is never pushed: others make room. */
 export function spread(w: World): void {
   // Those who come out of the jail walk through the door, and nobody pushes them back in.
   if (w.state.phase === "release") return;
   const list = units(w);
-  for (let i = 0; i < list.length; i++) {
-    const a = list[i];
-    if (a.act === "carried" || a.act === "flying" || a.act === "jailed" || a.act === "catchAndSlam") continue;
-    for (let j = i + 1; j < list.length; j++) {
-      const b = list[j];
-      const dx = b.pos[0] - a.pos[0];
-      if (dx > WIDE || dx < -WIDE) continue;
-      const dz = b.pos[2] - a.pos[2];
+  const n = list.length;
+  if (n > xs.length) {
+    xs = new Float64Array(n * 2);
+    zs = new Float64Array(n * 2);
+  }
+  // Whoever somebody else moves is nowhere for the others.
+  for (let i = 0; i < n; i++) {
+    const u = list[i];
+    xs[i] = moved(u) ? NaN : u.pos[0];
+    zs[i] = u.pos[2];
+  }
+  for (let i = 0; i < n; i++) {
+    let x = xs[i];
+    let z = zs[i];
+    if (x !== x) continue;
+    for (let j = i + 1; j < n; j++) {
+      const dx = xs[j] - x;
+      if (!(dx <= WIDE && dx >= -WIDE)) continue;
+      const dz = zs[j] - z;
       if (dz > WIDE || dz < -WIDE) continue;
-      if (b.act === "carried" || b.act === "flying" || b.act === "jailed" || b.act === "catchAndSlam") continue;
+      const a = list[i];
+      const b = list[j];
       const min = room(w, a, b);
       const d = hyp(dx, dz);
       if (d >= min) continue;
@@ -91,6 +107,10 @@ export function spread(w: World): void {
       const push = d < 1.1 ? (min > 1.1 ? 1.1 + 0.04 - d : min - d) * 0.25 : (min - d) * 0.03;
       nudge(w, a, -nx * push * (fixA ? 0 : fixB ? 2 : 1), -nz * push * (fixA ? 0 : fixB ? 2 : 1));
       nudge(w, b, nx * push * (fixB ? 0 : fixA ? 2 : 1), nz * push * (fixB ? 0 : fixA ? 2 : 1));
+      x = xs[i] = a.pos[0];
+      z = zs[i] = a.pos[2];
+      xs[j] = b.pos[0];
+      zs[j] = b.pos[2];
     }
   }
 }

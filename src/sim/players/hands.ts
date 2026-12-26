@@ -5,8 +5,8 @@ import { createField, type Field } from "../field.ts";
 import { cast, createGround, pose, type Ground } from "../ground.ts";
 import { createRnd } from "../rng.ts";
 import { POWERS } from "../powers/index.ts";
-import { FIGHTS, nextLetter } from "./fights.ts";
-import { WORLDS } from "../../worlds/index.ts";
+import { fightOf, nextLetter } from "./fights.ts";
+import { WORLDS } from "../../worlds/all.ts";
 
 /** A scripted player. He sees only the state that the picture shows, and moves the same stick and buttons as a child. */
 export type Player = (s: GameState, camera: number) => Input;
@@ -255,7 +255,7 @@ export function hands(style: Style, seed: number): Player {
 
     if (s.phase === "boss" || s.phase === "bossIntro") {
       bossTime += DT;
-      FIGHTS[spec.boss]?.({ style, s, a, input, props: spec.props, now, knows: bossTime > style.learn, dist, go, goTo, press, noticed, shootAt, swap, memo, last, tab: () => tab(s) });
+      fightOf(spec.boss)?.({ style, s, a, input, props: spec.props, now, knows: bossTime > style.learn, dist, go, goTo, press, noticed, shootAt, swap, memo, last, tab: () => tab(s) });
     }
     else if (s.phase === "wave") wave(s, a);
     input.action = down;

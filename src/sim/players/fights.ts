@@ -350,4 +350,5 @@ function scribble(k: Kit): void {
 }
 
 /** The first nine are above. Everybody after them has a file of his own: `fights/<boss>.ts`. */
-export const FIGHTS: Partial<Record<BossId, Fight>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon, scribble, ...OWN_FIGHTS };
+const FIRST: Partial<Record<BossId, Fight>> = { ghost, word, pitch, robot, sock, octopus, vacuum, dragon, scribble };
+export const fightOf = (boss: BossId): Fight | undefined => OWN_FIGHTS[boss] ?? FIRST[boss];

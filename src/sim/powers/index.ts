@@ -20,8 +20,6 @@ import { spill } from "./sock.ts";
  */
 export { POWERS };
 export const powerOf = (u: Body): Power | undefined => (u.side === "hero" ? POWERS[u.kind as BossId] : undefined);
-/** Every kind that can be in a team now. */
-export const STARS: StarKind[] = ["lamine", "sprinkle", ...(Object.keys(POWERS) as BossId[])];
 
 /** Whom a shot has caught, and who has no other hold. */
 const heldBy = (w: World, s: Shot): Body[] => (POWERS[s.kind]!.holds && s.units ? s.units.map((id) => w.byId.get(id)!) : []);

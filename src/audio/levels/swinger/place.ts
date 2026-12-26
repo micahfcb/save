@@ -32,6 +32,10 @@ export const world: WorldSound = {
   air(d) { d.bed("playground", 1); },
   tell(d, e, s) {
     if (inCrowd(e, s)) return true;
+    if (e.type === "boss" && !s.boss) { // the empty tyre in the waves
+      if (e.what === "push") { d.say("tyre.pushed", "reward", { from: e.pos }); d.notes("climbbars", [72, 76, 79], 0.07, { gain: 0.8, delay: 0.05 }); } else if (e.what === "early") d.say("tyre.wobbles", "action", { from: e.pos }); else d.say("tyre.bounce", "reward", { from: e.pos, gain: 0.7 });
+      return true;
+    }
     if (e.type !== "bounce") return false;
     d.say("tyre.bounce", "reward", { from: e.pos }); d.notes("climbbars", [72, 76, 84], 0.05, { gain: 0.8 }); return true;
   },

@@ -4,6 +4,7 @@ import { drops, drum, figure, ground, sing, stab, tune } from "../../music/score
 import { inCrowd } from "../../worlds/moment.ts";
 import { danger, some, waves } from "../kit.ts";
 
+const MAGNET = new Set(["feel", "press", "clamp", "clang"]);
 /** The building site: one sings, all answer, and the hammers fall on two and four. A tuba carries planks, a saw sings when nobody looks. 106, and it rolls like a wheelbarrow. */
 export const world: WorldSound = {
   pack: "world.building",
@@ -29,9 +30,19 @@ export const world: WorldSound = {
       { inst: "plankbass", gain: 0.65, on: danger, play: figure("0.0.a.a.", 48, 0.3) }, // the ground shakes a little
     ],
   },
-  air(d) { d.bed("building", 1); },
+  air(d, s) { // the magnet is the same thing in the waves and at the boss
+    const m = (s.boss?.parts ?? s.idea?.parts)?.find((p) => p.id === "magnet"), low = m ? Math.max(0, 1 - m.pos[1] / 6) : 0;
+    d.bed("building", 1); d.bed("magnet.hums", m?.act === "feel" ? 1 : 0, m?.pos, 1 + 0.12 * Math.min(1, (m?.t ?? 0) / 2)); d.bed("magnet.winds", m?.act === "up" ? 1 : 0, m?.pos, 1.15 - 0.3 * low);
+  },
   tell(d, e, s) {
     if (inCrowd(e, s)) return true;
+    if (e.type === "boss" && MAGNET.has(e.what)) {
+      if (e.what === "feel") d.notes("scaffold", [79, 84], 0.08, { gain: 0.8 }); // now!
+      else if (e.what === "press") d.say("pedal.down", "action", { from: e.pos });
+      else if (e.what === "clamp") { d.say("magnet.clamps", "reward", { from: e.pos }); d.notes("scaffold", [72, 79, 84], 0.06, { gain: 0.8, delay: 0.1 }); }
+      else d.say("magnet.clang", "action", { from: e.pos });
+      return true;
+    }
     if (e.type !== "bounce") return false;
     d.say("sand.bounce", "reward", { from: e.pos }); d.notes("scaffold", [72, 79, 84], 0.05, { gain: 0.8 }); return true;
   },

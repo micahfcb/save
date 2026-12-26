@@ -132,9 +132,10 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
   /** Gilded frames of this picture so far. */
   let gilt = 0;
   const loaded = new Map<WorldId, Promise<void>>();
+  /** A frame that does not come leaves its picture bare, and is asked for again the next time. */
   const bring = (w: WorldId): Promise<void> => {
     const mesh = special.get(w); if (!mesh) return Promise.resolve(); let p = loaded.get(w);
-    if (!p) loaded.set(w, p = loadFrame(w).then((g) => { if (gone || !loaded.has(w)) { g.dispose(); return; } mesh.geometry.dispose(); mesh.geometry = g; }, (e) => { loaded.delete(w); throw e; })); return p;
+    if (!p) loaded.set(w, p = loadFrame(w).then((g) => { if (gone || !loaded.has(w)) { g.dispose(); return; } mesh.geometry.dispose(); mesh.geometry = g; }, (e) => { loaded.delete(w); console.warn(`The frame of ${w} did not come`, e); })); return p;
   };
   /** The own frames near a place come, and those far away go. */
   function around(place: number): Promise<unknown> {

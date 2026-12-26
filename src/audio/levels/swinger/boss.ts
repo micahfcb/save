@@ -23,23 +23,34 @@ export const boss: BossSound = {
       { inst: "climbbars", gain: 0.6, on: open, play: figure("3.2.1.0.", 81, 0.5) },
     ],
   },
-  cues: {},
-  warn: () => null, // his dangers follow with his rules
-  air(d, b) { d.bed("swinger.stands", b.act === "still" ? 1 : 0, b.pos); d.bed("swinger.sways", b.act === "woozy" || b.act === "dizzy" ? 1 : 0, b.pos, b.act === "dizzy" ? 0.85 : 1); },
+  cues: { "warn.rope": 1.9, "warn.chest": 2 },
+  warn: (b, w) => (w.id === b.x.m0 ? (b.act === "look" ? "warn.chest" : "warn.rope") : null),
+  air(d, b) { d.bed("swinger.stands", b.act === "hang" && !b.x.m0 ? 1 : 0, b.pos); d.bed("swinger.knotted", b.act === "knot" ? 1 : 0, b.pos); d.bed("swinger.sways", b.act === "dizzy" ? 1 : 0, b.pos, 0.85); },
   act(d, act, b, at) {
     const own = (name: string, more = {}) => d.say(name, "crook", { from: at, ...more }), good = (name: string, more = {}) => d.say(name, "reward", { from: at, ...more }), says = (name: string, delay = 0) => d.say(`oogie.${name}`, "voice", { from: b.pos, delay });
     if (act === "enter" || act === "rise") { if (d.seldom("swinger.comes", 2)) { own("swinger.comes"); says("tada", 1.2); } }
-    else if (act === "laugh") says("haha", 0.1);
+    else if (act === "push") { const n = Math.min(3, b.x.up); good("swinger.pushed", { rate: 0.92 + 0.08 * n }); d.notes("climbbars", [72, 76, 79].map((m) => m + 3 * (n - 1)), 0.07, { gain: 0.9, delay: 0.05 }); }
+    else if (act === "whee") says("fly", 0.1);
+    else if (act === "swoosh") own("swinger.swoosh");
+    else if (act === "round") own("swinger.round");
+    else if (act === "hop") own("swinger.hop");
+    else if (act === "leap") own("swinger.leap");
+    else if (act === "flop") own("swinger.flop");
+    else if (act === "climb") own("swinger.climb");
+    else if (act === "lower") says("haha", 0.2);
+    else if (act === "against" || act === "early" || act === "pat") { own("swinger.pat"); if (d.seldom("oogie.laughs", 4)) says("haha", 0.15); }
+    else if (act === "whirl") { own("swinger.whirl"); says("haha", 0.5); }
+    else if (act === "over") { d.hush(9, 1.4); good("swinger.over"); }
+    else if (act === "knot") { d.notes("climbbars", [79, 84], 0.09, { gain: 0.8 }); says("what", 0.1); } // now!
     else if (act === "hurt") { // each stage is a step up, and the last one has the cymbal
       const up = 3 * (Math.min(3, b.stage) - 1); d.hush(11, 1); good("swinger.hit"); d.notes("climbbars", [72, 76, 79, 84].map((m) => m + up), 0.07, { gain: 0.9, delay: 0.1 }); d.notes("gymhorn", [60, 64, 67, 72], 0.012, { gain: 0.6, delay: 0.12, length: 0.6 }); if (b.stage >= 3) d.say("cymbal", "reward", { delay: 0.1, gain: 0.7 }); says("ohno", 0.45);
     }
-    else if (act === "roll") own("swinger.rolls");
+    else if (act === "free") says("aha", 0.1);
     else if (act === "full") says("woozy", 0.1);
-    else if (act === "wake") says("aha");
-    else if (act === "pat") { own("swinger.pat"); if (d.seldom("oogie.what", 4)) says("what", 0.15); }
-    else if (act === "chat") says("chat");
+    else if (act === "wake") says("uhoh");
+    else if (act === "chat" && b.act === "swoosh") says("chat");
   },
   voice(d, why, _id, _b, at) { if (why !== "hurt") d.say(why === "fly" ? "oogie.fly" : "oogie.small", "voice", { from: at, delay: why === "fly" ? 0.1 : 0.5, rate: 1.25 }); },
-  open: (b) => ["woozy", "hit", "dizzy", "carried"].includes(b.act),
+  open: (b) => ["knot", "hit", "dizzy", "carried"].includes(b.act),
   over: () => true, // he goes to jail only once
 };

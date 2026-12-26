@@ -8,6 +8,11 @@ import { spider } from "./spider.ts";
 import { lacabaca } from "./lacabaca.ts";
 import { gift } from "./gift.ts";
 import { turbo } from "./turbo.ts";
+import { clock } from "./clock.ts";
+import { digger } from "./digger.ts";
+import { crest } from "./crest.ts";
+import { copycat } from "./copycat.ts";
+import { swinger } from "./swinger.ts";
 
 export const OWN_FIGHTS: Partial<Record<BossId, Fight>> = {
   plop,
@@ -17,4 +22,9 @@ export const OWN_FIGHTS: Partial<Record<BossId, Fight>> = {
   lacabaca,
   gift,
   turbo,
+  clock,
+  digger,
+  crest,
+  copycat,
+  swinger,
 };

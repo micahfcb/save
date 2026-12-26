@@ -114,7 +114,7 @@ const new4 = new Matrix4();
 export const view: BossView = {
   tall: true, wide: 0.6, slim: { back: 2.4, lean: 0.35 },
   // The show: he falls down, two boxes beside him, they change places, and the partner kicks the right one.
-  stage: { at: [0, 1.75, -6.8], headings: [0, 0.3, -0.3, 0.55, -0.55], keep: [[-3.5, 0, -6], [0, 0, -5.6], [3.5, 0, -6]], climb: 0.12, fit: [11.6, 7], go: 0.9, back: 0.9, until: 6.3, face: true },
+  stage: { at: [1.4, 1.75, -6.8], headings: [0, 0.3, -0.3, 0.55, -0.55], keep: [[-3.5, 0, -6], [0, 0, -5.6], [3.5, 0, -6]], climb: 0.12, fit: [14.6, 8], go: 0.9, back: 0.9, until: 6.3, face: true },
   // The whole row is in view, and the camera stands still, or nobody could keep an eye on him.
-  sheet(b, _hero, upright) { const x = b.x; if (x.demo || !(INSIDE.has(b.act) || b.act === "call" || b.act === "shut")) return null; const more = (x.n - 3) / 2; return { turn: x.turn, back: upright ? 5.5 + 5 * more : 2.2 + 2 * more, climb: 0.10 + 0.05 * more, at: [x.midx, x.midz], lean: upright ? 0.5 : 0.36, most: 5 }; },
+  sheet(b, _hero, upright) { const x = b.x; if (x.demo || !(INSIDE.has(b.act) || b.act === "call" || b.act === "shut")) return null; const more = (x.n - 3) / 2, /** A little to the right, so the row stands left of the thumb buttons. */ aside = 2.2 + 1.2 * more; return { turn: x.turn, back: upright ? 5.5 + 5 * more : 2.2 + 2 * more, climb: 0.10 + 0.05 * more, at: upright ? [x.midx, x.midz] : [x.midx + Math.cos(x.turn) * aside, x.midz + Math.sin(x.turn) * aside], lean: upright ? 0.5 : 0.36, most: 5 }; },
 };

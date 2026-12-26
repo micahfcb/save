@@ -8,13 +8,15 @@ import { ahead, busy, landed, shoot, turnInto, type Power } from "./shared.ts";
 
 /**
  * He beeps, and a road of notes rolls out before him.
- * `road` 0.7: its front `pos` runs 9 m along `heading`, half as wide as r. Up to four whom it meets are carried along with it, also with a lid. `units` = they, act "carried".
+ * `road` 0.55: its front `pos` runs 9 m along `heading`, r to each side. Up to four whom it meets are carried along with it, also with a lid. `units` = they, act "carried".
  * `drop` 0.45: at its end they tumble off, dizzy, within 1 m of `pos`. A wall ends it earlier.
  */
 const FAR = 9;
-const TIME = 0.7;
+const TIME = 0.55;
 const SPEED = FAR / TIME;
-const HALF = 1.15;
+const HALF = 1.6;
+/** Thinner than he is: beside a wall he would stand in it, and the road would end where it begins. */
+const THIN = 0.25;
 const MOST = 4;
 
 export const lacabaca: Power = {
@@ -39,7 +41,7 @@ export const lacabaca: Power = {
     const dz = dirZ(s.heading);
     const x = s.pos[0];
     const z = s.pos[2];
-    const go = cast(w.ground, x, z, dx, dz, SPEED * STEP, 0.6, "ball");
+    const go = cast(w.ground, x, z, dx, dz, SPEED * STEP, THIN, "ball");
     s.pos[0] += dx * go;
     s.pos[2] += dz * go;
     s.gone += go;

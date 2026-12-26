@@ -42,7 +42,7 @@ It is a static site: Vite, React for the screens, three.js for the picture. Ther
 ```sh
 npm install
 npm run dev      # then open the address that it prints
-npm test
+npm test         # what has passed with the same content is not run again. All of it: npm test -- --fresh
 npm run build    # checks the types and writes docs/
 ```
 

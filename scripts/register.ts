@@ -4,10 +4,10 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { NAMES } from "../src/names.ts";
 
-const root = join(import.meta.dirname, ".."), contract = readFileSync(join(root, "src/contract.ts"), "utf8");
-const idsOf = (type: string): string[] => [...(new RegExp(`export type ${type} =([^;]+);`).exec(contract)?.[1] ?? "").matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
-const ids = { WorldId: idsOf("WorldId"), BossId: idsOf("BossId") };
+const root = join(import.meta.dirname, "..");
+const ids = { WorldId: NAMES.map((n): string => n[0]), BossId: NAMES.map((n): string => n[1]) };
 const HEAD = "/** Written by scripts/register.ts from the files in this folder. Do not edit it: run `npm run register`. */\n";
 
 type Table = { dir: string; by: keyof typeof ids; name: string; /** Type of an entry, and the file that has it. */ type: string; from: string; /** Large: the built game loads each one with its level (`rulesLater` in vite.config.ts), through a function of this name. */ later?: string };

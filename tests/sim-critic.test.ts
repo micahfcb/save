@@ -8,9 +8,10 @@ import { createWorld, step } from "../src/sim/index.ts";
 import { hyp } from "../src/sim/math.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run as play } from "../src/sim/players/run.ts";
-import { WORLDS } from "../src/worlds/index.ts";
+import { WORLDS } from "../src/worlds/all.ts";
 import type { World } from "../src/sim/world.ts";
-import { READY, active, input, put, roundsOf, run, setup, units } from "./help/sim.ts";
+import { READY } from "./help/ready.ts";
+import { active, input, put, roundsOf, run, setup, units } from "./help/sim.ts";
 
 const PALS = Object.fromEntries(READY.map((w) => [w, { painting: 3, comic: 18, popup: 33 }[w as "painting"] ?? 42])) as Record<WorldId, number>;
 

@@ -17,7 +17,8 @@ const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), soft = (
 const SNAP = new Set(["gulp", "spit", "burp", "pop", "enter"]);
 bossSize.blackhole = { shade: 1.55, high: 3.35, wide: 1.1 };
 /** The entrance: he comes out of a dot, and three planets fly into his mouth. */
-export const view: BossView = { stage: { at: [0, 2.35, -1.4], headings: [0, 0.35, -0.35, 0.7, -0.7], keep: [[0, 0, -3], [0, 0, -2], [0, 0, 0]], climb: 0.02, fit: [10.4, 7.4], go: 1.1, back: 1.2, until: 6.2, near: 2 } };
+/** One step back in his fight: the planets beside a hero who stands right before him stay in the picture. */
+export const view: BossView = { wide: 1.8, stage: { at: [0, 2.35, -1.4], headings: [0, 0.35, -0.35, 0.7, -0.7], keep: [[0, 0, -3], [0, 0, -2], [0, 0, 0]], climb: 0.02, fit: [10.4, 7.4], go: 1.1, back: 1.2, until: 6.2, near: 2 } };
 export const blackholeStats = { calls: 0, triangles: 0 };
 
 export function createBlackhole(): ScenePart {

@@ -258,6 +258,21 @@ test("his power as a hero: a road of notes takes up to four along and drops them
   assert.equal(five.filter((c) => c.act === "dizzy").length, 4);
 });
 
+test("his road also rolls out when he touches a wall, and takes a whole group", () => {
+  const w = stage(0, 8, { world: "songland", team: ["lacabaca", "lamine"] } as object);
+  if (active(w).kind !== "lacabaca") step(w, input({ swap: true }));
+  run(w, 1.2);
+  // As near to the wall of chimes as he can stand.
+  const wall = w.spec.solids.find((s) => s.id === "chime-1")!;
+  const h = put(active(w), wall.pos[0], wall.pos[2] + 1.45);
+  h.heading = Math.PI / 2;
+  const three = [-0.4, 0.2, 0.8].map((side, i) => crook(w, "sneak", h.pos[0] + 3 + i * 0.7, h.pos[2] + side));
+  // One step, so that somebody is marked: without a marked one the button kicks.
+  step(w, input());
+  run(w, 1.4, (t) => ({ action: t < 0.1 }));
+  assert.equal(three.filter((c) => c.act === "dizzy").length, 3);
+});
+
 test("beginners and average players win, and nobody wins without a thought", () => {
   for (const [who, least, most] of [["beginner", 40, 40], ["average", 40, 40], ["slow", 38, 40], ["masher", 0, 0], ["tapper", 0, 0], ["circler", 0, 0], ["none", 0, 0], ["holder", 0, 0]] as const) {
     let won = 0;

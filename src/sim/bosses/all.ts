@@ -17,6 +17,11 @@ import { spider } from "./spider.ts";
 import { lacabaca } from "./lacabaca.ts";
 import { gift } from "./gift.ts";
 import { turbo } from "./turbo.ts";
+import { clock } from "./clock.ts";
+import { digger } from "./digger.ts";
+import { crest } from "./crest.ts";
+import { copycat } from "./copycat.ts";
+import { swinger } from "./swinger.ts";
 
 export const BOSSES: Partial<Record<BossId, BossRules>> = {
   ghost,
@@ -35,6 +40,11 @@ export const BOSSES: Partial<Record<BossId, BossRules>> = {
   lacabaca,
   gift,
   turbo,
+  clock,
+  digger,
+  crest,
+  copycat,
+  swinger,
 };
 /** Here everything is there already. In the built game this gets the file of one of them. */
 export const loadRules = async (_id: BossId): Promise<void> => {};

@@ -36,9 +36,10 @@ export type Bulbs = { meshes: Mesh[]; frame(dt: number, state: GameState, events
 export function createBulbs(low: boolean): Bulbs {
   const specs = BULBS, plugs = PLUGS, n = specs.length, uniforms = { ...look }, made: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T): T => { made.push(x); return x; };
   const cap = many(keep(buildCap(low)), n, ["aAt", "aHow"]), sewn = new Sewing(); sewn.lathe(GLASS, low ? 18 : 28, { is: 0, dye: [1, 1, 1] }); const glass = many(keep(sewn.done()), n, ["aAt", "aHow"]);
-  const capMaterial = keep(new ShaderMaterial({ name: "bulb cap", uniforms, side: 2, vertexShader: `${SHADE}\n${PLACE}\nattribute vec4 aTint; attribute vec2 aKind; varying vec3 vW, vN, vC; varying float vOn, vWire;
-    void main() { vec3 p = aKind.x > 1.5 && aAt.w > 0. ? vec3(0.) : put(position); vW = p + aAt.xyz; vN = normal; vN.y *= aAt.w; vC = aTint.rgb; vOn = aHow.x; vWire = step(.5, aKind.x) * step(aKind.x, 1.5); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`, fragmentShader: `#define SHADE_FRAGMENT\n${SHADE}\n${CITY}\nvarying vec3 vW, vN, vC; varying float vOn, vWire;
-    void main() { shadeSee(vW); vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.) n = -n; vec3 back = reflect(-v, n); vec3 c = vC * shadeLight(vW, n) + (cityGlow(back) * .35 + .5 * uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), 40.)) * vC; c += vC * vec3(1.5, .95, .35) * vOn * .7; c = mix(c, mix(vec3(.30, .24, .26), vec3(4.6, 3.3, 1.5), vOn), vWire);
+  const capMaterial = keep(new ShaderMaterial({ name: "bulb cap", uniforms, side: 2, vertexShader: `${SHADE}\n${PLACE}\nattribute vec4 aTint; attribute vec2 aKind; varying vec3 vW, vN, vC; varying float vOn, vWire, vIn;
+    void main() { vIn = step(.52, position.y) * step(aKind.x, 1.5); vec3 p = aKind.x > 1.5 && aAt.w > 0. ? vec3(0.) : put(position); vW = p + aAt.xyz; vN = normal; vN.y *= aAt.w; vC = aTint.rgb; vOn = aHow.x; vWire = step(.5, aKind.x) * step(aKind.x, 1.5); gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`, fragmentShader: `#define SHADE_FRAGMENT\n${SHADE}\n${CITY}\nvarying vec3 vW, vN, vC; varying float vOn, vWire, vIn;
+    // The stem and the wire go together with the glass, or they stay as grey sticks before the hero.
+    void main() { shadeSee(vW); if (vIn > .5 && smoothstep(7., 11., distance(vW, cameraPosition)) < shadeGrain(gl_FragCoord.xy) * .98 + .01) discard; vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.) n = -n; vec3 back = reflect(-v, n); vec3 c = vC * shadeLight(vW, n) + (cityGlow(back) * .35 + .5 * uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), 40.)) * vC; c += vC * vec3(1.5, .95, .35) * vOn * .7; c = mix(c, mix(vec3(.30, .24, .26), vec3(4.6, 3.3, 1.5), vOn), vWire);
       gl_FragColor = vec4(shadeFinish(c, vW), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -47,7 +48,7 @@ export function createBulbs(low: boolean): Bulbs {
     void main() { vec3 p = put(position); vW = p + aAt.xyz; vN = normal; vN.y *= aAt.w; vHow = aHow; vUp = position.y; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`, fragmentShader: `#define SHADE_FRAGMENT\n${SHADE}\n${CITY}\nvarying vec3 vW, vN; varying vec4 vHow; varying float vUp;
     void main() { shadeSee(vW); vec3 n = normalize(vN), v = normalize(cameraPosition - vW), back = reflect(-v, n); float f = max(dot(n, v), 0.), edge = pow(1. - f, 2.4), on = vHow.x;
       // Smoked glass while it is dark: the town lies on its edge, one window of light on its shoulder, and gold from inside when it burns.
-      vec3 town = cityGlow(back) * 1.2 + vec3(.10, .12, .20); float spot = smoothstep(.955, .975, dot(n, normalize(v + vec3(-.55, .75, 0.)))); vec3 c = mix(vec3(.050, .055, .14), town * .75, edge * .8) + vec3(1.1, 1.2, 1.35) * spot * .8; float a = min(1., edge * .45 + .46 + spot * .5);
+      vec3 town = cityGlow(back) * 1.2 + vec3(.10, .12, .20); float spot = smoothstep(.955, .975, dot(n, normalize(v + vec3(-.55, .75, 0.)))) * smoothstep(7., 11., distance(vW, cameraPosition)); vec3 c = mix(vec3(.050, .055, .14), town * .75, edge * .8) + vec3(1.1, 1.2, 1.35) * spot * .8; float a = min(1., edge * .45 + .46 + spot * .5);
       vec3 gold = mix(vec3(1.9, .92, .10), vec3(2.9, 2.15, .75), f * f); c = mix(c, gold * (.62 + .85 * f), on * .92); a = mix(a, .84, on);
       // It is wanted and dark: a slow cyan breath on the edge.
       c += vec3(.12, .75, 1.) * edge * vHow.w * (1. - on);

@@ -669,7 +669,9 @@ function hitLetter(w: World, i: number): void {
   say(w, { type: "dizzy", unit: idOf(i), pos: at(l.pos) });
 }
 
-const spots: Spot[] = NAMES.map((_, i) => makeSpot(idOf(i)));
+/** Of letters that stand side by side the thumb takes the one it points at. */
+const spots = NAMES.map((_, i): Spot => ({ ...makeSpot(idOf(i)), pick: true }));
+const nose = makeSpot(-1);
 const none: Spot[] = [];
 const some: Spot[] = [];
 /** In the word they are a wall with a nose. On his own each one is round. */
@@ -723,8 +725,7 @@ export const word: BossRules = {
     if (b.x.jailed || b.act === "call" || b.act === "rise" || b.act === "sneeze") return none;
     const a = active(w);
     if (together(b)) {
-      const s = spots[0];
-      s.id = -1;
+      const s = nose;
       s.x = b.pos[0];
       s.z = b.pos[2];
       s.vx = b.vel[0];

@@ -8,7 +8,7 @@ import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera, run as play } from "../src/sim/players/run.ts";
 import { MOST } from "../src/sim/trail.ts";
 import type { World } from "../src/sim/world.ts";
-import { WORLDS } from "../src/worlds/index.ts";
+import { WORLDS } from "../src/worlds/all.ts";
 import { active, input, put, run, setup, units, type Log } from "./help/sim.ts";
 
 const PEGS = WORLDS.chalk!.solids.filter((s) => s.look === "peg").map((s) => ({ x: s.pos[0], z: s.pos[2], r: 0.45 }));

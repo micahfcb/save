@@ -50,6 +50,8 @@ void main() {
 }`;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
+// The thick pipes stand near the drains, where the hero has to be: they go earlier than other things before the eye.
+#define SHADE_NEAR 3., 5.4
 #define DRAINS 2
 ${SHADE}
 ${BATH}

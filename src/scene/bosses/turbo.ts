@@ -24,7 +24,7 @@ const LIES = new Set(["flat", "hit", "roll", "crash", "wash", "dizzy"]), LOOK = 
 /** He drives around everybody. So the camera never turns after him: it looks to the far straight with both switches, from a little higher, and its middle leans to what counts next. An upright screen is too narrow for that while he lies there: then it turns to him as always. */
 export const view: BossView = {
   slim: { back: 3.6, lean: 0.45 },
-  stage: { at: [-0.8, 1.2, -4.6], headings: [0, 0.25, -0.25], keep: [[-4.6, 0, -6.1], [-2, 0, -3], [0, 0, -4]], climb: 0.2, fit: [15, 8], go: 0.9, back: 1.1, until: 5.8 },
+  stage: { at: [-0.8, 1.75, -4.6], headings: [0, 0.25, -0.25], keep: [[-4.6, 0, -6.1], [-2, 0, -3], [0, 0, -4]], climb: 0.2, fit: [15, 9.4], go: 0.9, back: 1.1, until: 5.8 },
   sheet(b, hero, upright) {
     if (FREE.has(b.act) || (upright && LIES.has(b.act))) return null; const i = b.x.fork ?? -1, him = LOOK.has(b.act), [x, z] = him ? [b.pos[0], b.pos[2]] : i >= 0 ? FORKS[i].at : [0, -3], behind = Math.max(0, z - hero.z);
     return { turn: 0, back: (upright ? 9 + (him ? Math.min(6, Math.abs(x - hero.x)) : 0) : 2.8) + (him ? Math.min(upright ? 14 : 8, behind * (upright ? 1.05 : 0.85)) : 0), climb: upright ? 0.24 : 0.18, at: [x, him ? z : Math.min(z, hero.z - 2)], lean: him ? 0.55 : upright ? 0.5 : 0.42, most: upright ? 3.6 : him ? 6 : 4.4 };

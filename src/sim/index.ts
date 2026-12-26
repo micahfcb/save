@@ -1,6 +1,6 @@
 import { hyp } from "./math.ts";
 import { HEARTS, MAX_HEROES, STEP, type CreateGame, type GameState, type Input, type LevelSetup, type V3 } from "../contract.ts";
-import { WORLDS } from "../worlds/index.ts";
+import { WORLDS } from "../worlds/all.ts";
 import { createAim } from "./aim.ts";
 import { stepQueue } from "./attack.ts";
 import { stepBall } from "./ball.ts";

@@ -16,6 +16,11 @@ import { bedroom } from "./bedroom.ts";
 import { songland } from "./songland.ts";
 import { snowglobe } from "./snowglobe.ts";
 import { racetrack } from "./racetrack.ts";
+import { clockwork } from "./clockwork.ts";
+import { building } from "./building.ts";
+import { tapestry } from "./tapestry.ts";
+import { mirrors } from "./mirrors.ts";
+import { playground } from "./playground.ts";
 
 export const WORLDS: Partial<Record<WorldId, WorldSpec>> = {
   painting,
@@ -34,4 +39,9 @@ export const WORLDS: Partial<Record<WorldId, WorldSpec>> = {
   songland,
   snowglobe,
   racetrack,
+  clockwork,
+  building,
+  tapestry,
+  mirrors,
+  playground,
 };

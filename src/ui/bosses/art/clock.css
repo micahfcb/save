@@ -1,0 +1,45 @@
+/* Tick Tock. A sign stands on a dish and is drawn 6 to 12 em large, so everything is large and slow. */
+.story :is(.s-clock-key, .s-clock-tug) .beads { display: none; }
+.lamp-sign :is(.s-clock-key, .s-clock-tug) .beads { display: block; position: absolute; inset: -11%; }
+.story :is(.s-clock-key, .s-clock-tug) .beads img { inset: 0; }
+/* He rings and stares. The hero stands like a statue, and an open hand says stop. */
+.story .s-clock-still .him { width: 74%; height: 74%; left: 32%; top: -10%; transform-origin: 50% 90%; animation: clock-rings .32s linear infinite; }
+.story .s-clock-still .me { width: 48%; height: 48%; left: -4%; top: 52%; }
+.story .s-clock-still .palm { width: 46%; height: 46%; left: 44%; top: 54%; animation: clock-stop 1.2s ease-in-out infinite; }
+@keyframes clock-rings { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes clock-stop { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.22); } }
+/* He runs round to the key in the back. */
+.story .s-clock-key .him { width: 84%; height: 84%; left: 22%; top: -2%; }
+.story .s-clock-key .me { width: 44%; height: 44%; left: -8%; top: 44%; animation: clock-round 1.8s ease-in-out infinite; }
+@keyframes clock-round { 0% { transform: translate(120%, 46%) scale(1.1); opacity: 0; } 12% { transform: translate(112%, 44%) scale(1.1); opacity: 1; } 40% { transform: translate(34%, 40%); } 66%, 92% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+/* The hand pulls the key out, bit by bit. */
+.story .s-clock-tug .key { width: 80%; height: 80%; left: 16%; top: 14%; animation: clock-pull 1.4s ease-in-out infinite; }
+.story .s-clock-tug .palm { width: 46%; height: 46%; left: -4%; top: -2%; rotate: -20deg; animation: clock-pull 1.4s ease-in-out infinite; }
+@keyframes clock-pull { 0%, 15% { transform: translate(8%, 10%); } 45%, 60% { transform: translate(-16%, -20%); } 100% { transform: translate(8%, 10%); } }
+/* The little clock rings, and a crook gets dizzy. */
+.story .s-clock-alarm .him { width: 66%; height: 66%; left: -2%; top: 24%; transform-origin: 50% 90%; animation: clock-hops 1.8s linear infinite; }
+.story .s-clock-alarm .dizzy { width: 52%; height: 52%; left: 52%; top: 0; animation: clock-falls 1.8s linear infinite; }
+@keyframes clock-hops { 0%, 30% { transform: none; } 34%, 42%, 50%, 58% { transform: translateY(-8%) rotate(-7deg); } 38%, 46%, 54%, 62% { transform: translateY(-8%) rotate(7deg); } 68%, 100% { transform: none; } }
+@keyframes clock-falls { 0%, 36% { transform: none; } 50%, 88% { transform: translate(4%, 34%) rotate(70deg); } 100% { transform: none; } }
+/* The film: he sleeps and the hero runs, he looks and the hero stops, he sleeps and the hero pulls the key, he is dizzy. */
+.lesson .for-clock :is(.nap, .ring, .back, .down) { width: 48%; height: 96%; left: 50%; top: 2%; transform-origin: 50% 90%; }
+.lesson .for-clock :is(.ring, .back, .down, .palm, .key) { opacity: 0; }
+.lesson .for-clock .me { width: 26%; height: 52%; left: 0; top: 44%; }
+.lesson .for-clock .palm { width: 20%; height: 40%; left: 22%; top: 6%; }
+.lesson .for-clock .key { width: 26%; height: 52%; left: 36%; top: 14%; }
+.lesson.on .for-clock .nap { animation: clock-f-nap 6s linear both; } .lesson.on .for-clock .ring { animation: clock-f-ring 6s linear both; } .lesson.on .for-clock .back { animation: clock-f-back 6s linear both; } .lesson.on .for-clock .down { animation: clock-f-down 6s linear both; }
+.lesson.on .for-clock .me { animation: clock-f-me 6s linear both; } .lesson.on .for-clock .palm { animation: clock-f-palm 6s linear both; } .lesson.on .for-clock .key { animation: clock-f-key 6s linear both; }
+@keyframes clock-f-nap { 0% { opacity: 1; transform: none; } 10% { opacity: 1; transform: scale(1.03, .97); } 20% { opacity: 1; transform: none; } 21%, 100% { opacity: 0; } }
+@keyframes clock-f-ring { 0%, 20% { opacity: 0; } 21% { opacity: 1; transform: scale(1.12) rotate(-4deg); } 24%, 30%, 36%, 42% { opacity: 1; transform: scale(1.08) rotate(4deg); } 27%, 33%, 39%, 45% { opacity: 1; transform: scale(1.08) rotate(-4deg); } 47% { opacity: 1; transform: none; } 48%, 100% { opacity: 0; } }
+@keyframes clock-f-back { 0%, 47% { opacity: 0; } 48%, 60% { opacity: 1; transform: none; } 66% { opacity: 1; transform: rotate(-6deg); } 74% { opacity: 1; transform: rotate(5deg); } 78% { opacity: 1; transform: none; } 79%, 100% { opacity: 0; } }
+@keyframes clock-f-down { 0%, 78% { opacity: 0; transform: rotate(0); } 79% { opacity: 1; transform: rotate(-9deg); } 86% { opacity: 1; transform: rotate(8deg); } 93% { opacity: 1; transform: rotate(-6deg); } 100% { opacity: 1; transform: rotate(0); } }
+@keyframes clock-f-me { 0% { transform: translate(-40%, 0) rotate(0); } 5% { transform: translate(-22%, -6%) rotate(-5deg); } 10% { transform: translate(-4%, 0) rotate(5deg); } 15% { transform: translate(14%, -6%) rotate(-5deg); } 20%, 47% { transform: translate(32%, 0) rotate(0); } 52% { transform: translate(60%, -6%) rotate(-5deg); } 60% { transform: translate(96%, 0) rotate(0); } 66% { transform: translate(84%, 0) rotate(-9deg); } 70% { transform: translate(96%, 0); } 77% { transform: translate(64%, 0) rotate(-12deg); } 84%, 100% { transform: translate(40%, 0); } }
+@keyframes clock-f-palm { 0%, 21% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.2); } 30%, 45% { opacity: 1; transform: scale(1); } 48%, 100% { opacity: 0; transform: scale(.4); } }
+@keyframes clock-f-key { 0%, 77% { opacity: 0; transform: translate(40%, 40%) scale(.5); } 79% { opacity: 1; transform: translate(10%, 0) scale(.9) rotate(-20deg); } 86% { opacity: 1; transform: translate(-40%, -30%) rotate(-80deg); } 100% { opacity: 1; transform: translate(-46%, 40%) scale(.8) rotate(-120deg); } }
+/* His power: a dial lies below three of them, its hand runs round, they stand like statues, and then they are dizzy. */
+.p-clock { --hit: 1.3s; } .p-clock .me { width: 48%; } .p-clock .shot { width: 62%; left: 42%; top: 30%; aspect-ratio: 1; z-index: 0; animation: clock-dial var(--t) linear infinite; }
+.p-clock .bad { width: 25%; animation: var(--t) linear infinite; } .p-clock .b0 { left: 60%; top: -2%; animation-name: clock-b0; } .p-clock .b1 { left: 78%; top: 34%; animation-name: clock-b1; } .p-clock .b2 { left: 48%; top: 44%; animation-name: clock-b2; }
+@keyframes clock-dial { 0%, 12% { transform: scaleY(.55) scale(0) rotate(0deg); opacity: 0; } 18% { transform: scaleY(.55) scale(1.05) rotate(30deg); opacity: 1; } 42% { transform: scaleY(.55) scale(1) rotate(360deg); opacity: 1; } 47%, 100% { transform: scaleY(.55) scale(1.3) rotate(360deg); opacity: 0; } }
+@keyframes clock-b0 { 0%, 4% { transform: none; } 12% { transform: translate(-14%, 10%) rotate(-6deg); } 16%, 42% { transform: translate(-14%, 10%) rotate(-6deg); filter: saturate(.25) brightness(1.25); } 47%, 90% { transform: translate(-14%, 24%) rotate(78deg); filter: none; } 100% { transform: none; } }
+@keyframes clock-b1 { 0%, 4% { transform: none; } 12% { transform: translate(-20%, 6%) rotate(7deg); } 16%, 42% { transform: translate(-20%, 6%) rotate(7deg); filter: saturate(.25) brightness(1.25); } 47%, 90% { transform: translate(-20%, 18%) rotate(-80deg); filter: none; } 100% { transform: none; } }
+@keyframes clock-b2 { 0%, 4% { transform: none; } 12% { transform: translate(8%, 6%) rotate(-7deg); } 16%, 42% { transform: translate(8%, 6%) rotate(-7deg); filter: saturate(.25) brightness(1.25); } 47%, 90% { transform: translate(8%, 18%) rotate(84deg); filter: none; } 100% { transform: none; } }

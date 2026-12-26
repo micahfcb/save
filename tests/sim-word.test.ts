@@ -255,3 +255,41 @@ test("a hit makes him laugh longer, and he leaves a hero alone who was hit just 
   const p = w.byId.get(w.state.partner!)!;
   assert.ok(Math.hypot(ring.pos[0] - p.pos[0], ring.pos[2] - p.pos[2]) < 0.5);
 });
+
+test("the thumb chooses the letter: pointed at for 0.3 s with another one within 35 degrees, he has the mark and the kick meets him, also when the press comes just after the thumb has let go", () => {
+  // Side by side, one behind the other, and the meant one farther away than his neighbour.
+  const rows = [[[-1.5, 7], [1.5, 7]], [[-1.2, 4.5], [1.6, 8]], [[1.2, 4.5], [-1.6, 8]], [[-2.4, 7], [0, 6], [2.4, 7]]];
+  let right = 0;
+  let all = 0;
+  const wrong: string[] = [];
+  for (const row of rows)
+    for (let first = 0; first < 4; first++)
+      for (let k = 0; k < row.length; k++)
+        for (const wait of [0, 0.25, 1]) {
+          const w = fight();
+          const a = active(w);
+          const ids = row.map((_, n) => (first + n) % 4);
+          letter(w, ids[k], 0, 7, "skid");
+          const list = w.state.boss!.parts!;
+          row.forEach(([x, z], n) => {
+            const l = list[ids[n]];
+            // Both stand still, and a kick counts from every side.
+            Object.assign(l, { act: l.id === "o" ? "wobble" : "skid", t: 0, dur: 60, heading: Math.PI });
+            l.pos[0] = a.pos[0] + x;
+            l.pos[2] = a.pos[2] - z;
+          });
+          const l = list[ids[k]];
+          run(w, 0.3, () => {
+            const to = Math.atan2(l.pos[0] - a.pos[0], a.pos[2] - l.pos[2]);
+            return { move: [Math.sin(to) * 0.5, Math.cos(to) * 0.5], camera: 0 };
+          });
+          run(w, wait, { camera: 0 });
+          const { target } = w.state;
+          run(w, 0.9, (t) => ({ action: t < 0.1, camera: 0 }));
+          all++;
+          // An S walks, and the ball goes on through everyone in its way: another one may be dizzy too.
+          if (target === -2 - ids[k] && (l.act === "dizzy" || l.act === "tangled")) right++;
+          else wrong.push(`${l.id} of ${ids.map((i) => list[i].id)} after ${wait} s: mark on ${target}, he is ${l.act}`);
+        }
+  assert.ok(right >= all * 0.98, `${right} of ${all}: ${wrong.slice(0, 6).join("; ")}`);
+});

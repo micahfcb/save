@@ -1,3 +1,5 @@
+import type { BossId, WorldId } from "./names.ts";
+
 /**
  * The one interface between the rules (src/sim), the picture (src/scene), the sound (src/audio)
  * and the screens (src/ui, src/game). Only types and tiny constants live here.
@@ -18,10 +20,7 @@ export const MAX_CROOKS = 34;
 export type V3 = [number, number, number];
 export type Tier = "low" | "mid" | "high";
 
-export type WorldId = "painting" | "comic" | "popup" | "tin" | "felt" | "mosaic" | "chalk" | "origami" | "stitch" | "crayon"
-  | "bathroom" | "storm" | "space" | "bedroom" | "songland" | "snowglobe" | "racetrack" | "court" | "noodlebar" | "clockwork" | "building" | "tapestry" | "mirrors" | "lunchbox" | "stage" | "blocks" | "snowbowl" | "pool" | "playground" | "orbits" | "bang";
-export type BossId = "ghost" | "word" | "pitch" | "robot" | "sock" | "octopus" | "vacuum" | "dragon" | "glitch" | "scribble"
-  | "plop" | "zap" | "blackhole" | "spider" | "lacabaca" | "gift" | "turbo" | "hoop" | "ramen" | "clock" | "digger" | "crest" | "copycat" | "nugget" | "rocker" | "tower" | "cheese" | "splash" | "swinger" | "quasar" | "bigbang";
+export type { BossId, WorldId };
 
 /** The layout of a world. Rules, picture and map read the same one. */
 export type Solid = {

@@ -1,6 +1,6 @@
 /** Finds what the display has to know about the boss of a level. */
 import type { BossId, GameState } from "../../contract.ts";
-import { WORLDS } from "../../worlds/index.ts";
+import { WORLDS } from "../../worlds/all.ts";
 import { BOSS_SIGNS } from "./all.ts";
 import type { BossSigns, OwnHint } from "./types.ts";
 

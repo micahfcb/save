@@ -23,23 +23,35 @@ export const boss: BossSound = {
       { inst: "scaffold", gain: 0.6, on: open, play: figure("3.2.1.0.", 81, 0.5) },
     ],
   },
-  cues: {},
-  warn: () => null, // his dangers follow with his rules
-  air(d, b) { d.bed("digger.stands", b.act === "still" ? 1 : 0, b.pos); d.bed("digger.sways", b.act === "woozy" || b.act === "dizzy" ? 1 : 0, b.pos, b.act === "dizzy" ? 0.85 : 1); },
+  cues: { "warn.shovel": 1.6, "warn.load": 1.6 },
+  turns: { digs: (b) => b.act === "scoop" && !b.x.m0 }, // the ring is full, and the shovel falls
+  warn: (b, w) => (w.id === b.x.m0 ? (b.act === "dump" ? "warn.load" : "warn.shovel") : null),
+  air(d, b) {
+    const m = b.parts?.[0]?.act, held = m === "feel" || m === "drop";
+    d.bed("digger.stands", b.act === "still" || b.act === "bare" ? 1 : 0, b.pos); d.bed("digger.drives", b.act === "drive" ? 1 : 0, b.pos, held ? 0.7 : 1 + 0.06 * (b.stage - 1)); // the magnet pulls at him
+    d.bed("digger.dangles", b.act === "held" ? 1 : 0, b.pos); d.bed("digger.sways", b.act === "bonk" || b.act === "dizzy" ? 1 : 0, b.pos, b.act === "dizzy" ? 0.85 : 1);
+  },
   act(d, act, b, at) {
     const own = (name: string, more = {}) => d.say(name, "crook", { from: at, ...more }), good = (name: string, more = {}) => d.say(name, "reward", { from: at, ...more }), says = (name: string, delay = 0) => d.say(`danny.${name}`, "voice", { from: b.pos, delay });
     if (act === "enter" || act === "rise") { if (d.seldom("digger.comes", 2)) { own("digger.comes"); says("tada", 1.1); } }
-    else if (act === "laugh") says("haha", 0.1);
+    else if (act === "digs") own("digger.scoops");
+    else if (act === "splat") own("digger.splat");
+    else if (act === "munch") own("digger.munches");
+    else if (act === "hang") says("what", 0.15);
     else if (act === "hurt") { // each stage is a step up, and the last one has the cymbal
       const up = 3 * (Math.min(3, b.stage) - 1); d.hush(11, 1); good("digger.hit"); d.notes("scaffold", [72, 76, 79, 84].map((m) => m + up), 0.07, { gain: 0.9, delay: 0.1 }); d.notes("siteshorn", [60, 64, 67, 72], 0.012, { gain: 0.6, delay: 0.12, length: 0.6 }); if (b.stage >= 3) d.say("cymbal", "reward", { delay: 0.1, gain: 0.7 }); says("ohno", 0.45);
     }
-    else if (act === "roll") own("digger.rolls");
+    else if (act === "loose") { own("digger.slips"); says("uhoh", 0.05); }
+    else if (act === "thud") own("digger.thuds");
+    else if (act === "bonk") { good("digger.bonks"); says("what", 0.4); }
+    else if (act === "hat") { good("digger.hat"); d.notes("scaffold", [76, 79, 84], 0.07, { gain: 0.9, delay: 0.12 }); says("ohno", 0.35); }
+    else if (act === "rev") { own("digger.revs"); says("haha", 0.6); }
     else if (act === "full") says("woozy", 0.1);
     else if (act === "wake") says("aha");
-    else if (act === "pat") { own("digger.pat"); if (d.seldom("danny.what", 4)) says("what", 0.15); }
-    else if (act === "chat") says("chat");
+    else if (act === "pat") { own("digger.pat"); if (d.seldom("danny.laughs", 4)) says("haha", 0.15); }
+    else if (act === "chat" && b.act === "drive") says("chat");
   },
   voice(d, why, _id, _b, at) { if (why !== "hurt") d.say(why === "fly" ? "danny.fly" : "danny.small", "voice", { from: at, delay: why === "fly" ? 0.1 : 0.5, rate: 1.25 }); },
-  open: (b) => ["woozy", "hit", "dizzy", "carried"].includes(b.act),
+  open: (b) => ["held", "hurt", "bonk", "bare", "dizzy", "carried"].includes(b.act),
   over: () => true, // he goes to jail only once
 };

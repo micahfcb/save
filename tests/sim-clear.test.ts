@@ -4,7 +4,8 @@ import { createWorld, step } from "../src/sim/index.ts";
 import { hyp } from "../src/sim/math.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera } from "../src/sim/players/run.ts";
-import { READY, active, input, put, run, setup, units } from "./help/sim.ts";
+import { READY } from "./help/ready.ts";
+import { active, input, put, run, setup, units } from "./help/sim.ts";
 
 /** Inside means: nearer to its middle than this. */
 const DEEP = 0.8;

@@ -1,85 +1,15 @@
 /** All words of the game. At most four short words on a line, and never without a picture beside them. */
 import type { News, Sign } from "./Story.tsx";
 import type { BossId, Button, GameState, Hint, StarKind, WorldId } from "../contract.ts";
+import { NAMES } from "../names.ts";
 import { BOSS_SIGNS, ownHint, signsOf } from "./bosses/index.ts";
 
-export const WORLD_NAMES: Record<WorldId, string> = {
-  painting: "Ghost Town", comic: "Comic City", popup: "Pop-Up Park", tin: "Toy Box", felt: "Sock Land",
-  mosaic: "Glass Sea", chalk: "Chalk Board", origami: "Paper Land", stitch: "Pixel Palace", crayon: "Crayon Wall",
-  bathroom: "Bubble Bath",
-  storm: "Zap City",
-  space: "Star Room",
-  bedroom: "Night Bedroom",
-  songland: "Laca Land",
-  snowglobe: "Snow Globe",
-  racetrack: "Race Track",
-  court: "Hoop Court",
-  noodlebar: "Noodle Street",
-  clockwork: "Clock Tower",
-  building: "Big Dig",
-  tapestry: "Banner Castle",
-  mirrors: "Mirror Fair",
-  lunchbox: "Lunch Box",
-  stage: "Rock Stage",
-  blocks: "Block Town",
-  snowbowl: "Snow Bowl",
-  pool: "Splash Pool",
-  playground: "Swing Park",
-  orbits: "Planet Park",
-  bang: "The Big Bang",
-};
-export const BOSS_NAMES: Record<BossId, string> = {
-  ghost: "The Ghost", word: "The Boss Word", pitch: "The Soccer Field", robot: "The Lava Robot", sock: "The Sock Monster",
-  octopus: "The Octopus", vacuum: "The Vacuum", dragon: "The Paper Dragon", glitch: "The Glitch King", scribble: "The Scribble",
-  plop: "King Plop",
-  zap: "Zap",
-  blackhole: "The Black Hole",
-  spider: "The Robo Spider",
-  lacabaca: "Lacabaca",
-  gift: "The Grumpy Gift",
-  turbo: "Turbo",
-  hoop: "Hoopzilla",
-  ramen: "Slurp",
-  clock: "Tick Tock",
-  digger: "Digger Dan",
-  crest: "King Stripes",
-  copycat: "The Copycat",
-  nugget: "Sir Nugget",
-  rocker: "Loud Larry",
-  tower: "The Block Boss",
-  cheese: "The Big Cheese",
-  splash: "Captain Splash",
-  swinger: "The Swing King",
-  quasar: "Quasar",
-  bigbang: "The Big Bang",
-};
+/** Of worlds, bosses and heroes, also of those that come later: all from names.ts. */
+export const WORLD_NAMES = Object.fromEntries(NAMES.map(([world, , name]) => [world, name])) as Record<WorldId, string>;
+export const BOSS_NAMES = Object.fromEntries(NAMES.map(([, boss, , name]) => [boss, name])) as Record<BossId, string>;
 
 /** The names of the heroes: said when a card is tapped, and written under it. */
-export const HERO_NAMES: Record<StarKind, string> = {
-  lamine: "Super Lamine", sprinkle: "Super Sprinkle", ghost: "Ghost", word: "Boss Word", pitch: "Soccer Field", robot: "Lava Robot", sock: "Sock Monster",
-  octopus: "Octopus", vacuum: "Vacuum", dragon: "Paper Dragon", glitch: "Glitch King", scribble: "Scribble",
-  plop: "King Plop",
-  zap: "Zap",
-  blackhole: "Black Hole",
-  spider: "Robo Spider",
-  lacabaca: "Lacabaca",
-  gift: "Grumpy Gift",
-  turbo: "Turbo",
-  hoop: "Hoopzilla",
-  ramen: "Slurp",
-  clock: "Tick Tock",
-  digger: "Digger Dan",
-  crest: "King Stripes",
-  copycat: "Copycat",
-  nugget: "Sir Nugget",
-  rocker: "Loud Larry",
-  tower: "Block Boss",
-  cheese: "Big Cheese",
-  splash: "Captain Splash",
-  swinger: "Swing King",
-  quasar: "Quasar",
-  bigbang: "Big Bang",
-};
+export const HERO_NAMES = { lamine: "Super Lamine", sprinkle: "Super Sprinkle", ...Object.fromEntries(NAMES.map(([, boss, , name]) => [boss, name.replace(/^The /, "")])) } as Record<StarKind, string>;
 /** Under the group photo at the end of the hall. */
 export const EVERYBODY = "All together!";
 /** Said when a level has come since the last visit. */

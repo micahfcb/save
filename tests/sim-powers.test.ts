@@ -7,7 +7,8 @@ import { createWorld, step } from "../src/sim/index.ts";
 import { hyp } from "../src/sim/math.ts";
 import { PLAYERS } from "../src/sim/players/index.ts";
 import { createCamera } from "../src/sim/players/run.ts";
-import { POWERS, STARS } from "../src/sim/powers/index.ts";
+import { POWERS } from "../src/sim/powers/index.ts";
+import { STARS } from "../src/sim/powers/stars.ts";
 import { addUnit, setAct, type Body, type World } from "../src/sim/world.ts";
 import { active, has, input, put, run, setup, units } from "./help/sim.ts";
 

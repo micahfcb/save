@@ -33,6 +33,7 @@ export const world: WorldSound = {
   air(d) { d.bed("clockwork", 1); },
   tell(d, e, s) {
     if (inCrowd(e, s)) return true;
+    if (e.type === "boss" && !s.boss) { if (e.what === "alarm") { d.say("alarm.rings", "reward", { from: e.pos }); d.notes("gearbell", [76, 79, 84], 0.06, { gain: 0.8, delay: 0.1 }); } return true; }
     if (e.type !== "bounce") return false;
     d.say("mainspring.bounce", "reward", { from: e.pos }); d.notes("gearbell", [72, 76, 84], 0.05, { gain: 0.8 }); return true;
   },
