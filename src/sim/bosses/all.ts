@@ -17,6 +17,7 @@ import { spider } from "./spider.ts";
 import { lacabaca } from "./lacabaca.ts";
 import { gift } from "./gift.ts";
 import { turbo } from "./turbo.ts";
+import { hoop } from "./hoop.ts";
 import { clock } from "./clock.ts";
 import { digger } from "./digger.ts";
 import { crest } from "./crest.ts";
@@ -40,6 +41,7 @@ export const BOSSES: Partial<Record<BossId, BossRules>> = {
   lacabaca,
   gift,
   turbo,
+  hoop,
   clock,
   digger,
   crest,

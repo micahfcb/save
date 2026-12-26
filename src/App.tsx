@@ -3,12 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Audio, BossId, Game, GameEvent, Scene, StarKind, Tier } from "./contract.ts";
 import { STEP } from "./contract.ts";
 import { createBack } from "./game/back.ts";
-import { LANDED, joinsNow, knownOf, mustPick, newcomers, teamOf } from "./game/heroes.ts";
+import { LANDED, flown, isFreshHero, joinsNow, knownOf, mustPick, newcomers, rosterOf, teamOf } from "./game/heroes.ts";
 import { createControls, type Controls } from "./game/input.ts";
 import { createLoop, type Loop } from "./game/loop.ts";
 import { erasePhoto, loadPhoto, saveFirst, savePhoto } from "./game/photo.ts";
-import { added, hasNew, afterLoss, afterWin, erased, goalsFor, isFinale, isOpen, keyOf, levelAfter, loadProgress, nextLevel, places, reached, setupFor, starsOf, tallyOf, type Goals, type Progress, type Tally } from "./game/progress.ts";
+import { added, afterLoss, afterWin, arrivals, erased, goalsFor, isFinale, isNew, isOpen, keyOf, levelAfter, loadProgress, nextLevel, openLevels, places, reached, settled, setupFor, starsOf, tallyOf, welcomed, type Goals, type Progress, type Tally } from "./game/progress.ts";
 import { LADDER, createPace, firstStep, thisDevice } from "./game/quality.ts";
+import { doorOf, roomOf, roomsOf } from "./game/rooms.ts";
 import { loadRules } from "./sim/bosses/index.ts";
 import { createGame } from "./sim/index.ts";
 import { loadArt } from "./ui/bosses/art.ts";
@@ -17,6 +18,7 @@ import { palFace, type HudHandle, type Lesson } from "./ui/hud/view.ts";
 import { MENU, PLAY, facesOf, filmPictures, picturesOf, preload, showLate, showWorld, teamPictures } from "./ui/pic.tsx";
 import { Sounds } from "./ui/parts.tsx";
 import { Broken, Coil, Gallery, Lost, Pause, Photo, Settings, Title, Won } from "./ui/screens/Menus.tsx";
+import { RoomMap } from "./ui/screens/Rooms.tsx";
 import { Joined, Picker } from "./ui/screens/Team.tsx";
 import { stageSize, stageUnit, toStage, type StageSize } from "./ui/size.ts";
 import { Stage } from "./ui/Stage.tsx";
@@ -26,7 +28,7 @@ import { COMING, LEVELS, WORLDS } from "./worlds/index.ts";
 
 export type AppProps = { makeScene(canvas: HTMLCanvasElement, tier: Tier): Promise<Scene>; makeAudio(): Promise<Audio> };
 /** `team`: five heroes are chosen for this level. `joined`: new heroes are welcomed, and then it goes on with `then`. */
-type View = { at: "team"; index: number } | { at: "joined"; who: BossId[]; then: View } | { at: "title" | "gallery" | "photo" | "ending" | "enter" | "play" | "pause" | "broken" } | { at: "lost"; tip: Tip; first: StarKind } | { at: "won"; first: StarKind; goals: Goals; joined: string[] };
+type View = { at: "team"; index: number } | { at: "joined"; who: BossId[]; then: View } | { at: "title" | "gallery" | "rooms" | "photo" | "ending" | "enter" | "play" | "pause" | "broken" } | { at: "lost"; tip: Tip; first: StarKind } | { at: "won"; first: StarKind; goals: Goals; joined: string[] };
 
 /** Seconds of the end of a level before its page comes: the slam and the cheering are the reward. */
 const SHOW_WIN = 3.2, SHOW_LOSS = 1.5;
@@ -41,7 +43,7 @@ const TRIES = 3;
 
 export function App({ makeScene, makeAudio }: AppProps) {
   const canvas = useRef<HTMLCanvasElement>(null), hud = useRef<HudHandle>(null);
-  const [progress, setProgress] = useState(loadProgress), now = useRef(progress);
+  const [progress, setProgress] = useState(() => settled(loadProgress())), now = useRef(progress);
   const [view, setView] = useState<View>({ at: "title" }), viewNow = useRef(view); viewNow.current = view;
   const [settings, setSettings] = useState(false), [ready, setReady] = useState(0), [busy, setBusy] = useState<number | null>(null), [dark, setDark] = useState(false);
   const [at, setAt] = useState(() => nextLevel(progress)), [photo, setPhoto] = useState(loadPhoto);
@@ -104,7 +106,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
   }, [g, hold, keep]);
 
   /** The museum as it is now. */
-  const hall = useCallback((selected: number, file: string | null) => { const p = now.current; return { selected, unlocked: LEVELS.filter((_, i) => isOpen(p, i)).length, open: LEVELS.map((_, i) => isOpen(p, i)), stars: LEVELS.map((l) => starsOf(p, l)), pals: p.pals, ...(file && { photo: file }) }; }, []);
+  const hall = useCallback((selected: number, file: string | null) => { const p = now.current, open = openLevels(p); return { selected, unlocked: open.filter(Boolean).length, open, stars: LEVELS.map((l) => starsOf(p, l)), pals: p.pals, ...(file && { photo: file }) }; }, []);
   /** The ending: all heroes leap out of their pictures for a group photo. Nobody can leave it, but any press goes to the flash. The photo then hangs in the last place of the hall. */
   const ending = useCallback(async () => {
     if (viewNow.current.at === "ending") return;
@@ -126,7 +128,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
     setBusy(null); setAt(file ? places() : nextLevel(now.current)); setView({ at: "gallery" });
   }, [endLevel, g, hall, keep]);
   /** Every way into the hall leads over here, because the ending may be waiting there. */
-  const show = useCallback((v: View) => { if (v.at === "gallery" && isFinale(now.current) && g.scene?.playEnding) void ending(); else { if (v.at === "gallery") { if (hasNew(now.current)) speak(NEW_PICTURE); if (now.current.hall !== LEVELS.length) keep({ ...now.current, hall: LEVELS.length }); } setView(v); } }, [ending, g, keep]);
+  const show = useCallback((v: View) => { if (v.at === "gallery" && isFinale(now.current) && g.scene?.playEnding) void ending(); else { if (v.at === "gallery") { const come = arrivals(now.current); if (come.length) { speak(NEW_PICTURE); setAt(LEVELS.indexOf(come[0])); keep(welcomed(now.current)); } } setView(v); } }, [ending, g, keep]);
 
   /** Whoever has joined and was not welcomed yet comes first: after the win, and once for a save from before. */
   const greet = useCallback((then: View) => {
@@ -143,7 +145,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
     g.index = index; g.base = tallyOf(now.current, index); g.joined = []; g.over = 0; g.press = false;
     setBusy(0);
     const first = g.first = firstPlay();
-    const setup = setupFor(now.current, index, (Date.now() % 1e6) | 0, how.harder);
+    const setup = setupFor(now.current, index, (Date.now() % 1e6) | 0, how.harder); if (setup.team) keep(flown(now.current, setup.team));
     g.audio?.place(setup.world); // before the picture is built, so both are ready together
     let game: Game;
     try {
@@ -187,7 +189,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
     });
     controls.live = true; setView({ at: "play" });
     if (document.hidden || !document.hasFocus() && !import.meta.env.DEV) { g.loop.frame(0); controls.live = false; setView({ at: "pause" }); } else g.loop.run(true);
-  }, [endLevel, firstPlay, g, greet, later, lighter, onEvent]);
+  }, [endLevel, firstPlay, g, greet, keep, later, lighter, onEvent]);
 
   const museum = useCallback((to: "title" | "gallery", index?: number) => {
     endLevel(); setSettings(false);
@@ -221,7 +223,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
   }, [firstPlay, fit, g, later, makeAudio, makeScene, rest]);
 
   // The museum is drawn here. In a level the loop draws.
-  const { at: page } = view, welcome = view.at === "joined" && view.then.at === "won", inMuseum = page === "title" || page === "gallery" || page === "photo" || page === "ending" || page === "team" || (page === "joined" && !welcome) || page === "enter";
+  const { at: page } = view, welcome = view.at === "joined" && view.then.at === "won", inMuseum = page === "title" || page === "gallery" || page === "rooms" || page === "photo" || page === "ending" || page === "team" || (page === "joined" && !welcome) || page === "enter";
   useEffect(() => {
     if (!inMuseum || ready < 1) return;
     let id = 0, last = performance.now();
@@ -255,7 +257,7 @@ export function App({ makeScene, makeAudio }: AppProps) {
     if (settings) { setSettings(false); return true; }
     if (page === "title") return false;
     if (page === "ending") { g.scene?.skip(); return true; }
-    if (page === "photo") { setView({ at: "gallery" }); return true; }
+    if (page === "photo" || page === "rooms") { setView({ at: "gallery" }); return true; }
     if (page === "play") rest(); else if (page === "pause") goOn(); else if (page === "gallery") museum("title"); else if (page === "joined") { if (viewNow.current.at === "joined") show(viewNow.current.then); } else if (page !== "enter") museum("gallery");
     return true;
   };
@@ -307,21 +309,21 @@ export function App({ makeScene, makeAudio }: AppProps) {
     knows: (what: Lesson) => !!now.current[what], learned: (what: Lesson) => { if (!now.current[what]) keep({ ...now.current, [what]: true }); },
   }), [g, keep, rest]);
 
-  const level = LEVELS[at], atPhoto = !!photo && at === places(), finale = isFinale(progress), first = !Object.keys(progress.levels).length, after = levelAfter(progress, g.index);
+  const level = LEVELS[at], atPhoto = !!photo && at === places(), finale = isFinale(progress), rooms = roomsOf(progress), room = rooms[roomOf(at)], first = !Object.keys(progress.levels).length, after = levelAfter(progress, g.index);
   const spot = atPhoto ? { name: EVERYBODY, stars: [], state: "photo" as const } : level ? { name: WORLD_NAMES[level.world], stars: progress.levels[keyOf(level)] ?? [false, false, false], state: isOpen(progress, at) ? "open" as const : "locked" as const }
     : { name: WORLD_NAMES[COMING[at - LEVELS.length]], stars: [], state: "covered" as const };
-  const path = [...LEVELS.map((l, i) => (keyOf(l) in progress.levels ? "done" as const : i === nextLevel(progress) ? "next" as const : isOpen(progress, i) ? "open" as const : "locked" as const)), ...COMING.map(() => "locked" as const), ...(photo ? ["photo" as const] : [])];
   const inLevel = page === "play" || page === "pause" || page === "won" || page === "lost" || welcome;
   return (
     <Sounds.Provider value={sound}>
       <Stage onSize={fit} onTurned={rest}>
         <canvas ref={canvas} className={dark || ready < 1 ? "dark" : ""} />
         {inLevel && <Hud key={LEVELS[g.index].world} ref={hud} parts={parts} away={page !== "play"} boss={WORLDS[LEVELS[g.index].world]?.boss} />}
-        {settings ? <Settings volumes={progress.volumes} onVolumes={(volumes) => keep({ ...now.current, volumes })} onErase={() => { erasePhoto(); setPhoto(null); keep(erased(now.current)); setAt(0); if (page === "pause") museum("title"); }} onBack={() => setSettings(false)} />
-          : page === "title" ? <Title ready={ready} busy={busy} onSettings={() => setSettings(true)} onPlay={() => { if (first) void start(0, { jump: true }); else { g.audio?.place("gallery"); greet({ at: "gallery" }); } }} />
+        {settings ? <Settings volumes={progress.volumes} onVolumes={(volumes) => keep({ ...now.current, volumes })} onErase={() => { erasePhoto(); setPhoto(null); keep(settled(erased(now.current))); setAt(0); if (page === "pause") museum("title"); }} onBack={() => setSettings(false)} />
+          : page === "title" ? <Title ready={ready} busy={busy} news={arrivals(progress).length > 0 || LEVELS.some((l) => isNew(progress, l))} onSettings={() => setSettings(true)} onPlay={() => { if (first) void start(0, { jump: true }); else { g.audio?.place("gallery"); greet({ at: "gallery" }); } }} />
           : view.at === "joined" ? <Joined who={view.who} onDone={() => show(view.then)} />
-          : view.at === "team" ? <Picker known={knownOf(progress)} team={progress.team ? teamOf(progress) : []} busy={busy} onTeam={(team: StarKind[]) => keep({ ...now.current, team })} onPlay={(team) => { keep({ ...now.current, team }); void start(view.index, { jump: true }); }} onBack={() => museum("gallery", view.index)} />
-          : page === "gallery" ? <Gallery place={spot} at={at} count={places() + (photo ? 1 : 0)} photo={photo} onLook={() => setView({ at: "photo" })} pals={progress.pals} path={path} busy={busy} onNext={() => setAt(nextLevel(progress))} onMove={(way) => { if (busy !== null) endLevel(); setAt(at + way); }} onJump={(to) => { if (busy !== null) endLevel(); setAt(to); }} onPlay={() => enter(at)} onBack={() => museum("title")} onSettings={() => setSettings(true)} />
+          : view.at === "team" ? <Picker known={knownOf(progress)} roster={(onePage) => rosterOf(now.current, onePage)} fresh={knownOf(progress).filter((k) => isFreshHero(progress, k))} team={progress.team ? teamOf(progress) : []} busy={busy} onTeam={(team: StarKind[]) => keep({ ...now.current, team })} onPlay={(team) => { keep({ ...now.current, team }); void start(view.index, { jump: true }); }} onBack={() => museum("gallery", view.index)} />
+          : page === "gallery" ? <Gallery place={spot} at={at} count={places() + (photo ? 1 : 0)} room={room} news={rooms.some((r) => r.isNew && r !== room)} photo={photo} onLook={() => setView({ at: "photo" })} onRooms={() => { if (busy !== null) endLevel(); setView({ at: "rooms" }); }} busy={busy} onNext={() => setAt(nextLevel(progress))} onMove={(way) => { if (busy !== null) endLevel(); setAt(at + way); }} onJump={(to) => { if (busy !== null) endLevel(); setAt(to); }} onPlay={() => enter(at)} onBack={() => museum("title")} />
+          : page === "rooms" ? <RoomMap rooms={rooms} here={room.n} stars={LEVELS.reduce((n, l) => n + starsOf(progress, l), 0)} pals={progress.pals} onRoom={(n) => { if (n !== room.n) setAt(doorOf(rooms[n])); setView({ at: "gallery" }); }} onBack={() => setView({ at: "gallery" })} onSettings={() => setSettings(true)} />
           : page === "photo" ? <Photo file={photo!} onBack={() => setView({ at: "gallery" })} />
           : page === "pause" ? <Pause dark={dark} onContinue={goOn} onAgain={() => void start(g.index)} onGallery={() => museum("gallery", g.index)} onSettings={() => setSettings(true)} />
           : view.at === "lost" ? <Lost tip={view.tip} first={view.first} onAgain={() => void start(g.index)} onGallery={() => museum("gallery", g.index)} />

@@ -33,6 +33,12 @@ export const world: WorldSound = {
   air(d) { d.bed("court", 1); },
   tell(d, e, s) {
     if (inCrowd(e, s)) return true;
+    if (e.type === "boss" && !s.boss) { // a blue ball that somebody throws: one step up for each head
+      if (e.what === "throw") d.say("ball.throw", "action", { from: e.pos });
+      else if (e.what === "bonk") { const p = s.idea?.parts ?? [], i = p.findIndex((q) => Math.hypot(q.pos[0] - e.pos[0], q.pos[2] - e.pos[2]) < 1.5), n = Math.max(1, Math.min(3, 3 - (s.idea?.x[`left${i + 1}`] ?? 2))); d.say("ball.bonk", "reward", { from: e.pos, rate: 0.86 + 0.14 * n }); d.notes("hubcap", [[72, 76], [76, 79], [79, 84, 88]][n - 1], 0.06, { gain: 0.8, delay: 0.03 }); }
+      else if (e.what === "pop") d.say("ball.pop", "crook", { from: e.pos, gain: 0.8 });
+      return true;
+    }
     if (e.type !== "bounce") return false;
     d.say("fence.bounce", "reward", { from: e.pos }); d.notes("hubcap", [72, 76, 82], 0.05, { gain: 0.8 }); return true;
   },

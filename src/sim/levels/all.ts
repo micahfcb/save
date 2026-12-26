@@ -17,6 +17,7 @@ import { bedroom } from "./bedroom.ts";
 import { songland } from "./songland.ts";
 import { snowglobe } from "./snowglobe.ts";
 import { racetrack } from "./racetrack.ts";
+import { court } from "./court.ts";
 import { clockwork } from "./clockwork.ts";
 import { building } from "./building.ts";
 import { tapestry } from "./tapestry.ts";
@@ -40,6 +41,7 @@ export const LEVEL_TABLES: Partial<Record<WorldId, LevelTable[]>> = {
   songland,
   snowglobe,
   racetrack,
+  court,
   clockwork,
   building,
   tapestry,

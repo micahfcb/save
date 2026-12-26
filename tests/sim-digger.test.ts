@@ -161,3 +161,21 @@ test("a beginner wins, whoever only hammers does not", () => {
   assert.equal(play(at, "beginner").end, "won");
   assert.notEqual(play({ ...at, from: { wave: 3, bossStage: 1 } }, "masher", 240).end, "won");
 });
+
+test("whoever stands on a pedal presses it while the magnet feels him, and only then", () => {
+  for (const k of [0, 1]) {
+    const w = start(1);
+    const b = w.state.boss!;
+    const m = b.parts![0];
+    run(w, 20, {}, () => b.act === "drive" && m.act === "swing" && b.x.rest <= 0);
+    b.pos[0] = 12;
+    b.pos[2] = 12;
+    put(active(w), PEDALS[k][0], PEDALS[k][2]);
+    run(w, 0.5, () => { b.pos[0] = 12; b.pos[2] = 12; return input(); });
+    assert.equal(m.act, "swing", "no iron, no fall");
+    b.pos[0] = m.pos[0];
+    b.pos[2] = m.pos[2];
+    run(w, 0.6, () => { put(active(w), PEDALS[k][0], PEDALS[k][2]); return input(); });
+    assert.equal(m.act, "drop");
+  }
+});

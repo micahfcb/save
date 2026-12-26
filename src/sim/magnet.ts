@@ -1,5 +1,5 @@
 /**
- * World `building`: the big magnet on the crane. It hangs over the sand, and its shadow shows where. Each of the two pedals drops it. Used by the boss (bosses/digger.ts) and by the waves (`magnetIdea`).
+ * World `building`: the big magnet on the crane. It hangs over the sand, and its shadow shows where. Each of the two pedals drops it: a kick, a bomb, or whoever stands on it while the magnet trembles over somebody. Used by the boss (bosses/digger.ts) and by the waves (`magnetIdea`).
  *
  * PARTS (`boss.parts` or `idea.parts`), so that picture and sound read the same in both: 0 the magnet, 1 and 2 the pedals, and at the boss 3 his wooden hat.
  *   Magnet, `pos` with its height, acts:
@@ -25,7 +25,7 @@ import { active, at, isAwake, say, units, type Body, type World } from "./world.
 import { makeSpot, type Spot } from "./bosses/boss.ts";
 
 /** r: so near the iron has to be. A little more than the ring on the sand, so nobody has to aim. */
-export const MAGNET = { high: 4.4, r: 2.7, feel: 3, rest: 1.6, drop: 0.38, clang: 1.1, up: 0.9, catch: 3, follow: 9, pedal: 1.1 };
+export const MAGNET = { high: 4.4, r: 2.7, feel: 3, rest: 1.6, drop: 0.38, clang: 1.1, up: 0.9, catch: 3, follow: 9, pedal: 1.1, /** So long it trembles before a pedal feels the feet of the hero on it. */ feet: 0.35 };
 /** A pedal that would do nothing now is meant only from close by. Someone who wants to try it can. */
 const NEAR = 5;
 
@@ -69,6 +69,13 @@ export function stepMagnet(w: World, rig: Rig, iron: V3 | null, feels = MAGNET.f
     }
   } else if (m.act === "feel") {
     if (iron) over(iron[0], iron[2], MAGNET.follow);
+    // It looks like a button in the floor, so standing on it is enough. Without iron under the magnet it does nothing: nobody has to be afraid to walk there.
+    const a = active(w).pos;
+    const under = iron && m.t >= MAGNET.feet && w.state.phase !== "bossIntro" ? pedalNear(rig, a[0], a[2], 0) : 0;
+    if (under) {
+      press(w, rig, under);
+      return null;
+    }
     if (m.t >= m.dur || !iron) {
       x.rest = MAGNET.rest;
       setPart(m, "swing");

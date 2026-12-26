@@ -18,6 +18,7 @@ export const HEROES_READY: BossId[] = [
   "lacabaca",
   "gift",
   "turbo",
+  "hoop",
   "clock",
   "digger",
   "crest",

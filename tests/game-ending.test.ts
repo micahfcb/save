@@ -8,26 +8,25 @@ Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
   getItem: (k: string) => kept.get(k) ?? null, removeItem: (k: string) => { kept.delete(k); },
   setItem: (k: string, v: string) => { if (used(k) + v.length > room) throw new Error("full"); kept.set(k, v); },
 } });
-const { erased, fresh, hasNew, isOpen, nextLevel, isFinale, keyOf, loadProgress, repaired } = await import("../src/game/progress.ts");
+const { erased, fresh, isOpen, nextLevel, isFinale, keyOf, loadProgress, repaired } = await import("../src/game/progress.ts");
 const { erasePhoto, loadPhoto, saveFirst, savePhoto } = await import("../src/game/photo.ts");
 const { LEVELS } = await import("../src/worlds/index.ts");
 
 const won = (n: number) => ({ ...fresh(), levels: Object.fromEntries(LEVELS.slice(0, n).map((l) => [keyOf(l), [true, false, false] as [boolean, boolean, boolean]])) });
 const FILE = `data:image/jpeg;base64,${"A".repeat(5000)}`;
 
-test("the ending comes when every artwork is won and none is covered, in any order, and only once", () => {
-  assert.equal(isFinale(won(LEVELS.length - 1), LEVELS, 0), false); assert.equal(isFinale(won(LEVELS.length), LEVELS, 0), true);
-  assert.equal(isFinale(won(LEVELS.length), LEVELS, 1), false, "an artwork is still under its cloth");
-  assert.equal(isFinale({ ...won(LEVELS.length), ended: LEVELS.length }, LEVELS, 0), false);
+test("the ending comes when all hundred artworks are won, in any order, and only once", () => {
+  const all = LEVELS.length; assert.equal(isFinale(won(all - 1), LEVELS, all), false); assert.equal(isFinale(won(all), LEVELS, all), true);
+  assert.equal(isFinale(won(all), LEVELS, all + 1), false, "more pictures are coming"); if (all < 100) assert.equal(isFinale(won(all)), false, "no full ending before the hundredth");
+  assert.equal(isFinale({ ...won(all), ended: all }, LEVELS, all), false);
   assert.equal(repaired({ ended: true }).ended, true); assert.equal("ended" in repaired({ ended: 1 }), false); assert.equal("ended" in erased({ ...won(2), ended: true }), false);
 });
 test("whoever has won the first nine and seen the ending loses nothing when levels come", () => {
   const nine = LEVELS.slice(0, 9), more = [...nine, { world: "bathroom", round: 1 }, { world: "storm", round: 1 }] as typeof LEVELS, p = repaired({ ...won(9), ended: true });
-  assert.equal(isFinale(p, nine, 0), false, "not twice for the same nine"); assert.equal(isFinale(p, more, 1), false, "none while more are coming");
-  assert.equal(nextLevel(p, more), 9); assert.ok(isOpen(p, 9, more)); assert.ok(!isOpen(p, 10, more)); for (let i = 0; i < 9; i++) assert.ok(isOpen(p, i, more));
-  assert.ok(hasNew(p, more)); assert.ok(!hasNew({ ...p, hall: 11 }, more), "announced once"); assert.ok(!hasNew(p, nine)); assert.ok(!hasNew(won(3), more), "his next picture is an old one"); assert.ok(!hasNew(fresh(), more));
+  assert.equal(isFinale(p, nine, 9), false, "not twice for the same nine"); assert.equal(isFinale(p, more), false, "none while more are coming");
+  assert.equal(nextLevel(p, more), 9); assert.ok(isOpen(p, 9, more)); assert.ok(isOpen(p, 10, more)); for (let i = 0; i < 9; i++) assert.ok(isOpen(p, i, more));
   const all = { ...p, levels: { ...p.levels, "bathroom-1": [true, true, true], "storm-1": [true, false, false] } } as typeof p;
-  assert.equal(isFinale(all, more, 1), false); assert.equal(isFinale(all, more, 0), true, "after the last one it comes with everybody"); assert.equal(isFinale({ ...all, ended: 11 }, more, 0), false);
+  assert.equal(isFinale(all, more, 12), false); assert.equal(isFinale(all, more, 11), true, "after the last one it comes with everybody"); assert.equal(isFinale({ ...all, ended: 11 }, more, 11), false);
   assert.equal(repaired({ ended: 11 }).ended, 11); assert.equal(repaired({ hall: 10 }).hall, 10);
 });
 test("the photo is kept beside the progress, and a broken one is no photo", () => {

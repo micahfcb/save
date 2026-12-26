@@ -1,0 +1,41 @@
+/* The strip with the ten places of a room. The coin of the picture in the middle is the large one. */
+.strip { position: absolute; left: max(calc(var(--s) * 21), calc(var(--safe-l) + var(--s) * 18)); right: max(calc(var(--s) * 21), calc(var(--safe-r) + var(--s) * 18)); top: max(calc(var(--s) * 2), var(--safe-t)); height: calc(var(--s) * 18); display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * .7); touch-action: none; cursor: pointer; animation: rise .32s var(--out) both; }
+.strip::before { content: ""; position: absolute; inset: calc(var(--s) * 1.4) calc(var(--s) * -1.6); border-radius: calc(var(--s) * 9); background: rgba(24, 14, 38, .5); }
+/* The finger may be a little beside the coins. */
+.strip::after { content: ""; position: absolute; inset: calc(var(--s) * -2) calc(var(--s) * -1.5) calc(var(--s) * -3); }
+.coin { position: relative; flex: 1 1 0; max-width: calc(var(--s) * 13); aspect-ratio: 1; }
+.coin.here { flex-grow: 1.42; max-width: calc(var(--s) * 18.5); z-index: 1; }
+.coin.here::before { content: ""; position: absolute; inset: -4%; border-radius: 50%; background: #fff4d8; box-shadow: 0 0 calc(var(--s) * 2.4) calc(var(--s) * .4) rgba(255, 226, 150, .75); }
+.coin > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.coin.none > img { inset: 9%; width: 82%; height: 82%; opacity: .55; }
+.coin > .face { inset: 6% 10% 13%; width: 80%; height: 81%; object-fit: contain; border-radius: 0 0 50% 50%; }
+.coin > b { position: absolute; inset: 0 0 5%; display: grid; place-items: center; color: var(--ink); font-size: calc(var(--s) * 5); font-weight: 800; text-shadow: 0 .05em 0 rgba(255, 250, 235, .8); }
+.coin.here > b { font-size: calc(var(--s) * 7.4); }
+.pips { position: absolute; left: -4%; right: -4%; bottom: -9%; display: flex; justify-content: center; }
+.pips img { width: 35%; height: auto; margin: 0 -1.5%; } .pips img:nth-child(2) { translate: 0 14%; }
+.new-tag { position: absolute; z-index: 3; left: 50%; bottom: -14%; width: 78%; aspect-ratio: 17 / 8; translate: -50% 0; rotate: -7deg; display: grid; place-items: center; container-type: inline-size; animation: nods 1.8s ease-in-out infinite; }
+.new-tag img { position: absolute; inset: 0; width: 100%; height: 100%; } .new-tag b { position: relative; color: #fff6df; font-size: 33cqw; font-weight: 800; line-height: 1; text-shadow: 0 .06em 0 rgba(110, 10, 10, .55); }
+@keyframes nods { 50% { transform: scale(1.1) rotate(3deg); } }
+.coin.shut.fresh > img { inset: -4%; width: 108%; height: 108%; object-fit: contain; }
+/* An upright window has room for two rows of five. */
+.upright .strip { left: calc(var(--s) * 6); right: calc(var(--s) * 6); top: calc(max(var(--s) * 3.5, var(--safe-t)) + var(--s) * 30); height: auto; flex-wrap: wrap; gap: calc(var(--s) * 2.4); }
+.upright .coin { flex: 0 0 calc(var(--s) * 25); max-width: none; } .upright .coin > b { font-size: calc(var(--s) * 11); } .upright .coin.here { scale: 1.1; }
+.upright .strip::before { inset: calc(var(--s) * -2.4); border-radius: calc(var(--s) * 14); }
+
+/* The map: every room in small. The colour of a wall belongs to its room, on the sign in the hall too. */
+.rooms::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(24, 16, 44, .66); animation: come .22s both; }
+.rooms { isolation: isolate; }
+.sums { position: absolute; left: 50%; top: max(calc(var(--s) * 3.5), var(--safe-t)); height: calc(var(--s) * 15); translate: -50% 0; display: flex; align-items: center; gap: calc(var(--s) * 1.6); font-size: calc(var(--s) * 8); text-shadow: 0 calc(var(--s) * .3) calc(var(--s) * .5) rgba(20, 10, 35, .8); animation: rise .32s var(--out) both; }
+.sums img { height: calc(var(--s) * 11); } .sums .pal { margin-left: calc(var(--s) * 5); background: var(--bed) center / 100% 100% no-repeat; padding: calc(var(--s) * .8) calc(var(--s) * .9) calc(var(--s) * 1.2); border-radius: 0 0 50% 50%; }
+.tiles { position: absolute; left: max(calc(var(--s) * 4), var(--safe-l)); right: max(calc(var(--s) * 4), var(--safe-r)); top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 17); bottom: max(calc(var(--s) * 3), var(--safe-b)); display: grid; place-items: center; } .tiles .grid { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; } .lot { display: flex; align-items: center; justify-content: center; } .lot.below { flex-direction: column; }
+.tile.press { width: var(--wide); aspect-ratio: 520 / 238; border-radius: 5% / 11%; animation: pop .3s var(--settle) both; } .tile.press::before { inset: calc(var(--s) * -1); border-radius: 5% / 11%; }
+/* The frames of the panel: the middle of the first one, and the way to the next. */
+.mini { position: absolute; width: 14.8%; height: 20.6%; left: calc(14.5% + var(--x) * 17.74%); top: calc(28.4% + var(--y) * 35.2%); translate: -50% -50%; }
+.mini > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .mini.shut:not(.fresh) > img { filter: grayscale(.85) brightness(.42); }
+.mini.done > img + img { inset: auto auto -27% 50%; width: 38%; height: auto; translate: -50% 0; } .mini.open::after { content: ""; position: absolute; inset: -14% -9%; border: calc(var(--s) * .5) solid #fff0c4; border-radius: 12%; animation: bead 1.6s ease-in-out infinite; }
+.mini.shut.fresh > img { object-fit: contain; inset: -12%; width: 124%; height: 124%; }
+.tile > .sign { position: absolute; left: -2%; top: -7%; width: 14.5%; height: auto; } .tile > .new-tag { left: auto; bottom: auto; right: -2%; top: -7%; width: 17%; translate: none; rotate: 8deg; }
+.tile.here::after { content: ""; position: absolute; inset: -2.4% -1.1%; border-radius: 6% / 13%; border: calc(var(--s) * .9) solid #fff0c4; box-shadow: 0 0 calc(var(--s) * 3) rgba(255, 226, 150, .6); }
+.upright .tiles { top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 27); } .upright .sums { font-size: calc(var(--s) * 11); height: calc(var(--s) * 24); }
+.more { position: relative; width: calc(var(--s) * 21); height: calc(var(--s) * 21); display: grid; place-items: center; opacity: .92; } .more img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .cell .more { width: var(--wide); height: calc(var(--wide) * 238 / 520); }
+@keyframes bead { 50% { transform: scale(1.1); } }

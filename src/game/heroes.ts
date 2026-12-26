@@ -37,13 +37,23 @@ export function withNew(p: Progress, hero: BossId): Progress {
   return { ...p, team: [hero, ...p.team.filter((k) => k !== oldest)] };
 }
 
-/** So many cards stand on one page of the team, and so many when they are cut into several. */
-const ONE_PAGE = 12, CARDS = 10;
-/** The cards of the team page, in pages of about the same length. The newest hero is on the last one. */
-export function pagesOf(known: StarKind[]): StarKind[][] {
-  const n = known.length <= ONE_PAGE ? 1 : Math.ceil(known.length / CARDS), pages: StarKind[][] = [];
-  for (let i = 0, from = 0; i < n; i++) { const many = Math.ceil((known.length - from) / (n - i)); pages.push(known.slice(from, from + many)); from += many; }
-  return pages;
+/** Who has flown with the team, the last ones first. A save from before does not know it: there everybody has. */
+export const usedOf = (p: Progress): StarKind[] => { const known = knownOf(p); return p.used?.filter((k) => known.includes(k)) ?? [...new Set([...(p.team ?? []).filter((k) => known.includes(k)), ...newestFirst(p)])]; };
+/** This team flies now. */
+export const flown = (p: Progress, team: StarKind[]): Progress => ({ ...p, used: [...team, ...usedOf(p).filter((k) => !team.includes(k))] });
+export const isFreshHero = (p: Progress, k: StarKind): boolean => !CHILDREN.includes(k) && !usedOf(p).includes(k);
+/** In the order in which they joined, the last one first. Whoever was not welcomed yet has joined last. The two children were there before all others. */
+function newestFirst(p: Progress): StarKind[] { const joined = joinedOf(p), met = (p.met ?? []).filter((k) => joined.includes(k)); return [...[...met, ...joined.filter((k) => !met.includes(k))].reverse(), ...CHILDREN]; }
+/** So many of those who flew last are easy to find again. */
+const LATELY = 10;
+/** The cards of the team page. New ones come first. When there are several pages, those who flew last follow, and then all others. On one page everybody is in view, so there they keep their places. */
+export function rosterOf(p: Progress, onePage: boolean): StarKind[] {
+  const all = newestFirst(p), fresh = all.filter((k) => isFreshHero(p, k)), lately = onePage ? [] : usedOf(p).slice(0, LATELY);
+  return [...new Set([...fresh, ...lately, ...all])];
+}
+/** The dice: five heroes by surprise. `random` gives numbers from 0 to 1. */
+export function surprise(known: StarKind[], random: () => number = Math.random): StarKind[] {
+  const left = [...known], team: StarKind[] = []; while (left.length && team.length < FIVE) team.push(...left.splice(Math.min(left.length - 1, Math.floor(random() * left.length)), 1)); return team;
 }
 /** The five places while somebody chooses, and the one that is being filled now. The first one is played at the start. */
 export type Places = { who: (StarKind | null)[]; at: number };

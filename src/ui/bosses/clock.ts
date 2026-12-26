@@ -5,8 +5,8 @@ import type { BossSigns } from "./types.ts";
 const reach = (s: GameState) => ((s.grabTarget ?? 0) < -1 ? "grab" : null), out = (s: GameState) => (s.boss?.x.tugs ?? 0) / 3;
 export const clock: BossSigns = {
   hints: {
-    still: { line: "Stop! Stand still!", sign: "still", high: 3.9, arrow: "clock-ring" },
-    key: { line: "Run to his key!", sign: "key", high: 1.6, arrow: "clock-key", hand: "stick", part: out, done: ["tug"] },
+    still: { line: "Stop! Stand still!", sign: "still", high: 3.4, arrow: "clock-ring", done: ["calm"] },
+    key: { line: "Run to his key!", sign: "key", high: 2, arrow: "clock-key", hand: "stick", part: out, done: ["tug"] },
     tug: { line: "Pull the key!", sign: "tug", high: 3.9, arrow: "clock-key", hand: reach, part: out, done: ["tug"] },
     alarm: { line: "Pull its key!", sign: "alarm", high: 2, arrow: "clock-alarm", hand: (s) => reach(s) ?? "stick", done: ["alarm"] },
   },

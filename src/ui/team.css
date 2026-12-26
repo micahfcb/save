@@ -1,36 +1,36 @@
 /* The page where five heroes are chosen. Each card is a dish of clay with a portrait in it. The card that was tapped last plays what the hero can do. */
-.cards { position: absolute; left: calc(var(--s) * 20); right: calc(var(--s) * 3); top: max(calc(var(--s) * 1.5), var(--safe-t)); bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 32); display: grid; grid-template-columns: repeat(4, calc(var(--s) * 25)); gap: 0 calc(var(--s) * 4); align-content: center; justify-content: center; justify-items: center; }
-.cards.many { grid-template-columns: repeat(6, calc(var(--s) * 21.5)); gap: 0 calc(var(--s) * .8); }
-.upright .cards { left: calc(var(--s) * 3); top: calc(var(--s) * 24); grid-template-columns: repeat(3, calc(var(--s) * 48)); gap: calc(var(--s) * 6) calc(var(--s) * 3); }
-.upright .card.press, .upright .cards.many .card { width: calc(var(--s) * 44); }
-.card.press { width: calc(var(--s) * 23.5); animation: pop .3s var(--settle) both; }
-.cards.many .card { width: calc(var(--s) * 21.5); }
-.card.press::before { inset: 0; }
-/* Several pages: large arrows at both sides, and one bead for each page between the cards and the shelf. A new page slides in as a whole. */
-.cards.paged { left: calc(var(--s) * 22); right: calc(var(--s) * 22); grid-template-columns: repeat(var(--cols), calc(var(--s) * 22)); gap: 0 calc(var(--s) * 1.2); pointer-events: auto; touch-action: none; animation: leaf .26s var(--out) both; }
-.cards.paged .card { width: calc(var(--s) * 22); animation: none; }
-.upright .cards.paged { left: calc(var(--s) * 3); right: calc(var(--s) * 3); grid-template-columns: repeat(3, calc(var(--s) * 48)); }
-.upright .cards.paged .card { width: calc(var(--s) * 40); }
+/* The museum behind it is dim, so the faces are what is seen. */
+.team-page { isolation: isolate; } .team-page::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(24, 16, 44, .5); animation: come .22s both; }
+/* The field between the round buttons and the shelf. How many cards stand in it, and how large they are, comes from cards.ts. */
+.field { --low: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 32); position: absolute; z-index: 1; left: max(calc(var(--s) * 20), calc(var(--safe-l) + var(--s) * 17)); right: max(calc(var(--s) * 20), calc(var(--safe-r) + var(--s) * 17)); top: max(calc(var(--s) * 2), var(--safe-t)); bottom: var(--low); display: grid; place-items: center; pointer-events: none; }
+.field.paged { top: calc(max(calc(var(--s) * 1), var(--safe-t)) + var(--s) * 10); pointer-events: auto; touch-action: none; }
+.cards { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; animation: leaf .26s var(--out) both; }
+.card.press { width: var(--card); pointer-events: auto; } .card.press::before { inset: 0; }
 @keyframes leaf { from { opacity: 0; transform: translateX(calc(var(--s) * 5)); } }
-.press.leafs { position: absolute; z-index: 2; top: calc((100% - max(calc(var(--s) * 3), var(--safe-b)) - var(--s) * 32) / 2 - var(--s) * 5); animation: rise .32s var(--out) both; }
+.card > .new-tag { width: 66%; bottom: -4%; }
+/* Several pages: large arrows at both sides, and above the cards one coin for each page with its first hero. */
+.press.leafs { position: absolute; z-index: 2; top: calc((100% - max(calc(var(--s) * 3), var(--safe-b)) - var(--s) * 24) / 2 - var(--s) * 4); animation: rise .32s var(--out) both; }
 .press.leafs.left { left: max(calc(var(--s) * 3), var(--safe-l)); } .press.leafs.right { right: max(calc(var(--s) * 3), var(--safe-r)); }
-.upright .press.leafs { top: auto; bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 38); }
-.upright .cards.paged { bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 62); }
-.leaves { position: absolute; left: 50%; translate: -50% 0; bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 32); display: flex; gap: calc(var(--s) * 1.6); }
-.leaves i { width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); border-radius: 50%; background: radial-gradient(circle at 36% 30%, #b9b2c6, #7d7592 62%, #57506a); }
-.leaves .here { background: radial-gradient(circle at 36% 30%, #ffe9a6, #f0b23a 58%, #a9660f); scale: 1.35; }
-/* The large areas around the button and the places below end where the cards begin. */
-.cards { z-index: 1; } .cards:not(.paged) { pointer-events: none; } .cards .card { pointer-events: auto; }
+.leaves { position: absolute; left: 50%; translate: -50% 0; top: max(calc(var(--s) * .6), var(--safe-t)); height: calc(var(--s) * 10); display: flex; align-items: center; gap: calc(var(--s) * 3); }
+.leaves .coin { flex: none; width: calc(var(--s) * 7.4); max-width: none; opacity: .8; } .leaves .coin.here { width: calc(var(--s) * 9.4); opacity: 1; }
+.leaves .coin::after { content: ""; position: absolute; inset: calc(var(--s) * -1.5); }
+/* A phone on its side: the shelf stands lower, so that three rows of cards fit above it. */
+.short .field { --low: calc(max(calc(var(--s) * 1), var(--safe-b)) + var(--s) * 27.6); }
+.short .places.shelf { bottom: max(calc(var(--s) * 1), var(--safe-b)); } .short .places .place { width: calc(var(--s) * 15.5); } .short .places .place:first-child { width: calc(var(--s) * 16); } .short .places .main { width: calc(var(--s) * 17); } /* no higher than the places: it must not cover the last row of cards */
+/* The arrow comes from the side there: above it are the cards. */
+.short .place.lit > .mark { left: -41%; top: 33%; width: 34%; height: 34%; rotate: -90deg; }
+.upright .field { left: calc(var(--s) * 4); right: calc(var(--s) * 4); top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 27); bottom: calc(var(--low) + var(--s) * 10); } .upright .field.paged { bottom: calc(var(--low) + var(--s) * 32); }
+.upright .press.leafs { top: auto; width: calc(var(--s) * 28); bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + var(--s) * 38); }
+.upright .leaves { top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 7); } .upright .leaves .coin { width: calc(var(--s) * 15); } .upright .leaves .coin.here { width: calc(var(--s) * 18); }
 .places .main::before { inset: 0; }
 /* The dish is a tile: wider than high. */
-.card.press > img:first-child { filter: brightness(.72) saturate(.75); transition: filter .2s; }
+.card.press > img:first-child { filter: brightness(.88); transition: filter .2s; }
 .card.in > img:first-child { filter: none; }
-.card > .face { position: absolute; inset: 9% 10% 13%; width: 80%; height: 78%; object-fit: contain; border-radius: 0 0 50% 50%; opacity: .72; transition: opacity .2s; }
-.card.in > .face { opacity: 1; }
+.card > .face { position: absolute; inset: 9% 10% 13%; width: 80%; height: 78%; object-fit: contain; border-radius: 0 0 50% 50%; }
 .card > .power { position: absolute; left: -9%; top: 2%; width: 118%; }
 .card > .tick { position: absolute; right: -3%; top: -1%; width: 34%; height: 34%; opacity: 0; transform: scale(.3); transition: transform .24s var(--settle), opacity .12s; z-index: 4; }
 .card.in > .tick { opacity: 1; transform: none; }
-.card > .plate { position: absolute; left: 50%; bottom: -9%; translate: -50% 0; z-index: 5; font-size: calc(var(--s) * 3.6); min-height: calc(var(--s) * 6.6); padding: calc(var(--s) * .8) calc(var(--s) * 4.4); }
+.card > .plate { position: absolute; left: 50%; bottom: -9%; translate: -50% 0; z-index: 5; font-size: calc(var(--s) * 4); min-height: calc(var(--s) * 7); padding: calc(var(--s) * .8) calc(var(--s) * 4.4); }
 .card.shown { z-index: 2; }
 .places .things { gap: calc(var(--s) * 2.9); align-items: flex-end; }
 .places .place > .face { position: absolute; inset: 5% 9% 13%; width: 82%; height: 82%; object-fit: contain; border-radius: 0 0 50% 50%; animation: pop .3s var(--settle) both; }

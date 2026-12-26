@@ -50,7 +50,7 @@ function createPart(): HeroPart {
   let body: Mesh | null = null, bolts: Bolts | null = null, act = "", steps = 0, swing = 0, turned = 0, shown = false;
   return {
     root,
-    async prepare(tier: Tier) { act = ""; turned = 0; if (body) return; const low = tier === "low"; body = new Mesh(drawZap(!low, true), zapMaterial(own, low, true)); body.frustumCulled = false; body.matrixAutoUpdate = false; body.name = "zap hero"; bolts = createBolts(14); root.add(body, bolts.mesh); shown = false; },
+    async prepare(tier: Tier) { act = ""; turned = 0; if (body) return; const low = tier === "low"; body = new Mesh(drawZap(!low, true, low), zapMaterial(own, low, true)); body.frustumCulled = false; body.matrixAutoUpdate = false; body.name = "zap hero"; bolts = createBolts(14); root.add(body, bolts.mesh); shown = false; },
     frame(m, shots, state, dt, time) {
       if (!body || !bolts) return; body.visible = m !== null; if (!m) { act = ""; bolts.done(); return; } const fresh = m.act !== act, first = act === "", r = m.place, cast = m.bone("body"); act = m.act; steps += (m.speed / SIZE) * dt;
       // Of the pose of the cast he takes only size and lift: he leans by himself. A fall is taken as it is.

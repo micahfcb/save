@@ -15,31 +15,32 @@ test("a broken save loses only what is broken", () => {
   assert.deepEqual(p.volumes, { music: false, effects: true, voice: true });
   assert.deepEqual(p.begun, { key: "painting-1", wave: 2, tricks: 0, turned: 0, bossStage: 3 }); assert.equal(p.quality, undefined);
 });
-test("a win opens the next artwork, keeps the best stars, and keeps the pals", () => {
-  const levels = [LEVELS[0], { world: "comic", round: 1 } as const, { world: "popup", round: 1 } as const];
+test("three artworks that nobody has tried are open, a win keeps the best stars, and keeps the pals", () => {
+  const levels = [LEVELS[0], { world: "comic", round: 1 } as const, { world: "popup", round: 1 } as const, { world: "tin", round: 1 } as const, { world: "felt", round: 1 } as const];
   let p = fresh();
   const open = () => levels.map((_, i) => isOpen(p, i, levels));
-  assert.deepEqual(open(), [true, false, false]); assert.equal(nextLevel(p, levels), 0);
+  assert.deepEqual(open(), [true, true, true, false, false]); assert.equal(nextLevel(p, levels), 0);
   p = afterWin(p, 0, [true, false, true], 18);
-  assert.deepEqual(open(), [true, true, false]); assert.equal(nextLevel(p, levels), 1); assert.equal(p.pals, 18);
+  assert.deepEqual(open(), [true, true, true, true, false]); assert.equal(nextLevel(p, levels), 1); assert.equal(p.pals, 18);
   p = afterWin(p, 0, [true, true, false], 6);
   assert.equal(starsOf(p, LEVELS[0]), 3); assert.equal(p.pals, 18, "a shorter run takes no pal away");
   assert.equal(afterWin(p, 0, [true, true, false], 80).pals, MOST_PALS);
 });
 test("levels that come later between finished ones lock nothing", () => {
-  const before = [{ world: "painting", round: 1 }, { world: "tin", round: 1 }] as const, levels = [before[0], { world: "comic", round: 1 }, { world: "popup", round: 1 }, before[1], { world: "felt", round: 1 }] as const;
+  const before: Level[] = [{ world: "painting", round: 1 }, { world: "tin", round: 1 }], levels: Level[] = [before[0], { world: "comic", round: 1 }, { world: "popup", round: 1 }, before[1], ...(["felt", "mosaic", "chalk", "crayon"] as const).map((world): Level => ({ world, round: 1 }))];
   const open = (p: Progress) => levels.map((_, i) => +isOpen(p, i, [...levels])).join("");
   // Saves as the first release wrote them.
   const old = (more: object) => repaired({ pals: 18, streak: 1, volumes: { music: true, effects: true, voice: true }, losses: { "painting-1": 0 }, ...more });
   const one = old({ levels: { "painting-1": [true, false, true] } }), both = old({ levels: { "painting-1": [true, false, true], "tin-1": [true, true, true] } });
-  assert.equal(open(one), "11000"); assert.equal(open(both), "11010"); assert.equal(starsOf(both, before[1]), 3);
-  assert.equal(open(old({ levels: one.levels, begun: { key: "tin-1", wave: 2, tricks: 0, turned: 0 } })), "11010", "begun and not finished stays open");
-  assert.equal(open(old({ levels: one.levels, losses: { "tin-1": 1 } })), "11010");
-  // The way after a win: to the first one that is not finished, also when it lies before.
+  assert.equal(open(one), "11110000"); assert.equal(open(both), "11111000"); assert.equal(starsOf(both, before[1]), 3);
+  assert.equal(open(old({ levels: one.levels, begun: { key: "tin-1", wave: 2, tricks: 0, turned: 0 } })), "11110000", "begun and not finished stays open");
+  assert.equal(open(old({ levels: one.levels, losses: { "tin-1": 1 } })), "11111000", "whoever has lost in one gets another");
+  assert.equal(open(old({ levels: one.levels, begun: { key: "chalk-1", wave: 2 } })), "11110010", "nothing that was begun is locked again"); assert.equal(open(old({ levels: one.levels, losses: { "tin-1": 2, "comic-1": 1, "popup-1": 3 } })), "11111110", "stuck at three: three others are open");
+  // The way after a win: on to the next one that is open and not finished, and from the last one back to those that lie before.
   const after = (p: Progress, i: number) => levelAfter(p, i, [...levels]);
-  assert.equal(after(one, 0), 1); assert.equal(after(both, 3), 1);
+  assert.equal(after(one, 0), 1); assert.equal(after(both, 3), 4); assert.equal(after(old({ levels: Object.fromEntries(["painting", "tin", "felt", "mosaic", "chalk", "crayon"].map((w) => [`${w}-1`, [true, true, true]])) }), 7), 1);
   const all = old({ levels: Object.fromEntries(levels.map((l) => [`${l.world}-${l.round}`, [true, true, true]])) });
-  assert.equal(after(all, 1), 2); assert.equal(after(all, 4), null);
+  assert.equal(after(all, 1), 2); assert.equal(after(all, 7), null);
   const played = reached(reached(one, 1, wave(1), { tricks: 0, turned: 0 }), 0, wave(1), { tricks: 0, turned: 0 });
   assert.ok(isOpen(played, 1), "to begin another level does not close it");
 });
@@ -72,7 +73,7 @@ test("a save goes on after the last level that was won", () => {
   const save = (n: number) => repaired({ pals: 23, losses: {}, levels: Object.fromEntries(LEVELS.slice(0, n).map((l) => [`${l.world}-1`, [true, true, false]])) });
   for (let n = 0; n < LEVELS.length; n++) {
     const p = save(n); assert.equal(nextLevel(p), n); assert.equal(p.pals, 23);
-    assert.deepEqual(LEVELS.map((_, i) => isOpen(p, i)), LEVELS.map((_, i) => i <= n)); assert.deepEqual(LEVELS.map((l) => starsOf(p, l)), LEVELS.map((_, i) => (i < n ? 2 : 0)));
+    assert.deepEqual(LEVELS.map((_, i) => isOpen(p, i)), LEVELS.map((_, i) => i <= n + 2)); assert.deepEqual(LEVELS.map((l) => starsOf(p, l)), LEVELS.map((_, i) => (i < n ? 2 : 0)));
   }
   assert.equal(levelAfter(save(4), 0), 4); assert.equal(levelAfter(save(LEVELS.length), LEVELS.length - 1), null);
 });
@@ -88,7 +89,7 @@ test("a save from the time of the rounds: every level that was won stays won, wi
   const p = repaired({ pals: 37, streak: 3, losses: {}, levels: Object.fromEntries(old), begun: { key: "popup-3", wave: 2 } });
   assert.deepEqual(Object.keys(p.levels), ["painting-1", "comic-1", "popup-1"]); assert.equal(p.pals, 37);
   assert.deepEqual(LEVELS.slice(0, 3).map((l) => starsOf(p, l)), [3, 3, 3]);
-  assert.equal(nextLevel(p), 3); assert.equal(isOpen(p, 4), false); assert.equal(setupFor(p, 3, 1).from, undefined); assert.equal(levelAfter(p, 2), 3);
+  assert.equal(nextLevel(p), 3); assert.equal(isOpen(p, 6), false); assert.equal(setupFor(p, 3, 1).from, undefined); assert.equal(levelAfter(p, 2), 3);
 });
 
 test("whoever has begun a sock or an octopus of a later round goes on with the next boss", () => {

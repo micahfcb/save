@@ -30,10 +30,10 @@
  *   ring     the angle of the great cog in the floor, and `spin` how fast it turns, radians per second
  *   px, pz   where he looks
  *   m0       id of the warning, or 0
- *   (own memory of the rules: naps, moved, dx, dz, seen, waits, left, and those of aid.ts)
+ *   (own memory of the rules: naps, moved, landed, quiet, calm, dx, dz, seen, waits, left, and those of aid.ts)
  *
  * EVENTS { type: "boss", what }
- *   rise, still (the red light begins), peek, caught (somebody moved, `pos` is he), nap (the green light begins), stir, snore (a line comes), cog (it rolls), tug (`pos` the key), full (the key is out),
+ *   rise, still (the red light begins), peek, caught (somebody moved, `pos` is he), nap (the green light begins), calm (only for the display: the words of the red light end now), stir, snore (a line comes), cog (it rolls), tug (`pos` the key), full (the key is out),
  *   woozy, pat (a ball in vain), pop, wake, teach, end.
  */
 import { HOVER, STEP, type Boss, type V3 } from "../../contract.ts";
@@ -53,7 +53,7 @@ const R = 1.6, KEY = -2;
 const TIME = { enter: 1, show: 4.5, stir: 1.6, ring: 2.4, peek: 1.5, woozy: 7.5, pop: 1.5, wake: 0.8, dizzy: 8, roll: 0.9 };
 const NAP = [3.9, 3.3, 3.5];
 /** Red light: so long everybody still has to stop, and so fast he may still be, in meters per second. */
-const RED = { grace: 0.45, speed: 1.6 };
+const RED = { grace: 0.45, speed: 1.6, /** Seconds after he has landed. */ again: 0.9 };
 /** Whoever has moved flies so far away from him, so fast, at most so long. */
 const BLOW = { far: 11.5, speed: 15, most: 1.1, up: 1.3 };
 /** Where the key sticks, how far behind him one has to stand, and how near. */
@@ -123,6 +123,10 @@ function nap(w: World, b: Boss, dur = NAP[b.stage - 1]): void {
   // Whoever has needed help gets longer naps.
   go(b, "nap", dur + 0.7 * Math.min(2, b.x.shows) + 0.8 * w.tune.bossWarn - 1.28);
   if (w.state.phaseT > 0) tell(w, "nap");
+  // The words "stand still" rest for 8 s after they have ended (ui/hud/lines.ts). Told more often, they would never come back.
+  if (w.state.time - b.x.calm < 8) return;
+  b.x.calm = w.state.time;
+  if (w.state.phaseT > 0) tell(w, "calm");
 }
 function red(w: World, b: Boss, act: "ring" | "peek"): void {
   go(b, act, TIME[act]);
@@ -139,14 +143,26 @@ function freeze(w: World): void {
     if (u.act === "move") u.act = "idle";
   }
 }
-/** Has the played hero moved? Short trembling does not count. */
+const inFront = (b: Boss, x: number, z: number) => (x - b.pos[0]) * Math.sin(b.heading) - (z - b.pos[2]) * Math.cos(b.heading) > 0.5;
+/** So many meters beside him as the hero sees him: an arrow there does not cover his eyes, and it leads round him to the key. Right of him, where the sign has room, but left when the hero is already there. */
+function besides(b: Boss, x: number, z: number, far: number): V3 {
+  const dx = b.pos[0] - x, dz = b.pos[2] - z, d = hyp(dx, dz) || 1, ahead = Math.sin(b.heading) * -dx - Math.cos(b.heading) * -dz, lies = Math.sin(b.heading) * -dz + Math.cos(b.heading) * -dx, way = ahead > 0 && lies > 0.5 * d ? 1 : -1;
+  // `lies` > 0: the hero stands on his right hand, which is left in the picture.
+  return [b.pos[0] + (dz / d) * far * way, 0, b.pos[2] - (dx / d) * far * way];
+}
+const runs = (w: World) => active(w).act !== "squashed" && (hyp(active(w).mind.vx, active(w).mind.vz) > RED.speed || w.dart.left > 0);
+/** Has the played hero moved? Short trembling does not count. Whoever has been blown away and runs on is blown away again. */
 function watch(w: World, b: Boss): void {
   const a = active(w);
-  if (b.x.caught || b.t < RED.grace) return;
-  const moves = a.act !== "squashed" && (hyp(a.mind.vx, a.mind.vz) > RED.speed || w.dart.left > 0);
+  if (b.x.blow > 0) b.x.landed = 0;
+  else b.x.landed += STEP;
+  const moves = runs(w);
+  b.x.quiet = moves || b.x.blow > 0 ? 0 : b.x.quiet + STEP;
+  if (b.x.caught ? b.x.landed < RED.again : b.t < RED.grace) return;
   b.x.moved = moves ? b.x.moved + STEP : Math.max(0, b.x.moved - STEP);
   if (b.x.moved < 0.12) return;
   b.x.caught = 1;
+  b.x.moved = b.x.quiet = 0;
   const d = flatDist(a.pos, b.pos) || 1;
   b.x.dx = (a.pos[0] - b.pos[0]) / d;
   b.x.dz = (a.pos[2] - b.pos[2]) / d;
@@ -314,7 +330,8 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
       b.x.px = active(w).pos[0];
       b.x.pz = active(w).pos[2];
     }
-    if (b.t >= b.dur) nap(w, b);
+    // While somebody still runs he goes on staring.
+    if (b.t >= b.dur && (!b.x.caught || b.x.quiet > 0.3)) nap(w, b);
   },
   peek(w, b) {
     ACTS.ring(w, b);
@@ -391,7 +408,7 @@ export const clock: BossRules = {
     const part = (id: string, act: string) => ({ id, pos: [x, 0, z] as V3, heading: 0, act, t: 9, dur: 0 });
     const b: Boss = {
       id: "clock", pos: [x, 0, z], vel: [0, 0, 0], heading: headingOf(a[0] - x, a[2] - z), stage, act: "enter", t: 0, dur: TIME.enter, size: 1, solid: 0, parts: [part("key", "in"), part("cog", "none")],
-      x: { eyes: 0, tugs: 0, caught: 0, blow: 0, ring: 0, spin: 0, px: a[0], pz: a[2], m0: 0, naps: 0, moved: 0, dx: 0, dz: 1, left: 1, seen: 0, waits: 0, far: 0, ...aidX() },
+      x: { eyes: 0, tugs: 0, caught: 0, blow: 0, landed: 0, quiet: 0, calm: -99, ring: 0, spin: 0, px: a[0], pz: a[2], m0: 0, naps: 0, moved: 0, dx: 0, dz: 1, left: 1, seen: 0, waits: 0, far: 0, ...aidX() },
     };
     placeKey(b);
     return b;
@@ -506,12 +523,11 @@ export const clock: BossRules = {
     tell(w, "end");
   },
   hint(w) {
-    const b = boss(w);
+    const b = boss(w), a = active(w).pos;
     if (b.act === "dizzy") return { hint: "grab", at: b.pos };
     if (b.act === "woozy") return { hint: "kick", at: b.pos, first: true };
-    if (isRed(b) || soonRed(b)) return { hint: "still", at: b.pos, first: true };
+    if (isRed(b) || soonRed(b)) return { hint: "still", at: besides(b, a[0], a[2], 2.3), first: true };
     if (b.act !== "nap" && b.act !== "stir") return null;
-    const a = active(w).pos;
-    return canTug(b, a[0], a[2]) || w.state.grabTarget === KEY ? { hint: "tug", at: b.parts![0].pos, first: true } : { hint: "key", at: behind(b) };
+    return canTug(b, a[0], a[2]) || w.state.grabTarget === KEY ? { hint: "tug", at: b.parts![0].pos, first: true } : { hint: "key", at: inFront(b, a[0], a[2]) ? besides(b, a[0], a[2], 3) : behind(b) };
   },
 };

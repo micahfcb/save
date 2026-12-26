@@ -2,10 +2,12 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import type { StarKind, Volumes } from "../../contract.ts";
 import type { Goals } from "../../game/progress.ts";
+import type { Room } from "../../game/rooms.ts";
 import { buildId } from "../../shell.js";
 import { Pic, portrait } from "../pic.tsx";
 import { Plate, Press, Screen, Shelf, Sounds, Stars, useSwipe } from "../parts.tsx";
 import { Story, isShared } from "../Story.tsx";
+import { NewTag, Strip } from "./Rooms.tsx";
 import type { Tip } from "../words.ts";
 
 /** The coil that is laid while a place is built. `p` 0 to 1. */
@@ -16,14 +18,14 @@ export const Coil = ({ p }: { p: number }) => (
 );
 
 /** The name of the game stands from the first moment on. Until the museum is built, the coil has the place of the button. */
-export function Title({ ready, busy, onPlay, onSettings }: { /** 0 to 1. */ ready: number; busy: number | null; onPlay(): void; onSettings(): void }) {
+export function Title({ ready, busy, news, onPlay, onSettings }: { /** 0 to 1. */ ready: number; /** Pictures have come, or some of them wait to be played. */ news: boolean; busy: number | null; onPlay(): void; onSettings(): void }) {
   const waits = ready < 1 || busy !== null;
   return (
     <Screen name="title" shade={ready < 1}>
       <h1 className="lettering"><Pic name="title" /><span className="heard">Save</span></h1>
       {waits ? <div className="big-spot"><Coil p={busy ?? ready} /></div> : (
         <>
-          <Press pic="go-play" label="Play" size={34} main className="big-spot breathes" sound="enter" onTap={onPlay} />
+          <Press pic="go-play" label="Play" size={34} main className="big-spot breathes" sound="enter" onTap={onPlay}>{news && <span className="post"><Pic now name="plane" /><NewTag /></span>}</Press>
           <Press pic="b-settings" label="Settings" size={15} className="corner right" sound="open" onTap={onSettings} />
         </>
       )}
@@ -32,28 +34,8 @@ export function Title({ ready, busy, onPlay, onSettings }: { /** 0 to 1. */ read
 }
 
 export type Place = { name: string; stars: boolean[]; state: "open" | "locked" | "covered" | "photo" };
-/** What each picture on the walls is by now, for the row of beads. */
-export type Bead = "done" | "next" | "open" | "locked" | "photo";
-/** Up to so many beads stand in one row. A longer hall is cut into rooms of ten: the beads of this room, and a plate with its numbers for each other one. */
-const ROW = 14, ROOM = 10;
-/** The way through the hall. A finger on the beads goes to that picture, also while it slides along. A plate goes to the first picture of its room that is still to be played. */
-function Way({ path, at, onJump }: { path: Bead[]; at: number; onJump(to: number): void }) {
-  const row = useRef<HTMLDivElement>(null), held = useRef(false), rooms = path.length <= ROW ? [0] : Array.from({ length: Math.max(1, Math.round(path.length / ROOM)) }, (_, i) => i * ROOM), end = (i: number) => rooms[i + 1] ?? path.length;
-  const slide = (e: React.PointerEvent) => {
-    let best = at, near = Infinity; for (const el of row.current!.querySelectorAll<HTMLElement>("i")) { const r = el.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d < near) { near = d; best = Number(el.dataset.at); } }
-    if (best !== at) onJump(best);
-  };
-  return (
-    <div className="path">
-      {rooms.map((from, i) => at >= from && at < end(i)
-        ? <div key={from} ref={row} className="beads-row" role="slider" aria-label="Picture" aria-valuemin={1} aria-valuemax={path.length} aria-valuenow={at + 1} onPointerDown={(e) => { held.current = true; e.currentTarget.setPointerCapture(e.pointerId); slide(e); }} onPointerMove={(e) => { if (held.current) slide(e); }} onPointerUp={() => { held.current = false; }} onPointerCancel={() => { held.current = false; }}>
-            {path.slice(from, end(i)).map((b, k) => <i key={k} data-at={from + k} className={`${b} ${from + k === at ? "here" : ""}`} />)}</div>
-        : <button key={from} type="button" className={`room ${path.slice(from, end(i)).includes("next") ? "calls" : path.slice(from, end(i)).every((b) => b === "done" || b === "photo") ? "all" : ""}`} aria-label={`Pictures ${from + 1} to ${end(i)}`} onClick={() => { const open = path.slice(from, end(i)).findIndex((b) => b === "next" || b === "open"); onJump(from + Math.max(0, open)); }}>{from + 1}–{Math.min(end(i), from + ROOM)}</button>)}
-    </div>
-  );
-}
-export function Gallery({ place, at, count, pals, path, busy, photo, onJump, onMove, onNext, onPlay, onLook, onBack, onSettings }: {
-  place: Place; at: number; count: number; pals: number; path: Bead[]; busy: number | null; /** The group photo, which hangs in the last place. */ photo: string | null; /** Shows it large. */ onLook(): void; onMove(way: 1 | -1): void; /** Far away with one step. */ onJump(to: number): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; onSettings(): void;
+export function Gallery({ place, at, count, room, news, busy, photo, onJump, onMove, onNext, onPlay, onLook, onBack, onRooms }: {
+  place: Place; at: number; count: number; /** The room of this picture. */ room: Room; /** Something new hangs in another room. */ news: boolean; busy: number | null; /** The group photo, which hangs in the last place. */ photo: string | null; /** Shows it large. */ onLook(): void; onMove(way: 1 | -1): void; /** Far away with one step. */ onJump(to: number): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; /** To the map. */ onRooms(): void;
 }) {
   const play = useContext(Sounds), move = (way: 1 | -1) => { if (at + way >= 0 && at + way < count) { play("swipe"); onMove(way); } }, go = useRef(move);
   go.current = move;
@@ -67,11 +49,10 @@ export function Gallery({ place, at, count, pals, path, busy, photo, onJump, onM
     <Screen name="gallery" shade={false}>
       <div className="swipe" {...swipe} />
       <Press pic="b-back" label="Back" size={15} className="corner left" sound="back" onTap={onBack} />
-      <Press pic="b-settings" label="Settings" size={15} className="corner right" sound="open" onTap={onSettings} />
-      <div className="team" role="img" aria-label={`${pals} friends in the team`}><Pic name="pal-1" /><b>{pals}</b></div>
+      <Press pic={`room-${room.n + 1}`} label="All rooms" size={15} className="corner right" sound="open" onTap={onRooms}>{news && <NewTag />}</Press>
       {at > 0 && <Press pic="b-left" label="Picture before" size={18} className="side left" sound={null} onTap={() => move(-1)} />}
       {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="side right" sound={null} onTap={() => move(1)} />}
-      {path.length > 1 && <Way path={path} at={at} onJump={(to) => { play("swipe"); onJump(to); }} />}
+      <Strip room={room} at={at} onJump={(to) => { play("swipe"); onJump(to); }} />
       <div className="label" key={at}>
         {place.state === "open" && <Stars got={place.stars} size={13} />}
         <Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>

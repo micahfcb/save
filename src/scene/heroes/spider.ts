@@ -43,7 +43,7 @@ function createPart(): HeroPart {
   let body: Mesh | null = null, net: ReturnType<typeof createNet> | null = null, act = "", key = 0, spin = 0, first = true;
   return {
     root,
-    async prepare(tier: Tier) { act = ""; first = true; rig.reset(); if (body) return; body = new Mesh(buildSpider(tier === "high", true), plastic(own, 0.85)); body.frustumCulled = false; body.matrixAutoUpdate = false; body.name = "spider hero"; net = createNet(tier !== "low"); root.add(body, net.mesh); },
+    async prepare(tier: Tier) { act = ""; first = true; rig.reset(); if (body) return; body = new Mesh(buildSpider(tier === "high", true, tier === "low"), plastic(own, 0.85)); body.frustumCulled = false; body.matrixAutoUpdate = false; body.name = "spider hero"; net = createNet(tier !== "low"); root.add(body, net.mesh); },
     frame(m, shots, state, dt, time) {
       if (!body || !net) return; body.visible = m !== null; const s: PowerShot | undefined = shots[0];
       // The first picture of a level shows the net once, tiny, so that it is ready.

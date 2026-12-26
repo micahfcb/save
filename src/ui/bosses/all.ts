@@ -8,6 +8,7 @@ import { spider } from "./spider.ts";
 import { lacabaca } from "./lacabaca.ts";
 import { gift } from "./gift.ts";
 import { turbo } from "./turbo.ts";
+import { hoop } from "./hoop.ts";
 import { clock } from "./clock.ts";
 import { digger } from "./digger.ts";
 import { crest } from "./crest.ts";
@@ -22,6 +23,7 @@ export const BOSS_SIGNS: Partial<Record<BossId, BossSigns>> = {
   lacabaca,
   gift,
   turbo,
+  hoop,
   clock,
   digger,
   crest,

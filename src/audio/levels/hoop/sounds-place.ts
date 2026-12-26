@@ -1,7 +1,7 @@
 /** The street court: rubber on asphalt, a fence of wire, a hubcap that somebody lost, voices from the stairs. */
 import { between, drive, filter, hiss, hz, level, loop, pluck, ring, room, tone, voice, walls, type Buf, type Rng } from "../../render/dsp.ts";
 import type { Recipe } from "../../render/recipe.ts";
-import { boing, pat, tin } from "../../sounds/clay.ts";
+import { boing, pat, tin, whoosh } from "../../sounds/clay.ts";
 import { note, section } from "../../sounds/orchestra.ts";
 
 /** A basketball on the ground: the skin, and the air in it that sings for a moment. */
@@ -34,4 +34,9 @@ export const placeSounds: Recipe[] = [
     hiss(o, r, { f: [[0, 500], [4, 700], [8.4, 500]], q: 0.5, rise: 0.001, hold: 9, gain: 0.14 }); for (const [t, g] of [[0.6, 0.12], [1.15, 0.12], [1.7, 0.1], [2.1, 0.07], [2.4, 0.05]] as const) ball(o, r, t, g, 360); for (let i = 0; i < 12; i++) for (const k of [0, 0.11]) hiss(o, r, { at: 3.4 + i * 0.3 + k, f: 620, q: 1.2, rise: 0.004, fall: 0.05, gain: 0.12 * Math.sin((Math.PI * (i + 1)) / 13) });
     for (const [t, f] of [[5.4, 420], [5.75, 390], [6.9, 430]] as const) voice(o, r, { at: t, f: [[0, f * 0.9], [0.1, f], [0.26, f * 0.8]], amp: [[0, 0], [0.05, 0.07], [0.26, 0]], say: [[0, "u"], [0.26, "u"]], size: 1.2, vib: [24, 0.05] }); return loop(o, 8); } },
   { name: "fence.bounce", seconds: 0.85, lufs: -17, takes: 2, make(o, r, n) { pat(o, r, 0, 1.5, 1.3); boing(o, 0.004, 290 + 25 * n, 0.45, 1); wire(o, r, 0.004, 0.55, 0.9); tin(o, r, 0.01, 600 + 30 * n, 0.4, 1); drive(o, 1.6); walls(o, 0.18); } }, // tschrrring: the wire throws everybody back
+  // ------------------------------------------------ the blue balls, in the waves and at the boss
+  { name: "ball.throw", seconds: 0.5, lufs: -19.5, make(o, r) { ball(o, r, 0, 0.9, 370); whoosh(o, r, 0.01, 0.34, 600, 2100, 1, 0.6); boing(o, 0.004, 392, 0.14, 0.6); drive(o, 1.5); walls(o, 0.16); } },
+  { name: "ball.bonk", seconds: 0.5, lufs: -17, make(o, r) { ball(o, r, 0, 1.5, 340); pat(o, r, 0, 1.4, 0.9); boing(o, 0.004, 330, 0.3, 1); ring(o, 1240, [[1, 0.3, 0.12], [2.3, 0.12, 0.06]], 1, 0.001); drive(o, 1.7); walls(o, 0.18); } }, // bonk, on a head
+  { name: "ball.pop", seconds: 0.4, lufs: -21.5, make(o, r) { ball(o, r, 0, 0.9, 392); boing(o, 0.004, 440, 0.16, 0.6); walls(o, 0.18); } }, // bop, here is another one
+  { name: "ball.taps", seconds: 0.2, lufs: -26, takes: 2, make(o, r, n) { ball(o, r, 0, 1, 400 + 20 * n); walls(o, 0.16); } }, // beside the hero, all the time
 ];

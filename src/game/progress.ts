@@ -3,7 +3,7 @@ import type { BossId, GameState, LevelSetup, StarKind, Volumes, WorldId } from "
 import { createStore } from "../store.js";
 import { COMING, LEVELS, WORLDS, type Level } from "../worlds/index.ts";
 import { BOSS_SIGNS } from "../ui/bosses/index.ts";
-import { joinedOf, namesOf, teamOf, withNew } from "./heroes.ts";
+import { joinedOf, namesOf, teamOf, usedOf, withNew } from "./heroes.ts";
 
 /** Finished, six or more trick throws, no hero turned. */
 export type Goals = [boolean, boolean, boolean];
@@ -35,12 +35,18 @@ export type Progress = {
   power?: true;
   /** Has seen the ending. It comes only once, also when its photo could not be kept. */
   ended?: true | number;
-  /** So many levels hung in the hall when it was last seen. Then new ones are announced. */
+  /** From saves of before: so many levels hung in the hall. `seen` knows it better now. */
   hall?: number;
+  /** The pictures that hung here at the last visit, by their worlds. Whatever is not among them is a surprise. */
+  seen?: string[];
+  /** Those that came as a surprise. They keep the sign NEW until they are played. */
+  news?: string[];
   /** The heroes who were chosen for the team, the played one first. Not there: nobody has chosen yet. */
   team?: StarKind[];
-  /** Bosses who have joined, and whose welcome was shown. */
+  /** Bosses who have joined, and whose welcome was shown: the last one joined last. */
   met?: BossId[];
+  /** All heroes who have flown with the team, the last ones first. Whoever is not among them is new on the page of the team. */
+  used?: StarKind[];
 };
 export const fresh = (): Progress => ({ levels: {}, pals: FIRST_PALS, losses: {}, streak: 0, volumes: { music: true, effects: true, voice: true } });
 
@@ -48,8 +54,8 @@ export const keyOf = (l: Level): string => `${l.world}-${l.round}`;
 const things = (x: unknown): Record<string, unknown> => (x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 const count = (x: unknown, least: number, most: number, other: number): number => (Number.isFinite(x) ? Math.min(most, Math.max(least, Math.round(x as number))) : other);
 
-/** So many levels there were before the game grew. */
-const NINE = 9;
+/** So many levels there were before the game grew, and so many there are in the end. */
+const NINE = 9, WHOLE = 100;
 /** Every value is put right by itself: a save with one broken value loses only that one. */
 export function repaired(raw: unknown): Progress {
   const s = things(raw), base = fresh(), v = things(s.volumes), levels: Progress["levels"] = {}, losses: Progress["losses"] = {};
@@ -65,23 +71,29 @@ export function repaired(raw: unknown): Progress {
     levels, losses, pals: count(s.pals, FIRST_PALS, MOST_PALS, FIRST_PALS), streak: count(s.streak, -99, 99, 0),
     volumes: { music: on("music"), effects: on("effects"), voice: on("voice") },
     ...begunOf(things(s.begun)),
-    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }), ...(s.power === true && { power: true as const }), ...(s.ended === true ? { ended: true as const } : Number.isInteger(s.ended) && (s.ended as number) >= NINE && (s.ended as number) < 99 ? { ended: s.ended as number } : {}), ...(Number.isInteger(s.hall) && (s.hall as number) > 0 && (s.hall as number) < 99 && { hall: s.hall as number }),
-    ...heroesOf(s),
+    ...(Number.isInteger(s.quality) && (s.quality as number) >= 0 && (s.quality as number) < 20 && { quality: s.quality as number }), ...(s.grab === true && { grab: true as const }), ...(s.danger === true && { danger: true as const }), ...(s.pick === true && { pick: true as const }), ...(s.power === true && { power: true as const }), ...(s.ended === true ? { ended: true as const } : Number.isInteger(s.ended) && (s.ended as number) >= NINE && (s.ended as number) < 999 ? { ended: s.ended as number } : {}), ...(Number.isInteger(s.hall) && (s.hall as number) > 0 && (s.hall as number) < 999 && { hall: s.hall as number }),
+    ...worldsOf("seen", s.seen), ...worldsOf("news", s.news), ...heroesOf(s),
   };
 }
 function begunOf(b: Record<string, unknown>): Pick<Progress, "begun"> {
   if (typeof b.key !== "string") return {};
   return { begun: { key: b.key, wave: count(b.wave, 1, 99, 1), tricks: count(b.tricks, 0, 999, 0), turned: count(b.turned, 0, 999, 0), ...(Number.isFinite(b.bossStage) && { bossStage: count(b.bossStage, 1, BOSS_SIGNS[WORLDS[b.key.split("-")[0] as WorldId]?.boss as BossId]?.marks?.of ?? 3, 1) }) } };
 }
-function heroesOf(s: Record<string, unknown>): Pick<Progress, "team" | "met"> {
+/** Also names that this build does not know: a picture that is away for a day is no surprise afterwards. */
+const worldsOf = (key: "seen" | "news", x: unknown): Partial<Progress> => (Array.isArray(x) ? { [key]: [...new Set(x.filter((w): w is string => typeof w === "string" && /^[a-z]{1,24}$/.test(w)))].slice(0, 400) } : {});
+function heroesOf(s: Record<string, unknown>): Pick<Progress, "team" | "met" | "used"> {
   const team = namesOf(s.team).slice(0, 5), met = namesOf(s.met).filter((k): k is BossId => k !== "lamine" && k !== "sprinkle");
-  return { ...(team.length > 1 && { team }), ...(met.length && { met }) };
+  return { ...(team.length > 1 && { team }), ...(met.length && { met }), ...(Array.isArray(s.used) && { used: namesOf(s.used) }) };
 }
 const store = createStore(fresh(), { validate: repaired });
 export const loadProgress = (): Progress => store.load() as Progress;
 export const saveProgress = (p: Progress): boolean => store.save(p);
 /** Everything goes, but the switches for sound stay as they are. */
 export const erased = (p: Progress): Progress => ({ ...fresh(), volumes: p.volumes, ...(p.quality !== undefined && { quality: p.quality }) });
+/** Once at the start. A save from before learns which heroes have flown, so that not all of them are called new, and somebody without a surprise knows all that hangs here now. */
+export function settled(p: Progress): Progress {
+  const q = p.used || !joinedOf(p).length ? p : { ...p, used: usedOf(p) }; return q.seen || arrivals(q).length ? q : welcomed(q);
+}
 
 /** Quiet help from recent results: gentler after two losses in a row, harder after three wins in a row. */
 export const helpFor = (p: Progress): number => (p.streak <= -2 ? -1 : p.streak >= 3 ? 1 : 0);
@@ -91,23 +103,38 @@ export const nextLevel = (p: Progress, levels: Level[] = LEVELS): number => {
   const i = levels.findIndex((l) => !p.levels[keyOf(l)]);
   return i < 0 ? levels.length - 1 : i;
 };
-/** Open are the first level that is not finished, and every level that was ever played. A new level may come before a finished one, and nothing that was open is locked again. */
-export const isOpen = (p: Progress, index: number, levels: Level[] = LEVELS): boolean => {
-  const level = levels[index], key = level && keyOf(level);
-  return !!level && (index === nextLevel(p, levels) || key in p.levels || key in p.losses || p.begun?.key === key);
-};
-/** Where the way goes on after level `index`: the first one that is not finished. When all are, the one beside it. null: this was the last. */
+/** So many pictures are open that are neither won nor lost yet. So whoever is stuck at one of them plays another. */
+const FREE = 3;
+/** Played for real: to look into a level and leave it again does not count, or somebody could open all of them. */
+const tried = (p: Progress, key: string): boolean => key in p.levels || (p.losses[key] ?? 0) > 0;
+/** Open are the first three that were not tried, and every level that was ever begun. Nothing that was open is locked again, also when a new level comes in between. */
+export function openLevels(p: Progress, levels: Level[] = LEVELS): boolean[] {
+  let free = FREE;
+  return levels.map((l) => { const key = keyOf(l); if (tried(p, key)) return true; return free-- > 0 || key in p.losses || p.begun?.key === key; });
+}
+export const isOpen = (p: Progress, index: number, levels: Level[] = LEVELS): boolean => !!openLevels(p, levels)[index];
+/** Where the way goes on after level `index`: the next one that is open and not finished, or the first one of all that is not. When all are finished, the one beside it. null: this was the last. */
 export const levelAfter = (p: Progress, index: number, levels: Level[] = LEVELS): number | null => {
-  const next = nextLevel(p, levels), done = keyOf(levels[next]) in p.levels;
-  return !done && next !== index ? next : index + 1 < levels.length ? index + 1 : null;
+  const open = openLevels(p, levels), todo = levels.flatMap((l, i) => (i !== index && open[i] && !(keyOf(l) in p.levels) ? [i] : []));
+  return todo.find((i) => i > index) ?? todo[0] ?? (index + 1 < levels.length ? index + 1 : null);
 };
 export const starsOf = (p: Progress, l: Level): number => (p.levels[keyOf(l)] ?? []).filter(Boolean).length;
 /** The ending was seen when there were so many levels. The first saves only know that it was seen: that was with nine. */
 const endedWith = (p: Progress): number => (p.ended === true ? NINE : p.ended ?? 0);
-/** Levels have come since this player was here last, and one of them is the next to play. */
-export const hasNew = (p: Progress, levels: Level[] = LEVELS): boolean => { const next = nextLevel(p, levels); return Object.keys(p.levels).length > 0 && levels.length > (p.hall ?? NINE) && next >= (p.hall ?? NINE) && !(keyOf(levels[next]) in p.levels); };
-/** Every artwork is won, and none is still under a cloth: now the ending comes, once. Whoever has seen it with fewer pictures sees the one with all of them too. */
-export const isFinale = (p: Progress, levels: Level[] = LEVELS, covered: number = COMING.length): boolean => endedWith(p) < levels.length && !covered && levels.every((l) => keyOf(l) in p.levels);
+const touched = (p: Progress, key: string): boolean => key in p.levels || key in p.losses || p.begun?.key === key;
+/** Pictures that have come since the last visit. A save from before does not know what it has seen: there it is all that comes after the last one that was won. */
+export function arrivals(p: Progress, levels: Level[] = LEVELS): Level[] {
+  if (p.seen) { const seen = new Set(p.seen); return levels.filter((l) => !seen.has(l.world) && !(keyOf(l) in p.levels)); }
+  const last = levels.reduce((n, l, i) => (keyOf(l) in p.levels ? i : n), -1); return last < 0 ? [] : levels.slice(last + 1);
+}
+/** They have been shown. Each keeps the sign NEW until it is played. */
+export function welcomed(p: Progress, levels: Level[] = LEVELS): Progress {
+  const come = arrivals(p, levels).map((l) => l.world as string), news = [...(p.news ?? []), ...come].filter((w, i, all) => all.indexOf(w) === i && !touched(p, `${w}-1`));
+  return { ...p, seen: [...new Set([...(p.seen ?? []), ...levels.map((l) => l.world)])], news };
+}
+export const isNew = (p: Progress, l: Level): boolean => !!p.news?.includes(l.world) && !touched(p, keyOf(l));
+/** All hundred artworks are won: now the ending comes, once. Whoever has seen it with fewer pictures sees the one with all of them too. */
+export const isFinale = (p: Progress, levels: Level[] = LEVELS, whole = WHOLE): boolean => endedWith(p) < levels.length && levels.length >= whole && levels.every((l) => keyOf(l) in p.levels);
 /** Artworks on the walls: the levels, and the ones under a cloth. */
 export const places = (): number => LEVELS.length + COMING.length;
 

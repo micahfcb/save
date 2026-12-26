@@ -215,3 +215,26 @@ test("players: a beginner wins, hammering and holding do not", () => {
     for (const who of ["masher", "holder", "tapper", "none"]) assert.notEqual(play({ ...level, seed, from: { wave: 4, bossStage: 1 } }, who, 240).end, "won", `${who} ${seed}`);
   }
 });
+
+test("whoever never stands still is blown away again and again, and he does not fall asleep before somebody stops", () => {
+  const w = start(1);
+  behind(w, -5);
+  until(w, "ring", 15);
+  const b = boss(w), said: string[] = [];
+  run(w, 8, (t) => { said.push(...what(w)); return { move: [Math.sin(t * 1.5), Math.cos(t * 1.5)] }; });
+  assert.ok(said.filter((e) => e === "caught").length >= 3, said.join());
+  assert.equal(b.act, "ring");
+  until(w, "nap", 4);
+  assert.equal(b.act, "nap");
+});
+
+test("from the front the arrow stands beside him, not before his eyes, and it leads round him to the key", () => {
+  const w = start(1), b = boss(w);
+  until(w, "nap", 20);
+  behind(w, -9);
+  run(w, 0.3);
+  assert.equal(w.state.hint, "key");
+  const at = w.state.hintAt!, a = active(w).pos, d = Math.hypot(b.pos[0] - a[0], b.pos[2] - a[2]);
+  const off = Math.abs((at[0] - b.pos[0]) * (b.pos[2] - a[2]) - (at[2] - b.pos[2]) * (b.pos[0] - a[0])) / d;
+  assert.ok(off > 2, String(off));
+});

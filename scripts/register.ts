@@ -2,7 +2,8 @@
  * Writes the registers: which worlds, bosses, powers and so on exist. A file of a level that has the name of its world or its boss, in one of these folders,
  * is found here. Run `npm run register` after adding or removing one. The files `all.ts` are written by this script: never edit them, and never put them into a patch.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { NAMES } from "../src/names.ts";
 
@@ -37,6 +38,17 @@ export function registers(): Record<string, string> {
   for (const l of LISTS) { const depth = l.file.split("/").length - 2; out[l.file] = `/** Written by scripts/register.ts. Do not edit it: run \`npm run register\`. ${l.about}. */\nimport type { ${l.by} } from "${"../".repeat(depth)}contract.ts";\n\nexport const ${l.name}: ${l.by}[] = [\n${ids[l.by].filter(l.there).map((id) => `  "${id}",\n`).join("")}];\n`; }
   return out;
 }
+/** The picture of each world once more, tiny, for the map of the museum: public/models/world/small-<world>.webp, about 5 KB. Those that are missing or older than their picture. */
+const PICTURES = join(root, "public/models/world"), small = (world: string): string => join(PICTURES, `small-${world}.webp`);
+export const smallMissing = (): string[] => readdirSync(PICTURES).flatMap((f) => { const world = /^view-([a-z]+)\.webp$/.exec(f)?.[1]; return world && !existsSync(small(world)) ? [world] : []; });
+function drawSmall(): void {
+  for (const f of readdirSync(PICTURES)) {
+    const world = /^view-([a-z]+)\.webp$/.exec(f)?.[1], from = join(PICTURES, f); if (!world || (existsSync(small(world)) && statSync(small(world)).mtimeMs >= statSync(from).mtimeMs)) continue;
+    const done = spawnSync("cwebp", ["-quiet", "-m", "6", "-sharp_yuv", "-q", "72", "-resize", "192", "120", from, "-o", small(world)]);
+    if (done.status !== 0) { console.error(`No small picture of ${world}: this needs the program cwebp`); process.exitCode = 1; return; } console.log(`wrote small-${world}.webp`);
+  }
+}
+if (process.argv[1] === import.meta.filename) drawSmall();
 if (process.argv[1] === import.meta.filename) for (const [file, text] of Object.entries(registers())) {
   const path = join(root, file); if (existsSync(path) && readFileSync(path, "utf8") === text) continue;
   writeFileSync(path, text); console.log(`wrote ${file}`);

@@ -96,7 +96,7 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
   /** Places in the hall. The last one is for the group photo, and it comes only with it. */
   const places = { value: count }, group = createGroupPhoto(tier, upload), tenth = createCanvas(group.texture);
   const blank = new DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
-  const canvases: Canvas[] = LEVELS.map((l) => createCanvas(blank, artworkOf(l.world).book)), hang = (name: string, t: Texture) => LEVELS.forEach((l, i) => { if (l.world === name) canvases[i].photo(t); }), photos = createPhotos(tier, seen.length, hang, upload);
+  const canvases: Canvas[] = LEVELS.map((l) => createCanvas(blank, artworkOf(l.world).book)), hang = (name: string, t: Texture | null) => LEVELS.forEach((l, i) => { if (l.world === name) canvases[i].photo(t); }), photos = createPhotos(tier, Math.min(seen.length, AWAY * 2 + 1), hang, upload);
   canvases.forEach((c, i) => { c.mesh.visible = false; c.mesh.position.set(i * SPACE, MIDDLE, DEEP); });
   const [{ pack, relief, bytes }, cast] = await Promise.all([loadClayModels("museum", tier), makeCast(), photos.load(seen[0], true)]); await rest(0.5);
   await cast.prepare(setup, spec, tier); await rest(0.7);
@@ -142,8 +142,11 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
     for (const w of [...loaded.keys()]) if (Math.abs(worlds.indexOf(w) - place) > AWAY) { loaded.delete(w); const mesh = special.get(w)!; mesh.geometry.dispose(); mesh.geometry = emptyFrame(); }
     return Promise.all(LEVELS.filter((_, i) => Math.abs(i - place) <= CLOSE).map((l) => bring(l.world)));
   }
-  /** All photos in small, one after the other, those near by first. */
-  async function hangAll(place: number): Promise<void> { const all = LEVELS.map((l, i) => ({ w: l.world, far: Math.abs(i - place) })).sort((a, b) => a.far - b.far); for (const { w } of all) { if (gone) return; await photos.load(w); } }
+  /** The photos near a place come, the nearest first: all of them in small, then the whole files. Those far away go. */
+  async function hangNear(place: number, reach = CLOSE): Promise<void> {
+    const near = LEVELS.map((l, i) => ({ w: l.world, far: Math.abs(i - place) })).filter((x) => x.far <= reach).sort((a, b) => a.far - b.far), left = () => gone || (second < 0 && Math.abs(at - place) > CLOSE); if (reach <= AWAY) photos.only(LEVELS.filter((_, i) => Math.abs(i - place) <= AWAY).map((l) => l.world));
+    await Promise.all(near.slice(0, CLOSE).map((x) => photos.load(x.w))); for (const load of [photos.load, photos.whole]) for (const { w } of near) { if (left()) return; await load(w); }
+  }
 
   /** Where the camera wants to be. The title lettering of the interface stands on the upper edge of the frame, 31% below the top: keep the numbers of the title, or tell the interface. */
   function goals(): void {
@@ -172,7 +175,7 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
       if (!met) met = fresh = true; mode = next; if (view.photo && view.photo !== hung) { hung = view.photo; openPlace(true); void group.load(view.photo); } if (!view.photo && hung && second < 0) { hung = ""; openPlace(false); } const goal = Math.max(0, Math.min(places.value - 1, view.selected)), skip = goal - at - Math.sign(goal - at) * FAR;
       // Over many pictures nobody flies past all of them: everybody is there with one step, and glides the last part.
       if (!fresh && second < 0 && Math.abs(goal - at) > FAR) { eye.x += skip * SPACE; aim.x += skip * SPACE; for (const u of crew) u.pos[0] += skip * SPACE; }
-      if (goal !== at && rest_ && second < 0) around(goal).catch((e) => console.warn("A frame did not come", e)); at = goal; here = next === "title" ? crew.slice(0, 2) : crew.slice(0, 2 + Math.min(3, view.pals)); state.units = here;
+      if (goal !== at && rest_ && second < 0) around(goal).catch((e) => console.warn("A frame did not come", e)); if (goal !== at && second < 0) { at = goal; if (rest_) void hangNear(goal); } at = goal; here = next === "title" ? crew.slice(0, 2) : crew.slice(0, 2 + Math.min(3, view.pals)); state.units = here;
       canvases.forEach((c, i) => c.lit(view.open?.[i] ?? i < view.unlocked ? 1 : 0));
     },
     frame(dt, time) {
@@ -213,12 +216,12 @@ export async function createMuseum(tier: Tier, upload: (t: Texture) => void, res
       });
     },
     close() { jumping = -1; fresh = true; for (const c of canvases) { c.wake(0); c.still(null, WIDE, HIGH); c.hit(0, 0, 0, -1, 0); c.hit(1, 0, 0, -1, 0); } },
-    async prepareEnding() { await self.later(); await Promise.all([hangAll(at), ...LEVELS.map((l) => bring(l.world))]); if (show_ || gone) return; await photos.all(); if (gone) return; const made = await createEnding(tier, SPACE); if (gone) { made.dispose(); return; } show_ = made; space.add(...made.root); openPlace(true); },
+    async prepareEnding() { await self.later(); await Promise.all([hangNear(at, Infinity), ...LEVELS.map((l) => bring(l.world))]); if (show_ || gone) return; await photos.all(); if (gone) return; const made = await createEnding(tier, SPACE); if (gone) { made.dispose(); return; } show_ = made; space.add(...made.root); openPlace(true); },
     ending(t) { second = t; at = count; deep(); },
     shoot(time, draw, page) { openPlace(false); show_!.pose(time, draw); hung = group.take(page); openPlace(true); return hung; },
-    endEnding() { if (!show_) return; second = -1; deep(); fresh = true; state.units = here; space.remove(...show_.root); show_.dispose(); show_ = null; photos.few(); canvases.forEach((c) => { c.gleam(0); c.lit(1); c.hit(0, 0, 0, -1, 0); }); openPlace(!!hung); },
+    endEnding() { if (!show_) return; second = -1; deep(); fresh = true; state.units = here; space.remove(...show_.root); show_.dispose(); show_ = null; photos.few(); void hangNear(at); canvases.forEach((c) => { c.gleam(0); c.lit(1); c.hit(0, 0, 0, -1, 0); }); openPlace(!!hung); },
     // Those beside the picture that is seen. The others follow while the player looks around.
-    later: () => rest_ ??= Promise.all([...LEVELS.filter((_, i) => Math.abs(i - at) <= CLOSE).map((l) => photos.load(l.world)), around(at)]).then(() => { void hangAll(at); }).catch((e) => { rest_ = undefined; throw e; }),
+    later: () => rest_ ??= Promise.all([...LEVELS.filter((_, i) => Math.abs(i - at) <= CLOSE).map((l) => photos.load(l.world)), around(at)]).then(() => { void hangNear(at); }).catch((e) => { rest_ = undefined; throw e; }),
     dispose() { gone = true; show_?.dispose(); cast.clear(); contact.dispose(); for (const mesh of [...special.values(), roof]) mesh.geometry.dispose(); for (const x of [...materials, ...meshes, ...canvases, tenth, group, photos, blank]) x.dispose(); relief.dispose(); pack.dispose(); },
   };
   goals(); return self;
