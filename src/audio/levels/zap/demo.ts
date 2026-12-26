@@ -1,7 +1,7 @@
 import { act, bossAt, catchOne, tells, warn, type Demo, type Item } from "../../lab/script.ts";
 import type { GameEvent, GameState, V3 } from "../../../contract.ts";
 
-type Lit = GameState & { spark?: { unit: number | null; left: number } };
+type Lit = Omit<GameState, "spark"> & { spark?: { unit: number | null; left: number } };
 const spark = (what: string, pos: V3 = [0, 0, 4]) => ({ type: "spark", what, pos }) as unknown as GameEvent;
 const say = (what: string) => (s: GameState): GameEvent[] => [{ type: "boss", what, pos: s.boss?.pos ?? [0, 0, 4], stage: 1 }];
 /** He catches the hero, who runs to a bulb. */

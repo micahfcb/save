@@ -1,0 +1,38 @@
+/* The ball hits the arrow, and it swings round to the other road. */
+.story .s-turbo-flip .blade { width: 84%; height: 84%; left: 12%; top: 4%; animation: turbo-swing 2s linear infinite; }
+.story .s-turbo-flip .ball { width: 36%; height: 36%; left: 0; top: 54%; animation: turbo-tap 2s linear infinite; }
+@keyframes turbo-swing { 0%, 30% { transform: rotate(78deg); } 36% { transform: rotate(196deg) scale(1.08); } 42% { transform: rotate(150deg); } 48% { transform: rotate(174deg); } 54%, 90% { transform: rotate(165deg); } 100% { transform: rotate(78deg); } }
+@keyframes turbo-tap { 0%, 12% { transform: translate(-60%, 60%); opacity: 0; } 16% { opacity: 1; } 31% { transform: translate(46%, -46%) rotate(200deg); opacity: 1; } 46% { transform: translate(-50%, 24%) rotate(20deg); opacity: 1; } 54%, 100% { transform: translate(-70%, 60%); opacity: 0; } }
+/* On his roof: a kick, and he hops. */
+.story .s-turbo-belly .car { width: 92%; height: 92%; left: 6%; top: 0; animation: turbo-hop 1.5s linear infinite; }
+.story .s-turbo-belly .ball { width: 34%; height: 34%; left: 0; top: 56%; animation: turbo-boot 1.5s linear infinite; }
+@keyframes turbo-hop { 0%, 38% { transform: rotate(180deg); } 44% { transform: rotate(186deg) scale(1.1, .84); } 54% { transform: translateY(-10%) rotate(172deg); } 66% { transform: rotate(184deg); } 76%, 100% { transform: rotate(180deg); } }
+@keyframes turbo-boot { 0%, 10% { transform: translate(-60%, 40%); opacity: 0; } 14% { opacity: 1; } 40% { transform: translate(50%, -40%) rotate(240deg); opacity: 1; } 60%, 100% { transform: translate(-60%, 40%) rotate(20deg); opacity: 0; } }
+
+/* The film: he races straight on and laughs. The ball hits the arrow, he follows it into the tires, over he goes. */
+.lesson .for-turbo { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: linear-gradient(#cf9fc2, #e8bfa9 55%, #b98a86); }
+.lesson .for-turbo i { position: absolute; background: repeating-linear-gradient(90deg, #fff3d6 0 9%, #6f4b78 9% 18%) 0 0 / 100% 8% no-repeat, repeating-linear-gradient(90deg, #6f4b78 0 9%, #fff3d6 9% 18%) 0 100% / 100% 8% no-repeat, #6f4b78; }
+.lesson .for-turbo .road { width: 110%; height: 34%; left: -5%; top: 19%; } .lesson .for-turbo .side { width: 62%; height: 32%; left: 40%; top: 32%; transform-origin: 0 50%; rotate: 32deg; }
+.lesson .for-turbo .drum { width: 21%; height: 42%; left: 33%; top: 19%; } .lesson .for-turbo .blade { width: 17%; height: 34%; left: 35%; top: 14%; rotate: 90deg; }
+.lesson .for-turbo .tires { width: 27%; height: 54%; left: 73%; top: 46%; }
+.lesson .for-turbo .car { width: 34%; height: 68%; left: 3%; top: -10%; opacity: 0; }
+.lesson .for-turbo .ball { width: 13%; height: 26%; left: 20%; top: 66%; opacity: 0; }
+.lesson .for-turbo .star { width: 9%; height: 18%; left: 56%; top: 28%; opacity: 0; }
+.lesson.on .for-turbo .car { animation: turbo-drive 6s linear both; } .lesson.on .for-turbo .blade { animation: turbo-turn 6s linear both; } .lesson.on .for-turbo .ball { animation: turbo-ball 6s linear both; }
+.lesson.on .for-turbo .tires { animation: turbo-boing 6s linear both; } .lesson.on .for-turbo .star { animation: turbo-star 6s linear both; } .lesson.on .for-turbo .star.two { animation-name: turbo-star-two; }
+@keyframes turbo-drive { 0% { transform: translateX(-120%); opacity: 1; } 14% { transform: translateX(80%); } 24% { transform: translateX(310%); opacity: 1; } 25% { transform: translateX(310%); opacity: 0; } 26%, 43.2% { transform: translateX(-120%); opacity: 0; } 44.0% { transform: translateX(-120%); opacity: 1; } 53.1% { transform: translateX(66%); } 55.5% { transform: translate(92%, 10%) rotate(26deg); } 61.3% { transform: translate(148%, 42%) rotate(32deg) scale(1.03); } 62.1% { transform: translate(152%, 46%) rotate(20deg) scale(.86, 1.08); } 65.4% { transform: translate(134%, -10%) rotate(-70deg); } 68.6% { transform: translate(122%, 8%) rotate(-150deg); } 71.1% { transform: translate(118%, 50%) rotate(-184deg) scale(1.08, .88); } 73.6% { transform: translate(118%, 42%) rotate(-176deg); } 76.8%, 100% { transform: translate(118%, 47%) rotate(-180deg); opacity: 1; } }
+@keyframes turbo-turn { 0%, 39.1% { transform: none; } 41.6% { transform: rotate(66deg) scale(1.15); } 44.0% { transform: rotate(18deg); } 46.5% { transform: rotate(42deg); } 49.0%, 100% { transform: rotate(32deg); } }
+@keyframes turbo-ball { 0%, 29.3% { transform: translate(-100%, 120%); opacity: 0; } 30.9% { opacity: 1; } 39.1% { transform: translate(118%, -126%) rotate(260deg); opacity: 1; } 47.3% { transform: translate(-30%, 60%) rotate(80deg); opacity: 1; } 50.6%, 100% { transform: translate(-60%, 140%); opacity: 0; } }
+@keyframes turbo-boing { 0%, 61.3% { transform: none; } 62.9% { transform: translateX(7%) scale(.84, 1.08); } 66.2% { transform: translateX(-3%) scale(1.07, .95); } 70.3%, 100% { transform: none; } }
+@keyframes turbo-star { 0%, 71.1% { opacity: 0; } 73.6% { opacity: 1; transform: translate(-60%, 0); } 78.5% { transform: translate(60%, -30%) rotate(60deg); } 83.4%, 100% { transform: translate(-40%, 0); opacity: 1; } }
+@keyframes turbo-star-two { 0%, 71.9% { opacity: 0; } 74.4% { opacity: 1; transform: translate(110%, -20%); } 79.3% { transform: translate(0, 10%) rotate(-60deg); } 84.2%, 100% { transform: translate(110%, -10%); opacity: 1; } }
+
+/* His power: down on four wheels, in a zigzag through all three, and back. */
+.p-turbo .me { animation: turbo-gone var(--t) linear infinite; }
+.p-turbo .shot { width: 40%; left: 4%; top: 22%; animation: turbo-zigzag var(--t) linear infinite; }
+.p-turbo .b0 { left: 46%; top: -4%; --hit: .62s; } .p-turbo .b1 { left: 74%; top: 30%; --hit: .84s; } .p-turbo .b2 { left: 42%; top: 60%; --hit: 1.08s; }
+.p-turbo .way { height: 9%; border-radius: 1em; z-index: 1; transform-origin: 0 50%; background: repeating-linear-gradient(90deg, #18b9e0 0 12%, #fff3d6 12% 24%); animation: turbo-way var(--t) linear infinite; }
+.p-turbo .w0 { width: 42%; left: 18%; top: 46%; rotate: -31deg; } .p-turbo .w1 { width: 40%; left: 55%; top: 14%; rotate: 42deg; animation-delay: .2s; } .p-turbo .w2 { width: 42%; left: 87%; top: 48%; rotate: 142deg; animation-delay: .42s; }
+@keyframes turbo-gone { 0%, 11% { transform: none; opacity: 1; } 14% { transform: scale(1.12, .7); opacity: 1; } 15%, 46% { opacity: 0; } 47% { transform: scale(.8, 1.12); opacity: 1; } 52% { transform: scale(1.05, .95); } 56%, 100% { transform: none; opacity: 1; } }
+@keyframes turbo-zigzag { 0%, 13% { transform: scale(.7); opacity: 0; } 14% { transform: none; opacity: 1; } 21% { transform: translate(90%, -56%) rotate(-24deg); } 28% { transform: translate(158%, 6%) rotate(34deg); } 36% { transform: translate(72%, 64%) rotate(20deg) scaleX(-1); } 45% { transform: rotate(-10deg) scaleX(-1); opacity: 1; } 47%, 100% { transform: scale(.7); opacity: 0; } }
+@keyframes turbo-way { 0%, 13% { transform: scaleX(0); opacity: 1; } 21%, 34% { transform: none; opacity: 1; } 48%, 100% { transform: none; opacity: 0; } }

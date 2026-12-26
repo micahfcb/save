@@ -11,5 +11,9 @@ export const HEROES_READY: BossId[] = [
   "vacuum",
   "dragon",
   "scribble",
+  "zap",
+  "blackhole",
+  "spider",
   "gift",
+  "turbo",
 ];

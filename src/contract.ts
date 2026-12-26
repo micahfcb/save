@@ -237,6 +237,11 @@ export type GameState = {
   peppers?: { id: string; pos: V3; heading: number }[];
   /** In the waves: the small things of the idea of this level (src/sim/levels/idea.ts), such as a chain to pull. `target` and `grabTarget` name them as -2 for `parts[0]`, -3 for `parts[1]` ... */
   idea?: { x: Record<string, number>; parts: NonNullable<Boss["parts"]> } | null;
+  /**
+   * World `storm`: the spark that one hero carries (`unit`, null nobody), and how much of it is left, 1 to 0. bulbs: `used`: it is needed now.
+   * `lit`: it burns, `on` 0 to 1 the same, eased, and `t` seconds since that changed. plugs: `ready` 1, and it fills up again after it gave a spark.
+   */
+  spark?: { unit: number | null; left: number; /** Seconds that he has it, and that a whole one lasts. */ t: number; dur: number; /** The clock of the bulb on the wire. */ glide: number; bulbs: { id: string; pos: V3; used: boolean; lit: boolean; on: number; t: number }[]; plugs: { pos: V3; ready: number }[] };
   /** World 7, first wave of round 1: the line of chalk, oldest dot first, and the last one is the played hero. At the boss it is in `boss.parts` (id "line"). At most 24. */
   trail?: TrailDot[];
   jail: { inside: number; /** 0 shut, 1 open. */ door: number };
@@ -285,6 +290,8 @@ export type GameEvent =
   /** A kick at a pepper that could not reach the boss now. */
   | { type: "pepperSwing"; id: string; pos: V3 }
   | { type: "boss"; what: string; pos: V3; stage: number }
+  /** `storm`. on: a hero has a spark now. lit: a bulb burns. pass: it jumped to the partner at a switch, `from` is where it was. spray: a kick has cost some of it. fizz: it is gone. dark: a bulb has gone out. */
+  | { type: "spark"; what: "on" | "lit" | "pass" | "spray" | "fizz" | "dark"; pos: V3; from?: V3 }
   /** A button did nothing, and why: the ball or the bomb is away, nobody can swap in, or the hands are full. */
   | { type: "refused"; why: "ball" | "bomb" | "power" | "nobody" | "partner" | "hands" }
   /** A boss hero uses his power. `hits` counts whom it reached, when it lands (what "hit"). */

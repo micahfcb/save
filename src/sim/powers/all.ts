@@ -10,7 +10,11 @@ import { octopus } from "./octopus.ts";
 import { vacuum } from "./vacuum.ts";
 import { dragon } from "./dragon.ts";
 import { scribble } from "./scribble.ts";
+import { zap } from "./zap.ts";
+import { blackhole } from "./blackhole.ts";
+import { spider } from "./spider.ts";
 import { gift } from "./gift.ts";
+import { turbo } from "./turbo.ts";
 
 export const POWERS: Partial<Record<BossId, Power>> = {
   ghost,
@@ -22,5 +26,9 @@ export const POWERS: Partial<Record<BossId, Power>> = {
   vacuum,
   dragon,
   scribble,
+  zap,
+  blackhole,
+  spider,
   gift,
+  turbo,
 };

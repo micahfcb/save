@@ -1,0 +1,58 @@
+/* The Black Hole. A sign stands on a dish and is drawn 6 to 12 em large, so everything is large and slow. */
+.story :is(.s-blackhole-planet, .s-blackhole-moon, .s-blackhole-behind) .beads { display: none; }
+.lamp-sign :is(.s-blackhole-planet, .s-blackhole-moon, .s-blackhole-behind) .beads { display: block; position: absolute; inset: -11%; }
+.story :is(.s-blackhole-planet, .s-blackhole-moon, .s-blackhole-behind) .beads img { inset: 0; }
+/* A ball kicks the planet, it flies in an arc into his mouth, and he gulps. */
+.story :is(.s-blackhole-planet, .s-blackhole-behind, .s-blackhole-sun) .him { width: 66%; height: 66%; left: 34%; top: -4%; transform-origin: 50% 80%; }
+.story .s-blackhole-planet .him { animation: blackhole-gulp 1.8s linear infinite; }
+.story .s-blackhole-planet .planet { width: 52%; height: 52%; left: 4%; top: 42%; animation: blackhole-feed 1.8s linear infinite; }
+.story .s-blackhole-planet .ball { width: 28%; height: 28%; left: -4%; top: 72%; animation: blackhole-ball 1.8s linear infinite; }
+@keyframes blackhole-feed { 0%, 24% { transform: none; opacity: 1; } 42% { transform: translate(34%, 6%) scale(.9) rotate(60deg); opacity: 1; } 58% { transform: translate(92%, -34%) scale(.6) rotate(140deg); opacity: 1; } 68% { transform: translate(72%, -58%) scale(.2) rotate(220deg); opacity: 1; } 70%, 92% { transform: translate(72%, -58%) scale(0); opacity: 0; } 93% { transform: scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes blackhole-ball { 0% { transform: translate(-60%, 50%); opacity: 1; } 24% { transform: translate(30%, -30%); opacity: 1; } 40% { transform: translate(-40%, 40%); opacity: 0; } 92% { transform: translate(-60%, 50%); opacity: 0; } 100% { transform: translate(-60%, 50%); opacity: 1; } }
+@keyframes blackhole-gulp { 0%, 66% { transform: none; } 72% { transform: scale(1.18, .88); } 80% { transform: scale(.94, 1.1); } 88%, 100% { transform: none; } }
+/* The moon breaks in two, and there is the planet. */
+.story .s-blackhole-moon .planet { width: 74%; height: 74%; left: 13%; top: 8%; }
+.story .s-blackhole-moon .half { width: 62%; height: 62%; left: 19%; top: 14%; clip-path: polygon(0 0, 100% 0, 100% 46%, 78% 56%, 58% 44%, 36% 57%, 18% 46%, 0 54%); animation: blackhole-lid 1.8s linear infinite; }
+.story .s-blackhole-moon .half.low { clip-path: polygon(0 54%, 18% 46%, 36% 57%, 58% 44%, 78% 56%, 100% 46%, 100% 100%, 0 100%); animation-name: blackhole-pot; }
+.story .s-blackhole-moon .ball { width: 32%; height: 32%; left: 2%; top: 62%; animation: blackhole-ball 1.8s linear infinite; }
+@keyframes blackhole-lid { 0%, 24% { transform: none; opacity: 1; } 48% { transform: translate(18%, -46%) rotate(34deg); opacity: 1; } 62%, 94% { transform: translate(30%, -60%) rotate(50deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes blackhole-pot { 0%, 24% { transform: none; opacity: 1; } 48% { transform: translate(-14%, 42%) rotate(-28deg); opacity: 1; } 62%, 94% { transform: translate(-22%, 54%) rotate(-40deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* The hero runs round the planet until it lies between him and the hungry one. */
+.story .s-blackhole-behind .him { width: 52%; height: 52%; left: 46%; top: -8%; }
+.story .s-blackhole-behind .planet { width: 42%; height: 42%; left: 26%; top: 34%; }
+.story .s-blackhole-behind .me { width: 42%; height: 42%; left: -4%; top: 62%; animation: blackhole-round 2.4s ease-in-out infinite; }
+@keyframes blackhole-round { 0%, 10% { transform: translate(10%, -130%); } 34% { transform: translate(-22%, -62%); } 58%, 92% { transform: none; } 100% { transform: translate(10%, -130%); } }
+/* It rolls over a crook. */
+.story .s-blackhole-roll .dizzy { width: 58%; height: 58%; left: 40%; top: 2%; animation: blackhole-bowled 1.8s linear infinite; }
+.story .s-blackhole-roll .planet { width: 48%; height: 48%; left: 8%; top: 40%; animation: blackhole-rolls 1.8s linear infinite; }
+.story .s-blackhole-roll .ball { width: 28%; height: 28%; left: -4%; top: 72%; animation: blackhole-ball 1.8s linear infinite; }
+@keyframes blackhole-rolls { 0%, 24% { transform: none; opacity: 1; } 56% { transform: translate(78%, -52%) rotate(260deg); opacity: 1; } 66%, 92% { transform: translate(100%, -66%) rotate(330deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes blackhole-bowled { 0%, 46% { transform: none; } 56% { transform: translate(6%, -16%) rotate(24deg); } 66%, 88% { transform: translate(8%, 6%) rotate(70deg); } 100% { transform: none; } }
+/* A sun goes in and comes out again as fire. */
+.story .s-blackhole-sun .planet { width: 48%; height: 48%; left: 2%; top: 46%; animation: blackhole-feed 2.4s linear infinite; }
+.story .s-blackhole-sun .back { width: 44%; height: 44%; left: 40%; top: 14%; animation: blackhole-fire 2.4s linear infinite; }
+.story .s-blackhole-sun .him { animation: blackhole-burnt 2.4s linear infinite; }
+@keyframes blackhole-fire { 0%, 78% { transform: scale(0); opacity: 0; } 80% { transform: scale(.4); opacity: 1; } 94% { transform: translate(-60%, 60%) scale(1.5); opacity: 1; } 100% { transform: translate(-80%, 80%) scale(1.7); opacity: 0; } }
+@keyframes blackhole-burnt { 0%, 66% { transform: none; filter: none; } 70%, 92% { transform: scale(1.1); filter: sepia(1) saturate(5) hue-rotate(-28deg); } 100% { transform: none; filter: none; } }
+/* The film: one, two, three planets fly in, he gets rounder, and then he is dizzy. */
+.lesson .for-blackhole :is(.up, .full, .down) { width: 46%; height: 92%; left: 50%; top: 4%; transform-origin: 50% 90%; }
+.lesson .for-blackhole :is(.full, .down) { opacity: 0; }
+.lesson .for-blackhole :is(.p0, .p1, .p2) { width: 21%; height: 42%; left: 4%; top: 50%; }
+.lesson .for-blackhole .p1 { left: 20%; top: 60%; width: 15%; height: 30%; } .lesson .for-blackhole .p2 { left: 13%; top: 14%; width: 15%; height: 30%; }
+.lesson .for-blackhole .ball { width: 11%; height: 22%; left: 2%; top: 76%; }
+.lesson.on .for-blackhole .up { animation: blackhole-f-up 6s linear both; } .lesson.on .for-blackhole .full { animation: blackhole-f-full 6s linear both; } .lesson.on .for-blackhole .down { animation: blackhole-f-down 6s linear both; }
+.lesson.on .for-blackhole .p0 { animation: blackhole-f-in 6s linear both; } .lesson.on .for-blackhole .p1 { animation: blackhole-f-in1 6s linear both; } .lesson.on .for-blackhole .p2 { animation: blackhole-f-in2 6s linear both; } .lesson.on .for-blackhole .ball { animation: blackhole-f-ball 6s linear both; }
+@keyframes blackhole-f-in { 0%, 12% { transform: none; opacity: 1; } 20% { transform: translate(120%, 10%) scale(.8) rotate(80deg); opacity: 1; } 26% { transform: translate(262%, -24%) scale(.2) rotate(200deg); opacity: 1; } 27%, 100% { transform: translate(262%, -24%) scale(0); opacity: 0; } }
+@keyframes blackhole-f-in1 { 0%, 30% { transform: none; opacity: 1; } 38% { transform: translate(100%, 0) scale(.9) rotate(80deg); opacity: 1; } 44% { transform: translate(270%, -50%) scale(.2) rotate(200deg); opacity: 1; } 45%, 100% { transform: translate(270%, -50%) scale(0); opacity: 0; } }
+@keyframes blackhole-f-in2 { 0%, 48% { transform: none; opacity: 1; } 56% { transform: translate(150%, 10%) scale(.9) rotate(80deg); opacity: 1; } 62% { transform: translate(318%, 100%) scale(.2) rotate(200deg); opacity: 1; } 63%, 100% { transform: translate(318%, 100%) scale(0); opacity: 0; } }
+@keyframes blackhole-f-ball { 0% { transform: translate(-60%, 30%); opacity: 1; } 12% { transform: translate(50%, -40%); opacity: 1; } 20% { transform: translate(60%, 40%); opacity: 1; } 30% { transform: translate(150%, 0); opacity: 1; } 40% { transform: translate(60%, -80%); opacity: 1; } 48% { transform: translate(110%, -200%); opacity: 1; } 58%, 100% { transform: translate(0, 0); opacity: 0; } }
+@keyframes blackhole-f-up { 0%, 26% { transform: none; opacity: 1; } 28% { transform: scale(1.12, .92); opacity: 1; } 31%, 44% { transform: scale(1.04); opacity: 1; } 46% { transform: scale(1.18, .92); opacity: 1; } 49%, 62% { transform: scale(1.08); opacity: 1; } 63%, 100% { transform: scale(1.08); opacity: 0; } }
+@keyframes blackhole-f-full { 0%, 62% { opacity: 0; transform: scale(1.08); } 63% { opacity: 1; transform: scale(1.24, .96); } 68% { opacity: 1; transform: scale(1.12, 1.04); } 73% { opacity: 1; transform: scale(1.26, .98); } 76%, 100% { opacity: 0; transform: scale(1.2); } }
+@keyframes blackhole-f-down { 0%, 75% { opacity: 0; transform: rotate(0); } 76% { opacity: 1; transform: rotate(-9deg); } 82% { opacity: 1; transform: rotate(8deg); } 88% { opacity: 1; transform: rotate(-7deg); } 94% { opacity: 1; transform: rotate(6deg); } 100% { opacity: 1; transform: rotate(0); } }
+/* His power: a hole opens, three of them fly round it, and lie in a heap. */
+.p-blackhole { --hit: 1.3s; } .p-blackhole .me { width: 48%; } .p-blackhole .shot { width: 58%; left: 44%; top: 14%; aspect-ratio: 1; z-index: 1; animation: blackhole-hole var(--t) linear infinite; }
+.p-blackhole .bad { width: 25%; animation: var(--t) linear infinite; } .p-blackhole .b0 { left: 60%; top: -6%; animation-name: blackhole-b0; } .p-blackhole .b1 { left: 78%; top: 44%; animation-name: blackhole-b1; } .p-blackhole .b2 { left: 44%; top: 60%; animation-name: blackhole-b2; }
+@keyframes blackhole-hole { 0%, 12% { scale: 0; rotate: 0deg; opacity: 0; } 20% { scale: 1; rotate: 90deg; opacity: 1; } 42% { scale: .8; rotate: 480deg; opacity: 1; } 47%, 100% { scale: 0; rotate: 560deg; opacity: 0; } }
+@keyframes blackhole-b0 { 0%, 16% { transform: none; } 24% { transform: translate(52%, 50%) rotate(60deg); } 33% { transform: translate(10%, 160%) rotate(150deg); } 43%, 90% { transform: translate(0, 112%) rotate(200deg); } 100% { transform: none; } }
+@keyframes blackhole-b1 { 0%, 16% { transform: none; } 24% { transform: translate(-60%, 60%) rotate(70deg); } 33% { transform: translate(-130%, -30%) rotate(160deg); } 43%, 90% { transform: translate(-40%, -14%) rotate(250deg); } 100% { transform: none; } }
+@keyframes blackhole-b2 { 0%, 16% { transform: none; } 24% { transform: translate(-20%, -110%) rotate(60deg); } 33% { transform: translate(90%, -170%) rotate(150deg); } 43%, 90% { transform: translate(40%, -66%) rotate(290deg); } 100% { transform: none; } }

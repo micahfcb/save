@@ -8,6 +8,13 @@ import { spider } from "./spider.ts";
 import { lacabaca } from "./lacabaca.ts";
 import { gift } from "./gift.ts";
 import { turbo } from "./turbo.ts";
+import { hoop } from "./hoop.ts";
+import { ramen } from "./ramen.ts";
+import { clock } from "./clock.ts";
+import { digger } from "./digger.ts";
+import { crest } from "./crest.ts";
+import { copycat } from "./copycat.ts";
+import { swinger } from "./swinger.ts";
 
 export const LEVEL_SOUNDS: Partial<Record<BossId, LevelSound>> = {
   plop,
@@ -17,4 +24,11 @@ export const LEVEL_SOUNDS: Partial<Record<BossId, LevelSound>> = {
   lacabaca,
   gift,
   turbo,
+  hoop,
+  ramen,
+  clock,
+  digger,
+  crest,
+  copycat,
+  swinger,
 };

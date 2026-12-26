@@ -10,7 +10,11 @@ import { mosaic } from "./mosaic.ts";
 import { chalk } from "./chalk.ts";
 import { origami } from "./origami.ts";
 import { crayon } from "./crayon.ts";
+import { storm } from "./storm.ts";
+import { space } from "./space.ts";
+import { bedroom } from "./bedroom.ts";
 import { snowglobe } from "./snowglobe.ts";
+import { racetrack } from "./racetrack.ts";
 
 export const LEVEL_TABLES: Partial<Record<WorldId, LevelTable[]>> = {
   painting,
@@ -22,5 +26,9 @@ export const LEVEL_TABLES: Partial<Record<WorldId, LevelTable[]>> = {
   chalk,
   origami,
   crayon,
+  storm,
+  space,
+  bedroom,
   snowglobe,
+  racetrack,
 };

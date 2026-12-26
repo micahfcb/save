@@ -12,4 +12,7 @@ export const ORDER: WorldId[] = [
   "origami",
   "crayon",
   "snowglobe",
+  "racetrack",
+  "storm",
+  "space",
 ];
