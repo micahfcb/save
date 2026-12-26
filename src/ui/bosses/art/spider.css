@@ -1,19 +1,28 @@
-/* The Robo Spider. Somebody steps on the arrow, it goes down, and what it drives goes that way. The arrow of the pictures points up, so here it is turned to the right. */
-.story :is(.s-spider-arrow, .s-spider-truck) .pad { width: 58%; height: 58%; left: 4%; top: 46%; rotate: 90deg; animation: spider-press 2.6s linear infinite; }
-.story :is(.s-spider-arrow, .s-spider-truck) .me { width: 44%; height: 44%; left: 11%; top: 38%; animation: spider-step 2.6s linear infinite; }
-.story .s-spider-arrow .leg { width: 54%; height: 54%; left: 62%; top: -8%; }
-.story .s-spider-arrow :is(.him, .back) { width: 56%; height: 56%; left: -6%; top: -8%; }
-.story .s-spider-arrow .him { animation: spider-run 2.6s linear infinite; } .story .s-spider-arrow .back { opacity: 0; animation: spider-lie 2.6s linear infinite; }
-.story .s-spider-truck .car { width: 48%; height: 48%; left: -4%; top: 0; scale: -1 1; animation: spider-car 2.6s linear infinite; }
-.story .s-spider-truck .dizzy { width: 42%; height: 42%; left: 62%; top: 2%; animation: spider-hit 2.6s linear infinite; } .s-spider-truck .star { animation: spider-star 2.6s linear infinite; } .s-spider-truck .star.two { animation-delay: -2.4s; }
-.story .s-spider-thief .dizzy { width: 66%; height: 66%; left: 22%; top: 30%; animation: spider-hit 2.2s linear infinite; } .s-spider-thief .star { animation: spider-star 2.2s linear infinite; } .s-spider-thief .star.two { animation-delay: -2s; }
-.story .s-spider-thief .pad { width: 46%; height: 46%; left: 32%; top: -6%; animation: spider-drop 2.2s linear infinite; }
-.story .s-spider-thief .ball { width: 32%; height: 32%; left: 40%; top: 44%; animation: spider-kick 2.2s linear infinite; }
+/* The Robo Spider. Somebody steps on the arrow, it goes down, and what it drives goes that way. */
+.story :is([class*="s-spider-arrow-"], [class*="s-spider-truck-"]) .pad { width: 58%; height: 58%; left: 4%; top: 46%; animation: spider-press 2.6s linear infinite; }
+.story :is([class*="s-spider-arrow-"], [class*="s-spider-truck-"]) .me { width: 44%; height: 44%; left: 11%; top: 38%; animation: spider-step 2.6s linear infinite; }
+/* To the left: the whole sign in the mirror. */
+.story :is(.s-spider-arrow-left, .s-spider-truck-left) { scale: -1 1; }
+.story :is(.s-spider-arrow-left, .s-spider-arrow-right) .leg { width: 54%; height: 54%; left: 62%; top: -8%; }
+.story :is(.s-spider-arrow-left, .s-spider-arrow-right) :is(.him, .back) { width: 56%; height: 56%; left: -6%; top: -8%; }
+.story :is(.s-spider-arrow-left, .s-spider-arrow-right) .him { animation: spider-run 2.6s linear infinite; } .story :is(.s-spider-arrow-left, .s-spider-arrow-right) .back { opacity: 0; animation: spider-lie 2.6s linear infinite; }
+/* Up and down: he only runs that way, beside whoever stands on the arrow. */
+.story :is(.s-spider-arrow-up, .s-spider-arrow-down) .him { width: 54%; height: 54%; left: 50%; top: 20%; animation: spider-up 2.6s linear infinite; } .story .s-spider-arrow-down .him { animation-name: spider-down; }
+.story [class*="s-spider-truck-"] .car { width: 48%; height: 48%; left: -4%; top: 0; scale: -1 1; animation: spider-car 2.6s linear infinite; }
+.story [class*="s-spider-truck-"] .dizzy { width: 42%; height: 42%; left: 62%; top: 2%; animation: spider-hit 2.6s linear infinite; } [class*="s-spider-truck-"] .star { animation: spider-star 2.6s linear infinite; } [class*="s-spider-truck-"] .star.two { animation-delay: -2.4s; }
+.story .s-spider-truck-up .car { left: 52%; top: 58%; rotate: -90deg; animation-name: spider-car-far; } .story .s-spider-truck-up .dizzy { left: 56%; top: -8%; }
+.story .s-spider-truck-down .car { left: 52%; top: -4%; rotate: 90deg; animation-name: spider-car-far; } .story .s-spider-truck-down .dizzy { left: 56%; top: 60%; }
+.story [class*="s-spider-thief-"] .dizzy { width: 66%; height: 66%; left: 22%; top: 30%; animation: spider-hit 2.2s linear infinite; } [class*="s-spider-thief-"] .star { animation: spider-star 2.2s linear infinite; } [class*="s-spider-thief-"] .star.two { animation-delay: -2s; }
+.story [class*="s-spider-thief-"] .pad { width: 46%; height: 46%; left: 32%; top: -6%; animation: spider-drop 2.2s linear infinite; }
+.story [class*="s-spider-thief-"] .ball { width: 32%; height: 32%; left: 40%; top: 44%; animation: spider-kick 2.2s linear infinite; }
 @keyframes spider-step { 0%, 6% { transform: translate(-34%, -70%); } 20%, 90% { transform: none; } 22% { transform: scale(1.1, .86); } 100% { transform: translate(-34%, -70%); } }
 @keyframes spider-press { 0%, 18% { transform: none; filter: none; } 22%, 88% { transform: scale(.94); filter: brightness(1.35); } 94%, 100% { transform: none; filter: none; } }
 @keyframes spider-run { 0%, 22% { transform: none; opacity: 1; } 26% { transform: translate(8%, -4%) rotate(-5deg); } 32% { transform: translate(28%, 0) rotate(5deg); } 38% { transform: translate(48%, -4%) rotate(-5deg); } 46% { transform: translate(76%, 0); opacity: 1; } 47%, 98% { transform: translate(76%, 0); opacity: 0; } 100% { transform: none; opacity: 1; } }
 @keyframes spider-lie { 0%, 46% { transform: translate(76%, 0); opacity: 0; } 47% { transform: translate(72%, -14%) rotate(-24deg); opacity: 1; } 56% { transform: translate(62%, 0) rotate(8deg); } 66% { transform: translate(62%, 0) rotate(-8deg); } 76% { transform: translate(62%, 0) rotate(8deg); } 96% { transform: translate(62%, 0); opacity: 1; } 98%, 100% { transform: translate(62%, 0); opacity: 0; } }
 @keyframes spider-car { 0%, 22% { transform: none; } 48%, 96% { transform: translateX(-104%); } 100% { transform: none; } }
+@keyframes spider-car-far { 0%, 22% { transform: none; } 48%, 96% { transform: translateX(-72%); } 100% { transform: none; } }
+@keyframes spider-up { 0%, 22% { transform: translateY(40%); opacity: 1; } 30% { transform: translateY(22%) rotate(-6deg); } 40% { transform: translateY(0) rotate(6deg); } 50% { transform: translateY(-22%) rotate(-6deg); } 62%, 90% { transform: translateY(-46%); opacity: 1; } 95% { transform: translateY(-46%); opacity: 0; } 96% { transform: translateY(40%); opacity: 0; } 100% { transform: translateY(40%); opacity: 1; } }
+@keyframes spider-down { 0%, 22% { transform: translateY(-46%); opacity: 1; } 30% { transform: translateY(-28%) rotate(-6deg); } 40% { transform: translateY(-6%) rotate(6deg); } 50% { transform: translateY(16%) rotate(-6deg); } 62%, 90% { transform: translateY(40%); opacity: 1; } 95% { transform: translateY(40%); opacity: 0; } 96% { transform: translateY(-46%); opacity: 0; } 100% { transform: translateY(-46%); opacity: 1; } }
 @keyframes spider-hit { 0%, 45% { transform: none; } 49% { transform: scale(1.18, .62); } 58% { transform: rotate(-13deg); } 68% { transform: rotate(12deg); } 78% { transform: rotate(-10deg); } 90%, 100% { transform: none; } }
 @keyframes spider-star { 0%, 46% { opacity: 0; transform: translateX(-60%); } 52% { opacity: 1; } 64% { transform: translate(60%, -12%); } 78% { transform: translateX(-60%); } 90% { transform: translate(60%, -12%); opacity: 1; } 94%, 100% { opacity: 0; } }
 @keyframes spider-kick { 0% { transform: translate(-130%, 110%); opacity: 1; } 45% { transform: none; opacity: 1; } 62%, 100% { transform: translate(-90%, 120%); opacity: 0; } }

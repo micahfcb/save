@@ -184,7 +184,7 @@ test("the thief takes the arrow that would help. When he is dizzy it flies home"
   const u = w.byId.get(b.x.thief)!;
   put(active(w), 0, 16);
   step(w, input());
-  assert.equal(w.state.hint, "thief");
+  assert.equal(w.state.hint, `thief-${way}`);
   run(w, 20, () => {
     if (b.x.thief) put(active(w), u.pos[0], u.pos[2] + 3).heading = 0;
     return input({ action: w.state.time % 1 < 0.1 });
@@ -210,7 +210,7 @@ test("signs: the arrow that helps, the kick when he lies there, grab at the end"
   const b = until(w, "still");
   put(active(w), 0, 15);
   step(w, input());
-  assert.equal(w.state.hint, "arrow");
+  assert.equal(w.state.hint, `arrow-${nextWay(w, b)}`);
   assert.deepEqual(w.state.hintAt, w.spec.props[padOf(w, nextWay(w, b)!)].pos);
   bonk(w);
   step(w, input());

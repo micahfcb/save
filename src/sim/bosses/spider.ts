@@ -614,7 +614,7 @@ export const spider: BossRules = {
     if (b.act === "dizzy") return { hint: "grab", at: b.pos };
     if (OPEN.has(b.act)) return b.x.demo ? null : { hint: "kick", at: b.pos, first: true };
     const u = thief(w, b);
-    if (u) return { hint: "thief", at: u.pos };
+    if (u) return { hint: `thief-${LIST[b.parts![0].heading]}`, at: u.pos };
     if (!DRIVEN.has(b.act) || b.parts![0].act === "fly") return null;
     const way = nextWay(w, b);
     if (!way) return null;
@@ -623,6 +623,6 @@ export const spider: BossRules = {
     // He stands on it already: now he only has to look.
     if (b.act === "drive" && b.x.way === b.x.calls) return null;
     if (b.x.try < SIGN[turn(b)] && !b.x.tried && !b.x.shows) return null;
-    return { hint: "arrow", at: his.pos };
+    return { hint: `arrow-${way}`, at: his.pos };
   },
 };

@@ -86,7 +86,7 @@ export const truck: WaveIdea = {
     // From far away the way there takes longer than what it pays.
     if (w.state.idea!.x.knows >= KNOWS || hyp(p[0] - REMOTE.x, p[2] - REMOTE.z) > NEAR) return null;
     const way = truckPays(w);
-    return way && !w.state.props[padOf(w, way)].on ? { hint: "truck", at: w.spec.props[padOf(w, way)].pos } : null;
+    return way && !w.state.props[padOf(w, way)].on ? { hint: `truck-${way}`, at: w.spec.props[padOf(w, way)].pos } : null;
   },
 };
 

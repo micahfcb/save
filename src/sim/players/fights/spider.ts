@@ -18,15 +18,17 @@ export const spider: Fight = (k) => {
   if (["back", "flip", "spring", "unwind", "hop", "pounce"].includes(b.act)) return;
   const u = s.units.find((v) => v.id === b.x.thief);
   if (u) {
-    if (noticed("thief", s.hint === "thief" || style.plan, style.react)) shootAt(u.pos, s.target === u.id, "arrowBack");
+    if (noticed("thief", !!s.hint?.startsWith("thief-") || style.plan, style.react)) shootAt(u.pos, s.target === u.id, "arrowBack");
     return;
   }
-  memo.pads = memo.pads || noticed("arrow", s.hint === "arrow", style.react * 2);
+  // "arrow-<way>": the sign names the way.
+  const told = !!s.hint?.startsWith("arrow-");
+  memo.pads = memo.pads || noticed("arrow", told, style.react * 2);
   if (!memo.pads && !k.knows) {
     if (a.kind !== "sprinkle") shootAt(b.pos, dist(b.pos) < 10, "vain");
     return;
   }
-  if (s.hint === "arrow" && s.hintAt) k.last.arrow = k.props.findIndex((p) => dist2(p.pos, s.hintAt!) < 0.1);
+  if (told && s.hintAt) k.last.arrow = k.props.findIndex((p) => dist2(p.pos, s.hintAt!) < 0.1);
   const pad = k.props[k.last.arrow ?? -1];
   if (pad && noticed(`pad${pad.id}`, true, style.react)) goTo(pad.pos, 0.6);
 };

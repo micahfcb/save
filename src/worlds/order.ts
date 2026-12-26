@@ -15,4 +15,7 @@ export const ORDER: WorldId[] = [
   "racetrack",
   "storm",
   "space",
+  "bathroom",
+  "bedroom",
+  "songland",
 ];

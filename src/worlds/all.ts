@@ -9,9 +9,11 @@ import { mosaic } from "./mosaic.ts";
 import { chalk } from "./chalk.ts";
 import { origami } from "./origami.ts";
 import { crayon } from "./crayon.ts";
+import { bathroom } from "./bathroom.ts";
 import { storm } from "./storm.ts";
 import { space } from "./space.ts";
 import { bedroom } from "./bedroom.ts";
+import { songland } from "./songland.ts";
 import { snowglobe } from "./snowglobe.ts";
 import { racetrack } from "./racetrack.ts";
 
@@ -25,9 +27,11 @@ export const WORLDS: Partial<Record<WorldId, WorldSpec>> = {
   chalk,
   origami,
   crayon,
+  bathroom,
   storm,
   space,
   bedroom,
+  songland,
   snowglobe,
   racetrack,
 };

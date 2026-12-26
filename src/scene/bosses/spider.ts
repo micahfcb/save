@@ -77,9 +77,10 @@ export function createSpider(): ScenePart {
   };
 }
 
-/** The arrows on the floor point as the stick does, so in the fight the camera looks straight at the bed and does not turn with the hero. Upright it goes farther back while the hero is at the arrows, so all four are in the picture. */
+/** The arrows on the floor point as the stick does, so in the fight the camera looks straight at the bed and does not turn with the hero. All four of them are to be seen, also when he is close to the spider: on an upright screen at least the lowest, when it is the one that helps. */
+const DOWN = 1;
 export const view: BossView = {
   tall: true,
   stage: { at: [0, 1.7, -0.6], headings: [0, 0.14, -0.14], keep: [[0, 0, -4], [0, 0, 4.3], [9, 0, -4], [-9, 0, -4]], climb: 0.10, fit: [25, 9], go: 1.1, back: 1.1, until: 5.9 },
-  sheet(b, hero, upright) { return ["dizzy", "carried", "flying", "jailed", "enter", "glare", "hiccup"].includes(b.act) || b.x.demo ? null : upright ? { turn: 0, back: 9 + 4.5 * soft(hero.z / 3), climb: 0.14, at: [b.pos[0] * 0.62, 1.5], lean: 0.8, most: 2.3 } : { turn: 0, back: 3.2, climb: 0.12, at: [b.pos[0] * 0.35, 1.5], lean: 0.45, most: 5 }; },
+  sheet(b, hero, upright) { return ["dizzy", "carried", "flying", "jailed", "enter", "glare", "hiccup"].includes(b.act) || b.x.demo ? null : upright ? { turn: 0, back: 9 + 4.5 * soft(hero.z / 3), climb: 0.14, at: [b.pos[0] * 0.62, b.x.calls === DOWN ? 7 : 1.5], lean: 0.8, most: b.x.calls === DOWN ? 6 : 2.3 } : { turn: 0, back: 4.2, climb: 0.16, at: [b.pos[0] * 0.35, 9], lean: 0.85, most: 7.5 }; },
 };
