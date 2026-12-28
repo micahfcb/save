@@ -1,0 +1,9 @@
+.p-emptyframe .emptyframe-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-emptyframe .emptyframe-shot {animation:emptyframe-move 1.92s ease-in-out infinite}
+ @keyframes emptyframe-move {
+  0%,100%{transform:perspective(140px) rotateY(73deg) scale(.62);opacity:0}
+  32%,63%{transform:perspective(140px) rotateY(-9deg) scale(1.05);opacity:1}
+  80%{transform:perspective(140px) rotateY(11deg);opacity:1}
+ }
+}

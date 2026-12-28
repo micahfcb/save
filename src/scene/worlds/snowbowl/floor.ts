@@ -1,10 +1,10 @@
-/** The field: grass under deep snow. The lines are shoveled free, and wherever somebody runs the green comes through until it has snowed over again. The end zone is painted gold, and it glows while somebody brings the ball. */
+/** Stitched field panels show through the soft pile wherever players pass. The gold end zone still lights up for the carrier. */
 import { BufferAttribute, BufferGeometry, CanvasTexture, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, RedFormat, ShaderMaterial, type Texture } from "three";
 import type { GameState, WorldSpec } from "../../../contract.ts";
 import { END } from "../../../worlds/snowbowl.ts";
 import { SHADE, look } from "../../kit.ts";
 import { FIELD, KEY } from "./light.ts";
-import { GLITTER } from "./stuff.ts";
+import { WOOL } from "./wool.ts";
 
 const HALF = 26, f = (n: number) => n.toFixed(3);
 /** r: how much of the light arrives. g: how near a thing stands. */
@@ -22,29 +22,71 @@ function paint(side: number, spec: WorldSpec): CanvasTexture {
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
-${GLITTER}
+${WOOL}
 uniform sampler2D uPlan, uGrain, uTrail; uniform float uHome, uCheer; varying vec3 vW;
 float line(float d, float w, float px) { return 1. - smoothstep(w - px, w + px, abs(d)); }
 void main() {
-  vec3 v = normalize(cameraPosition - vW); vec2 p = vW.xz; vec4 g = texture2D(uGrain, p / 2.3), wide = texture2D(uGrain, p / 13.); float px = length(fwidth(p)) * .7 + .004, r = length(p), in_ = 1. - smoothstep(24., 25.6, r);
+  vec2 p = vW.xz; vec4 g = texture2D(uGrain, p / 2.3);
+  #ifdef LOW_FIELD
+    vec4 wide = vec4(.5);
+  #else
+    vec4 wide = texture2D(uGrain, p / 13.);
+  #endif
+   float px = length(fwidth(p)) * .7 + .004, r = length(p), in_ = 1. - smoothstep(24., 25.6, r);
   vec4 plan = in_ > 0. ? mix(vec4(1., 0., 0., 1.), texture2D(uPlan, p / ${f(HALF * 2)} + .5), in_) : vec4(1., 0., 0., 1.);
   // How deep the snow is here: shoveled lines, tracks, and the drifts of the wind between them. The edge of every hole is ragged.
-  vec2 q = p / ${f(HALF * 2)} + .5; float e = .5 / 64., trail = texture2D(uTrail, q).r; vec2 slope = vec2(texture2D(uTrail, q + vec2(e, 0.)).r - texture2D(uTrail, q - vec2(e, 0.)).r, texture2D(uTrail, q + vec2(0., e)).r - texture2D(uTrail, q - vec2(0., e)).r);
-  float rough = (g.r - .5) * .55 + (wide.g - .5) * .5, wx = p.x + (g.b - .5) * .25, wz = p.y + (g.g - .5) * .25, inside = step(abs(p.x), ${f(FIELD.x + 0.5)}) * step(-15.5, p.y) * step(p.y, 14.);
+  vec2 q = p / ${f(HALF * 2)} + .5; float trail = texture2D(uTrail, q).r;
+  #ifdef LOW_FIELD
+    vec2 slope = vec2(0.);
+  #else
+    float e = .5 / 64.;
+    vec2 slope = vec2(texture2D(uTrail, q + vec2(e, 0.)).r - texture2D(uTrail, q - vec2(e, 0.)).r,
+                      texture2D(uTrail, q + vec2(0., e)).r - texture2D(uTrail, q - vec2(0., e)).r);
+  #endif
+  float rough = (g.r - .5) * .55 + (wide.g - .5) * .5, wx = p.x + (g.b - .5) * .08, wz = p.y + (g.g - .5) * .09, inside = step(abs(p.x), ${f(FIELD.x + 0.5)}) * step(-15.5, p.y) * step(p.y, 14.);
   float across = abs(fract(wz / ${f(FIELD.step)}) - .5) * ${f(FIELD.step)}, lane = min(${f(FIELD.step / 2)} - across, abs(abs(wx) - ${f(FIELD.x)})), clear_ = (1. - smoothstep(.34, .52, lane)) * inside * step(${f(END.z + 1)}, p.y);
   float home = (1. - smoothstep(${f(END.half - 0.1)}, ${f(END.half + 0.25)}, abs(wx))) * (1. - smoothstep(${f(END.z - 0.15)}, ${f(END.z + 0.15)}, wz)) * smoothstep(-15.3, -14.9, wz);
-  float bare = max(max(clear_, home * .92), smoothstep(.30, .62, trail + rough * .55)); bare *= 1. - .35 * smoothstep(.62, .85, wide.b); float px2 = clamp(px * 1.2, .02, .3); 
-  // Grass, mown in stripes, with paint on it.
-  float mown = step(.5, fract(p.y / ${f(FIELD.step * 2)} + .25)), blade = texture2D(uGrain, p * vec2(1.9, .8)).g; vec3 grass = mix(vec3(.055, .23, .050), vec3(.085, .31, .070), mown) * (.55 + .9 * blade);
-  float chalk = max(line(${f(FIELD.step / 2)} - across, .10, px), line(abs(p.x) - ${f(FIELD.x)}, .13, px)) * inside * step(${f(END.z + 1)}, p.y); grass = mix(grass, vec3(.92, .93, .90) * (.75 + .4 * blade), chalk);
-  // The end zone: gold and cream in diamonds, with a thick line before it.
-  { vec2 d = vec2(p.x + p.y, p.x - p.y) * .5; float w = clamp(px * .8, .01, 1.), k = smoothstep(-w, w, sin(d.x * 2.1) * sin(d.y * 2.1)); vec3 gold = mix(vec3(.86, .50, .055), vec3(.95, .72, .26), mix(.5, k, 1. - smoothstep(.5, 1., w))) * (.70 + .5 * blade); float front = line(p.y - ${f(END.z - 0.25)}, .22, px); gold = mix(gold, vec3(.96, .94, .88), front); grass = mix(grass, gold, home); }
-  float depth = 1. - bare, rim = depth * bare * 4.; vec3 n = normalize(vec3((wide.g - .5) * .34 + (g.r - .5) * .34, 1., (wide.b - .5) * .34 + (g.b - .5) * .34)); n = normalize(n + vec3(slope.x, 0., slope.y) * 1.5 * depth);
-  vec3 snow = mix(vec3(.36, .44, .68), vec3(.56, .62, .78), smoothstep(.25, .75, wide.r)) * (.92 + .14 * g.g); vec3 albedo = mix(grass, snow, depth); albedo *= 1. - .30 * rim * (1. - g.r);
+  float bare = max(max(clear_, home * .95), smoothstep(.30, .62, trail + rough * .55));
+  float gauge = stockinette(p * vec2(4.7, 3.6));
+  float mown = step(.5, fract(p.y / ${f(FIELD.step * 2)} + .25));
+  vec3 grass = mix(vec3(.035, .18, .142), vec3(.068, .27, .198), mown) * (.86 + .33 * g.g + .62 * gauge);
+  float cross = ${f(FIELD.step / 2)} - across, side = abs(abs(wx) - ${f(FIELD.x)});
+  float fieldMark = inside * step(${f(END.z + 1)}, p.y);
+  float chalk = max(line(cross, .073, px), line(side, .115, px)) * fieldMark;
+  float stitch = max(stitchDash(vec2((cross - .18) * 5., p.x * 2.0)), stitchDash(vec2((side - .20) * 5., p.y * 2.0))) * fieldMark;
+  float center = line(abs(p.x) - 3.4, .11, px) * line(cross, .32, px) * fieldMark;
+  grass = mix(grass, vec3(.88, .89, .83) * (.89 + .23 * g.g), max(chalk, max(stitch * .65, center)));
+  vec2 crest = (p - vec2(0., .54)) / vec2(3.6, 2.5);
+  float crestD = length(crest), crestAA = max(.012, fwidth(crestD) * .6);
+  float felt = 1. - smoothstep(1. - crestAA, 1. + crestAA, crestD);
+  if (crestD < 1.3) {
+    float mark = felt25(crest * vec2(1.13, -1.1));
+    float digits = 1. - smoothstep(.093 - crestAA, .093 + crestAA, mark);
+    float embroidery = yarn(mark - .076, .013, crestAA) * (.55 + .45 * cos((p.x + p.y) * 23.));
+    vec3 badge = mix(vec3(.14, .046, .18), vec3(.80, .62, .36), line(1. - crestD - .058, .020, crestAA));
+    badge = mix(badge, vec3(.97, .87, .68) * (1. - .24 * embroidery), digits);
+    grass = mix(grass, badge * (1. + .42 * gauge), felt);
+  }
+  bare = max(bare, felt);
+  // The landing cue stays brighter than the fixed gold end-zone appliqué.
+  float motif = cable(vec2((fract(p.x / 2.8) - .5) * 2.7, p.y * .62));
+  vec3 gold = mix(vec3(.59, .27, .043), vec3(.88, .57, .16), motif * .72) * (1. + .53 * gauge);
+  float front = line(p.y - ${f(END.z - .25)}, .19, px);
+  float binding = stitchDash(vec2((p.y - ${f(END.z - .62)}) * 4.3, p.x * 2.6));
+  gold = mix(gold, vec3(.90, .84, .66), max(front, binding * .7));
+  grass = mix(grass, gold, home);
+  float depth = 1. - bare, rim = depth * bare * 4.;
+  vec3 n = normalize(vec3((wide.g - .5) * .29 + slope.x * 1.3 * depth, 1., (wide.b - .5) * .29 + slope.y * 1.3 * depth));
+  vec3 snow = mix(vec3(.34, .46, .66), vec3(.59, .68, .80), smoothstep(.25, .75, wide.r));
+  float fairRow = abs(fract((p.y + 2.25) / 4.5) - .5);
+  snow = mix(snow, vec3(.18, .35, .43), fieldMark * smoothstep(.38, .45, fairRow) * .57);
+  snow *= .95 + .20 * g.g + .56 * gauge;
+  vec3 albedo = mix(grass, snow, depth) * (1. - .28 * rim * (1. - g.r));
   float sun = plan.r; vec3 light = shadeLight(vW, n) - uKeyColor * max((dot(n, uKey) + .18) / 1.18, 0.) * (1. - mix(.16, 1., sun)); light *= (1. - .35 * plan.g) * mix(1., .55, smoothstep(17., 25., r));
   // Four pools of light, one from each tower.
   light *= .84 + .26 * (1. - smoothstep(2., 9., length(abs(p) - vec2(6.5, 4.5))));
-  vec3 col = albedo * light + depth * vec3(.9, 1., 1.25) * glitter(vW, v, 7.) * (.25 + .75 * sun) * 1.1; col += home * vec3(1., .56, .10) * (.05 + uHome * (.30 + .14 * sin(uTime * 5. + p.x * .4)) + uCheer * .35) * (.7 + .5 * blade);
+  vec3 col = albedo * light;
+  col += home * vec3(1., .56, .10) * (.04 + uHome * (.30 + .14 * sin(uTime * 5. + p.x * .4)) + uCheer * .35) * (.82 + .33 * g.g);
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -52,7 +94,7 @@ void main() {
 const CELLS = 64;
 export function createFloor(grain: Texture, spec: WorldSpec, low: boolean) {
   const side = low ? 512 : 1024, plan = paint(side, spec), data = new Uint8Array(CELLS * CELLS), deep = new Float32Array(CELLS * CELLS), trail = new DataTexture(data, CELLS, CELLS, RedFormat); trail.magFilter = trail.minFilter = LinearFilter; trail.unpackAlignment = 1; trail.needsUpdate = true;
-  const m = new ShaderMaterial({ name: "snow field", uniforms: { ...look, uPlan: { value: plan }, uGrain: { value: grain }, uTrail: { value: trail }, uHome: { value: 0 }, uCheer: { value: 0 } }, vertexShader: "varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }", fragmentShader: FRAGMENT }), g = new BufferGeometry(), n = 40, p = [0, 0, 0], index: number[] = [];
+  const m = new ShaderMaterial({ name: "knitted snow field", defines: low ? { LOW_FIELD: 1 } : {}, uniforms: { ...look, uPlan: { value: plan }, uGrain: { value: grain }, uTrail: { value: trail }, uHome: { value: 0 }, uCheer: { value: 0 } }, vertexShader: "varying vec3 vW; void main() { vW = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }", fragmentShader: FRAGMENT }), g = new BufferGeometry(), n = 40, p = [0, 0, 0], index: number[] = [];
   for (const r of [26, 80]) for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; p.push(Math.sin(a) * r, 0, -Math.cos(a) * r); } for (let i = 0; i < n; i++) { const a = 1 + i, b = a + n + 1; index.push(0, a + 1, a, a, a + 1, b, a + 1, b + 1, b); }
   g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3)); g.setIndex(index); m.side = 2; const mesh = new Mesh(g, m); mesh.name = "floor"; let wait = 0;
   const cell = CELLS / HALF / 2;

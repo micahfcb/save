@@ -1,0 +1,1 @@
+import{n}from"./reactive-CVFjcdZ6.js";import{t}from"./config-DQSa1Ev3.js";const{world:e,boss:r}=n(t);export{r as boss,e as world};

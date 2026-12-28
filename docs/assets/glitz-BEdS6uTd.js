@@ -1,0 +1,1 @@
+import{n,r}from"./index-DgI0jZ7J.js";var e=r(),t=[0,1,2,3,4].map(r=>e.jsx(n,{name:`glitz-star`,className:`st st${r}`},r)),i={signs:{light:e.jsxs(e.Fragment,{children:[e.jsx(n,{name:`bed`,className:`dish`}),e.jsx(n,{name:`glitz-spot`,className:`spot`}),e.jsx(n,{name:`glitz-1`,className:`her`}),t]})},power:e.jsx(n,{now:!0,name:`glitz-power`,className:`ring`})};export{i as art};

@@ -1,0 +1,12 @@
+.p-giantfoot .giantfoot-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-giantfoot .giantfoot-shot {animation:giantfoot-move 1.92s ease-in-out infinite}
+ @keyframes giantfoot-move {
+  0%,100% {transform:translateY(-86%) rotate(-24deg);opacity:0}
+  23% {transform:translateY(-74%) rotate(8deg);opacity:1}
+  44% {transform:scale(1.22,.76) translateY(12%)}
+  59% {transform:translateY(-13%) scale(.94,1.04)}
+  75% {transform:translateY(0);opacity:1}
+  90% {transform:translateY(-19%) scale(.8);opacity:0}
+ }
+}

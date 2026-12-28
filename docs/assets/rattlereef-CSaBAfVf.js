@@ -1,0 +1,1 @@
+import{s as e}from"./rattle-Bb4v8hu4.js";import{t}from"./crew-Cen0dDUx.js";var n=[{idea:e,waves:[t([5,`sneak`]),t([1,`grabber`],[2,`shield`],[3,`sneak`]),t([2,`grabber`],[1,`shield`],[2,`sneak`],[2,`dasher`])],gentle:[t([4,`sneak`]),t([1,`grabber`],[1,`shield`],[2,`sneak`]),t([1,`grabber`],[1,`shield`],[1,`dasher`],[2,`sneak`])]}];export{n as rattlereef};

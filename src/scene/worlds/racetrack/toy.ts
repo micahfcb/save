@@ -1,3 +1,4 @@
+import { PRINT } from "./print.ts";
 /**
  * The one material of the toys: glossy plastic, metal-flake paint with a clear coat, chrome, rubber, lamps, printed checks and stripes, foam, glass and the brushes of the car wash.
  * It needs no picture. All of it mirrors the same evening: a dark table below, the burning edge of the sky, violet above, and one long bright cloud.
@@ -50,7 +51,7 @@ void main() {
   vW = q.xyz; vN = normalize(mat3(at) * n); vStuff = aStuff; vUv = uv; gl_Position = projectionMatrix * viewMatrix * q;
 }`;
 /** Color and light of one place. Boss and hero use it too. */
-export const PAINT = /* glsl */ `
+export const PAINT = /* glsl */ `${PRINT}
 float hash13(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 painted(vec3 base, float kind, vec3 n, vec3 view, vec3 at, vec2 uv, float size, float open, float lit, vec3 place) {
   vec3 r = reflect(-view, n), light = shadeLight(at, n); float ndv = max(dot(n, view), 0.), rim = pow(1. - ndv, 4.), fine = length(fwidth(place)); vec3 col;
@@ -68,7 +69,8 @@ vec3 painted(vec3 base, float kind, vec3 n, vec3 view, vec3 at, vec2 uv, float s
   else if (kind < 7.5) col = base * light * .5 * open + duskMirror(r, .03) * (.16 + .8 * rim);
   else if (kind < 9.5) col = base * (light * .8 + .16) * open + duskMirror(r, .02) * (.05 + .5 * rim);
   else { float hair = hash13(floor(vec3(uv * vec2(26., 9.), 1.))); col = base * light * open * (.55 + .75 * hair); }
-  return col + base * lit * .55;
+  float polish = float(kind > .5 && kind < 2.5);
+  return rally(col, base, n, view, place, polish) + base * lit * .92;
 }`;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT

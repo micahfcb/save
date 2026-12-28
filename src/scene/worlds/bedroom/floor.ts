@@ -1,3 +1,4 @@
+import { DRAFT } from "./drafting.ts";
 /** The rug: a deep shag pile with woven stars, long tassels at its ends, and old floorboards around it. The remote control lies on it, drawn into the floor, so that signs and shades lie on top of it. */
 import { CircleGeometry, DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, RGBAFormat, RepeatWrapping, ShaderMaterial, type Texture } from "three";
 import type { WorldSpec } from "../../../contract.ts";
@@ -50,6 +51,7 @@ export function paintPlan(side: number, spec: WorldSpec): DataTexture {
 const pads = Object.values(WAYS).map((d) => `d = min(d, length(q - vec2(${n1(d.x * REMOTE.arm)}, ${n1(d.z * REMOTE.arm)})) - ${n1(REMOTE.r + 0.42)});`).join(" ");
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
+${DRAFT}
 ${SHADE}
 ${LIGHT}
 ${ROOM}
@@ -80,6 +82,16 @@ void main() {
   float warm = beamAt(p) * plan.a, moon = moonAt(p) * (1. - under); vec3 fill = (uFillUp * mix(1., .52, under) + uFront * .5) * open;
   vec3 light = fill + uKeyColor * (warm * 1.05 + .07) * max(dot(n, normalize(vec3(uKey.x, .75, uKey.z))) , 0.) * 1.25 + vec3(.34, .56, 1.15) * moon * .62 * max(dot(n, normalize(vec3(-.5, .8, .2))), 0.) + spotLight(vW, n) * .8;
   vec3 col = albedo * light + extra * mix(1., .5, under) + glint * uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), 60.) * .5;
+  // Extension lines around the giant controller, sighting circles and ticks.
+  float inkLine = ruleLine((body-1.05)*.125);
+  float ticks = max(ruleLine(q.x*1.8),ruleLine(q.y*1.8));
+  float measure = max(inkLine, ticks*(1.-smoothstep(.12,.26,abs(body-1.05))));
+  float etch = ruleLine(length(q)/7.) * (.4+.6*step(.12,fract(atan(q.y,q.x)*5.09296)));
+  vec3 sheet = blueprint(col,p*.28,1.);
+  if(body>0.) {
+    col = mix(col,sheet,.76);
+    col=mix(col,vec3(.58,.94,1.),max(etch*.25,measure*.65));
+  }
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -39,8 +39,8 @@ export function unitFor(w: number, h: number, fine: boolean): number {
   return Math.min(most, Math.max(least, share));
 }
 
-/** The three round controls for the right thumb: their middle from the lower right corner of the stage, and their radius, in units. The style sheet has the same numbers. */
-export const BUTTONS = { action: { x: 17.75, y: 17.25, r: 11.75 }, grab: { x: 33.5, y: 35.75, r: 10.75 }, swap: { x: 48, y: 14.5, r: 8 } } as const;
+/** The three round controls for the right thumb: their middle from the lower right corner of the stage, and their radius, in units. The HUD and touch handling share these values. */
+export const BUTTONS = { action: { x: 30, y: 17.25, r: 11.75 }, grab: { x: 16.75, y: 37.75, r: 10.75 }, swap: { x: 54, y: 14.5, r: 8 } } as const;
 /** A place on the stage, as units from the edge of one of them. Below zero: on it. */
 export const fromButton = (job: keyof typeof BUTTONS, x: number, y: number, w: number, h: number, u: number): number => { const b = BUTTONS[job]; return Math.hypot((w - x) / u - b.x, (h - y) / u - b.y) - b.r; };
 /** A phone on its side: a film on the right has no room between the top row and the switch button, so there it is small and goes up. The style sheet has the same number. */

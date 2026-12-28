@@ -1,0 +1,35 @@
+.peely-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-peely .peely-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .peely-fold { transform-origin: 39px 60px; animation:peely-fold 1.5s ease-in-out infinite }
+  .peely-back { animation:peely-pull 1.5s ease-in-out infinite }
+  .peely-tab { transform-origin:38px 57px; animation:peely-here 1.5s ease-in-out infinite }
+  @keyframes peely-fold { 0%,100% { transform:scale(.88) } 55% { transform:scale(1.16) } }
+  @keyframes peely-pull { 0%,100% { transform:translate(8px,-8px) } 55%,75% { transform:translate(-3px,3px) } }
+  @keyframes peely-here { 0%,100% { transform:scale(.91) } 55% { transform:scale(1.19) } }
+}
+.peely-progress { display:none }
+.lamp-sign .peely-progress { display:block; position:absolute; inset:-12% }
+
+/* At the final page, leave the second gold grip clear beside the corner pointer. */
+.stage:not(.upright) .hud:has(.stages i:nth-child(3).now) .marker.lamp.right:has(.s-peely-corner.shown) .lamp-sign {
+  left: calc(var(--u) * -22);
+  transform-origin: 100% 60%;
+}
+/* Put the pull progress by the arrow, leaving the hero and the glue in view. */
+.marker.lamp:has(.s-peely-pull.shown) .lamp-sign {
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 11);
+  left: calc(var(--u) * -5.5);
+  top: calc(var(--u) * -18);
+}
+.marker.lamp.right:has(.s-peely-pull.shown) .lamp-sign {
+  left: calc(var(--u) * 8.5);
+  top: calc(var(--u) * -12);
+}
+.marker.lamp.left:has(.s-peely-pull.shown) .lamp-sign,
+.stage:not(.upright) .marker.lamp:not(.right):has(.s-peely-pull.shown) .lamp-sign {
+  left: calc(var(--u) * -19.5);
+  top: calc(var(--u) * -12);
+  transform-origin: 100% 60%;
+}

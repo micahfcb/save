@@ -1,0 +1,6 @@
+.yeti-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-yeti .yeti-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .yeti-stop,.yeti-wall,.yeti-push {animation:yeti-slide 1.48s ease-out infinite}
+  @keyframes yeti-slide{0%,18%{transform:translateX(0)}49%{transform:translateX(25px)}58%{transform:translateX(22px)}67%,100%{transform:translateX(25px)}}
+}

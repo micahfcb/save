@@ -104,17 +104,18 @@ export function step(w: World, input: Input): void {
   before(w);
   for (const u of list) u.t += STEP;
   const over = s.phase === "won" || s.phase === "lost";
+  const ballGame = w.boss?.controls?.active(w) ?? false;
   if (!over) {
     readFinger(w, input);
     stepHero(w, input);
   }
   w.field.fill(active(w).pos[0], active(w).pos[2]);
   stepTrail(w);
-  stepQueue(w);
+  if (!ballGame) stepQueue(w);
   for (const u of list) {
     if (u.side !== "hero") continue;
     stepHealth(u);
-    if (u.act === "turned") stepTurned(w, u);
+    if (!ballGame && u.act === "turned") stepTurned(w, u);
   }
   const partner = partnerOf(w);
   if (!over) {
@@ -124,13 +125,13 @@ export function step(w: World, input: Input): void {
     if (many(w)) stepEscorts(w);
     stepCheerers(w);
     stepHauls(w);
-    if (s.phase === "wave" || s.phase === "boss") stepCrooks(w);
+    if (!ballGame && (s.phase === "wave" || s.phase === "boss")) stepCrooks(w);
     endActs(w);
     stepCrowd(w);
     spread(w);
   }
   stepWarnings(w);
-  stepBall(w);
+  if (!ballGame) stepBall(w);
   stepBombs(w);
   stepPowers(w);
   stepFlights(w);
@@ -154,7 +155,8 @@ export function step(w: World, input: Input): void {
     stepCheek(w);
     stepPhase(w);
   }
-  for (const u of units(w)) settle(u);
+  const floor = s.boss ? w.boss?.controls?.floor : undefined;
+  for (const u of units(w)) settle(u, floor?.(w, u));
   after(w);
   if (s.partner !== null && !w.byId.has(s.partner)) choosePartner(w);
   readButton(w);

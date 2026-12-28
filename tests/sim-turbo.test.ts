@@ -71,17 +71,19 @@ test("the show turns the switch once, is harmless, and leaves nothing behind", (
   assert.equal(w.state.boss!.x.lost, 0);
 });
 
-test("three rounds: the arrow, the tires or the car wash, one kick each, then he is lifted and the level is won", () => {
+test("three rounds: the arrow, the tires or the car wash, no follow-up kicks, then he is lifted and the level is won", () => {
   const w = start(1);
   const b = w.state.boss!;
   flip(w, 0);
-  kickHim(w);
+  run(w, 14, {}, () => b.act === "hit");
+  assert.equal(b.act, "hit");
   run(w, 3, {}, () => b.act === "roll");
   assert.deepEqual([b.stage, b.x.lost], [2, 1]);
   flip(w, 1);
   const l = run(w, 10, {}, () => b.act === "flat");
   assert.ok(said(l).includes("wash"));
-  kickHim(w);
+  run(w, 14, {}, () => b.act === "hit");
+  assert.equal(b.act, "hit");
   run(w, 3, {}, () => b.act === "roll");
   assert.equal(b.stage, 3);
   // The ramp stands before the one, and the crook at the other. He goes to sleep.
@@ -91,7 +93,8 @@ test("three rounds: the arrow, the tires or the car wash, one kick each, then he
   u.t = 0;
   u.dur = 90;
   flip(w, b.x.ramp === 1 ? 1 : 0);
-  kickHim(w);
+  run(w, 14, {}, () => b.act === "hit");
+  assert.equal(b.act, "hit");
   run(w, 3, {}, () => b.act === "dizzy");
   put(active(w), 0, -8);
   b.pos[0] = 0;
@@ -191,6 +194,8 @@ test("after a while in vain the partner turns the switch, and the kick is left f
   assert.ok(taught, said(l).slice(-8).join());
   assert.equal(b.act, "flat");
   assert.equal(b.x.lost, 0);
+  assert.equal(b.x.trapped, 0);
+  kickHim(w);
 });
 
 test("the zigzag of the hero goes through three crooks", () => {

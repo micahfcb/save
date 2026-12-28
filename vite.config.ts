@@ -69,8 +69,8 @@ function quietTests(): Plugin {
   return { name: 'quiet-tests', transformIndexHtml: () => [{ tag: 'script', children: QUIET, injectTo: 'head-prepend' }] }
 }
 
-// The rules of a boss are large, and a level needs only those of its own boss. Built, each of them is a file that comes with its level (`loadRules`), so the first download does not grow with the number of levels.
-// In tests and on this computer the register is used as it is: everything at once.
+// In production, load the boss, the wave table and the selected team's powers
+// together when a level opens. Tests and local play use the eager registers.
 function rulesLater(): Plugin {
   return {
     name: 'rules-later',
@@ -78,10 +78,21 @@ function rulesLater(): Plugin {
     transform: {
       order: 'pre',
       handler(code, file) {
-        if (!file.endsWith('/src/sim/bosses/all.ts')) return
+        const group = file.match(/\/src\/sim\/(bosses|levels|powers)\/all\.ts$/)?.[1]
+        if (!group) return
+        const table = code.match(/export const (\w+): Partial<Record</)?.[1]
+        const load = code.match(/export const (load\w+) = async/)?.[1]
         const ids = [...code.matchAll(/^import \{ (\w+) \} from/gm)].map((m) => m[1])
-        if (!ids.length || !code.includes('loadRules')) throw new Error('The register of the bosses has changed: see rulesLater in vite.config.ts')
-        return { code: `export const BOSSES = {}\nconst files = { ${ids.map((id) => `${id}: () => import('./${id}.ts')`).join(', ')} }\nexport const loadRules = async (id) => { BOSSES[id] ??= (await files[id]())[id] }\n`, map: null }
+        if (!ids.length || !table || !load) throw new Error('Unexpected register format in ' + file)
+        const entries = ids.map((id) => `${id}: () => import('./${id}.ts')`).join(', ')
+        return { code: `
+          const files = { ${entries} }
+          export const ${table} = Object.create(null)
+          export async function ${load}(id) {
+            if (!Object.hasOwn(files, id)) throw new Error("Unknown ${group} entry: " + id)
+            ${table}[id] ??= (await files[id]())[id]
+          }
+        `, map: null }
       },
     },
   }

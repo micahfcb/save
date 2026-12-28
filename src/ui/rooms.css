@@ -39,3 +39,12 @@
 .upright .tiles { top: calc(max(calc(var(--s) * 3.5), var(--safe-t)) + var(--s) * 27); } .upright .sums { font-size: calc(var(--s) * 11); height: calc(var(--s) * 24); }
 .more { position: relative; width: calc(var(--s) * 21); height: calc(var(--s) * 21); display: grid; place-items: center; opacity: .92; } .more img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .door-cell .more { width: var(--wide); height: calc(var(--wide) * 238 / 520); }
 @keyframes bead { 50% { transform: scale(1.1); } }
+
+/* Keep the middle free for the plane. The counter arrives with the parcel, then the finger lands on its bow. */
+.arrival > button { position: absolute; inset: 0; width: 100%; height: 100%; }
+.arrival > button:focus { outline: none; }
+.keys .arrival > button:focus-visible { outline: calc(var(--s) * .6) solid var(--paper); outline-offset: calc(var(--s) * -.9); }
+.arrival .plate { position: absolute; top: max(calc(var(--s) * 4), var(--safe-t)); left: 50%; translate: -50% 0; font-size: calc(var(--s) * 7); min-height: calc(var(--s) * 14); animation: pop .32s var(--settle) both; }
+.arrival .unwrap { position: absolute; left: 50%; top: 52%; width: calc(var(--s) * 22); translate: -34% -5%; transform-origin: 34% 5%; filter: drop-shadow(0 calc(var(--s) * .6) calc(var(--s) * .9) rgba(20, 10, 35, .55)); animation: h-tap .85s .35s ease-in-out infinite both; }
+.upright .arrival .plate { font-size: calc(var(--s) * 10); min-height: calc(var(--s) * 19); top: max(12%, var(--safe-t)); }
+.upright .arrival .unwrap { width: calc(var(--s) * 28); }

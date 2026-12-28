@@ -7,7 +7,7 @@ import type { Solid } from "../../../contract.ts";
 import { SHADE, look } from "../../kit.ts";
 import { DAY } from "./light.ts";
 
-export const VINYL = 0, CLEAR = 1, RUBBER = 2, STRIPE = 3, EYE = 4, LEAF = 5, JET = 6, GLOW = 7, DOTS = 8, GOLD = 9, CLOUD = 10;
+export const VINYL = 0, CLEAR = 1, RUBBER = 2, STRIPE = 3, EYE = 4, LEAF = 5, JET = 6, GLOW = 7, DOTS = 8, GOLD = 9, CLOUD = 10, JERSEY = 11, SEAL = 12, WATER_BOMB = 13;
 
 const VERTEX = /* glsl */ `${SHADE}
 attribute vec4 aStuff; varying vec3 vW, vN, vC, vL; varying vec4 vStuff; varying vec2 vUv; varying float vLit;
@@ -29,7 +29,7 @@ void main() {
   // The belly is an egg around uRound.xyz. Full of air it becomes a ball, and all that is printed on it stays on it.
   if (no == 0) { vec3 o = p - uRound.xyz, d = normalize(o); float l = length(o), k = length(o / uEgg); p = uRound.xyz + vec3(0., uAir * .62, 0.) + d * mix(l, uRound.w * k, uAir); n = normalize(mix(n, d, uAir * .8)); }
   #endif
-  vec4 q = at * vec4(p, 1.); vL = p;
+  vec4 q = at * vec4(p, 1.); vL = position;
   #ifdef SWING
   // The toys float: they rise and sink a little, each in its own time. Whoever was hit gets flat and wide, and swings back.
   if (length(q.xz) < 21.5) { float o = floor(q.x * .2) + floor(q.z * .2); q.y += .05 * sin(uTime * 1.3 + o * .0 + q.x * .12) + .04 * sin(uTime * .9 + q.z * .15); }
@@ -56,6 +56,11 @@ vec3 vinyled(vec3 base, float kind, vec3 n, vec3 view, vec3 at, vec2 uv, float o
     vec3 col = base * light * open * .88 + glow * open + dayMirror(r, .10) * (.055 + .55 * rim) * open;
     // The bright patch of the sun, and a second soft one from the wall behind it.
     col += uKeyColor * (pow(max(dot(n, normalize(uKey + view)), 0.), 190.) * 2.2 + pow(max(dot(n, normalize(vec3(-uKey.x, uKey.y * .3, -uKey.z) + view)), 0.), 22.) * .16) * open;
+    // Long twin glints follow the curvature and break at heat-welded seams.
+    float a = dot(r, normalize(vec3(-.53,.59,.61)));
+    float b = dot(r, normalize(vec3(.72,.49,.51)));
+    float streak = smoothstep(.81,.96,a) * (1. - smoothstep(.06,.115,abs(r.y-.53)));
+    col += (.52 * streak + .25 * smoothstep(.91,.975,b)) * open;
     return col + base * lit * .6;
   }
   if (kind < 2.5) return base * light * open + dayMirror(r, .9) * (.03 + .22 * rim) * open + base * lit * .6;
@@ -83,7 +88,54 @@ void main() {
   #endif
   vec3 view = normalize(cameraPosition - vW), n = normalize(vN); if (!gl_FrontFacing) n = -n;
   float size = vStuff.w; if (vStuff.x < 1.5) size = size + uSlack;
-  vec3 col = vinyled(vC, vStuff.x, n, view, vW, vUv, vStuff.y, size, vLit);
+  float kind = vStuff.x;
+  vec3 base = vC;
+  if (kind > 10.5) {
+    // The print is on the sheet before it stretches. No sliding as the air goes in.
+    float weld;
+    if (kind < 11.5) {
+      vec3 q = (vL - vec3(0.,1.08,0.)) / vec3(1.34,1.12,1.46);
+      float a = atan(q.x,q.z);
+      float y = q.y - .054 * cos(12. * a);
+      float w = clamp(fwidth(y),.005,.08);
+      vec3 stripe = mix(vec3(.009,.035,.17),vec3(.0,.49,.69),smoothstep(-.36-w,-.36+w,y));
+      base = mix(stripe,base,smoothstep(-.16-w,-.16+w,y));
+      base = mix(base,vec3(.97,.98,.91),1.-smoothstep(.036-w,.036+w,abs(y+.047)));
+      float d = length(vec2(fract(a * 2.54648 + .5)-.5,(q.y+.44)*2.3));
+      base = mix(base,vec3(.95,.98,.91),1.-smoothstep(.103-w,.103+w,d));
+      weld = abs(fract(a * 1.27324 + .5)-.5)*length(q.xz);
+      size = .32 + uSlack;
+    } else if (kind < 12.5) {
+      // UV follows the width and length of each welded panel.
+      weld = vUv.y;
+      if (size > 1.) {
+        float d = abs(vUv.x - (size < 1.5 ? 3.65 : 2.78) + .081 * sin(vUv.y * 6.));
+        float w = clamp(fwidth(d), .01, .1);
+        base = mix(base, vec3(.007,.127,.46), 1.-smoothstep(.058-w,.058+w,abs(d-.14)));
+      } else {
+        vec2 uv = fract((vUv + vec2(.22, .04)) * vec2(1.64,1.09)) - .5;
+        float d = length(uv), w = min(.16, fwidth(d));
+        base = mix(base, vec3(.99,.96,.87), 1.-smoothstep(.17-w, .17+w+.001, d));
+      }
+      size = .37;
+    } else {
+      float y = vUv.y - .58 + .035 * sin(13.043478 * vUv.x);
+      float w = clamp(fwidth(y),.002,.04);
+      base = mix(base,vec3(.97,.99,.94),1.-smoothstep(.035-w,.035+w,abs(y)));
+      weld = abs(vUv.y - .795);
+    }
+    float w = max(.004, fwidth(weld));
+    base *= .65 + .35 * smoothstep(.018-w,.018+w,weld);
+    base += .21 * (1. - smoothstep(.009-w,.009+w,abs(weld-.029)));
+    kind = kind > 12.5 ? 1. : 0.;
+  }
+  vec2 uv = vUv;
+  #ifdef BELLY
+  // The end of the Captain's jet points straight at the camera. Map its moving
+  // highlights over the whole cap so the tube's UV seam never crosses it.
+  if (kind > 5.5 && kind < 6.5) uv = vec2(vL.x + .43*vL.y, vL.z + .35*vL.y);
+  #endif
+  vec3 col = vinyled(base, kind, n, view, vW, uv, vStuff.y, size, vLit);
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

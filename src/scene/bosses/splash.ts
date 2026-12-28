@@ -17,7 +17,7 @@ const HELD = 1 / 12, STEP = 1 / 60, SMALL = 0.5, TALL = 3.1, clamp = (x: number,
 const spring = (x: number) => { const k = clamp(x); return 1 - Math.exp(-6 * k) * Math.cos(k * 12); };
 const JAIL = { in: 1.7, side: -1.05, up: 0.62, size: 0.54 };
 /** At the start both pumps and he are in the picture, and there everybody sees the whole trick once. */
-export const view: BossView = { slim: { back: 4.2, lean: 0.45 }, wide: 1.2, stage: { at: [2.1, 1.7, 0.4], headings: [0, 0.12, -0.12], keep: [[-4.7, 0, 3.4], [4.7, 0, 3.4], [0, 0, -2.4]], climb: 0.3, fit: [24, 14], go: 0.8, back: 1, until: 5.6 } };
+export const view: BossView = { slim: { back: 4.2, lean: 0.45 }, wide: 1.2, stage: { at: [3.11, 2.48, 0.12], headings: [0, 0.12, -0.12], keep: [[-4.7, 0, 3.4], [4.7, 0, 3.4], [0, 0, -2.4]], climb: 0.3, fit: [30.9, 15.28], go: 0.8, back: 1, until: 5.6 } };
 bossSize.splash = { shade: 1.9, high: 3.4, wide: 1.5 };
 /** gx, gy: where he looks. lid: 1 is shut. slant: brows, plus is grim. up: brows up. jaw: how far the bill is open. cheek: how full his head is. flat: 1 is a towel. nod: head, plus is down. lean: the whole of him, plus is forward. roll. wings: 0 hang, 1 stick out. salute: the right one at his hat. squash. swirl. shake. hat: how high it hops. slack: wrinkles. */
 type Pose = { gx: number; gy: number; lid: number; slant: number; up: number; pupil: number; jaw: number; tongue: number; cheek: number; flat: number; nod: number; tilt: number; lean: number; roll: number; wings: number; salute: number; squash: number; swirl: number; shake: number; hat: number; slack: number };

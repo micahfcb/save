@@ -11,7 +11,6 @@ export const art: BossArt = {
     // The hero goes to the left, he goes to the right.
     other: both("back"), otherleft: both("back left"),
     stand: <><Pic name="bed" className="dish" /><i className="ring" /><Pic name="lamine" className="me" /></>,
-    kick: <><Pic name="bed-gold" className="dish" /><Pic name="copycat-cream" className="cat" /><Pic name="ball" className="ball" /></>,
     // The hero runs away around a pie, and the bad guy behind him runs into it.
     slip: <><Pic name="bed" className="dish" /><Pic name="copycat-pie" className="pie" /><Pic name="crook-grabber" className="bad" /><Pic name="lamine" className="me" /></>,
   },

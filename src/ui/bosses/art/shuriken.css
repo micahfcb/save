@@ -1,0 +1,11 @@
+.p-shuriken .shuriken-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-shuriken .shuriken-shot {animation:shuriken-move 1.92s ease-in-out infinite}
+ @keyframes shuriken-move {
+  0%,100% {transform:scale(.26) translate(-125%,30%) rotate(-115deg);opacity:0}
+  29% {transform:scale(.84) translate(-26%,-21%) rotate(65deg);opacity:1}
+  49% {transform:scale(.97) translate(38%,-21%) rotate(255deg)}
+  62%,81% {transform:scale(.85) translate(32%,-24%) rotate(284deg);opacity:1}
+  94% {transform:scale(.55) translate(30%,4%) rotate(329deg);opacity:0}
+ }
+}

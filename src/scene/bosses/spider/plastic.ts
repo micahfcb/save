@@ -1,3 +1,4 @@
+import { DRAFT } from "../../worlds/bedroom/drafting.ts";
 /** What the spider is made of: black toy plastic in which the room is reflected, rubber, steel, eyes with a lid, and lines of light. */
 import { DoubleSide, Matrix4, ShaderMaterial, Vector4 } from "three";
 import { SHADE, look } from "../../kit.ts";
@@ -27,6 +28,7 @@ void main() {
 }`;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
+${DRAFT}
 ${SHADE}
 ${ROOM}
 uniform vec4 uPupil, uEye, uMouth, uShine; varying vec3 vW, vN, vRest; varying vec4 vTint; varying vec2 vM; varying float vIs, vPart;
@@ -57,6 +59,17 @@ void main() {
   if (uShine.z > 0. && vPart < 13.5) { float l = dot(col, vec3(.3, .5, .2)); col = mix(col, vec3(l) * vec3(1.1, .85, 1.35), uShine.z * .75); lit = mix(lit, vec3(dot(lit, vec3(.33))) * vec3(1.1, .75, 1.4), uShine.z * .6); }
   vec3 light = shadeLight(vW, n), room = roomAt(reflect(-v, n), .28) * uSkyBright;
   col = col * light + lit + mirror_ * (room * (.055 + .75 * edge * edge * edge) + uFillUp * .30 * edge * edge * max(0., n.y * .6 + .5)) + uKeyColor * gloss * .42 * pow(max(dot(n, normalize(uKey + v)), 0.), gloss > 1. ? 70. : 14.);
+  // Ink the shell, the compass joints and the key. The lime lamps and
+  // expression stay clear of construction lines, even with the lid shut.
+  if (vIs < 2.5 || (vIs > 5.5 && vIs < 6.5)) {
+    vec2 paper = vec2(vRest.x + .47*vRest.z, vRest.y - .16*vRest.z);
+    vec3 cyan = blueprint(col,paper*2.15,ndv);
+    float axis = length(paper*vec2(1.,.92));
+    float compass = ruleLine(axis*1.62)*smoothstep(.19,.27,abs(paper.x));
+    cyan = mix(cyan,vec3(.95,.94,.71),compass*.48);
+    float keep = vIs > 5.5 ? max(1.-smoothstep(.29,.58,abs(paper.x)),smoothstep(.1,.6,max(lit.g,lit.r))) : 0.;
+    col = mix(col, cyan, (1.-keep) * (vIs < 1.5 || vIs > 5.5 ? .90 : .51));
+  }
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

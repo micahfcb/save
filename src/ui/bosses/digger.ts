@@ -23,5 +23,5 @@ export const digger: BossSigns = {
     sand: [{ pic: "digger-magnet", line: "Go under the magnet!", sign: "under" }, { pic: "marker", line: "Leave the red ground!", sign: "away" }],
   },
   power: "digger-scoop", powerFilm: ["digger-hump"],
-  pictures: ["digger-magnet", "digger-pedal", "digger-pressed", "digger-spot", "digger-hang", "digger-hat", "bed", "bed-gold", "ball", "lamine", "crook-sneak"],
+  pictures: ["digger-magnet", "digger-pedal", "digger-pressed", "digger-spot", "digger-hang", "digger-hat", "hand-open", "bed", "bed-gold", "ball", "lamine", "crook-sneak"],
 };

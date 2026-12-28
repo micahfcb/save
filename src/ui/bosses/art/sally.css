@@ -1,0 +1,11 @@
+.p-sally .sally-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-sally .sally-shot {animation:sally-move 1.92s ease-in-out infinite}
+ @keyframes sally-move {
+  0%,100% {transform:scale(.3) translate(-160%,-8%) rotate(-40deg);opacity:0}
+  32% {transform:scale(.78) translate(7%,-32%) rotate(18deg);opacity:1}
+  51% {transform:scale(1.11,.81) translateY(6%) rotate(-7deg)}
+  67%,79% {transform:scale(1) rotate(5deg);opacity:1}
+  91% {transform:scale(.76);opacity:0}
+ }
+}

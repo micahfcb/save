@@ -1,0 +1,8 @@
+.queenbee-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-queenbee .queenbee-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .queenbee-pour{animation:queenbee-fill 2.3s infinite}
+  .queenbee-sweep{animation:queenbee-swipe 1.7s ease-in-out infinite}
+  @keyframes queenbee-fill{0%,12%,100%{opacity:.06}24%,88%{opacity:1}}
+  @keyframes queenbee-swipe{0%,100%{transform:translate(-3px,5px)}53%{transform:translate(23px,-10px)}}
+}

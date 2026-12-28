@@ -1,5 +1,5 @@
 /**
- * Lacabaca, half cow and half bus, in glazed pottery. What his acts mean is written in sim/bosses/lacabaca.ts.
+ * Lacabaca, half cow and half bus, in carved basswood. What his acts mean is written in sim/bosses/lacabaca.ts.
  * Two draw calls: he, and the notes and scraps that fly around him. His shape: lacabaca/shape.ts. His moods: lacabaca/pose.ts.
  * The four drum pads belong to the world (worlds/songland/drums.ts).
  */
@@ -24,28 +24,28 @@ const COME = { time: 0.95, far: 15, high: 9.5 };
 const SNAP = new Set(["toot", "wrong", "leap", "drive"]), HARD = new Set<string>(["turn", "wag", "dizzy"]);
 /** While there is a song, the camera holds still and shows all four pads, so that the stick keeps its direction too. */
 const SONG = new Set(["hop", "sing", "listen", "rev", "drive", "leap", "wrong", "wake"]);
-bossSize.lacabaca = { shade: 1.75, high: 3.7, wide: 1.5 };
+bossSize.lacabaca = { shade: 1.75, high: 4.25, wide: 1.9 };
 export const view: BossView = {
-  stage: { at: [0.6, 1.2, -3.4], headings: [0], keep: [[-5, 0, -3.2], [5, 0, -3.2]], climb: 0.2, fit: [18, 10], go: 1.1, back: 0.9, until: 5.6 },
+  stage: { at: [0.22, 2.84, -3.68], headings: [0], keep: [[-5, 0, -3.2], [5, 0, -3.2]], climb: 0.2, fit: [18, 12.2], go: 1.1, back: 0.9, until: 5.6 },
   // While there is a song: all four pads, him and the hero in one picture. A hero who is far off moves it, and it gets wider.
   sheet(b, hero, upright) {
     if (b.x.demo || !SONG.has(b.act)) return null;
     const x = Math.max(0, Math.abs(hero.x) - 8) * Math.sign(hero.x), z = Math.max(0, hero.z - 7);
-    return { turn: 0, back: (upright ? 19 : 6.6) + (Math.abs(x) + z) * 0.4, climb: 0.36, at: [(upright ? 0 : 0.7) + x * 0.5, (upright ? 1.6 : 2.5) + z * 0.7], lean: 0.9, most: 11 };
+    return { turn: 0, back: (upright ? 32.5 : 15.6) + (Math.abs(x) + z) * 0.4, climb: upright ? .37 : .25, high: upright ? 1.46 : 2.33, at: [(upright ? 0 : 2.6) + x * 0.5, (upright ? 1.6 : 1.37) + z * 0.7], lean: 0.9, most: 11 };
   },
 };
 
 const v3 = (p: readonly number[]) => `vec3(${p.map((x) => x.toFixed(3)).join(", ")})`;
 const HEAD = "uniform vec4 uEye, uLook; varying float vFree;";
 /** Only the picture of the word that he sings stands on his board. */
-const MAIN = `vFree = aHow.z; if (int(aHow.y + .5) == ${KIND.picture} && abs(aHow.z - uLook.x) > .5) p = ${v3(BOARD)};`;
+const MAIN = `vFree = aHow.z; if (int(aHow.y + .5) == ${KIND.picture} && abs(aHow.z - (uLook.x < -.5 ? 4. : uLook.x)) > .5) p = ${v3(BOARD)};`;
 /** uEye: gaze x, y, lid, pupil. uLook: word on the board, light of the lamps, dizzy, light of the board. */
 const SURFACE = /* glsl */ `
   if (kind == ${KIND.eye}) {
     bool left = vFree < .5; vec3 q = normalize((vR - (left ? ${v3(EYES[0])} : ${v3(EYES[1])})) / vec3(1., 1.12, 1.)); float w = fwidth(q.x) + .004; vec2 at = q.xy - vec2(uEye.x * .34 + (left ? -.10 : .10), uEye.y * .3); float far = length(at) / max(uEye.w, .3) + step(q.z, 0.) * 9.; col = vec3(.97, .96, .92);
     if (uLook.z > .5) { float a = atan(at.y, at.x), s = fract((a * (left ? 1. : -1.)) / 6.2832 - length(at) * 2.3 + uTime * .9); col = mix(col, vec3(.09, .16, .50), step(length(at), .93) * smoothstep(.5 - w * 3., .5 + w * 3., abs(s - .5) * 2.) * step(0., q.z)); }
     else { col = mix(col, vec3(.10, .24, .66), 1. - smoothstep(.56 - w, .56 + w, far)); col = mix(col, vec3(.015, .02, .06), 1. - smoothstep(.40 - w, .40 + w, far)); glow += vec3(1.) * (1. - smoothstep(.14 - w, .14 + w, length(at - vec2(-.16, .20)))) * step(0., q.z); }
-    float lid = mix(1.08, -.75, uEye.z), under = -1.06 + .32 * uEye.z; col *= 1. - .45 * smoothstep(.12, 0., lid - q.y); if (q.y > lid || q.y < under) { col = two * .92; glow = vec3(0.); }
+    float lid = mix(1.08, -.75, uEye.z), under = -1.06 + .32 * uEye.z; col *= 1. - .45 * (1. - smoothstep(0., .12, lid - q.y)); if (q.y > lid || q.y < under) { col = two * .92; glow = vec3(0.); }
   } else if (kind == ${KIND.mouth}) { col *= .55; wet = .4; }
   else if (kind == ${KIND.glow}) { bool lamp = vFree < 45.; glow = one * (lamp ? uLook.y * 2.2 : uLook.w * .55); if (!lamp) col = mix(col, vec3(1.), uLook.w * .4); }
   else if (kind == ${KIND.picture}) glow = one * uLook.w * .35;`;

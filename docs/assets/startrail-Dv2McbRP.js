@@ -1,0 +1,1 @@
+var e=e=>e.stage===1?3:4,t=1.65;function n(e,t,n=[0,0,0]){let r=e.x.firstStar+(e.stage===1?1:-1)*t*Math.PI/3;return n[0]=e.pos[0]+Math.sin(r)*4.65,n[1]=0,n[2]=e.pos[2]-Math.cos(r)*4.65,n}export{e as n,n as r,t};

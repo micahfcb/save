@@ -225,7 +225,9 @@ export function hands(style: Style, seed: number): Player {
     if (s.events.some((e) => e.type === "boss" && e.what === "wrong")) last.wrong = (last.wrong ?? 0) + 1;
     memo.order = style.plan || (last.wrong ?? 0) >= (style.react > 0.8 ? 2 : 1);
     const wrong = memo.order && (s.grabTarget ?? 0) < -1 && !!s.boss && !nextLetter(s.boss, -2 - s.grabTarget!);
-    if (noticed("grab", s.grabs === "grab" && !wrong, style.react * 0.5)) {
+    // A rod uses the same button without a target. Its fight controls the hold.
+    const lift = s.grabTarget != null || s.grabProp != null;
+    if (noticed("grab", s.grabs === "grab" && lift && !wrong, style.react * 0.5)) {
       take();
       input.grab = grip;
       return input;

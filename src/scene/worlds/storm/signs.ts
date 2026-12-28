@@ -4,9 +4,9 @@ import type { P2 } from "../felt/shape.ts";
 import { CYAN, LEMON, MINT, PINK, VIOLET, WHITE } from "./light.ts";
 
 type Color = readonly number[];
-export type Line = { points: P2[]; color: Color; closed?: boolean; /** Its tube is so many times as thick. */ thick?: number };
+export type Line = { points: P2[]; color: Color; closed?: boolean; /** Its tube is so many times as thick. */ thick?: number; chase?: number };
 /** Where a sign hangs. `group`: it gets its light back with bulb number 0 to 3 of the world. */
-export type Sign = { at: V3; turn: number; size: number; group: number; lines: Line[]; lean?: number };
+export type Sign = { at: V3; turn: number; size: number; group: number; lines: Line[]; blank?: { rx:number; ry:number; shift:number }; lean?: number };
 
 export const arc = (x: number, y: number, r: number, from: number, to: number, n = 14, ry = r): P2[] => Array.from({ length: n + 1 }, (_, i) => { const a = from + ((to - from) * i) / n; return [x + Math.cos(a) * r, y + Math.sin(a) * ry]; });
 export const ring = (x: number, y: number, r: number, n = 18, ry = r): P2[] => arc(x, y, r, 0, Math.PI * 2, n, ry).slice(0, n);

@@ -1,0 +1,10 @@
+.p-patch .patch-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-patch .patch-shot {animation:patch-move 1.92s ease-in-out infinite}
+ @keyframes patch-move {
+ 0%,100% { transform: translate(-35%, -70%) rotate(-15deg) scale(.5); opacity: 0 }
+ 24% { transform: translate(-18%, -50%) rotate(-5deg) scale(1); opacity: 1 }
+ 55%,80% { transform: translate(4%, 24%) rotate(8deg) scale(1.16); opacity: 1 }
+ 92% { transform: translate(4%, 24%) rotate(8deg) scale(.65); opacity: 0 }
+ }
+}

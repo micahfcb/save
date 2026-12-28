@@ -1,0 +1,10 @@
+.p-tenpin .tenpin-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-tenpin .tenpin-shot {animation:tenpin-move 1.92s ease-in-out infinite}
+ @keyframes tenpin-move {
+ 0%,100% { transform: translate(52%, -44%) rotate(325deg) scale(.54); opacity:0 }
+ 12% {transform: translate(32%, -30%) rotate(250deg) scale(.66);opacity:1}
+ 65% {transform: translate(-18%, 21%) rotate(-54deg) scale(1.18);opacity:1}
+ 84% {transform: translate(-42%, 29%) rotate(-154deg) scale(1.25);opacity:0}
+ }
+}

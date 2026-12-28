@@ -53,7 +53,7 @@ const HANDS: Record<string, { on: "stick" | "action" | "grab" | "swap"; move: "d
   spin: { on: "grab", move: "hold" }, letGo: { on: "grab", move: "lift" }, swap: { on: "swap", move: "tap" }, round: { on: "stick", move: "drag" }, rub: { on: "stick", move: "drag" },
 };
 /** The same for a hint of his own. Null: the hand has nothing to do now. */
-const HAND_OF = { stick: HANDS.move, action: HANDS.kick, grab: HANDS.grab, hold: HANDS.spin, swap: HANDS.swap };
+const HAND_OF = { stick: HANDS.move, action: HANDS.kick, grab: HANDS.grab, hold: HANDS.spin, lift: HANDS.letGo, swap: HANDS.swap };
 const handOf = (own: OwnHint, s: GameState) => { const h = typeof own.hand === "function" ? own.hand(s) : own.hand; return h ? HAND_OF[h] : undefined; };
 export const palFace = (look: number) => `pal-${(((look % 4) + 4) % 4) + 1}`;
 /** The portrait of a hero of the team. */
@@ -235,8 +235,10 @@ export class HudView implements HudHandle {
     }
     const partner = s.partner === null ? null : s.units.find((u) => u.id === s.partner) ?? null;
     // Attack: always the ball, the bomb or the power of the hero who is played, whatever stands before him. Against a boss his power is a kick, and needs the ball. Gold: it would hit somebody now.
-    const own = this.attack(s, hero, dt), ready = own === "bomb" ? s.bombBack : own === "power" && (s.button !== "kick" || this.flip > 0) ? s.powerBack ?? 1 : s.ball.state === "ready" ? 1 : Math.min(0.96, s.ball.back);
-    data(a, "show", own); if (own === "power") this.face(this.el.power, powerPic(hero!.kind)); if (own === "power" && ready >= 1 && this.charge.who === s.active && this.charge.at < 1) this.pop(a); this.charge = { who: s.active, at: ready }; css(this.el.partsOn, "--p", beads(ready)); toggle(a, "waits", ready < 1); toggle(a, "rests", s.button === "none" || useless(s));
+    const icon = (s.phase === "boss" || s.phase === "bossIntro") && s.boss ? signsOf(s)?.actionIcon?.(s.boss) : undefined;
+    const own = icon === "ball" ? "kick" : icon ? "power" : this.attack(s, hero, dt);
+    const ready = icon && icon !== "ball" ? 1 : own === "bomb" ? s.bombBack : own === "power" && (s.button !== "kick" || this.flip > 0) ? s.powerBack ?? 1 : s.ball.state === "ready" ? 1 : Math.min(0.96, s.ball.back);
+    data(a, "show", own); if (own === "power") this.face(this.el.power, icon ?? powerPic(hero!.kind)); if (own === "power" && ready >= 1 && this.charge.who === s.active && this.charge.at < 1) this.pop(a); this.charge = { who: s.active, at: ready }; css(this.el.partsOn, "--p", beads(ready)); toggle(a, "waits", ready < 1); toggle(a, "rests", s.button === "none" || useless(s));
     toggle(a, "aims", ready >= 1 && s.button !== "none" && !useless(s) && (s.target !== null || !!s.prop));
     // Grab: always the hand, and whoever is in it. Gold: there is somebody to take or to throw.
     const to = lock === "partner" && partner ? "to-friend" : lock === "bounce" ? "to-bounce" : lock ? "to-jail" : grabs !== "toss" ? "grab" : ofBoss(hero?.carries) ? "toss-boss" : "toss";
@@ -414,11 +416,11 @@ export class HudView implements HudHandle {
     const sock = s.phase === "boss" && s.boss?.id === "sock", feed = this.feed;
     const shownLesson = this.el.lesson.dataset.kind, sign = this.peg > 0 ? "peg" : lamp ? "lamp" : small ? "grab" : end ? "thread" : own ? (own.sign && s.hintAt ? "own" : "") : s.hint && (SIGNS.has(s.hint) || hitHim(s) || (s.hint === "swap" && !!s.hintAt && (sock || s.boss?.id === "octopus" || s.setup.world === "mosaic"))) ? this.signOf(s) : feed ? "pepper" : this.fling > 0 ? "fling" : this.duck > 0 && this.lesson <= 0 && ducks(s) ? "round" : "", stick = sign === "round" && hero ? stickOf(s, this.p.world().solids, hero.pos) : null, turns = s.boss?.id === "vacuum" ? s.boss.x.turns ?? 0 : 0;
     if (sign === "round") { css(this.el.marker, "--p", beads(turns)); css(this.el.marker, "--w", String(turns >= 0 && s.boss?.id === "vacuum" ? -(s.boss.x.way || 1) : 1)); } if (sign === "rub") css(this.el.marker, "--p", beads(s.boss?.x.rub ?? 0)); if (own?.part) css(this.el.marker, "--p", beads(own.part(s))); if (sign === "own") this.ownSign(own!.sign!); if (sign === "bait") css(this.el.marker, "--p", beads(this.burns(s))); toggle(this.el.marker, "near", turns >= NEARLY); toggle(this.el.marker, "winds", sign === "round" && turns > 0.1);
-    const at = this.lesson > 0 && shownLesson !== "stand" && shownLesson !== "card" && shownLesson !== "lid" ? null : sign === "peg" ? [s.boss!.pos[0], 3.6, s.boss!.pos[2]] as V3 : lamp ? LAMP(lamp) : small ? [small.pos[0], small.pos[1] + 3.2 * small.size + 0.8, small.pos[2]] as V3 : stick ? [stick[0], SIGN_AT.round, stick[2]] as V3 : sign === "fling" ? [this.plant![0], SIGN_AT.fling, this.plant![2]] as V3 : end ? [end[0], SIGN_AT.thread, end[2]] as V3 : sign === "pepper" && feed ? [feed[0], SIGN_AT.pepper, feed[2]] as V3 : own && s.hintAt ? [s.hintAt[0], own.high ?? 3, s.hintAt[2]] as V3 : sign && s.hintAt ? [s.hintAt[0], SIGN_AT[sign] ?? 3.6, s.hintAt[2]] as V3 : hero ? this.signAt(s, hero) : null, seen = at && this.p.project(at);
+    const at = own?.markerAfter && s.boss && s.boss.t < own.markerAfter ? null : this.lesson > 0 && shownLesson !== "stand" && shownLesson !== "card" && shownLesson !== "lid" ? null : sign === "peg" ? [s.boss!.pos[0], 3.6, s.boss!.pos[2]] as V3 : lamp ? LAMP(lamp) : small ? [small.pos[0], small.pos[1] + 3.2 * small.size + 0.8, small.pos[2]] as V3 : stick ? [stick[0], SIGN_AT.round, stick[2]] as V3 : sign === "fling" ? [this.plant![0], SIGN_AT.fling, this.plant![2]] as V3 : end ? [end[0], SIGN_AT.thread, end[2]] as V3 : sign === "pepper" && feed ? [feed[0], SIGN_AT.pepper, feed[2]] as V3 : own && s.hintAt ? [s.hintAt[0], own.high ?? 3, s.hintAt[2]] as V3 : sign && s.hintAt ? [s.hintAt[0], SIGN_AT[sign] ?? 3.6, s.hintAt[2]] as V3 : hero ? this.signAt(s, hero) : null, seen = at && this.p.project(at);
     this.told = this.lesson > 0 || !sign || sign === "peg" ? null : small ? small.pos : lamp ? null : end ?? feed ?? s.hintAt ?? null;
     const mouth = sign === "mouth" && s.boss && hero ? this.mouthSign(s.boss, hero) : sign === "candy" && s.boss && hero ? this.headSign(s.boss, hero) ?? undefined : sign === "thread" && at && s.boss ? this.threadSign(at as V3, s.boss) : (sign === "trick" || sign === "goal") && s.boss ? this.goalSign(s.boss) : s.boss?.id === "dragon" && s.boss.x.lift === FAN && !small && hero && (s.hint === "stick" || s.hint === "kick") && s.grabs !== "toss" ? this.fanSign(s.boss, hero) : undefined; if (!SIDED.has(sign) && s.boss?.id !== "dragon") this.side = null; data(this.el.marker, "with", s.button);
-    // Against the robot the sign takes a place where it hides nothing that counts. When there is none, the words and the hand are enough.
-    const calm = s.phase === "boss" && s.boss?.id === "robot" && !!sign && !!seen?.seen, stage = stageSize(), body = calm && hero ? this.p.project(hero.pos) : null;
+    // For board puzzles and the robot the sign takes a place where it hides nothing that counts. When there is none, the words and the hand are enough.
+    const calm = s.phase === "boss" && (s.boss?.id === "robot" || s.boss?.id === "rook") && !!sign && !!seen?.seen, stage = stageSize(), body = calm && hero ? this.p.project(hero.pos) : null;
     const lump = calm && sign === "lump" ? boxAt(s.hintAt!, 0.62, this.p.project) : null;
     const spot = calm ? signSpot(seen!, (lump ? (lump.right - lump.left) / 2 : 0) + 1.5 * stageUnit(), this.said ? [...this.keep, this.said] : this.keep, body?.x ?? stage.w / 2, stage.w, stage.h, stageUnit(), this.spot, stageRow()) : null; this.spot = spot?.mode ?? null;
     toggle(this.el.marker, "mouth-side", !!mouth || (!!spot && spot.mode !== "up"));
@@ -582,7 +584,9 @@ export class HudView implements HudHandle {
   private stepAside(on: boolean): void {
     if (!on) { this.said = null; return; }
     const el = this.el.caption, u = stageUnit(), { w } = stageSize();
-    if (!this.long) { this.long = el.offsetWidth; this.aside = 0; }
+    // Rotation or a resize can change the width while the same words are visible.
+    const width = el.offsetWidth;
+    if (this.long !== width) { this.long = width; this.aside = 0; }
     const half = this.long / 2, top = el.offsetTop, bottom = top + el.offsetHeight, home = el.offsetLeft, x = home + this.aside;
     const under = this.body && this.body.top < bottom + 2 * u && this.body.bottom > top - 2 * u ? { ...this.body, left: this.body.left - 2 * u, right: this.body.right + 2 * u } : null, free = captionSpot(x, half, under, 2 * u, w - 58 * u);
     this.aside += free - x; css(el, "--aside", `${this.aside.toFixed(0)}px`);

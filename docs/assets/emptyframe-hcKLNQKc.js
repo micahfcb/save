@@ -1,0 +1,1 @@
+import{n,r as t}from"./index-DgI0jZ7J.js";var e={signs:{},power:t().jsx(n,{now:!0,name:`emptyframe-power`,className:`emptyframe-shot`})};export{e as art};

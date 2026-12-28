@@ -1,0 +1,9 @@
+.p-balance .balance-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-balance .balance-shot {animation:balance-move 1.92s ease-in-out infinite}
+ @keyframes balance-move {
+  0%,100%{transform:translate(-35%,16%) rotate(-20deg) scale(.74)}
+  26%,76%{transform:translateY(-43%) rotate(140deg) scale(1.04)}
+  50%{transform:translate(28%,16%) rotate(296deg) scale(.89, .71)}
+ }
+}

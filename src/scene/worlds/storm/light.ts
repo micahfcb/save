@@ -17,11 +17,11 @@ float cityNoise(vec2 p) { vec2 i = floor(p), f = p - i; f *= f * (3. - 2. * f); 
 vec3 cityGlow(vec3 d) { float side = d.x / max(length(d.xz), .2) * .5 + .5; return mix(vec3(.62, .13, .55), vec3(.09, .42, .72), smoothstep(.15, .85, side)); }
 vec3 cityAt(vec3 d, float blur) {
   float flat_ = max(length(d.xz), .15), h = d.y / flat_, a = atan(d.x, -d.z); vec3 glow = cityGlow(d);
-  vec3 c = mix(vec3(.105, .06, .30), vec3(.030, .032, .135), smoothstep(.25, 1.5, h)) + glow * .62 * exp(-max(h, 0.) * 3.4);
+  vec3 c = mix(vec3(.048, .018, .137), vec3(.030, .032, .135), smoothstep(.25, 1.5, h)) + glow * .35 * exp(-max(h, 0.) * 3.4);
   #ifndef PLAIN
   // Low clouds, lit from below.
   vec2 q = d.xz / (max(d.y, .0) + .34); float cloud = cityNoise(q * 2.1 + uTime * .012) * .6 + cityNoise(q * 5.3 - uTime * .018) * .4;
-  c += (glow * .30 + vec3(.05, .035, .10)) * smoothstep(.42, .85, cloud) * smoothstep(-.02, .22, h) * (1. - blur);
+  c += (glow * .19 + vec3(.03, .015, .055)) * smoothstep(.42, .85, cloud) * smoothstep(-.02, .22, h) * (1. - blur);
   #endif
   // Two rows of far houses with lights.
   for (int k = 0; k < 2; k++) {

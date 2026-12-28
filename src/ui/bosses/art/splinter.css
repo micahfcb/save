@@ -1,0 +1,17 @@
+.splinter-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-splinter .splinter-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .splinter-tilt { transform-origin:50px 62px; animation:splinter-tip 1.1s ease-in-out alternate infinite }
+  .splinter-bent { transform-origin:38px 56px; animation:splinter-up 1.6s ease-in-out infinite }
+  .splinter-boot,.splinter-peg { animation:splinter-down 1.35s ease-in-out infinite }
+  @keyframes splinter-tip { from {transform:rotate(15deg)} to {transform:rotate(-15deg)} }
+  @keyframes splinter-up { 0%,20% {transform:rotate(47deg)} 60%,100% {transform:none} }
+  @keyframes splinter-down { 0%,20%,100% {transform:none} 36%,70% {transform:translateY(13px)} }
+}
+/* The pressure ring at the hero's feet carries the timing cue. Keep it clear. */
+[data-hint]:is([data-hint="splinter-set"],[data-hint="splinter-peg"],[data-hint="splinter-bent"]) .marker.lamp > img {
+  width:calc(var(--u)*5);height:calc(var(--u)*5);left:calc(var(--u)*-2.5);top:calc(var(--u)*-5);
+}
+[data-hint]:is([data-hint="splinter-set"],[data-hint="splinter-peg"],[data-hint="splinter-bent"]) .marker.lamp .lamp-sign {
+  scale:.72; translate:0 calc(var(--u)*5);
+}

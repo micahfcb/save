@@ -1,0 +1,10 @@
+.frank-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-frank .frank-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .frank-pour{stroke-dasharray:115;animation:frank-pour 1.8s linear infinite}
+  .frank-bottle{animation:frank-squirt .7s ease-in-out infinite alternate}
+  .frank-dog,.frank-land{transform-origin:33px 34px;animation:frank-slide 1.85s ease-in-out infinite}
+  @keyframes frank-squirt{from{transform:translateY(3px)}to{transform:translateY(-3px)}}
+  @keyframes frank-pour{0%,16%{stroke-dashoffset:115}72%,100%{stroke-dashoffset:0}}
+  @keyframes frank-slide{0%,16%{transform:translate(0,0)}42%{transform:translate(19px,9px) rotate(39deg)}58%{transform:translate(17px,28px) rotate(20deg)}79%,100%{transform:translate(34px,31px) rotate(-28deg)}}
+}

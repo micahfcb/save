@@ -3,6 +3,7 @@
  * It needs no picture, everything is computed. The kinds are the numbers below, and forge.ts (race track) builds the shapes.
  * `uPart`: places of the moving parts, by the number that each corner carries. `uLit`: how much a part shines by itself.
  */
+import { MAPLE_INK } from "./maple.ts";
 import { Matrix4, ShaderMaterial } from "three";
 import { SHADE, look } from "../../kit.ts";
 
@@ -42,6 +43,7 @@ void main() {
 }`;
 /** Color and light of one place. Boss and hero use it too. */
 export const YARD = /* glsl */ `
+${MAPLE_INK}
 float hash13(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float cloudy(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hash13(i), hash13(i + vec3(1., 0., 0.)), f.x), mix(hash13(i + vec3(0., 1., 0.)), hash13(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(hash13(i + vec3(0., 0., 1.)), hash13(i + vec3(1., 0., 1.)), f.x), mix(hash13(i + vec3(0., 1., 1.)), hash13(i + 1.), f.x), f.y), f.z); }
 /** The strands of a rope: they run slanted round it, and each one is a small roll of its own. size: its girth. */
@@ -56,8 +58,14 @@ vec3 yard(vec3 base, float kind, vec3 n, vec3 view, vec3 at, vec2 uv, float size
     col = base * light * open + base * uFillUp * .05 + parkMirror(r, mix(.14, .75, chip)) * (mix(.045, .10, chip) + .50 * rim * (1. - chip)) * open;
   } else if (kind < 1.5) { vec3 r = reflect(-view, n); col = base * (parkMirror(r, .34) * .85 + shadeLight(at, n) * .30) * open; }
   else if (kind < 2.5) { // Rope.
-    float deep, hair; vec3 s = strands(uv, size, deep, hair); vec3 side = normalize(cross(n, abs(n.y) > .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.))); n = normalize(n + side * s.x * .75); vec3 light = shadeLight(at, n); col = base * (.80 + .34 * hair) * light * deep * open + base * rim * uKeyColor * .22 * open + base * base * uFillUp * .16;
+    float deep, hair; vec3 s = strands(uv, size, deep, hair); vec3 side = normalize(cross(n, abs(n.y) > .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.))); n = normalize(n + side * s.x * .75); // Interlacing: follow alternating wefts through the valleys of the twist.
+    vec2 weave = vec2(uv.x*1.9,uv.y)/size;
+    float alt = sin(3.14159*(weave.x-weave.y)) * sin(3.14159*(weave.x+weave.y));
+    deep *= 1.+.36*alt*(1.-smoothstep(.38,.86,length(fwidth(weave))));
+    vec3 light = shadeLight(at, n); col = base * (.76 + .39 * hair) * light * deep * open + base * rim * uKeyColor * .22 * open + base * base * uFillUp * .16;
   } else if (kind < 3.5) { // Rubber: gray dust on it, and a wide dull shine.
+    float crimp = abs(fract(uv.x*4.9+abs(uv.y-.5)*3.2)-.5);
+    base *= .62+.38*smoothstep(.07,.15,crimp);
     float dust = cloudy(place * 5.) * .5 + cloudy(place * 21.) * .5; base = mix(base, base + vec3(.050, .044, .036), dust * smoothstep(-.2, .9, n.y)); vec3 r = reflect(-view, n); col = base * shadeLight(at, n) * open + parkMirror(r, .95) * (.040 + .22 * rim) * open;
   } else if (kind < 4.5) { // Old boards: the grain runs along uv.x.
     float ring = cloudy(vec3(uv.x * .9, uv.y * 13., place.y * 3. + 4.)), line = cloudy(vec3(uv.x * 2.5, uv.y * 46., 2.)), close = 1. - smoothstep(.01, .05, fine); base *= .70 + .46 * ring; base *= 1. - .32 * smoothstep(.55, .8, line) * close; vec3 r = reflect(-view, n); col = base * shadeLight(at, n) * open + parkMirror(r, .9) * (.02 + .16 * rim) * open;
@@ -66,8 +74,22 @@ vec3 yard(vec3 base, float kind, vec3 n, vec3 view, vec3 at, vec2 uv, float size
     base = mix(base * vec3(.80, .62, .55), base * vec3(1.16, 1.12, .86), deep) * (.80 + .40 * broad); col = base * light * mix(.62, 1.05, deep) * open + base * uKeyColor * (.16 + .30 * back) * deep * open;
   } else if (kind < 6.5) col = base * (shadeLight(at, n) * .45 + .22 + lit * 3.2);
   else if (kind < 7.5) { vec3 r = reflect(-view, n); col = base * (shadeLight(at, n) * .72 + .24) * open + parkMirror(r, .03) * (.06 + .5 * rim); }
-  else { // The frayed end of a rope: loose fibres.
+  else if (kind < 8.5) { // The frayed end of a rope: loose fibres.
     float hair = hash13(vec3(floor(uv.x * 60. / max(size, .1)), floor(uv.y * 3.), 3.)); col = base * shadeLight(at, n) * (.58 + .7 * hair) * open + base * rim * uKeyColor * .3;
+  }
+  else if (kind < 9.5) {
+    vec3 pulp = pressedLeaf(uv*2.-1.,base);
+    float distanceFade = smoothstep(20.,45.,length(at.xz));
+    vec3 paper = mix(pulp, base, .54*distanceFade);
+    col = paper * (.42 + .61*shadeLight(at,n)) * open;
+    col = mix(col,vec3(.46,.255,.177),distanceFade*.47);
+  } else {
+    vec3 r = reflect(-view,n);
+    float fibre = sin(place.x*97. + 1.3*sin(place.y*35.+place.z*12.));
+    vec3 varnish = parkMirror(r,.035);
+    float gleam = smoothstep(.8,.89,r.y) * smoothstep(-.45,-.38,r.x) * (1.-smoothstep(.27,.4,r.x));
+    col = base * (.95+.08*fibre) * (shadeLight(at,n)+.16) * open
+        + varnish*(.11+.4*rim) + vec3(.83,.74,.52)*gleam;
   }
   return col + base * lit * .5;
 }`;

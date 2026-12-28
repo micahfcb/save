@@ -1,4 +1,4 @@
-/** Laca Land. A valley of glazed pottery: everything is thrown on a wheel, dipped, painted with cobalt and fired, and noon shines on it. Nothing is downloaded. */
+/** Laca Land. Painted wood, huge folk instruments and a festival on a raised stage. Nothing is downloaded. */
 import { Group, Mesh, Vector4 } from "three";
 import { createHome } from "../../home/index.ts";
 import { loadHome } from "../../home/models.ts";
@@ -30,8 +30,8 @@ export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, rest
       root, bytes: homeModels.bytes, glow: 0.16, opens: true, jailOpens: true,
       light() {
         look.uKey.value.set(...KEY); look.uKeyColor.value.setRGB(1.55, 1.33, 0.98); look.uFillUp.value.setRGB(0.13, 0.20, 0.31); look.uFillDown.value.setRGB(0.12, 0.13, 0.15); look.uFront.value.setRGB(0.17, 0.16, 0.18); look.uRimColor.value.setRGB(1.1, 1.2, 1.3);
-        look.uHazeColor.value.setRGB(0.42, 0.72, 0.78); look.uHazeKey.value.setRGB(0.95, 0.92, 0.78); look.uHaze.value.set(0.008, 30, 0.28); look.uSkyLow.value.setRGB(0.30, 0.68, 0.76); look.uSkyHigh.value.setRGB(0.02, 0.17, 0.46);
-        look.uShadeTint.value.setRGB(0.95, 0.99, 1.06); look.uLightTint.value.setRGB(1.02, 1, 0.97); look.uGrade.value.set(1.18, 1.18, 0.22, 1); look.uShadeInk.value.set(0.03, 0.09, 0.11, 0);
+        look.uHazeColor.value.setRGB(0.35, 0.53, 0.54); look.uHazeKey.value.setRGB(0.96, 0.66, 0.40); look.uHaze.value.set(0.009, 25, 0.33); look.uSkyLow.value.setRGB(0.96, 0.63, 0.31); look.uSkyHigh.value.setRGB(0.037, 0.28, 0.48);
+        look.uShadeTint.value.setRGB(0.95, 0.99, 1.06); look.uLightTint.value.setRGB(1.02, 1, 0.97); look.uGrade.value.set(1.09, 1.10, 0.26, 1); look.uShadeInk.value.set(0.03, 0.09, 0.11, 0);
       },
       frame(dt, state, events, _alpha, time, eye) { prison.frame(dt, eye); home.hideJail(prison.gone[0]); home.frame(dt, state, events, time); swing(dt, events); drums.frame(dt, state, events); },
       setTier() {}, dispose: free,

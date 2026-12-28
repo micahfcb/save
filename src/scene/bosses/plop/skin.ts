@@ -2,6 +2,7 @@
 import { DoubleSide, Matrix4, ShaderMaterial, Vector4 } from "three";
 import { SHADE, look } from "../../kit.ts";
 import { BATH } from "../../worlds/bathroom/light.ts";
+import { fired } from "../../worlds/bathroom/porcelain.ts";
 import { SHINE } from "../../worlds/bathroom/wet.ts";
 import { BONES, MOUTH } from "./shape.ts";
 
@@ -49,14 +50,14 @@ uniform vec4 uJelly, uGaze, uLid, uMouth; varying vec3 vW, vN; varying vec2 vM, 
 /** Cream with a clear coat: warm where light goes through its edge. */
 vec3 cream(vec3 p, vec3 n, vec3 v, vec3 albedo) {
   float e = 1. - max(dot(n, v), 0.); vec3 l = shadeLight(p, n); vec3 c = albedo * l + vec3(1., .42, .16) * albedo * uKeyColor * e * e * .9;
-  c += bathAt(p, reflect(-v, n), .16) * (.045 + .5 * e * e * e * e) * .9; float shine = max(dot(n, normalize(uKey + v)), 0.); vec3 up = normalize(vec3(-.35, .75, .56)); c += uKeyColor * pow(shine, 90.) * 1.7 + vec3(1., .97, .92) * smoothstep(.955, .975, dot(n, normalize(up + v))) * .55; return c;
+  c += bathAt(p, reflect(-v, n), .16) * (.045 + .5 * e * e * e * e) * .9; float shine = max(dot(n, normalize(uKey + v)), 0.); vec3 up = normalize(vec3(-.35, .75, .56)); c += uKeyColor * pow(shine, 90.) * 1.7 + vec3(1., .97, .92) * smoothstep(.974, .991, dot(n, normalize(up + v))) * .43; return c;
 }
 void main() {
   #ifdef MIRROR
     if (vW.y < .0) discard;
   #endif
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW), col; float is = vKind.x + .5; if (dot(n, v) < 0.) n = -n; vec3 brown = mix(vTint.rgb, vTint.rgb * vec3(1.35, 1.5, 1.7) + vec3(.03, .012, .008), max(uJelly.w, 0.)); float bad = max(-uJelly.w, 0.); brown = mix(brown, vec3(.13, .115, .17), bad * .72);
-  if (is < 1.) { float streak = .5 + .5 * sin(vM.y * 7. + sin(vM.x * .5) * 1.4); col = cream(vW, n, v, brown * (.86 + .30 * streak * streak)); }
+  if (is < 1.) { float streak = .5 + .5 * sin(vM.y * 7. + sin(vM.x * .5) * 1.4); col = cream(vW, n, v, brown * (.772 + .366 * streak * streak) * mix(.55,1., smoothstep(-.91,-.32,vM.y))); }
   else if (is < 2.) {
     col = cream(vW, n, v, brown * 1.08);
     // The mouth.
@@ -75,10 +76,15 @@ void main() {
   else if (is < 6.) { float dots = length(fract(vM * vec2(9., 5.) + vec2(0., .5)) - .5); float rough = fract(sin(dot(floor(vM * 60.), vec2(12.98, 78.2))) * 43758.5); col = mix(vTint.rgb, vec3(.12, .11, .17), bad * .75) * (shadeLight(vW, n) * (.92 + .12 * rough) + uKeyColor * pow(1. - max(dot(n, v), 0.), 3.) * .35); }
   else if (is < 7.) col = foamy(vW, n, v, vM, .5);
   else if (is < 8.) col = vTint.rgb * (shadeLight(vW, n) * (.86 + .1 * sin(vM.y * 22.)) + uKeyColor * .06);
-  else if (is < 9.) col = glazed(vW, n, v, vTint.rgb * (.9 + .15 * sin(vM.x * 9. + vM.y * 3.)), .5);
-  else col = glazed(vW, n, v, vTint.rgb, 1.4) + vTint.rgb * .22;
+  else if (is < 9.) col = porcelain(vW, n, v, mix(milk, cobalt, smoothstep(.4, .5, sin(vM.x * 16. + vM.y * 2.094395))));
+  else if (is < 10.) col = glazed(vW, n, v, vTint.rgb, 1.4) + vTint.rgb * .22;
+  else {
+    vec3 slip = underglaze(vec2(vM.x, vKind.y > 11.5 ? 1.-vM.y : vM.y), 0.);
+    if (vM.y > 1.06) slip = milk;
+    col = porcelain(vW, n, v, mix(slip, vec3(.16,.15,.24), bad*.4));
+  }
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export const plopSkin = (own: PlopUniforms, mirror = false) => new ShaderMaterial({ name: mirror ? "plop mirrored" : "plop", defines: mirror ? { MIRROR: "" } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, uniforms: { ...look, ...own } });
+export const plopSkin = (own: PlopUniforms, mirror = false) => fired(new ShaderMaterial({ name: mirror ? "plop mirrored" : "plop", defines: mirror ? { MIRROR: "" } : {}, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, uniforms: { ...look, ...own } }));

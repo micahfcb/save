@@ -8,7 +8,7 @@ const f = (n: number) => n.toFixed(4);
 export const FAIR = /* glsl */ `
 float fairDot(float d, float r, float blur) { float s = r * (.35 + 2.4 * blur); return (1. - smoothstep(r - s * .5, r + s, d)) / (1. + 2.2 * blur); }
 vec3 nightAt(vec3 d, float blur) {
-  float h = max(d.y, 0.), a = atan(d.x, -d.z); vec3 c = mix(vec3(.125, .034, .115), vec3(.010, .008, .046), smoothstep(0., .5, h)); c += vec3(.34, .115, .040) * exp(-h * 9.) * (.75 + .25 * cos(a * 3.)); return c;
+  float h = max(d.y, 0.), a = atan(d.x, -d.z); vec3 c = mix(vec3(.025,.065,.130),vec3(.006,.009,.034), smoothstep(0., .5, h)); c += vec3(.24,.09,.13) * exp(-h * 9.) * (.75 + .25 * cos(a * 3.)); return c;
 }
 vec3 fairAt(vec3 p, vec3 d, float blur) {
   vec3 c = nightAt(d, blur); float A = max(dot(d.xz, d.xz), 1e-4), B = dot(p.xz, d.xz), C = dot(p.xz, p.xz) - ${f(HALL.r * HALL.r)}, q = max(B * B - A * C, 0.), t = (-B + sqrt(q)) / A; vec3 w = p + d * t; float soft_ = .06 + blur * .7;
@@ -17,14 +17,14 @@ vec3 fairAt(vec3 p, vec3 d, float blur) {
     vec2 o = p.xz + d.xz * ((11.5 - p.y) / d.y); float r = length(o), s = fract(atan(o.x, -o.y) * ${f(ROOF.many / 6.28319)}) - .5, off = s * r * ${f(6.28319 / ROOF.many)}, k = fract(r / 1.55) - .5; c += vec3(1.7, .85, .27) * max(fairDot(length(vec2(off, k * 1.55)), .20, blur), .10 * (1. - smoothstep(.02, .16, abs(off)))) * smoothstep(1.5, 4., r) * (1. - smoothstep(23., 25., r));
   }
   if (w.y > -.5 && w.y < 9.) {
-    float s = atan(w.x, -w.z) * ${f(HALL.many / 6.28319)} + ${f(HALL.half)}, i = floor(s), x = (s - i - .5) * ${f(6.28319 * HALL.r / HALL.many)}, y = w.y, e = y < ${f(HALL.high)} ? abs(x) : length(vec2(x, y - ${f(HALL.high)}));
-    // A tall mirror with a round top in a frame of gold, and lamps on the frame.
-    float in_ = 1. - smoothstep(${f(HALL.wide)} - soft_, ${f(HALL.wide)} + soft_, e), frame = (1. - smoothstep(${f(HALL.wide + 0.42)} - soft_, ${f(HALL.wide + 0.42)} + soft_, e)) * (1. - in_); vec3 glass = mix(vec3(.075, .040, .130), vec3(.20, .145, .30), smoothstep(-1.2, 1.4, x * .5 + (y - 2.4) * .45 + .5 * sin(i * 2.4))); glass += vec3(.9, .5, .2) * .35 * exp(-pow((y - 1.) * .8, 2.));
+    float s = atan(w.x, -w.z) * ${f(HALL.many / 6.28319)} + ${f(HALL.half)}, i = floor(s), x = (s - i - .5) * ${f(6.28319 * HALL.r / HALL.many)}, y = w.y, e = max(abs(x), max(y-${f(HALL.high)}, (abs(x)+y-${f(HALL.high)}+.48)*.50));
+    // A tall mirror with a cut top in a frame of gold, and lamps on the frame.
+    float in_ = 1. - smoothstep(${f(HALL.wide)} - soft_, ${f(HALL.wide)} + soft_, e), frame = (1. - smoothstep(${f(HALL.wide + 0.42)} - soft_, ${f(HALL.wide + 0.42)} + soft_, e)) * (1. - in_); vec3 glass = mix(vec3(.035, .070, .14), vec3(.19, .29, .54), smoothstep(-1.2, 1.4, x * .5 + (y - 2.4) * .45 + .5 * sin(i * 2.4))); glass += vec3(.9, .5, .2) * .35 * exp(-.64 * (y-1.) * (y-1.));
     c = mix(c, glass, in_ * .92); c = mix(c, vec3(.78, .42, .10), frame); float along = y < ${f(HALL.high)} ? y : ${f(HALL.high)} + atan(y - ${f(HALL.high)}, abs(x)) * ${f(HALL.wide + 0.2)}; c += vec3(2.6, 1.4, .5) * fairDot(length(vec2(e - ${f(HALL.wide + 0.21)}, (fract(along / .8) - .5) * .8)), .13, blur);
     // Between two mirrors: a curtain of lamps.
     float g = (abs(x) - ${f(Math.PI * HALL.r / HALL.many)}) / ${f(Math.PI * HALL.r / HALL.many)}, line = 5.4 - 1.5 * (1. - g * g); c += vec3(2.4, 1.0, .40) * fairDot(length(vec2((fract(x / .9) - .5) * .9, y - line)), .14, blur) * (1. - in_);
   }
-  if (d.y < 0.) { float down = -p.y / d.y; if (p.y > .02 && down < t) { vec2 o = p.xz + d.xz * down; float r = length(o); c = mix(vec3(.030, .012, .044), vec3(.115, .048, .115), smoothstep(-.35 - blur, .35 + blur, sin(atan(o.x, -o.y) * 18.) * sin(log(max(r, .4) / 3.) * 18.))) + vec3(.07, .032, .016); } }
+  if (d.y < 0.) { float down = -p.y / d.y; if (p.y > .02 && down < t) { vec2 o = p.xz + d.xz * down; float r = length(o); c = mix(vec3(.008,.014,.037),vec3(.040,.083,.145), smoothstep(-.35 - blur, .35 + blur, sin(atan(o.x, -o.y) * 18.) * sin(log(max(r, .4) / 3.) * 18.))) + vec3(.016,.014,.025); } }
   return c;
 }`;
 /** The sky itself, with stars, a moon, and more of the fair along its edge. */

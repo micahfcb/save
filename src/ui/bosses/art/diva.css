@@ -1,0 +1,11 @@
+.p-diva .diva-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-diva .diva-shot {animation:diva-move 1.92s ease-in-out infinite}
+ @keyframes diva-move {
+  0%{transform:translate(-42%,27%) scale(.38) rotate(-18deg);opacity:0}
+  19%{opacity:1}
+  45%{transform:translate(-3%,-12%) scale(1.08) rotate(12deg)}
+  66%{transform:translate(14%,0) scale(.98) rotate(-7deg);opacity:1}
+  100%{transform:translate(47%,-53%) scale(1.26) rotate(15deg);opacity:0}
+ }
+}

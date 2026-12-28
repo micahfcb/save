@@ -1,4 +1,4 @@
-/** What no sign, film or caption may hide in the fight with the robot: the glass of his belly, the lane on the ground, and the lumps on the walls. */
+/** Project the parts that must stay clear of signs and captions. */
 import type { GameState, V3 } from "../../contract.ts";
 import type { Box } from "./draw.ts";
 
@@ -14,8 +14,18 @@ export function boxAt(p: V3, r: number, project: Project): Box | null {
 }
 export function keepOf(s: GameState, project: Project): Box[] {
   const b = s.boss, all: Box[] = [];
-  if (s.phase !== "boss" || b?.id !== "robot" || GONE.has(b.act)) return all;
+  if (s.phase !== "boss" || !b || GONE.has(b.act)) return all;
   const add = (x: Box | null) => { if (x) all.push(x); };
+  if (b.id === "rook") {
+    add(boxAt([b.pos[0], b.pos[1]+1.55, b.pos[2]], 1.75, project));
+    for (const p of b.parts ?? []) {
+      if (p.act === "off" || p.act === "spent") continue;
+      if (p.id.startsWith("fountain")) add(boxAt(p.pos, 1.15, project));
+      if (p.id.startsWith("dot-")) add(boxAt(p.pos, .4, project));
+    }
+    return all;
+  }
+  if (b.id !== "robot") return all;
   add(boxAt([b.pos[0] + Math.sin(b.heading) * GLASS.out * b.size, b.pos[1] + GLASS.up * b.size, b.pos[2] - Math.cos(b.heading) * GLASS.out * b.size], GLASS.r * b.size, project));
   for (const p of b.parts ?? []) if (p.id.startsWith("lump") && (p.act === "hot" || p.act === "ready")) add(boxAt(p.pos, LUMP_R, project));
   for (const w of s.warnings) {

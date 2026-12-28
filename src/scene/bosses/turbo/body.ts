@@ -1,74 +1,298 @@
-/**
- * The body of Turbo: a fat little racer of die-cast metal, painted in raspberry metal-flake with a cream stripe. The front is one wide mouth with block teeth, the eyes stand on it like lamps that pop up,
- * and on his roof sits a helmet that is far too small. Everything that moves has its own number. The front is +z, his wheels stand on y 0, 3.4 m long. The hero of the same name wears the same parts.
- */
-import { Matrix4, type BufferGeometry } from "three";
+/** Turbo is a small, noisy sprint car. The axle centers, hatch and wing mounts are also
+ * pivots for the three breakaways. Front is +Z and tire contact is at Y = 0. */
+import { shell } from "./panels.ts";
+import type { BufferGeometry } from "three";
 import type { V3 } from "../../../contract.ts";
 import { CHECK, CHROME, EYE, FLAKE, FOAM, Forge, GLASS, LAMP, PLASTIC, RUBBER, spot, type Style } from "../../worlds/racetrack/forge.ts";
 
-export const BODY = 0, JAW = 1, /** Front left, front right, back left, back right. */ WHEEL = 2, WING = 6, LID = 7, HELMET = 8, PUPIL = 9, SHUT = 11, TONGUE = 13, ENGINE = 14, BROW = 15, PUFF = 17, PARTS = 21;
-/** Where the parts turn. */
-export const EYES: readonly V3[] = [[0.47, 1.36, 1.02], [-0.47, 1.36, 1.02]], EYE_R = 0.41, HINGE: V3 = [0, 0.62, 0.35], TAIL: V3 = [0, 1.18, -1.42], HATCH: V3 = [0, 1.3, -0.62], HEAD: V3 = [0, 1.66, -0.12], MOTOR: V3 = [0, 1.02, -0.95];
-export const WHEELS: readonly { at: V3; r: number; wide: number }[] = [{ at: [0.98, 0.43, 0.92], r: 0.43, wide: 0.4 }, { at: [-0.98, 0.43, 0.92], r: 0.43, wide: 0.4 }, { at: [1.06, 0.62, -0.98], r: 0.62, wide: 0.56 }, { at: [-1.06, 0.62, -0.98], r: 0.62, wide: 0.56 }];
-export const PAINT = "#e0194f", DARK = "#2a2036", CREAM = "#f8ecd0", TEAL = "#12a5a0", GOLD = "#ffc62e", PINK = "#ff7da6";
-export const bow = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
-/** One slice: where it is, half its width, its foot and its top. */
-export type Slice = readonly [z: number, w: number, y0: number, y1: number];
-const slice = ([z, w, y0, y1]: Slice, a: number, e: number): V3 => [w * bow(Math.sin(a), e), (y0 + y1) / 2 + ((y1 - y0) / 2) * bow(Math.cos(a), e), z];
-/** A hull from slices, back to front, with a cream stripe over its back. Both ends are closed by slices of no size. */
-export function hull(f: Forge, all: readonly Slice[], n: number, paint: Style, stripe: Style | null, e = 0.62): void {
-  const run = (from: number, to: number, steps: number, st: Style) => f.net(all.map((s) => Array.from({ length: steps + 1 }, (_, i) => slice(s, from + ((to - from) * i) / steps, e))), st, false, true), wide = 0.09; if (!stripe) { run(0, Math.PI * 2, n, paint); return; } run(wide, Math.PI * 2 - wide, n, paint); run(-wide, wide, 2, stripe);
-}
-export const star = (r: number): [number, number][] => Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2, q = i % 2 ? r * 0.46 : r; return [Math.sin(a) * q, Math.cos(a) * q]; });
+export const JAW = 1, WHEEL = 2, WING = 6, LID = 7, HELMET = 8, PUPIL = 9,
+  SHUT = 11, TONGUE = 13, ENGINE = 14, BROW = 15, PUFF = 17, EAR = 21, FIRE = 23, PARTS = 25;
+export const EYES: readonly V3[] = [[0.44, 1.38, 0.99], [-0.44, 1.38, 0.99]];
+export const HINGE: V3 = [0, 0.67, 0.66], TAIL: V3 = [0, 1.08, -1.38],
+  HATCH: V3 = [0, 1.26, -0.94], HEAD: V3 = [0, 1.51, 0.38], MOTOR: V3 = [0, 1.06, -0.96];
+export const WHEELS: readonly { at: V3; r: number; wide: number }[] = [
+  { at: [1.05, 0.44, 1], r: 0.44, wide: 0.39 }, { at: [-1.05, 0.44, 1], r: 0.44, wide: 0.39 },
+  { at: [1.12, 0.72, -0.96], r: 0.72, wide: 0.61 }, { at: [-1.12, 0.72, -0.96], r: 0.72, wide: 0.61 },
+];
+const red: Style = { c: "#ce1426", k: FLAKE }, wine: Style = { c: "#880d26", k: FLAKE },
+  dark: Style = { c: "#172139", k: RUBBER }, tire: Style = { c: "#191627", k: RUBBER, o: 0.7 },
+  cream: Style = { c: "#fff2ce" }, gold: Style = { c: "#ffb51e" }, orange: Style = { c: "#f25813" },
+  teal: Style = { c: "#04babe" }, glass: Style = { c: "#093351", k: GLASS, o: 0.72 },
+  alloy: Style = { c: "#d6ecff", k: CHROME }, steel: Style = { c: "#637499", k: CHROME },
+  light: Style = { c: "#64ffff", k: LAMP };
 
-export function wheel(f: Forge, i: number, sides: number, b: number, [x, y, z]: V3, r: number, wide: number, s: number, rim = GOLD): void {
-  const tire: Style = { c: "#37303f", k: RUBBER, b }, row = (q: number, o: number) => Array.from({ length: sides }, (_, k): V3 => { const a = (k / sides) * Math.PI * 2; return [x + s * o * wide, y + Math.cos(a) * q * r, z + Math.sin(a) * q * r]; });
-  f.tire([x, y, z], r, wide, tire, sides, 0.07); f.net([row(0.86, 0.485), row(0.76, 0.505)], { c: CREAM, k: RUBBER, b }, true, s < 0); f.net([row(0.62, 0.41), row(0.56, 0.3), row(0.5, 0.2), row(0.3, 0.26), row(0.16, 0.44), row(0.01, 0.48)], (j) => ({ c: j < 2 ? "#f1ecf4" : rim, k: j < 2 ? CHROME : FLAKE, b }), true, s < 0); f.net([row(0.01, -0.2), row(0.6, -0.24)], { c: DARK, b }, true, s < 0);
-  // Five spokes, so that everybody sees how fast it turns.
-  for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + i; f.place(new Matrix4().makeRotationX(a).setPosition(x + s * 0.27 * wide, y, z)).brick([0, r * 0.4, 0], [0.1 * wide + 0.03, r * 0.36, r * 0.13], 0.02, { c: "#f1ecf4", k: CHROME, b }); } f.place();
+/** A deep rim with a gold spinner. The broken stripe shows the speed of each wheel. */
+export function wheel(f: Forge, sides: number, b: number, r: number, wide: number, s: number, at = spot(0, 0, 0)) {
+  const rubber = { ...tire, b }, blue = { ...teal, b }, edge = { ...alloy, b }, hub = { ...gold, b };
+  f.place(at.clone().multiply(spot(0, 0, 0, 0, [r, wide, r], 0, -s * Math.PI / 2)));
+  f.lathe([[0, -0.36], [0.57, -0.41], [0.65, -0.49], [0.92, -0.49], [1, -0.36], [1, 0.36],
+    [0.92, 0.49], [0.85, 0.51], [0.78, 0.51], [0.67, 0.49], [0.63, 0.5], [0.58, 0.44],
+    [0.57, 0.29], [0.21, 0.28], [0.2, 0.52], [0, 0.52]], sides,
+    i => i === 7 ? blue : i === 9 || i === 10 ? edge : i === 11 ? { ...steel, b } : i === 13 ? hub : rubber);
+  // Broad, swept turbine blades. A second, darker plane makes each blade look folded.
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 0.4;
+    f.place(at.clone().multiply(spot(s * wide * 0.39, 0, 0, s * Math.PI / 2, r, 0, a)));
+    f.press([[-0.105, 0.09], [0.04, 0.1], [0.31, 0.51], [0.08, 0.59]], 0.053, hub, { ...orange, b }, true);
+    f.quad([-0.105, 0.09, 0.055], [0.08, 0.59, 0.055], [-0.04, 0.58, -0.01], [-0.14, 0.13, -0.01], { ...orange, b });
+  }
+  f.place(at.clone().multiply(spot(s * wide * 0.51, 0, 0, s * Math.PI / 2, r)));
+  const nut = Array.from({ length: 6 }, (_, i) => [Math.sin(i * Math.PI / 3), Math.cos(i * Math.PI / 3)] as const);
+  f.press(nut.map(([x, y]) => [x * 0.184, y * 0.184]), 0.06, { ...red, b }, edge);
+  f.press(nut.map(([x, y]) => [x * 0.092, y * 0.092]), 0.077, { ...cream, b });
+  for (const dir of [-1, 1]) {
+    for (let j = 0; j < 3; j++) {
+      const a = j * 0.14, x = dir * Math.sin(a), y = dir * Math.cos(a);
+      const point = (d: number, q: number): V3 => [x * d + q * y, y * d - q * x, 0.005];
+      f.quad(point(0.73, -0.042), point(0.73, 0.042), point(0.9, 0.072), point(0.9, -0.012), { ...cream, b });
+    }
+  }
+  f.place(at);
+  for (let i = 0; i < sides; i += 2) {
+    const point = (x: number, u: number): V3 => {
+      const a = (i + u) * Math.PI * 2 / sides;
+      return [x * wide, Math.cos(a) * r * 1.006, Math.sin(a) * r * 1.006];
+    };
+    for (const q of [-0.35, 0]) {
+      const a = q < 0 ? 0 : 0.38, h = 0.38 - a;
+      f.quad(point(q, a), point(q, a + 0.21), point(q + 0.35, h + 0.21), point(q + 0.35, h), { c: "#39384f", k: RUBBER, b });
+    }
+  }
+  f.place();
 }
-export function buildTurbo(low: boolean): BufferGeometry {
-  const f = new Forge(0, low), n = low ? 18 : 30, paint: Style = { c: PAINT, k: FLAKE }, stripe: Style = { c: CREAM, k: FLAKE }, chrome: Style = { c: "#f1ecf4", k: CHROME }, dark: Style = { c: DARK };
-  // The body, narrow in the waist, with a round tail. The front part is only the upper half: below it is the mouth.
-  hull(f, [[-1.62, 0.02, 0.8, 0.82], [-1.6, 0.42, 0.56, 1.02], [-1.5, 0.62, 0.45, 1.13], [-1.2, 0.74, 0.36, 1.22], [-0.7, 0.8, 0.32, 1.26], [-0.1, 0.78, 0.32, 1.24], [0.4, 0.78, 0.36, 1.2], [0.46, 0.7, 0.44, 1.12], [0.47, 0.02, 0.7, 0.72]], n, paint, stripe);
-  hull(f, [[0.3, 0.7, 0.74, 1.14], [0.36, 0.78, 0.7, 1.2], [0.8, 0.84, 0.7, 1.18], [1.3, 0.88, 0.7, 1.13], [1.62, 0.84, 0.7, 1.06], [1.78, 0.72, 0.73, 0.99], [1.84, 0.5, 0.79, 0.93], [1.85, 0.02, 0.85, 0.87]], n, paint, stripe, 0.7);
-  // A chrome lip above, and behind it the dark mouth.
-  const lip = (y: number, out: number) => Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12 - 0.5) * Math.PI; return [Math.sin(a) * (0.82 + out), y, 1.0 + bow(Math.cos(a), 0.6) * (0.8 + out)]; }), teeth = (y: number, h: number, b: number, many: number) => { for (let i = 0; i < many; i++) { const a = ((i + 0.5) / many - 0.5) * Math.PI * 0.86, x = Math.sin(a) * 0.76, z = 1.0 + bow(Math.cos(a), 0.6) * 0.74, gold = i === 1 && b === JAW; f.place(spot(x, y, z, a * 0.9)).brick([0, 0, 0], [0.2, h, 0.13], 0.045, { c: gold ? GOLD : "#fff6e2", k: gold ? CHROME : PLASTIC, b }); } f.place(); };
-  f.tube(lip(0.72, 0.055), 0.08, low ? 5 : 7, chrome); teeth(0.61, 0.24, 0, 8); f.brick([0, 0.62, 0.95], [1.4, 0.3, 1.2], 0.1, { c: "#4a1030", o: 0.7 });
-  // The jaw.
-  hull(f, [[0.36, 0.02, 0.4, 0.42], [0.38, 0.6, 0.3, 0.5], [0.8, 0.82, 0.22, 0.5], [1.3, 0.87, 0.2, 0.48], [1.62, 0.82, 0.2, 0.46], [1.78, 0.68, 0.24, 0.43], [1.83, 0.02, 0.32, 0.34]], n, { ...paint, b: JAW }, null, 0.7); f.tube(lip(0.45, 0.045), 0.07, low ? 5 : 7, { ...chrome, b: JAW }); teeth(0.55, 0.2, JAW, 7); f.brick([0, 0.46, 1], [1.4, 0.06, 1.3], 0.03, { c: "#7a1a44", b: JAW }); f.brick([0, 0.205, 1.62], [1.5, 0.07, 0.34], 0.03, { c: CREAM, k: CHECK, m: 0.17, b: JAW });
-  f.egg([0, 0, 0.32], [0.33, 0.075, 0.62], { c: PINK, b: TONGUE }, low ? 10 : 14, 7, 0.8);
-  // Eyes like lamps that pop up: a chrome ring, a white ball, lids of his own paint, and brows.
+
+/** Smile runs up into the cheek on one side. Both bumpers follow the same curve. */
+function grin(f: Forge, low: boolean) {
+  const point = (t: number, y: number, out = 0): V3 =>
+    [t * 0.75, y + 0.11 * t * t - 0.039 * t, 1.8 - 0.25 * t ** 2 + out];
+  const row = (y: number, out: number) => Array.from({ length: 11 }, (_, i) => point(i / 5 - 1, y, out));
+  const plum = { c: "#480d26", k: RUBBER, o: 0.48 };
+  f.net([row(0.34, -0.15), row(0.57, -0.105), row(0.8, -0.11)], plum);
+  f.net([row(0.345, -0.1), row(0.38, -0.075), row(0.69, -0.21)], { ...plum, b: JAW });
+  f.tube(row(0.737, 0), 0.04, low ? 5 : 8, alloy);
+  f.tube(row(0.415, 0), 0.047, low ? 5 : 8, { ...wine, b: JAW });
+  for (let i = -3; i <= 3; i++) {
+    const t = i * 0.278, cap = i === 2, high = 0.225 - 0.048 * t * t;
+    f.place(spot(...point(t, 0.737 - high / 2, -0.052), 0.59 * t, 1, 0, (0.18 * t - 0.03) / 0.75))
+      .brick([0, 0, 0], [0.206 + 0.036 * t * t, high, 0.126], 0.032, cap ? gold : { c: "#fff7e5", k: EYE });
+  }
+  f.place();
+  shell(f, [[0.56, 0.54, 0.29, 0.46, 0.05], [1.42, 0.79, 0.27, 0.54, 0.065],
+    [1.69, 0.6, 0.235, 0.404, 0.06], [1.81, 0.4, 0.26, 0.38, 0.035]], { ...red, b: JAW }, { ...wine, b: JAW });
+  // Splitter with upturned tips and a yellow leading edge.
+  const splitter = [[-0.96, 1.42], [-1.14, 1.71], [-0.61, 1.86], [0.61, 1.86], [1.14, 1.71], [0.96, 1.42]] as const;
+  f.place(spot(0, 0.19, 0, 0, 1, -Math.PI / 2));
+  f.press(splitter.map(([x, z]) => [x, -z]), 0.084, { ...dark, b: JAW }, { ...dark, b: JAW }, true);
+  f.place();
+  for (const s of [-1, 1]) {
+    f.place(spot(s * 1.01, 0.23, 1.67, s * 1.12))
+      .press([[-0.1, -0.025], [0.185, 0], [0.06, 0.075], [-0.125, 0.21]].map(([x, y]) => [x * s, y]), 0.075, { ...gold, b: JAW }, { ...orange, b: JAW }, true);
+  }
+  f.place().brick([0, 0.233, 1.857], [0.92, 0.041, 0.023], 0.009, { ...gold, b: JAW });
+  f.egg([0, 0, 0.28], [0.28, 0.074, 0.59], { c: "#fe668d", b: TONGUE }, low ? 10 : 16, 6, 0.79);
+  f.tube([[0, 0.076, 0.51], [0, 0.062, 0.73]], 0.011, 5, { c: "#db3261", b: TONGUE });
+}
+
+/** Two goggled eyes and sprung feather vanes on bronze pivots. */
+function goggles(f: Forge, low: boolean) {
+  const m = low ? 14 : 22, r = 0.413;
   for (const i of [0, 1]) {
-    const [x, y, z] = EYES[i], s = i ? -1 : 1, m = low ? 14 : 20; f.place(spot(x, y - 0.3, z - 0.05)).lathe([[0.42, -0.14], [0.42, 0.02], [0.38, 0.06], [0.3, 0.06]], m, paint); f.place(new Matrix4().makeRotationX(Math.PI / 2 - 0.16).setPosition(x, y, z + 0.02)).lathe([[0.41, -0.06], [0.455, -0.03], [0.455, 0.03], [0.41, 0.06]], m, chrome); f.place().egg([x, y, z], [EYE_R, EYE_R, EYE_R], { c: "#fffdf4", k: EYE }, low ? 16 : 26, low ? 11 : 16);
-    // Pupils, lids and brows are built around the middle of the eye.
-    const cap = (from: number, to: number, r: number, rows: number, st: Style) => f.net(Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: m }, (_, k): V3 => { const q = from + ((to - from) * j) / rows, a = (k / m) * Math.PI * 2; return [Math.sin(a) * Math.sin(q) * r, Math.cos(a) * Math.sin(q) * r, Math.cos(q) * r]; })), st, true, false);
-    cap(0.001, 0.66, EYE_R + 0.02, 4, { c: "#18b6c9", k: EYE, b: PUPIL + i }); cap(0.001, 0.4, EYE_R + 0.03, 3, { c: "#141020", k: EYE, b: PUPIL + i }); f.egg([0.1, 0.14, EYE_R - 0.005], [0.065, 0.065, 0.04], { c: "#ffffff", k: LAMP, b: PUPIL + i }, 7, 5);
-    f.net(Array.from({ length: 6 }, (_, j) => Array.from({ length: m }, (_, k): V3 => { const q = (j / 5) * Math.PI * 0.497, a = (k / m) * Math.PI * 2, r = EYE_R + 0.045; return [Math.sin(a) * Math.cos(q) * r, Math.sin(q) * r, Math.cos(a) * Math.cos(q) * r]; })), { ...paint, b: SHUT + i }, true);
-    f.tube([[-0.34, -0.02, 0], [-0.17, 0.06, 0.06], [0.05, 0.08, 0.07], [0.34, 0, 0]].map(([u, v, w]): V3 => [u * s, v, w]), (k) => 0.085 - 0.03 * k, low ? 6 : 8, { c: DARK, k: RUBBER, b: BROW + i });
+    const [x, y, z] = EYES[i], s = i ? -1 : 1, b = PUPIL + i;
+    f.place(spot(x, y, z, 0, 1, Math.PI / 2)).lathe([[0, -0.42], [0.32, -0.4], [0.435, -0.22],
+      [0.476, -0.068], [0.47, 0.046], [0.44, 0.073], [0.4, 0.078]], m,
+      k => k < 2 ? wine : k === 2 ? red : k === 4 ? gold : dark);
+    f.place().egg([x, y, z], [r, r, r], { c: "#fffcf1", k: EYE }, m, low ? 9 : 14);
+    const cap = (a0: number, a1: number, radius: number, steps: number, style: Style) =>
+      f.net(Array.from({ length: steps + 1 }, (_, j) => Array.from({ length: m }, (_, k): V3 => {
+        const q = a0 + (a1 - a0) * j / steps, a = k * Math.PI * 2 / m;
+        return [Math.sin(a) * Math.sin(q) * radius, Math.cos(a) * Math.sin(q) * radius, Math.cos(q) * radius];
+      })), { ...style, b }, true);
+    cap(0.688, 0.762, r + 0.014, 1, dark);
+    cap(0.458, 0.692, r + 0.014, 2, { c: "#00b9dd", k: EYE });
+    cap(0, 0.466, r + 0.016, 3, { c: "#0b1126", k: EYE });
+    f.egg([-0.088, 0.123, 0.401], [0.063, 0.069, 0.04], { c: "#ffffff", k: EYE, b }, 8, 4);
+    if (!low) f.egg([0.112, -0.095, 0.411], [0.026, 0.026, 0.015], { c: "#b3fcff", b }, 6, 4);
+    f.net(Array.from({ length: 7 }, (_, j) => Array.from({ length: m }, (_, k): V3 => {
+      const q = j / 6 * Math.PI * 0.498, a = k / m * Math.PI * 2, radius = r + 0.05;
+      return [Math.sin(a) * Math.cos(q) * radius, Math.sin(q) * radius, Math.cos(a) * Math.cos(q) * radius];
+    })), { ...red, b: SHUT + i }, true);
+    f.press([[-0.36, -0.04], [-0.31, 0.06], [0.01, 0.12], [0.33, 0.048], [0.38, -0.018],
+      [-0.02, 0.005]], 0.12, { ...tire, b: BROW + i }, { ...dark, b: BROW + i }, true);
+    const ear = EAR + i;
+    f.place(spot(0, 0, 0, s * Math.PI / 2)).press([
+      [-0.19, -0.08], [0.13, -0.15], [0.84, 0.085], [0.61, 0.11], [1.07, 0.54],
+      [0.91, 0.53], [0.23, 0.27], [-0.15, 0.19],
+    ].map(([a, h]) => [s * a, h]), 0.093, { ...gold, b: ear }, { ...orange, b: ear }, true);
+    f.press([[0.16, 0.03], [0.15, 0.137], [0.744, 0.36], [0.51, 0.168]]
+      .map(([a, h]) => [s * a, h]), 0.102, { ...cream, b: ear });
+    f.place(spot(0, 0, 0, 0, 1, 0, -s * Math.PI / 2))
+      .lathe([[0.02, -0.15], [0.18, -0.12], [0.228, 0.1], [0.2, 0.153], [0.133, 0.153], [0.127, 0.169], [0, 0.17]],
+        low ? 10 : 16, k => ({ ...(k < 2 ? dark : k === 2 ? alloy : k === 3 ? dark : teal), b: ear }));
+    f.place();
   }
-  // The cabin with a glass band, and the helmet that is far too small on top of it.
-  hull(f, [[-0.66, 0.02, 1.3, 1.32], [-0.64, 0.4, 1.12, 1.44], [-0.4, 0.56, 1.1, 1.62], [0, 0.6, 1.1, 1.66], [0.34, 0.54, 1.1, 1.54], [0.56, 0.36, 1.1, 1.3], [0.58, 0.02, 1.18, 1.2]], n, paint, stripe, 0.8); for (const s of [1, -1]) f.place(spot(s * 0.565, 1.4, -0.05, (s * Math.PI) / 2, 1, -0.12)).press([[-0.3, -0.13], [0.26, -0.13], [0.18, 0.13], [-0.2, 0.13]], 0.05, { c: "#6fa8d8", k: GLASS }); f.place();
-  buildHelmet(f, HELMET, low);
-  // Fenders, pipes, stars on the doors.
-  for (const s of [1, -1]) {
-    f.egg([s * 0.86, 0.86, 0.92], [0.27, 0.2, 0.55], paint, low ? 10 : 14, 8, 0.8); f.egg([s * 0.92, 1.12, -0.98], [0.33, 0.22, 0.72], paint, low ? 10 : 14, 8, 0.8);
-    for (let i = 0; i < 3; i++) f.tube([[s * 0.74, 0.72, 0.42 - i * 0.24], [s * 0.96, 0.74, 0.36 - i * 0.24], [s * 1.02, 0.92, 0.22 - i * 0.24], [s * 1.04, 1.18, 0.1 - i * 0.24]], (k) => 0.06 + 0.035 * k ** 4, low ? 6 : 8, chrome);
-    f.place(spot(s * 0.785, 0.8, -0.16, (s * Math.PI) / 2)).press(star(0.21), 0.05, { c: GOLD, k: FLAKE }); f.place();
-  }
-  // Below him, because he will lie on his back: a dark floor, a shaft, a pipe, and a plaster.
-  f.brick([0, 0.32, -0.35], [1.3, 0.12, 2.3], 0.05, { c: "#3a3148", k: RUBBER }); f.tube([[0, 0.25, 0.7], [0, 0.25, -0.98]], 0.07, 6, chrome); f.egg([0, 0.27, -0.98], [0.2, 0.17, 0.2], chrome, 10, 6); f.tube([[1, 0.62, -0.98], [-1, 0.62, -0.98]], 0.07, 6, chrome); f.tube([[0.95, 0.43, 0.92], [-0.95, 0.43, 0.92]], 0.06, 6, chrome); f.tube([[0.4, 0.26, 0.5], [0.42, 0.24, -0.4], [0.3, 0.24, -1.1], [0.32, 0.34, -1.62]], 0.06, 6, { c: GOLD, k: CHROME }); f.place(spot(-0.36, 0.25, -0.2, 0.7)).brick([0, 0, 0], [0.62, 0.05, 0.2], 0.02, { c: "#ffb9a3" }).brick([0, -0.01, 0], [0.2, 0.06, 0.21], 0.02, { c: "#fff1e4" }); f.place();
-  // Wing on his tail.
-  for (const s of [1, -1]) f.place(spot(s * 0.42, 0.24, -0.06, 0, 1, -0.25)).brick([0, 0, 0], [0.09, 0.56, 0.26], 0.03, { ...dark, b: WING }); f.place(spot(0, 0.52, -0.16, 0, 1, 0.14)).brick([0, 0, 0], [2.1, 0.11, 0.56], 0.05, { c: TEAL, k: FLAKE, b: WING }).brick([0, 0.06, 0], [1.76, 0.04, 0.34], 0.015, { c: CREAM, k: CHECK, m: 0.17, b: WING }); for (const s of [1, -1]) f.place(spot(s * 1.07, 0.5, -0.16)).brick([0, 0, 0], [0.09, 0.42, 0.72], 0.04, { c: GOLD, k: FLAKE, b: WING }); f.place();
-  // The lid over his engine, and what is below it: a chrome block with a spring and four caps.
-  f.place(spot(0, 0, -0.42)).egg([0, 0, 0], [0.52, 0.17, 0.5], { ...paint, b: LID }, low ? 12 : 18, 8, 0.75).brick([0, 0.14, 0], [0.4, 0.14, 0.42], 0.06, { ...chrome, b: LID }); f.place();
-  f.brick([0, 0.16, 0], [0.62, 0.42, 0.62], 0.1, { ...chrome, b: ENGINE }); for (const s of [1, -1]) for (const z of [-0.18, 0.18]) f.egg([s * 0.2, 0.38, z], [0.11, 0.09, 0.11], { c: z > 0 ? GOLD : "#58d3e8", k: FLAKE, b: ENGINE }, 8, 5); f.tube(Array.from({ length: low ? 16 : 26 }, (_, i): V3 => { const a = i * 0.8; return [Math.sin(a) * 0.1, 0.36 + i * (low ? 0.024 : 0.015), Math.cos(a) * 0.1]; }), 0.025, 4, { c: GOLD, k: CHROME, b: ENGINE });
-  WHEELS.forEach((w, i) => wheel(f, i, low ? 14 : 22, WHEEL + i, [0, 0, 0], w.r, w.wide, Math.sign(w.at[0])));
-  for (let i = 0; i < 4; i++) { const puff = (at: V3, r: V3, c: string) => f.egg(at, r, { c, k: FOAM, b: PUFF + i }, 8, 5); puff([0, 0, 0], [0.3, 0.26, 0.3], "#efe6f4"); puff([0.2, 0.12, 0.05], [0.2, 0.18, 0.2], "#efe6f4"); puff([-0.17, 0.05, -0.1], [0.19, 0.17, 0.19], "#e4d8ee"); }
-  return f.done();
 }
-/** The helmet, its rim on y 0. */
-export function buildHelmet(f: Forge, b: number, low: boolean): void {
-  const hat: Style = { c: TEAL, k: FLAKE, b }, m = low ? 14 : 22; f.lathe([[0.4, -0.02], [0.43, 0.05], [0.42, 0.18], [0.36, 0.34], [0.22, 0.45], [0, 0.49]], m, (i) => (i === 0 ? { ...hat, c: CREAM } : hat)); f.brick([0, 0.3, 0], [0.16, 0.44, 0.86], 0.07, { c: GOLD, k: FLAKE, b }); f.egg([0, 0.16, 0.36], [0.34, 0.1, 0.12], { c: "#21314f", k: GLASS, b }, 12, 6, 0.8);
-  for (const s of [1, -1]) f.tube([[s * 0.41, 0.05, 0], [s * 0.44, -0.12, 0.08], [s * 0.3, -0.25, 0.14]], 0.03, 5, { c: DARK, k: RUBBER, b }); f.egg([0, 0.55, 0], [0.09, 0.09, 0.09], { c: GOLD, k: CHROME, b }, 8, 6);
+
+function helmet(f: Forge) {
+  const paint = { ...teal, b: HELMET }, brim = { ...dark, b: HELMET };
+  shell(f, [[-0.71, 0.25, -0.09, 0.15, 0.066], [-0.4, 0.59, -0.19, 0.36, 0.15],
+    [0.03, 0.67, -0.13, 0.425, 0.173], [0.41, 0.53, 0.04, 0.263, 0.085]], paint, brim);
+  for (const s of [-1, 1]) {
+    f.place(spot(s * 0.592, 0.036, -0.215, s * Math.PI / 2))
+      .press([[-0.26, -0.077], [0.21, -0.05], [0.07, 0.12], [-0.29, 0.15]], 0.061, { ...glass, b: HELMET }, brim);
+  }
+  // The raised fin doubles as a handle when Turbo goes upside down.
+  f.place(spot(-0.079, 0, 0, Math.PI / 2))
+    .press([[-0.48, 0.23], [-0.22, 0.43], [0.52, 0.713], [0.66, 0.677], [0.46, 0.381],
+      [0.69, 0.39], [0.4, 0.16]], 0.158, { ...gold, b: HELMET }, { ...orange, b: HELMET }, true);
+  f.place();
+}
+
+function chassis(f: Forge, low: boolean) {
+  shell(f, [[-1.66, 0.52, 0.51, 1.008, 0.095], [-1.34, 0.77, 0.34, 1.14, 0.135],
+    [-0.35, 0.749, 0.29, 1.125, 0.14], [0.37, 0.76, 0.29, 1.29, 0.126],
+    [0.8, 0.72, 0.36, 1.21, 0.11]], red, dark);
+  shell(f, [[-0.39, 0.36, 1.08, 1.32, 0.072], [0.08, 0.632, 1.1, 1.64, 0.111],
+    [0.56, 0.78, 1.12, 1.57, 0.15], [0.98, 0.73, 0.85, 1.22, 0.082]], glass, wine);
+  shell(f, [[0.59, 0.72, 0.67, 1.29, 0.12], [1.18, 0.868, 0.728, 1.154, 0.117],
+    [1.609, 0.79, 0.77, 0.982, 0.081], [1.825, 0.45, 0.726, 0.894, 0.045]], red, wine);
+  // Bold inlaid arrows on the nose slope down towards the grille.
+  for (const s of [1, -1]) {
+    const dash = (off: number, w: number, st: Style) => {
+      const pt = (x: number, z: number): V3 => [s * (x + off), 1.164 - 0.4 * (z - 1.18), z];
+      const a = pt(0.36, 1.19), b = pt(0.36 + w, 1.19), c = pt(0.105 + w, 1.606), d = pt(0.105, 1.606);
+      if (s < 0) f.quad(a, b, c, d, st); else f.quad(d, c, b, a, st);
+    };
+    f.place();
+    dash(0.02, 0.129, gold); dash(0.181, 0.051, cream);
+    // Front mudguards cantilever out over the wheels. Below them, recessed lamps.
+    f.place(spot(0.902 * s, 0, 0));
+    shell(f, [[0.374, 0.12, 0.74, 1.26, 0.07], [0.86, 0.255, 0.938, 1.23, 0.075],
+      [1.316, 0.259, 0.9, 1.138, 0.069], [1.605, 0.186, 0.78, 0.989, 0.036]], red, wine);
+    f.place(spot(0.905 * s, 0.897, 1.614, 0, 1, 0, s * 0.123))
+      .brick([0, 0, 0], [0.357, 0.162, 0.069], 0.038, dark)
+      .brick([0, 0, 0.04], [0.269, 0.069, 0.035], 0.017, { ...light, b: FIRE + (s > 0 ? 0 : 1) });
+    f.place(spot(0.958 * s, 1.215, 0.881, 0, 1, 0.2));
+    for (let j = 0; j < 3; j++)
+      f.brick([0, 0.022, j * 0.132], [0.241, 0.033, 0.069], 0.012, dark);
+    // Sill, manifold, three open exhaust trumpets and hot collars.
+    f.place(spot(0.728 * s, 0.54, 0.127, s * Math.PI / 2))
+      .press([[-0.47, -0.18], [0.3, -0.18], [0.43, 0.04], [-0.28, 0.15]], 0.243, dark, steel, true);
+    f.place(spot(0.951 * s, 0.49, 0.115, s * Math.PI / 2))
+      .brick([0, 0, 0], [0.703, 0.103, 0.092], 0.026, teal);
+    for (let j = 0; j < 3; j++) {
+      const x = s * (0.916 + 0.097 * j), y = 0.802 + 0.061 * j, z = 0.425 - 0.193 * j;
+      f.place().tube([[x * 0.63, 0.608, z + 0.057], [x, 0.671, z + 0.057], [x, y, z]], 0.079, low ? 6 : 9, steel);
+      f.place(spot(x, y, z, 0, 1, -0.55, -s * 0.14))
+        .lathe([[0.081, -0.043], [0.081, 0.22], [0.106, 0.26], [0.106, 0.317], [0.079, 0.328],
+          [0.077, 0.23], [0, 0.221]], low ? 7 : 10,
+          k => k < 2 || k === 3 ? alloy : k === 2 ? orange : tire);
+    }
+  }
+  f.place();
+  f.place(spot(0, 0, 1.762)).press([[-0.129, 0.879], [0, 0.815], [0.129, 0.879], [0, 0.951]], 0.08, gold, orange);
+  // The floor can be seen for a full beat after both tricks. Give the axles real joints.
+  f.place().brick([0, 0.346, -0.18], [1.208, 0.133, 2.188], 0.051, tire);
+  for (const j of [0, 2]) {
+    const [x, y, z] = WHEELS[j].at;
+    f.tube([[-x, y, z], [x, y, z]], 0.078, 8, alloy);
+    for (const s of [1, -1]) {
+      f.tube([[s * 0.333, 0.301, z * 0.4], [s * 0.852, y - 0.017, z]], 0.043, 6, steel);
+      f.egg([s * 0.85, y, z], [0.112, 0.143, 0.139], orange, 8, 5, 0.61);
+    }
+  }
+  f.tube([[0, 0.281, 0.856], [0, 0.252, -0.986]], 0.066, 7, alloy);
+  f.egg([0, 0.287, -0.916], [0.21, 0.15, 0.217], steel, 9, 5, 0.68);
+  for (const s of [-1, 1]) {
+    f.brick([s * 0.349, 0.267, -0.117], [0.238, 0.112, 1.242], 0.038, red);
+    for (let j = 0; j < 3; j++)
+      f.brick([s * 0.349, 0.217, -0.3 + j * 0.168], [0.241, 0.058, 0.068], 0.016, gold);
+  }
+  // Twin rear thrusters.
+  f.place(spot(0, 0.702, -1.653, Math.PI)).brick([0, 0, 0], [1.228, 0.454, 0.172], 0.072, dark);
+  for (const i of [0, 1]) {
+    const x = i ? -0.327 : 0.327;
+    f.place(spot(x, 0.698, -1.659, 0, 1, -Math.PI / 2))
+      .lathe([[0.175, 0], [0.214, 0.138], [0.17, 0.163], [0.137, 0.118], [0.075, 0.118], [0, 0.118]],
+        low ? 9 : 16, j => j === 3 ? { ...light, b: FIRE + i } : j === 0 ? steel : j === 1 ? alloy : tire);
+  }
+  f.place();
+}
+
+function breakaways(f: Forge, low: boolean) {
+  const wing = { ...teal, b: WING }, post = { ...dark, b: WING }, tip = { ...gold, b: WING };
+  for (const s of [1, -1]) {
+    f.place(spot(s * 0.53, 0, 0, s * Math.PI / 2));
+    f.press([[-0.089, -0.133], [0.16, -0.15], [0.3, 0.733], [0.083, 0.754]]
+      .map(([u, y]) => [s * u, y]), 0.083, post, post, true);
+    f.place(spot(s * 1.24, 0.71, -0.078, s * Math.PI / 2));
+    f.press([[-0.42, -0.085], [0.125, -0.151], [0.652, 0.46], [0.134, 0.364], [-0.42, 0.052]]
+      .map(([u, y]) => [s * u, y]), 0.092, tip, { ...orange, b: WING }, true);
+    f.press([[-0.25, 0.065], [0.18, 0.14], [0.043, 0.11], [0.464, 0.389], [0.257, 0.147], [0.325, 0.175], [0.102, -0.004]]
+      .map(([u, y]) => [s * u, y]), 0.103, post);
+  }
+  f.place(spot(0, 0.748, -0.079, 0, 1, 0.237))
+    .brick([0, 0, 0], [2.54, 0.118, 0.605], 0.044, wing)
+    .brick([0, 0.057, 0], [2.431, 0.035, 0.387], 0.013, { ...cream, k: CHECK, m: 0.347, b: WING })
+    .brick([0, -0.13, 0.139], [2.518, 0.059, 0.26], 0.022, post);
+  // The oversized scoop lifts away to reveal a shaking six-cylinder engine.
+  f.place();
+  shell(f, [[-0.514, 0.49, -0.111, 0.247, 0.079], [-0.18, 0.585, -0.131, 0.398, 0.11],
+    [0.521, 0.519, -0.13, 0.399, 0.115]], { ...red, b: LID }, { ...wine, b: LID });
+  for (let j = 0; j < 4; j++)
+    f.place(spot(0, 0.398, 0.396 - j * 0.161, 0, 1, -0.323))
+      .brick([0, 0, 0], [0.668, 0.063, 0.103], 0.027, { ...dark, b: LID });
+  f.place().brick([0, 0.128, -0.526], [0.807, 0.135, 0.074], 0.021, { ...gold, k: LAMP, b: LID });
+  f.brick([0, 0.134, 0], [0.793, 0.248, 0.892], 0.071, { ...steel, b: ENGINE });
+  for (const s of [-1, 1]) for (const z of [-0.289, 0, 0.289])
+    f.place(spot(s * 0.203, 0.193, z, 0, 1, 0, -s * 0.281)).lathe([[0.118, 0], [0.092, 0.111],
+      [0.127, 0.157], [0.127, 0.201], [0, 0.206]], low ? 6 : 10, j => ({ ...(j === 3 ? teal : j === 2 ? gold : alloy), b: ENGINE }));
+  f.place();
+}
+
+export function buildTurbo(low: boolean): BufferGeometry {
+  const f = new Forge(0, low);
+  chassis(f, low); grin(f, low); goggles(f, low); helmet(f); breakaways(f, low);
+  WHEELS.forEach((w, i) => wheel(f, low ? 14 : 26, WHEEL + i, w.r, w.wide, Math.sign(w.at[0])));
+  for (let i = 0; i < 4; i++) {
+    const puff = (at: V3, r: V3) => f.egg(at, r, { c: "#fce8f2", k: FOAM, b: PUFF + i }, low ? 6 : 8, 5);
+    puff([0, 0, 0], [0.3, 0.26, 0.3]); puff([0.2, 0.12, 0.05], [0.2, 0.18, 0.2]);
+    if (!low) puff([-0.17, 0.05, -0.1], [0.19, 0.17, 0.19]);
+  }
+  const g = f.done();
+  shadePanels(g);
+  return g;
+}
+
+/** Bake shadows under the goggles and fairings into the toy material's light channel.
+ * Each vertex stays in the local coordinates of the moving part that carries it. */
+function shadePanels(g: BufferGeometry) {
+  const pos = g.getAttribute("position"), normal = g.getAttribute("normal"), stuff = g.getAttribute("aStuff");
+  const unit = (t: number) => Math.max(0, Math.min(1, t));
+  for (let i = 0; i < pos.count; i++) {
+    const part = stuff.getZ(i), material = stuff.getX(i);
+    if (material === EYE || material === LAMP || material === FOAM) continue;
+    const x = Math.abs(pos.getX(i)), y = pos.getY(i), z = pos.getZ(i);
+    let light = 1;
+    if (part === 0) {
+      const goggles = unit((1.64 - z) / 0.476) * unit((1.28 - y) / 0.172) * unit((0.99 - x) / 0.3);
+      light = 0.66 + 0.34 * unit((y - 0.48) / 0.639);
+      light *= 1 - 0.45 * goggles * unit((z - 0.54) / 0.412);
+      if (z < -0.25 && y > 0.82) light *= 0.78;
+    } else if (part === EAR || part === EAR + 1) {
+      light = 0.64 + 0.49 * unit(-z * 1.53);
+    } else if (part === HELMET) {
+      light = 0.54 + 0.59 * unit(y * 2.32);
+    } else if (part === JAW) {
+      light = 0.69 + 0.27 * unit((z - 1.12) / 0.67);
+    } else if (part >= WHEEL && part < WING) {
+      light = 0.59 + 0.41 * unit((x - 0.072) / 0.063);
+    }
+    stuff.setY(i, stuff.getY(i) * light);
+    // A shallow crown gives the flat paint a moving reflection across the folds.
+    if ((part === 0 || part === HELMET || part === JAW) && (material === FLAKE || material === PLASTIC)) {
+      const nx = normal.getX(i), ny = normal.getY(i), nz = normal.getZ(i);
+      const curve = Math.max(0, ny) * 0.19;
+      normal.setXYZ(i, nx + pos.getX(i) * curve, ny, nz + curve * z);
+    }
+  }
 }

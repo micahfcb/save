@@ -1,0 +1,9 @@
+.zippy-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-zippy .zippy-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .zippy-up { animation:zippy-pull 1.35s ease-in-out infinite }
+  .zippy-back { animation:zippy-pull 1.35s ease-in-out reverse infinite }
+  .zippy-ring { animation:zippy-touch 1s ease-out infinite; transform-origin:50px 62px }
+  @keyframes zippy-pull { 0%,18% {transform:translateY(7px)} 70%,100% {transform:translateY(-6px)} }
+  @keyframes zippy-touch { from {transform:scale(.65)} to {transform:scale(1.22);opacity:0} }
+}

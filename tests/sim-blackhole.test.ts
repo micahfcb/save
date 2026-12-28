@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MOUTH, NEED, planets, type Planet } from "../src/sim/bosses/blackhole.ts";
+import { trailPoint, starCount } from "../src/worlds/startrail.ts";
 import { createWorld, step } from "../src/sim/index.ts";
 import { space } from "../src/sim/levels/space.ts";
 import { run as play } from "../src/sim/players/run.ts";
@@ -31,10 +32,19 @@ function feed(w: World, end = "woozy"): void {
   }
   assert.equal(boss(w).act, end);
 }
-function hit(w: World): void {
+function unwind(w: World): void {
   const b = boss(w);
-  put(active(w), b.pos[0], b.pos[2] + 5).heading = 0;
-  run(w, 2, (t) => ({ action: t > 0.1 && t < 0.2 }), () => b.act === "pop");
+  put(active(w), b.pos[0], b.pos[2] + 8).heading = 0;
+  run(w, 1, (t) => ({ action: t > 0.1 && t < 0.2 }));
+  assert.equal(b.act, "woozy", "a ball cannot cut the belt");
+  for (let i = 0; i < starCount(b); i++) {
+    const at = trailPoint(b, i);
+    assert.equal(w.boss!.hint!(w)!.hint, "unwind");
+    assert.deepEqual(w.boss!.hint!(w)!.at, at);
+    put(active(w), at[0], at[2]);
+    run(w, .1);
+    assert.equal(b.x.stars, i + 1);
+  }
   assert.equal(b.act, "pop");
 }
 
@@ -65,12 +75,12 @@ test("the show is harmless: he overeats once by himself, and all planets come ba
   assert.equal(ripe(w).length, 6);
 });
 
-test("three times: three planets, dizzy, one kick, a belt bursts. Then he is small, is lifted and thrown, and the level is won", () => {
+test("three times: three planets, follow the stars, a belt bursts. Then he is small, is lifted and thrown, and the level is won", () => {
   const w = start(1);
   // The last burp leaves him small and dizzy at once: his last belt goes when he is lifted.
   for (const belts of [2, 1]) {
     feed(w);
-    hit(w);
+    unwind(w);
     assert.equal(boss(w).x.belts, belts);
     run(w, 4, {}, () => boss(w).act === "hungry" || boss(w).act === "dizzy");
     assert.equal(boss(w).stage, 4 - belts);

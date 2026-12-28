@@ -1,0 +1,10 @@
+.p-lolly .lolly-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-lolly .lolly-shot {animation:lolly-move 1.92s ease-in-out infinite}
+ @keyframes lolly-move {
+ 0%{transform:rotate(0) scale(.2);opacity:0}
+ 23%,72%{opacity:1}
+ 55%{transform:rotate(340deg) scale(1.1)}
+ 100%{transform:rotate(630deg) scale(.65);opacity:0}
+ }
+}

@@ -1,6 +1,7 @@
 /** Measurements in the browser, on the real sound engine. `lab` in the console of lab/index.html. */
 import { STEP, type BossId, type GameEvent, type GameState } from "../../contract.ts";
 import { JOINING } from "../../game/heroes.ts";
+import { ENDING } from "../../scene/museum/ending-times.ts";
 import { after, loss, museum, release, win } from "../music/pieces.ts";
 import type { Mood, Score } from "../music/score.ts";
 import { HEROES, type TeamSound } from "../heroes.ts";
@@ -127,8 +128,8 @@ export async function team(sounds: TeamSound[]) {
 }
 /** The ending: loudness of each half second, and the same after a press at `press`. */
 export async function ending(press = Infinity) {
-  const six = Object.keys(HEROES) as BossId[], nine = [...six, ...six.slice(0, 3)]; // as many as in the finished game
-  const at = (t: number) => (t < 1 ? -1 : t - 1 > press ? t - 1 - press + 9 : t - 1), t = await record(null, 16, (d, s) => { if (s === 0) d.place("gallery"); const x = at(s); d.ending(x > 13.4 ? -1 : x, nine); });
+  const ten = (Object.keys(HEROES) as BossId[]).slice(0, 10);
+  const at = (t: number) => (t < 1 ? -1 : t - 1 > press ? t - 1 - press + ENDING.flash : t - 1), t = await record(null, 16, (d, s) => { if (s === 0) d.place("gallery"); const x = at(s); d.ending(x > ENDING.end ? -1 : x, ten); });
   return { lufs: r1(integrated(t.mix, RATE)), loudest: r1(momentary(t.mix, RATE)), peak: r1(truePeak(t.mix)), voices: t.voices, rows: Array.from({ length: 29 }, (_, i) => ({ second: i / 2, mix: r1(power(part(t.mix, 1 + i / 2, 1.5 + i / 2))), music: r1(power(part(t.music, 1 + i / 2, 1.5 + i / 2))) })) };
 }
 /** The seconds after a win, in half seconds: nobody joins, the boss joins, and his page comes at `page`. */

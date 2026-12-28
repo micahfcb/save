@@ -1,0 +1,13 @@
+.p-vase .vase-shot {position:absolute; width:42%; left:45%; top:36%; transform-origin:50% 98%}
+@media (prefers-reduced-motion:no-preference) {
+ .p-vase .vase-shot {animation:vase-drop 2s ease-in-out infinite}
+ @keyframes vase-drop {
+  0%,100% {transform:translateY(-95%) rotate(8deg);opacity:0}
+  24% {transform:translateY(-83%) rotate(-7deg);opacity:1}
+  43% {transform:scale(1.1,.83)}
+  56% {transform:rotate(-6deg)}
+  65% {transform:rotate(6deg)}
+  81% {transform:none;opacity:1}
+  92% {transform:scale(.23);opacity:0}
+ }
+}

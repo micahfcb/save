@@ -1,5 +1,5 @@
 /**
- * King Plop of the Bubble Bath: a proud swirl of chocolate cream with a tiny crown. He sits in his drain like in a bath tub, spins down when somebody pulls the chain, and flies out like a cork.
+ * King Plop of the Bubble Bath: a proud swirl of chocolate cream with a gilt china crown. He sits in his drain like in a bath tub, spins down when somebody pulls the chain, and flies out like a cork.
  * Two draw calls, he and foam that flies; where the floor is a mirror, one more. His acts: src/sim/bosses/plop.ts. His shape: plop/shape.ts, his material: plop/skin.ts.
  *
  * How deep he sits in a drain is his picture alone: the rules keep him on the ground (`DEEP`).
@@ -107,7 +107,7 @@ export function createPlop(): ScenePart {
       bits = new Bits(low ? 26 : 48, FLECKS, false, 0.7); root.add(bits.mesh); plopStats.calls = mirror ? 3 : 2; plopStats.triangles = (g.index!.count / 3) * (mirror ? 2 : 1) + bits.triangles;
     },
     frame(dt, state, _events, alpha, time) {
-      const b = state.boss; if (!body || !bits) return; bits.frame(dt); const here = !!b && b.id === "plop"; body.visible = here; if (mirror) mirror.visible = here; if (!b || !here) { act = ""; return; }
+      const b = state.boss; if (!body || !bits) return; bits.frame(dt); const here = !!b && b.id === "plop"; body.visible = here; if (mirror) mirror.visible = here && !b.x.portrait; if (!b || !here) { act = ""; return; }
       const steps = Math.round((state.time - last) / STEP), rest = 1 - alpha, first = act === "", fresh = b.act !== act, aim = Math.PI - b.heading, tick = Math.floor(time / HELD), k = clamp(b.t / Math.max(0.01, b.dur)); last = state.time;
       if (first) { x = b.pos[0]; y = b.pos[1]; z = b.pos[2]; dx = dy = dz = 0; yaw = aim; }
       if (steps > 0) { dx = (b.pos[0] - x) / steps; dy = (b.pos[1] - y) / steps; dz = (b.pos[2] - z) / steps; if (Math.abs(dx) + Math.abs(dz) > 0.9) dx = dy = dz = 0; x = b.pos[0]; y = b.pos[1]; z = b.pos[2]; }
@@ -126,7 +126,8 @@ export function createPlop(): ScenePart {
         const over = b.act === "shot" ? -Math.PI * 2 * soft((k - 0.12) / 0.74) : 0, mid = 1.3 * size; place(rows, px, py - down * size, pz, yaw + spin, 0, 0, size, size, size);
         if (over) { place(rows, px, py - down * size + mid, pz, yaw + spin, over, 0, size, size, size); const r = rows; r[3] -= r[1] * 1.3; r[7] -= r[5] * 1.3; r[11] -= r[9] * 1.3; }
       }
-      const r = rows; base.set(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], 0, 0, 0, 1); spray(b, b.t, k);
+      const r = rows; base.set(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], 0, 0, 0, 1);
+      if (!b.x.portrait) spray(b, b.t, k);
       if (tick !== beat || fresh) {
         beat = tick; const goal = want(b, time, tick), soon = first || (fresh && SNAP.has(b.act)) ? 1 : ["splat", "leap", "waddle", "cross", "whirl", "shot"].includes(b.act) ? 0.8 : 0.45;
         for (const n of Object.keys(now) as (keyof Pose)[]) now[n] = HARD.has(n) ? goal[n] : now[n] + (goal[n] - now[n]) * soon;

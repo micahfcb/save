@@ -1,0 +1,1 @@
+import{Ct as e,an as t,fn as n,pn as r,xa as i}from"./index-DgI0jZ7J.js";var a=.44;function o(o,s,c,l){if(s.act!==`dizzy`||l>=.44)return;let u=n(c),d=r(c),f=(5.6*(1-l/a)+.65)*i,p=e(o.ground,s.pos[0],s.pos[2],u,d,f,t,`walk`);s.pos[0]+=u*p,s.pos[2]+=d*p}export{o as n,a as t};

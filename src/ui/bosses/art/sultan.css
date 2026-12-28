@@ -1,0 +1,10 @@
+.p-sultan .sultan-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-sultan .sultan-shot {animation:sultan-move 1.92s ease-in-out infinite}
+ @keyframes sultan-move {
+  0%,100%{transform:translate(-40%,34%) scale(.5,.09);opacity:0}
+  21%{opacity:1}
+  41%{transform:translate(-6%,-17%) scale(.8,1.25)}
+  74%{transform:translate(29%,6%) scale(1.21,.77);opacity:1}
+ }
+}

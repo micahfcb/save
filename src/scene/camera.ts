@@ -67,6 +67,7 @@ export type Follow = {
 export function createFollow(world: () => WorldSpec | null, limit: number): Follow {
   const camera = new PerspectiveCamera(FOV, 1.6, 0.25, 160), focus = new Vector3(), goal = new Vector3(), lead = new Vector3(), aim = new Vector3(), hero = new Vector3(), boss = new Vector3(), mid = new Vector3(), prey = new Vector3(), threat = new Vector3(), spot = new Vector3(), pepper = new Vector3(), rail = createRail(), pursuit = createChase(), lesson = createLesson();
   let /** The heading of the entrance that runs now. */ view: number | null = null, far = FAR, /** How much of `steep` is for the sign of the boss. */ over = 0, far2 = FAR, /** The distance and the middle (`mid`) of this picture. In an entrance they are between those of the hero and those of the stage. */ away = FAR, push = 9, fov = FOV, shake = 0, side = 0, time = 0, /** How much steeper than usual the camera looks down. */ steep = 0, /** The free part of a boss in pieces that the camera looks at. */ piece = "", alarm = false, /** The side of the picture where the jail stands while the hero carries. It keeps the jail clear of the crook over his head. */ lean = 0, /** Seconds since there was a pepper to make room for. */ since = 9, /** The hero in this picture, and the seconds since the player switched to him. */ who = -1, fresh = 9;
+  let sheetLift = 0;
   const heroOf = (s: GameState): Unit | undefined => s.units.find((u) => u.id === s.active);
   /** Where the boss is. When he fell into pieces, it is the piece the hero most likely goes for: the nearest, and a dizzy one first. It keeps to it for a while. */
   const findBoss = (b: Boss, dt: number) => {
@@ -145,7 +146,7 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
     cut(state) { const u = heroOf(state); if (u) self.look(u.pos); },
     look(at) {
       const w = world();
-      self.heading = w ? headingTo(at, w.jail.pos) : 0; hero.fromArray(at); focus.set(at[0], at[1] + 0.75, at[2]); lead.set(0, 0, 0); mid.copy(focus); far = far2 = away = FAR; over = 0; side = 0; push = 9; shake = 0; steep = w ? clear(w, null) : 0; place();
+      self.heading = w ? headingTo(at, w.jail.pos) : 0; hero.fromArray(at); focus.set(at[0], at[1] + 0.75, at[2]); lead.set(0, 0, 0); mid.copy(focus); far = far2 = away = FAR; over = 0; side = 0; push = 9; shake = 0; sheetLift = 0; steep = w ? clear(w, null) : 0; place();
     },
     frame(dt, state, events, alpha) {
       time += dt; push += dt; shake *= Math.exp(-14 * dt); const u = heroOf(state), w = world(); if (!u) { place(); return; }
@@ -190,6 +191,11 @@ export function createFollow(world: () => WorldSpec | null, limit: number): Foll
       lead.lerp(goal, ease(near ? 4.5 : 3, dt)); far += (far2 - far) * ease(near ? 4.5 : 2.6, dt);
       const kx = ease(9, dt); focus.x += (hero.x + lead.x - focus.x) * kx; focus.z += (hero.z + lead.z - focus.z) * kx; focus.y += (hero.y + 0.75 - focus.y) * ease(4, dt);
       const tall = Math.tan(fov * Math.PI / 360); mid.copy(focus); away = pursuit.frame(dt, state, w, hunter, hero, self.heading, mid, far, tall, camera.aspect, steep); away = rail.frame(dt, state, goalie, hero, mid, away + over * PEEK_ROOM, FAR, Math.tan(fov * Math.PI / 360) * camera.aspect); away = lesson.frame(dt, self.heading, mid, away, FAR, Math.tan(fov * Math.PI / 360) * camera.aspect); mid.x -= lead.x * over * 1.6; mid.z -= lead.z * over * 1.6; if (show && stage) { const near = stage.near ?? 0, c = Math.cos(self.heading), n = Math.sin(self.heading); mid.lerp(prey.set(stage.at[0] - n * near, stage.at[1] - LIFT, stage.at[2] + c * near), show); away += (roomFor(stage) - away) * show; }
+      const high = sheet?.high;
+      const rise = high === undefined || carries ? 0 : high - mid.y - LIFT;
+      if (b?.act === "carried") sheetLift = 0;
+      else sheetLift += (rise - sheetLift) * ease(high === undefined ? 6 : 10, dt);
+      mid.y += sheetLift;
       if (w) { const house = clear(w, fight), sign = fight && !carries && !show ? peek(w, state, fight) : 0, climb = pursuit.climb(dt, state, hunter, hero, self.heading, camera.position, w), goal2 = Math.max(house, sign, climb, show && stage ? stage.climb : 0, sheet && !carries ? sheet.climb : 0); steep += (goal2 - steep) * ease(house > steep ? 7 : climb > steep ? 5 : 2, dt); over += (sign - over) * ease(2, dt); }
       for (const e of events) if (e.type === "jailed" && !calm()) { push = 0; shake = 0.07; }
       place();

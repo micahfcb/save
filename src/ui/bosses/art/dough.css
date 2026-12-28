@@ -1,0 +1,11 @@
+.dough-door,.dough-shutter{position:absolute;left:62%;top:23%;width:36%;height:55%;background:#562340;border:0.22em solid #fff3cf;border-radius:40% 40% 8% 8%}
+.dough-shutter{background:repeating-linear-gradient(#ff7f93 0 15%,#f14567 15% 20%);transform-origin:top;animation:dough-lift 2s infinite}
+.s-dough-gate .dough-door,.s-dough-gate .dough-shutter{left:25%;width:50%}
+.dough-roll,.dough-player,.dough-spin{position:absolute;width:44%;height:44%;top:29%;left:26%;animation:dough-roll 2.6s ease-in-out infinite}
+.dough-player{left:-4%;animation-name:dough-behind}
+.dough-spin{width:78%;height:78%;top:11%;left:11%;animation:dough-turn 1.4s linear infinite}
+@keyframes dough-roll{0%,45%{transform:none}75%,92%{transform:translateX(85%) rotate(360deg) scale(.72)}90%,100%{opacity:0}}
+@keyframes dough-behind{0%{transform:translate(70%,-72%)}25%,42%{transform:none}48%,88%{transform:translateX(18%) rotate(13deg)}}
+@keyframes dough-lift{0%,36%{transform:scaleY(1)}55%,88%{transform:scaleY(.12)}}
+@keyframes dough-turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.dough-roll,.dough-player,.dough-spin,.dough-shutter{animation:none}}

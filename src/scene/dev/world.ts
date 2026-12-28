@@ -8,6 +8,7 @@ import { createGame } from "../../sim/index.ts";
 import { EASY, HOT } from "../camera.ts";
 import { PLAYERS } from "../../sim/players/index.ts";
 import { COMING, LEVELS, WORLDS } from "../../worlds/index.ts";
+import { photoSlot, slotOf } from "../../worlds/slots.ts";
 import { bench, createScene } from "../index.ts";
 import { look } from "../kit.ts";
 import { along, dotsOf } from "../../sim/bosses/scribble-lines.ts";
@@ -102,16 +103,16 @@ async function squint(name: string): Promise<string> {
   const c = document.createElement("canvas"); c.width = W / 2; c.height = H / 2; const g = c.getContext("2d")!; g.filter = "grayscale(1) blur(5px)"; scene.frame(0, last, [], 1); g.drawImage(canvas, 0, 0, c.width, c.height);
   const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.9)); await fetch(`/__save/${name}.jpg`, { method: "POST", body: blob }); return name;
 }
-const view = (selected = mine): MuseumView => ({ selected, unlocked: LEVELS.length, stars: [2], pals: 3 });
+const view = (level = mine): MuseumView => ({ selected: slotOf(level), unlocked: LEVELS.length, stars: [2], pals: 3 });
 /** The museum: which mode, which artwork, and how many seconds after it begins. */
 async function room(mode: "title" | "gallery", name: string, selected = mine, seconds = 1.2): Promise<string> { scene.showMuseum(view(selected), mode); for (let t = 0; t < seconds; t += 1 / 30) scene.frame(1 / 30, null, [], 1); return send(name); }
-/** The ending, as pictures at these seconds. The photo is written as <name>-photo.jpg. `skip`: somebody presses at this second. */
+/** The party of the first room, as pictures at these seconds. The photo is written as <name>-photo.jpg. `skip`: somebody presses at this second. */
 async function finale(name: string, at: number[], skip = -1, stop = -1): Promise<string> {
-  scene.showMuseum(view(LEVELS.length - 1), "gallery"); const begun = performance.now(); await scene.prepareEnding!(); const ready = Math.round(performance.now() - begun), info = bench.picture!.renderer.info, before = `${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}`; let photo = "", ended = false, during = "", held = "", before8 = "", calls = 0, triangles = 0, peak = 0, flash = 0;
+  scene.showMuseum(view(0), "gallery"); const begun = performance.now(); await scene.prepareEnding!(0); const ready = Math.round(performance.now() - begun), info = bench.picture!.renderer.info, before = `${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}`; let photo = "", ended = false, during = "", held = "", before8 = "", calls = 0, triangles = 0, peak = 0, flash = 0;
   void scene.playEnding!((file) => { photo = file; flash = scene.ending!(); during = `${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}`; held = memory(); }).then(() => { ended = true; }); let k = 0;
   for (let i = 0; i < 1200 && !ended; i++) { const t = scene.ending!(); if (skip >= 0 && t >= skip) { scene.skip(); skip = -1; } scene.frame(1 / 60, null, [], 1); if (info.render.calls > calls) { calls = info.render.calls; peak = +t.toFixed(1); } triangles = Math.max(triangles, info.render.triangles); if (stop >= 0 && t >= stop) return `stopped at ${t}`; if (t < 8.9 && t > 8.8) before8 = `${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}`; while (k < at.length && t >= at[k]) await send(`${name}-${k++}`); if (i % 20 === 0) await Promise.resolve(); if (i % 60 === 0) await new Promise((r) => setTimeout(r)); }
    await fetch(`/__save/${name}-photo.jpg`, { method: "POST", body: await (await fetch(photo)).blob() });
-  scene.showMuseum({ ...view(LEVELS.length), photo }, "gallery"); for (let i = 0; i < 60; i++) scene.frame(1 / 60, null, [], 1); await send(`${name}-after`);
+  scene.showMuseum({ ...view(), selected: photoSlot(1), photos: [null, photo] }, "gallery"); for (let i = 0; i < 60; i++) scene.frame(1 / 60, null, [], 1); await send(`${name}-after`);
   return `ended ${ended}, ready ${ready} ms, flash at ${flash}, photo ${Math.round(photo.length / 1024)} kB, most calls ${calls} at ${peak} s, triangles ${triangles}, textures/geometries/programs before ${before} at 8.8 s ${before8} at the flash ${during} after ${info.memory.textures}/${info.memory.geometries}/${info.programs!.length}, ${held}, later ${memory()}, gl ${bench.picture!.renderer.getContext().getError()}`;
 }
 /** The jump, as a row of pictures. */

@@ -5,7 +5,8 @@
  */
 import { HEARTS, type Audio, type Boss, type CrookKind, type GameEvent, type GameState, type Unit, type UiSound, type V3, type BossId } from "../contract.ts";
 import { HEROES, isTeam, JOIN_AT, joins, type TeamSound } from "./heroes.ts";
-import { Show } from "./ending.ts";
+import { Show, type Stage } from "./ending.ts";
+import { Delivery } from "./news.ts";
 import type { BossSound, Desk, WorldSound } from "./kinds.ts";
 import { Mixer, type Group } from "./mixer.ts";
 import { after, loss, museum, release, win } from "./music/pieces.ts";
@@ -75,6 +76,7 @@ export class Director {
   private readonly ctx: BaseAudioContext;
   private readonly desk: Desk;
   private readonly show: Show;
+  private readonly delivery: Delivery;
 
   constructor(ctx: BaseAudioContext, store: Store, to?: AudioNode) {
     this.ctx = ctx;
@@ -88,14 +90,18 @@ export class Director {
       seldom: (what, gap) => this.seldom(what, gap), hush: (db, s) => this.hush(db, s), aside: (db) => { for (const g of ["reward", "action", "crook", "voice"] as const) this.mixer.duck(g, db, 0.06); },
       bed: (name, level, from, rate = 1, group = "world", inStep = false) => { const w = from && place(this.here, from); this.voices.bed(name, group, level * (w?.gain ?? 1), rate, 12000, name, w?.pan ?? 0, inStep); },
     };
+    const step: Stage["step"] = (inst, n, gain, delay = 0, length = 0.8) => this.player.note(inst, this.player.step(n), this.ctx.currentTime + delay, length, gain, 5, this.mixer.out.screen);
+    this.delivery = new Delivery({ desk: this.desk, step });
     this.show = new Show({
-      desk: this.desk, step: (inst, n, gain, delay = 0, length = 0.8) => this.player.note(inst, this.player.step(n), this.ctx.currentTime + delay, length, gain, 5, this.mixer.out.screen),
+      desk: this.desk, step,
       stop: () => { for (const v of [...this.voices.list]) if (v.end < Infinity) this.voices.stop(v, 0.06); }, music: (on) => this.player.change(on ? museum : null, "now", 0.4),
     });
   }
 
   /** The ending in the museum, see ending.ts. `t` is its second, below 0 when it does not run. */
   ending(t: number, heroes: readonly BossId[]) { this.show.frame(t, heroes); }
+  /** The paper plane with new pictures, see news.ts. */
+  news(t: number, age: number, many: number, space: number) { this.delivery.frame(t, age, many, space); }
 
   get world() { return this.site; }
   /** With the world comes its band. On a slow net it may come when the level has begun, and then the band falls in. */

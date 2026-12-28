@@ -21,19 +21,29 @@ function browserStorage() {
  * - options.validate(saved): return the cleaned state, or throw to reject it.
  */
 export function createStore(defaults, { key = STORAGE_KEY, storage = browserStorage(), validate = (s) => s } = {}) {
-  const memory = new Map();
+  let memory = null, pending = false, full = false;
 
   function read() {
-    try {
-      const value = storage?.getItem(key);
-      if (value !== null && value !== undefined) return value;
-    } catch { /* storage blocked: use the session copy */ }
-    return memory.has(key) ? memory.get(key) : null;
+    // A readable old value can outlive a failed write. Use the session copy
+    // until the next successful write, then respect changes from other tabs.
+    if (pending || !storage) return memory;
+    try { return storage.getItem(key) ?? null; }
+    catch { return memory; }
   }
 
   function write(text) {
-    memory.set(key, text);
-    try { storage?.setItem(key, text); return true; } catch { return false; }
+    memory = text;
+    pending = true;
+    full = false;
+    if (!storage) return false;
+    try {
+      storage.setItem(key, text);
+      pending = false;
+      return true;
+    } catch (error) {
+      full = error?.name === 'QuotaExceededError' || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED';
+      return false;
+    }
   }
 
   function fresh() { return structuredClone(defaults); }
@@ -53,9 +63,12 @@ export function createStore(defaults, { key = STORAGE_KEY, storage = browserStor
     },
     /** Saves the state. Returns false when only the session copy was kept. */
     save(state) { return write(JSON.stringify(state)); },
+    quotaExceeded() { return full; },
     clear() {
-      memory.delete(key);
-      try { storage?.removeItem(key); } catch { /* ignore */ }
+      memory = null;
+      full = false;
+      try { storage?.removeItem(key); pending = false; }
+      catch { pending = true; }
     },
     /** The saved state as text, for an Export button. */
     exportText(state) { return JSON.stringify(state, null, 2); },

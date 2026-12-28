@@ -1,0 +1,6 @@
+.p-sneaky .sneaky-lamp {width:38%;left:24%;top:36%}
+.p-sneaky .sneaky-ray {position:absolute;left:45%;top:28%;width:49%;height:50%;background:linear-gradient(90deg,#fff6aa,#ffd64a88);clip-path:polygon(0 43%,100% 0,100% 100%,0 57%)}
+@media(prefers-reduced-motion:no-preference){
+  .p-sneaky .sneaky-ray {animation:sneaky-flash var(--t) infinite}
+  @keyframes sneaky-flash{0%,12%,66%,100%{opacity:0}18%,47%{opacity:1}}
+}

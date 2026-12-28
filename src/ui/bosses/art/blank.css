@@ -1,0 +1,65 @@
+/* Signs of the coloring book. Into the puddle, and the shape of the paint pops up over the head. */
+.story [class*="s-blank-"] .pool { width: 92%; height: 92%; left: 4%; top: 26%; }
+.story [class*="s-blank-"] .me { width: 54%; height: 54%; left: 23%; top: 20%; }
+.story [class*="s-blank-"] .mark { width: 36%; height: 36%; left: 32%; top: -14%; z-index: 2; }
+.s-blank-dip-heart .pool, .s-blank-dip-star .pool, .s-blank-dip-drop .pool { animation: blank-splat 2.2s linear infinite; }
+.s-blank-dip-heart .me, .s-blank-dip-star .me, .s-blank-dip-drop .me { animation: blank-jump 2.2s linear infinite; }
+.s-blank-dip-heart .mark, .s-blank-dip-star .mark, .s-blank-dip-drop .mark { animation: blank-pop 2.2s linear infinite; }
+@keyframes blank-jump { 0% { transform: translate(-90%, 10%); opacity: 0; } 8% { opacity: 1; } 22% { transform: translate(-40%, -40%); } 34% { transform: translateY(8%) scale(1.08, .88); } 42%, 90% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes blank-splat { 0%, 32% { transform: none; } 38% { transform: scale(1.12, .9); } 46% { transform: scale(.96, 1.04); } 54%, 100% { transform: none; } }
+@keyframes blank-pop { 0%, 38% { transform: translateY(90%) scale(.1); opacity: 0; } 46% { transform: scale(1.35); opacity: 1; } 54%, 90% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+/* Two paints, one after the other: out comes the leaf. */
+.story .s-blank-mix-star .pool, .story .s-blank-mix-drop .pool { width: 62%; height: 62%; left: -10%; top: 46%; } .story .s-blank-mix-star .pool.two, .story .s-blank-mix-drop .pool.two { left: 48%; }
+.story .s-blank-mix-star .me, .story .s-blank-mix-drop .me { width: 42%; height: 42%; left: 0; top: 28%; animation: blank-hop 2.8s linear infinite; }
+.story .s-blank-mix-star .mark, .story .s-blank-mix-drop .mark { left: 3%; top: -6%; width: 34%; height: 34%; animation: blank-first 2.8s linear infinite; } .story .s-blank-mix-star .leaf, .story .s-blank-mix-drop .leaf { left: 58%; width: 42%; height: 42%; top: -14%; animation-name: blank-second; }
+@keyframes blank-hop { 0% { transform: translateY(-60%); opacity: 0; } 12%, 34% { transform: none; opacity: 1; } 44% { transform: translate(70%, -50%); } 54%, 92% { transform: translate(138%, 0); opacity: 1; } 100% { transform: translate(138%, 0); opacity: 0; } }
+@keyframes blank-first { 0%, 12% { transform: scale(.1); opacity: 0; } 18% { transform: scale(1.3); opacity: 1; } 24%, 34% { transform: none; } 44% { transform: translate(85%, -30%); } 54% { transform: translate(165%, 0); opacity: 1; } 58%, 100% { transform: translate(165%, 0) scale(.2); opacity: 0; } }
+@keyframes blank-second { 0%, 56% { transform: scale(.1); opacity: 0; } 63% { transform: scale(1.4); opacity: 1; } 70%, 92% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+/* With the paint to him: the part with the same shape fills. */
+.story [class*="s-blank-paint-"] .him { width: 108%; height: 108%; left: 14%; top: -6%; }
+.story [class*="s-blank-paint-"] .me { width: 40%; height: 40%; left: -4%; top: 52%; animation: blank-touch 2.4s linear infinite; }
+.story [class*="s-blank-paint-"] .mark { width: 32%; height: 32%; left: 0; top: 22%; animation: blank-give 2.4s linear infinite; }
+.story [class*="s-blank-paint-"] .full { animation: blank-heart 2.4s linear infinite; } .story .s-blank-paint-star .full { animation-name: blank-star; } .story .s-blank-paint-drop .full { animation-name: blank-drop; } .story .s-blank-paint-leaf .full { animation-name: blank-leaf; }
+@keyframes blank-touch { 0% { transform: translate(-60%, 0); opacity: 0; } 8% { opacity: 1; } 34%, 46% { transform: translate(44%, -10%); } 62%, 90% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes blank-give { 0% { transform: translate(-75%, 0); opacity: 0; } 8% { opacity: 1; } 34% { transform: translate(55%, -12%); opacity: 1; } 44%, 100% { transform: translate(150%, 0) scale(1.6); opacity: 0; } }
+@keyframes blank-heart { 0%, 38% { clip-path: inset(70% 0 30% 0); } 60%, 96% { clip-path: inset(37% 0 30% 0); } 100% { clip-path: inset(70% 0 30% 0); } }
+@keyframes blank-star { 0%, 38% { clip-path: inset(37% 0 63% 0); } 60%, 96% { clip-path: inset(0 0 63% 0); } 100% { clip-path: inset(37% 0 63% 0); } }
+@keyframes blank-drop { 0%, 38% { clip-path: inset(83% 0 17% 0); } 60%, 96% { clip-path: inset(68% 0 17% 0); } 100% { clip-path: inset(83% 0 17% 0); } }
+@keyframes blank-leaf { 0%, 38% { clip-path: inset(100% 0 0 0); } 60%, 96% { clip-path: inset(82% 0 0 0); } 100% { clip-path: inset(100% 0 0 0); } }
+/* The bad guy who is touched with paint tumbles. */
+.story .s-blank-dye .him { width: 72%; height: 72%; left: 34%; top: 4%; animation: blank-dyed 2.4s linear infinite; } .story .s-blank-dye .me { width: 44%; height: 44%; left: -4%; top: 46%; animation: blank-touch 2.4s linear infinite; } .story .s-blank-dye .mark { width: 32%; height: 32%; left: 2%; top: 14%; animation: blank-give 2.4s linear infinite; }
+@keyframes blank-dyed { 0%, 36% { transform: none; filter: none; } 44% { transform: translate(8%, -8%) rotate(16deg); filter: sepia(1) saturate(7) hue-rotate(-50deg); } 56%, 92% { transform: translate(10%, 12%) rotate(78deg); filter: sepia(1) saturate(7) hue-rotate(-50deg); opacity: 1; } 100% { transform: translate(10%, 12%) rotate(78deg); opacity: 0; } }
+/* He washes: the ball knocks the sponge away. */
+.story .s-blank-sponge .him { width: 108%; height: 108%; left: 8%; top: -6%; } .story .s-blank-sponge .sponge { width: 46%; height: 46%; left: 38%; top: 26%; animation: blank-rub 1.8s linear infinite; } .story .s-blank-sponge .ball { width: 34%; height: 34%; left: -4%; top: 66%; animation: blank-shot 1.8s linear infinite; }
+@keyframes blank-rub { 0%, 10%, 20%, 30%, 40% { transform: translate(-14%, 0); } 5%, 15%, 25%, 35% { transform: translate(18%, 6%); } 46% { transform: translate(40%, -50%) rotate(90deg); opacity: 1; } 60%, 92% { transform: translate(120%, -150%) rotate(300deg); opacity: 0; } 100% { transform: translate(-14%, 0); opacity: 1; } }
+@keyframes blank-shot { 0%, 14% { transform: translate(-60%, 40%); opacity: 0; } 18% { opacity: 1; } 40% { transform: translate(150%, -80%) rotate(260deg); opacity: 1; } 60%, 100% { transform: translate(20%, 60%) rotate(420deg); opacity: 0; } }
+/* All colours: he hops, and the ball comes. */
+.story .s-blank-glad .him { width: 112%; height: 112%; left: -2%; top: -12%; animation: blank-dance 1.6s linear infinite; } .story .s-blank-glad .ball { width: 36%; height: 36%; left: 0; top: 66%; animation: blank-shot 1.6s linear infinite; }
+@keyframes blank-dance { 0%, 38% { transform: none; } 10% { transform: translateY(-6%) rotate(-5deg); } 20% { transform: none; } 30% { transform: translateY(-6%) rotate(5deg); } 44% { transform: translateY(-14%) scale(.92, 1.1); } 56% { transform: scale(1.08, .92); } 66%, 100% { transform: none; } }
+
+/* The film. White page. One fetches the heart, the other one the star, each touches him: he laughs. The ball, and the colour floods the page. */
+.lesson .for-blank { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: #fbfaf5 repeating-radial-gradient(circle at 50% 118%, transparent 0 22%, #221d2e 22% 22.7%, transparent 22.7% 34%); }
+.lesson .for-blank .flood { position: absolute; inset: 0; clip-path: circle(0 at 50% 55%); background: repeating-radial-gradient(circle at 50% 118%, transparent 0 22%, #221d2e 22% 22.7%, transparent 22.7% 34%), radial-gradient(circle at 50% 118%, #ffd21f 22%, #ff9a1f 22% 34%, #5fcf4a 34% 56%, #35b8ff 56%); }
+.lesson .for-blank .pool { width: 30%; height: 60%; left: 0; top: 48%; } .lesson .for-blank .pool.two { left: 70%; }
+.lesson .for-blank .him { width: 46%; height: 92%; left: 27%; top: 4%; } .lesson .for-blank .him.heart { clip-path: inset(70% 0 30% 0); } .lesson .for-blank .him.star { clip-path: inset(37% 0 63% 0); } .lesson .for-blank .glad { opacity: 0; }
+.lesson .for-blank .me { width: 18%; height: 36%; left: 6%; top: 42%; } .lesson .for-blank .me.two { left: 76%; } .lesson .for-blank .mark { width: 11%; height: 22%; left: 9.5%; top: 18%; opacity: 0; } .lesson .for-blank .mark.two { left: 79.5%; }
+.lesson .for-blank .ball { width: 12%; height: 24%; left: 44%; top: 74%; opacity: 0; }
+.lesson.on .for-blank .me { animation: blank-f-me 4.2s linear both; } .lesson.on .for-blank .me.two { animation-name: blank-f-two; } .lesson.on .for-blank .mark { animation: blank-f-mark 4.2s linear both; } .lesson.on .for-blank .mark.two { animation-name: blank-f-mark2; }
+.lesson.on .for-blank .heart { animation: blank-f-heart 4.2s linear both; } .lesson.on .for-blank .star { animation: blank-f-star 4.2s linear both; } .lesson.on .for-blank .glad { animation: blank-f-glad 4.2s linear both; } .lesson.on .for-blank .ball { animation: blank-f-ball 4.2s linear both; } .lesson.on .for-blank .flood { animation: blank-f-flood 4.2s linear both; }
+@keyframes blank-f-me { 0% { transform: translate(-90%, -10%); } 5% { transform: translate(-40%, -40%); } 11% { transform: translateY(6%) scale(1.08, .88); } 15%, 20% { transform: none; } 32%, 36% { transform: translate(110%, 0); } 48%, 100% { transform: translate(30%, 0); } }
+@keyframes blank-f-two { 0%, 18% { transform: translate(110%, -10%); } 24% { transform: translate(40%, -40%); } 30% { transform: translateY(6%) scale(1.08, .88); } 34%, 40% { transform: none; } 52%, 56% { transform: translate(-110%, 0); } 68%, 100% { transform: translate(-30%, 0); } }
+@keyframes blank-f-mark { 0%, 11% { transform: translateY(60%) scale(.1); opacity: 0; } 15% { transform: scale(1.35); opacity: 1; } 20% { transform: none; } 32% { transform: translate(180%, 0); opacity: 1; } 37%, 100% { transform: translate(300%, 30%) scale(1.8); opacity: 0; } }
+@keyframes blank-f-mark2 { 0%, 30% { transform: translateY(60%) scale(.1); opacity: 0; } 34% { transform: scale(1.35); opacity: 1; } 40% { transform: none; } 52% { transform: translate(-180%, 0); opacity: 1; } 57%, 100% { transform: translate(-300%, -10%) scale(1.8); opacity: 0; } }
+@keyframes blank-f-heart { 0%, 34% { clip-path: inset(70% 0 30% 0); opacity: 1; } 44% { clip-path: inset(37% 0 30% 0); opacity: 1; } 64% { clip-path: inset(37% 0 0 0); opacity: 1; } 67%, 100% { clip-path: inset(37% 0 0 0); opacity: 0; } }
+@keyframes blank-f-star { 0%, 54% { clip-path: inset(37% 0 63% 0); opacity: 1; } 64% { clip-path: inset(0 0 62% 0); opacity: 1; } 67%, 100% { clip-path: inset(0 0 62% 0); opacity: 0; } }
+@keyframes blank-f-glad { 0%, 64% { transform: none; opacity: 0; } 66% { opacity: 1; } 70% { transform: translateY(-6%) rotate(-5deg); } 74% { transform: none; } 78% { transform: translateY(-6%) rotate(5deg); } 81% { transform: none; } 85% { transform: translateY(-14%) scale(.92, 1.1); } 90% { transform: scale(1.08, .92); } 94%, 100% { transform: none; opacity: 1; } }
+@keyframes blank-f-ball { 0%, 70% { transform: translate(-140%, 60%); opacity: 0; } 71% { opacity: 1; } 81% { transform: translate(20%, -90%) rotate(300deg); opacity: 1; } 90%, 100% { transform: translate(160%, 60%) rotate(500deg); opacity: 0; } }
+@keyframes blank-f-flood { 0%, 81% { clip-path: circle(0 at 50% 55%); } 96%, 100% { clip-path: circle(80% at 50% 55%); } }
+
+/* His power: a roller runs forward and leaves a wide road of four colours. Whoever is on it slips. */
+.p-blank .b0 { left: 38%; top: 14%; --hit: .5s; } .p-blank .b1 { left: 56%; top: 40%; --hit: .64s; } .p-blank .b2 { left: 74%; top: 16%; --hit: .78s; }
+.p-blank .road { position: absolute; left: 24%; top: 36%; width: 74%; height: 48%; border: .16em solid #221d2e; border-radius: .3em; box-sizing: border-box; transform: skewX(-14deg); background: linear-gradient(#ff3349 25%, #ffc40c 25% 50%, #1a86ff 50% 75%, #27b944 75%); animation: blank-road var(--t) linear infinite; }
+.p-blank .shot { width: 30%; left: 14%; top: 28%; z-index: 3; animation: blank-roll var(--t) linear infinite; }
+@keyframes blank-road { 0%, 11% { clip-path: inset(0 100% 0 0); opacity: 1; } 34%, 66% { clip-path: inset(0 0 0 0); opacity: 1; } 76%, 100% { clip-path: inset(0 0 0 100%); opacity: 1; } }
+@keyframes blank-roll { 0%, 9% { transform: scale(.4); opacity: 0; } 11% { transform: none; opacity: 1; } 34% { transform: translate(230%, 0); opacity: 1; } 38%, 100% { transform: translate(250%, 0) scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .p-blank .road, .p-blank .shot { animation: none; } }

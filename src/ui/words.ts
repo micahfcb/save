@@ -13,7 +13,7 @@ export const HERO_NAMES = { lamine: "Super Lamine", sprinkle: "Super Sprinkle", 
 /** Under the group photo at the end of the hall. */
 export const EVERYBODY = "All together!";
 /** Said when a level has come since the last visit. */
-export const NEW_PICTURE = "A new picture!";
+export const NEW_PICTURE = "A new picture!", NEW_PICTURES = "New pictures!";
 /** Said about the hero in the first place of the team. */
 export const JOINS = "He joins your team!", ALL_JOIN = "They join your team!";
 

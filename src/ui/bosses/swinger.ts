@@ -4,7 +4,7 @@ import type { BossSigns } from "./types.ts";
 export const swinger: BossSigns = {
   hints: {
     // From behind, while he hangs there. The hand taps only when a kick would count.
-    push: { line: "Kick him higher!", sign: "push", high: 3.2, arrow: "swing-king", hand: (s) => (s.target !== null && s.target <= -1 ? "action" : null), done: ["push"], lasts: (s) => s.boss?.act === "hang" || s.boss === null },
+    push: { line: "Kick him higher!", sign: "push", high: 5.8, markerAfter: 2.2, arrow: "swing-king", hand: (s) => (s.target !== null && s.target <= -1 ? "action" : null), done: ["push"], lasts: (s) => s.boss?.act === "hang" || s.boss === null },
     behind: { line: "Stand behind him!", sign: "behind", low: true, arrow: "swing-place", hand: "stick", done: ["push"] },
   },
   film: { seconds: 6.4, line: "Kick him higher!" },

@@ -1,7 +1,7 @@
 /**
  * The Black Hole of the Star Room: a round glutton with three belts of light. He sucks in everything, and he does not know when it is enough.
  * Little planets lie on brass cups around him. A planet that is kicked toward him bends into his pull, flies round him and into his mouth.
- * Three of them are too much: he burps them all out again and is dizzy. One kick then, and a belt bursts. After the third time he shrinks, and can be lifted.
+ * Three of them are too much: he burps them all out again and is dizzy. Fly through the stars on the loose end of his belt to unravel it. After the third time he shrinks, and can be lifted.
  *
  * SIZE. About 3.4 m high with his feet, `pos` is his middle on the ground. `size` 1 to 1.36, it grows with each planet that he has in his belly. 0.5 while he is dizzy and carried.
  *
@@ -10,7 +10,7 @@
  *   feast 2.6    SHOW, in the intro: three planets fly into his mouth one after the other, by themselves
  *   full 0.7     his belly is a ball, his eyes bulge
  *   burp 0.9     all planets shoot out of him
- *   woozy 6      KICK HERE. He sways, the pull is off. In the show 1 s, and then he shakes it off (`wake`)
+ *   woozy        fly through the gold stars. His pull is off. In the show 1 s, and then he shakes it off (`wake`)
  *   pop 1.2      a belt has burst, `x.belts` counts without it already
  *   wake 0.7     nobody kicked. One planet more is enough now, or two for whoever only hammers
  *   hungry       the mouth is wide open, he floats slowly toward the hero, never far from the middle
@@ -45,9 +45,10 @@
  *
  * EVENTS { type: "boss", what }
  *   rise, kicked (a planet is on its way, `pos`), loose, shell (a moon has burst, `pos`), orbit (it has come into his pull), melt (he got nothing for long, and has one less in his belly), taste (a planet is in his mouth), ouch (a sun is),
- *   breathe, gulp, aim, spit, ball (he ate the ball), pat (a ball in vain), full, burp, woozy, pop, wake, teach, grown (a new planet, `pos`), end.
+ *   breathe, gulp, aim, spit, ball (he ate the ball), pat (a ball in vain), full, burp, woozy, unwind (one star), pop, wake, teach, grown (a new planet, `pos`), end.
  */
 import { STEP, type Boss, type V3 } from "../../contract.ts";
+import { STAR_REACH, starCount, trailPoint } from "../../worlds/startrail.ts";
 import { aidX, beginLesson, gotOn, hammers, stagger, stepAid, teacherOf, waitsForHim, wantsLesson } from "../aid.ts";
 import { bossPrey } from "../attack.ts";
 import { hitHero } from "../caught.ts";
@@ -462,7 +463,10 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
       return;
     }
     if (b.x.belts > 1) {
-      go(b, "woozy", TIME.woozy + 1.5 * Math.min(2, b.x.shows) + w.tune.dizzyMore);
+      const a = active(w).pos;
+      b.x.firstStar = headingOf(a[0] - b.pos[0], a[2] - b.pos[2]);
+      b.x.stars = 0;
+      go(b, "woozy", 4 + TIME.woozy + 1.5 * Math.min(2, b.x.shows) + w.tune.dizzyMore);
       tell(w, "woozy");
       return;
     }
@@ -471,7 +475,16 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     tell(w, "woozy");
   },
   woozy(w, b) {
-    if (w.state.phase === "boss") stagger(w, b, STAGGER, R);
+    if (w.state.phase === "boss") {
+      const next = trailPoint(b, b.x.stars);
+      if (flatDist(active(w).pos, next) < STAR_REACH) {
+        b.x.stars++;
+        tell(w, "unwind", next);
+        if (b.x.stars === starCount(b)) return free(w, b);
+        // Give a child who found the trail time to follow its next bend.
+        b.t = Math.min(b.t, b.dur - 5);
+      }
+    }
     // Whoever has his hands full gets the time to empty them.
     if (w.state.grabs === "toss" && b.x.waits < 6) {
       b.x.waits += STEP;
@@ -483,7 +496,7 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     lookAtHero(w, b);
     if (b.t < b.dur) return;
     b.stage = 4 - b.x.belts;
-    b.x.fed = b.x.best = 0;
+    b.x.fed = b.x.best = b.x.stars = 0;
     lay(w, b);
     hungry(w, b, 1.4);
   },
@@ -506,9 +519,8 @@ function wake(w: World, b: Boss): void {
   go(b, "wake", TIME.wake);
   tell(w, "wake");
 }
-/** A kick when he is dizzy: a belt bursts. */
+/** The last star pulled the belt free. */
 function free(w: World, b: Boss): void {
-  say(w, { type: "ballHit", unit: BOSS, pos: at(b.pos), row: 0 });
   b.x.belts--;
   b.x.waits = 0;
   gotOn(b);
@@ -556,7 +568,7 @@ export const blackhole: BossRules = {
     const cups = w.spec.props.map((c, i): Planet => ({ id: `p${i}`, pos: [c.pos[0], CUP, c.pos[2]], heading: 0, act: "rest", t: 0, dur: 0, kind: 0, shell: 0, look: i, v: 0, fx: 0, fz: 0 }));
     return {
       id: "blackhole", pos: [p[0], 0, p[2]], vel: [0, 0, 0], heading: headingOf(a.pos[0] - p[0], a.pos[2] - p[2]), stage, act: "enter", t: 0, dur: TIME.enter, size: 1, solid: 0, parts: cups,
-      x: { fed: 0, belts: 4 - stage, ate: 9, pull: 0, hot: 0, px: a.pos[0], pz: a.pos[2], m0: 0, next: 0, turn: 0, side: -1, push: -1, seen: 0, waits: 0, melt: 0, best: 0, ...aidX() },
+      x: { firstStar: 0, stars: 0, fed: 0, belts: 4 - stage, ate: 9, pull: 0, hot: 0, px: a.pos[0], pz: a.pos[2], m0: 0, next: 0, turn: 0, side: -1, push: -1, seen: 0, waits: 0, melt: 0, best: 0, ...aidX() },
     };
   },
   begin(w) {
@@ -594,11 +606,11 @@ export const blackhole: BossRules = {
     const a = active(w);
     some.length = 0;
     if (w.state.phase !== "boss") return some;
-    if (AWAKE.has(b.act)) {
+    if (AWAKE.has(b.act) && b.act !== "woozy") {
       bodySpot.x = b.pos[0];
       bodySpot.z = b.pos[2];
       bodySpot.r = R;
-      bodySpot.sure = b.act === "woozy";
+      bodySpot.sure = false;
       some.push(bodySpot);
     }
     if (!BUSY.has(b.act)) return some;
@@ -639,10 +651,6 @@ export const blackhole: BossRules = {
     }
     if (!AWAKE.has(b.act) || distToLine(b.pos[0], b.pos[2], x, z, tx, tz) > R + BALL.r) return null;
     b.x.seen = w.kick.id;
-    if (b.act === "woozy" && w.state.phase === "boss") {
-      free(w, b);
-      return "hit";
-    }
     if (EATS.has(b.act)) {
       tell(w, "ball");
       b.x.ate = 0;
@@ -654,10 +662,7 @@ export const blackhole: BossRules = {
   },
   bomb(w, x, z, r, aimed) {
     const b = boss(w);
-    if (b.act === "woozy" && w.state.phase === "boss" && hyp(b.pos[0] - x, b.pos[2] - z) < r + R) {
-      free(w, b);
-      return true;
-    }
+
     if (!BUSY.has(b.act)) return false;
     // The sprinkles push the planet, away from her who threw them.
     const i = aimed !== undefined && aimed < BOSS ? -2 - aimed : planets(b).findIndex((p) => p.act === "rest" && hyp(p.pos[0] - x, p.pos[2] - z) < r);
@@ -677,6 +682,7 @@ export const blackhole: BossRules = {
   show(w) {
     const b = boss(w);
     shown.length = 0;
+    if (b.act === "woozy" && w.state.phase === "boss") shown.push(trailPoint(b, b.x.stars));
     if (b.x.side >= 0 && planets(b)[b.x.side].act === "rest" && !b.x.teach) shown.push(planets(b)[b.x.side].pos);
     return shown;
   },
@@ -708,7 +714,7 @@ export const blackhole: BossRules = {
   hint(w) {
     const b = boss(w);
     if (b.act === "dizzy") return { hint: "grab", at: b.pos };
-    if (b.act === "woozy") return { hint: "kick", at: b.pos, first: true };
+    if (b.act === "woozy" && w.state.phase === "boss") return { hint: "unwind", at: trailPoint(b, b.x.stars), first: true };
     if (!BUSY.has(b.act)) return null;
     b.x.side = b.x.teach ? b.x.push : wanted(w, b);
     if (b.x.side < 0) return null;

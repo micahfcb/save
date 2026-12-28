@@ -1,5 +1,5 @@
 /**
- * The Black Hole of the Star Room: a round ball of night with a hot bright edge, a huge mouth in which light turns, three belts of light, a bib, a fork and a spoon. He floats, and paddles with star slippers.
+ * The Black Hole of the Star Room: a round ball of dark glass with a hot bright edge, a huge mouth in which light turns, three belts of light, a bib, a fork and a spoon. He floats, and paddles with star slippers.
  * Two draw calls, one more while he spits. Shapes: blackhole/shape.ts. Shaders: blackhole/night.ts. What he does and what x means: src/sim/bosses/blackhole.ts. The planets belong to the world (worlds/space/planets.ts).
  */
 import { BufferAttribute, BufferGeometry, Euler, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, PlaneGeometry, Quaternion, Vector3, Vector4 } from "three";
@@ -10,6 +10,7 @@ import { bossSize } from "../size.ts";
 import type { BossView } from "../views.ts";
 import { crumbs, night, whirl, type NightUniforms } from "./blackhole/night.ts";
 import { bonesOf, CALM, createRig, MID, type Pose, R } from "./blackhole/rig.ts";
+import { starTrail } from "./blackhole/trail.ts";
 import { bodyShape } from "./blackhole/shape.ts";
 
 const STEP = 1 / 60, TALL = 3.3, JAIL = { in: 1.78, side: -1.05, up: 0.8, size: 0.6 }, sin = Math.sin;
@@ -18,10 +19,24 @@ const SNAP = new Set(["gulp", "spit", "burp", "pop", "enter"]);
 bossSize.blackhole = { shade: 1.55, high: 3.35, wide: 1.1 };
 /** The entrance: he comes out of a dot, and three planets fly into his mouth. */
 /** One step back in his fight: the planets beside a hero who stands right before him stay in the picture. */
-export const view: BossView = { wide: 1.8, stage: { at: [0, 2.35, -1.4], headings: [0, 0.35, -0.35, 0.7, -0.7], keep: [[0, 0, -3], [0, 0, -2], [0, 0, 0]], climb: 0.02, fit: [10.4, 7.4], go: 1.1, back: 1.2, until: 6.2, near: 2 } };
+export const view: BossView = {
+  wide: 1.8,
+  slim: { back: 3.2, lean: .26 },
+  // The three or four pickups lie on a half-circle. Look over the
+  // player's shoulder and keep this heading for the whole arc. Using
+  // the short demonstration would spoil the close-up of the burp.
+  sheet(b, _hero, upright) {
+    if (b.act !== "woozy" || b.dur < 2 || b.x.belts < 2) return null;
+    const middle = b.x.firstStar + (b.stage === 1 ? .92 : -1.19);
+    const turn = middle + Math.PI;
+    return { turn, back: upright ? 13.5 : 8.7, climb: .69,
+      at: [b.pos[0]+2.14*sin(middle),b.pos[2]-2.14*Math.cos(middle)], lean: upright ? .39 : .57, most: 4.5 };
+  },
+  stage: { at: [0, 2.35, -1.4], headings: [0, 0.35, -0.35, 0.7, -0.7], keep: [[0, 0, -3], [0, 0, -2], [0, 0, 0]], climb: 0.02, fit: [10.4, 7.4], go: 1.1, back: 1.2, until: 6.2, near: 2 } };
 export const blackholeStats = { calls: 0, triangles: 0 };
 
 export function createBlackhole(): ScenePart {
+  let trail: ReturnType<typeof starTrail> | undefined;
   const all = new Group(), root = new Group(); root.name = "blackhole"; root.matrixAutoUpdate = false; all.add(root); let body: Mesh | null = null, disc: Mesh | null = null, bits: Mesh | null = null, jail: WorldSpec["jail"];
   const own: NightUniforms = { uBone: { value: bonesOf() }, uMouth: { value: new Vector4() }, uFat: { value: new Vector4() }, uGaze: { value: new Vector4() }, uEye: { value: new Vector4() }, uBelt: { value: new Vector3(1, 1, 1) }, uSpin: { value: 0 } }, flat = { uWhirl: { value: new Vector4(0, 0, 0, 7.5) } }, spat = { uFrom: { value: new Vector4() }, uTo: { value: new Vector4() } };
   const now: Pose = { ...CALM }, rows = new Float32Array(12), lifted: V3 = [0, 0, 0], build = createRig(own);
@@ -61,11 +76,17 @@ export function createBlackhole(): ScenePart {
     root: all,
     async prepare(_setup, world, tier) {
       jail = world.jail; act = ""; if (body) return; const low = tier === "low";
+      trail = starTrail(); all.add(trail.mesh);
       body = new Mesh(bodyShape(low ? 0.88 : 1.7), night(own)); const ring = new BufferGeometry(), at: number[] = [], index: number[] = [], n = low ? 28 : 48; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; at.push(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1, Math.cos(a), 0, Math.sin(a)); if (i < n) index.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); } ring.setAttribute("position", new BufferAttribute(new Float32Array(at), 3)); ring.setIndex(index);
       disc = new Mesh(ring, whirl(flat)); (disc.material as ReturnType<typeof whirl>).side = 2; const one = new InstancedBufferGeometry(), card = new PlaneGeometry(2, 2), many = low ? 26 : 44, r = new Float32Array(many * 4); for (let i = 0; i < r.length; i++) r[i] = (Math.sin(i * 12.9898 + 4.1) * 43758.5453) % 1 * 0.5 + 0.5; one.setIndex(card.index); one.setAttribute("position", card.getAttribute("position")); one.setAttribute("aOne", new InstancedBufferAttribute(r, 4)); one.instanceCount = many;
       bits = new Mesh(one, crumbs(spat)); disc.renderOrder = 0.4; bits.renderOrder = 3; for (const m of [body, disc, bits]) m.frustumCulled = false; root.add(body); all.add(disc, bits); blackholeStats.calls = 2; blackholeStats.triangles = body.geometry.index!.count / 3;
     },
     frame(dt, state, _events, alpha, time) {
+      if (trail) {
+        const current = state.boss;
+        trail.mesh.visible = state.phase === "boss" && current?.id === "blackhole" && current.act === "woozy" && current.x.belts > 1;
+        if (trail.mesh.visible && current) trail.update(current, time);
+      }
       const b = state.boss, on = !!b && b.id === "blackhole"; root.visible = on; if (!body || !disc || !bits) return; if (!b || !on) { act = ""; disc.visible = bits.visible = false; return; }
       const steps = Math.round((state.time - last) / STEP), rest = 1 - alpha, first = act === "", fresh = b.act !== act; last = state.time;
       if (first) { x = b.pos[0]; y = b.pos[1]; z = b.pos[2]; dx = dy = dz = 0; yaw = Math.PI - b.heading; fed = b.x.fed ?? 0; }
@@ -89,6 +110,8 @@ export function createBlackhole(): ScenePart {
       if (spits) { const h = yaw; spat.uFrom.value.set(px + sin(h) * 1.3 * size, MID * size, pz + Math.cos(h) * 1.3 * size, clamp(b.t / Math.max(0.01, b.dur) * 1.0)); spat.uTo.value.set(line[0], line[1], line[2], lineHot); }
       else if (b.act === "hot") { spat.uFrom.value.set(px, (MID + 0.45) * size, pz, 1); spat.uTo.value.set(Math.cos(yaw) * 1.25 * size, 0, -sin(yaw) * 1.25 * size, 2); }
     },
-    clear() { for (const o of [body, disc, bits]) if (o) { o.geometry.dispose(); (o.material as { dispose(): void }).dispose(); } root.clear(); for (const o of [disc, bits]) if (o) all.remove(o); body = disc = bits = null; act = ""; },
+    clear() {
+      if (trail) { all.remove(trail.mesh); trail.mesh.geometry.dispose(); trail.mesh.material.dispose(); trail = undefined; }
+      for (const o of [body, disc, bits]) if (o) { o.geometry.dispose(); (o.material as { dispose(): void }).dispose(); } root.clear(); for (const o of [disc, bits]) if (o) all.remove(o); body = disc = bits = null; act = ""; },
   };
 }

@@ -1,0 +1,10 @@
+.p-nutty .nutty-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-nutty .nutty-shot {animation:nutty-move 1.92s ease-in-out infinite}
+ @keyframes nutty-move {
+ 0%,100% {transform:translateX(-58%) rotate(-132deg) scale(.46);opacity:0}
+ 22% {transform:translate(-29%,-42%) rotate(-51deg) scale(.94);opacity:1}
+ 58% {transform:translate(7%,9%) rotate(37deg) scale(1);opacity:1}
+ 83% {transform:translate(42%,-11%) rotate(136deg);opacity:1}
+ }
+}

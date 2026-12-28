@@ -1,0 +1,9 @@
+.nelly-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-nelly .nelly-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .nelly-cloth { animation:nelly-clean .8s ease-in-out infinite alternate }
+  .nelly-dash { animation:nelly-off 1.7s ease infinite }
+  .nelly-wear { animation:nelly-off 1.7s ease reverse infinite }
+  @keyframes nelly-clean { from {transform:translateX(-12px)} to {transform:translateX(24px)} }
+  @keyframes nelly-off { 0%,25% {transform:translateY(0)} 60%,100% {transform:translateY(-15px)} }
+}

@@ -1,19 +1,47 @@
-/** The frame of the Mirror Fair: a gilded arch as in the hall of mirrors, with lamps all around, two sugar-striped pillars, a crown with a star, and his top hat on the corner. */
-import { BoxGeometry, CylinderGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from "three";
+/** An ebony proscenium with folded brass fans, a silver inset and Copycat's finery. */
+import { BoxGeometry, CylinderGeometry, OctahedronGeometry, SphereGeometry, type BufferGeometry } from "three";
 import { frameOf, OPEN, type Piece } from "./kit.ts";
 
 const W = OPEN.w / 2, H = OPEN.h / 2;
 export function frame(): BufferGeometry {
-  const p: Piece[] = [], gold = "#e0a336", plum = "#5b1f55", box = new BoxGeometry(1, 1, 1), ball = new SphereGeometry(1, 10, 7), lamp = new SphereGeometry(0.052, 7, 5), tube = new CylinderGeometry(1, 1, 1, 12), bar = new CylinderGeometry(0.06, 0.06, 1, 8), curl = new TorusGeometry(0.16, 0.045, 6, 14, 4.4);
-  for (const f of [1, -1]) { p.push({ shape: box, at: [0, f * (H + 0.16), 0.12], size: [OPEN.w + 0.7, 0.32, 0.24], color: plum }, { shape: box, at: [f * (W + 0.16), 0, 0.12], size: [0.32, OPEN.h + 0.02, 0.24], color: plum }); for (const [q, r] of [[0.02, 0.06], [0.30, 0.05]]) p.push({ shape: bar, at: [0, f * (H + q), 0.25], turn: [0, 0, Math.PI / 2], size: [r / 0.06, OPEN.w + q * 2, r / 0.06], color: gold }, { shape: bar, at: [f * (W + q), 0, 0.25], size: [r / 0.06, OPEN.h + q * 2, r / 0.06], color: gold }); }
-  // Lamps, all around.
-  const X = W + 0.16, Y = H + 0.16, nx = 16, ny = 10; for (let i = 0; i <= nx; i++) for (const f of [1, -1]) p.push({ shape: lamp, at: [(i / nx * 2 - 1) * X, f * Y, 0.28], color: "#ffcf74", glow: 0.95 }); for (let i = 1; i < ny; i++) for (const f of [1, -1]) p.push({ shape: lamp, at: [f * X, (i / ny * 2 - 1) * Y, 0.28], color: "#ffcf74", glow: 0.95 });
-  // Two pillars with stripes, and a lamp on each.
-  for (const f of [1, -1]) { const x = f * (W + 0.44); for (let i = 0; i < 14; i++) p.push({ shape: tube, at: [x, -H - 0.2 + (i + 0.5) * (OPEN.h + 0.5) / 14, 0.2], turn: [0, i * 0.3, f * 0.0], size: [0.095, (OPEN.h + 0.5) / 14, 0.095], color: i % 2 ? "#f3e2c0" : "#a02458" }); p.push({ shape: ball, at: [x, H + 0.46, 0.2], size: 0.15, color: "#ffc766", glow: 0.9 }); for (const y of [H + 0.31, -H - 0.24]) p.push({ shape: tube, at: [x, y, 0.2], size: [0.15, 0.10, 0.15], color: gold }); }
-  // The crown: curls to both sides and a star.
-  for (const f of [1, -1]) p.push({ shape: curl, at: [f * 0.34, H + 0.42, 0.28], turn: [0, f > 0 ? 0 : Math.PI, 0.4], size: 1.1, color: gold }, { shape: curl, at: [f * 0.70, H + 0.36, 0.26], turn: [0, f > 0 ? 0 : Math.PI, 0.2], size: 0.7, color: gold }); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; p.push({ shape: new CylinderGeometry(0.004, 0.085, 0.26, 4), at: [Math.sin(a) * 0.12, H + 0.50 + Math.cos(a) * 0.12, 0.32], turn: [0, 0, -a], color: "#ffd25e", glow: 0.55 }); } p.push({ shape: ball, at: [0, H + 0.50, 0.33], size: [0.11, 0.11, 0.07], color: "#ffd25e", glow: 0.55 });
-  // His top hat hangs on the upper corner, and his moustache below the picture.
-  p.push({ shape: tube, at: [W - 0.05, H + 0.36, 0.34], turn: [0.15, 0, -0.35], size: [0.30, 0.035, 0.24], color: "#43184a" }, { shape: tube, at: [W - 0.005, H + 0.52, 0.34], turn: [0.15, 0, -0.35], size: [0.19, 0.32, 0.17], color: "#43184a" }, { shape: tube, at: [W - 0.035, H + 0.41, 0.342], turn: [0.15, 0, -0.35], size: [0.197, 0.08, 0.177], color: gold });
-  for (const f of [1, -1]) for (const [x, y, r] of [[0.06, 0, 0.062], [0.13, -0.025, 0.066], [0.21, -0.03, 0.056], [0.28, -0.01, 0.045], [0.335, 0.03, 0.036], [0.36, 0.085, 0.028]]) p.push({ shape: ball, at: [f * x, -H - 0.30 + y, 0.36], size: [r * 1.25, r, r], color: "#2b1712" });
+  const p: Piece[] = [], brass = "#e8ac42", ebony = "#121326", silver = "#d0ecff", red = "#be164e";
+  const box = new BoxGeometry(1, 1, 1), ball = new SphereGeometry(1, 8, 6), lamp = new OctahedronGeometry(1);
+  const tube = new CylinderGeometry(1, 1, 1, 14), crown = new CylinderGeometry(1.15, 1, 1, 14);
+  const bar = (x: number, y: number, z: number, w: number, h: number, d: number, color: string, tilt = 0) =>
+    p.push({ shape: box, at: [x, y, z], size: [w, h, d], turn: [0, 0, tilt], color });
+  function fan(x: number, y: number, size: number, angle = 0) {
+    for (let i = -3; i <= 3; i++) {
+      const a = angle + i * .33, r = size * (1 - Math.abs(i) * .086);
+      const offset = (v: number): [number, number] => [x - Math.sin(a) * r * v, y + Math.cos(a) * r * v];
+      bar(...offset(.5), .31, .27 * r, r, .08, brass, a);
+      bar(...offset(.51), .36, .186 * r, .83 * r, .044, i % 2 ? red : ebony, a);
+    }
+    p.push({ shape: lamp, at: [x, y, .4], size: [.13, .15, .099], color: silver, glow: .29 });
+  }
+  for (const f of [1, -1]) {
+    bar(0, f * (H + .15), .14, OPEN.w + .62, .30, .21, ebony);
+    bar(f * (W + .15), 0, .14, .30, OPEN.h, .21, ebony);
+    for (const [d, color] of [[.026, silver], [.08, brass], [.27, brass]] as const) {
+      bar(0, f * (H + d), .249, OPEN.w + d * 2, .026, .034, color);
+      bar(f * (W + d), 0, .249, .026, OPEN.h + d * 2, .034, color);
+    }
+    for (let i = -6; i <= 6; i++) p.push({ shape: lamp, at: [i * .232, f * (H + .17), .27], color: "#ffcd80", size: .052, glow: .90 });
+    for (let i = -3; i <= 3; i++) p.push({ shape: lamp, at: [f * (W + .17), i * .23, .27], color: silver, size: [.057,.089,.044], glow: .36 });
+    fan(f * (W + .155), -H - .12, .39, Math.PI + f * .30);
+    fan(f * (W + .155), H + .14, .36, -f * .24);
+  }
+  fan(0, H + .14, .50);
+  // A tip of the hat and an upturned moustache.
+  for (const [shape, x, y, w, h, d, color] of [
+    [tube, W - .29, H + .309, .31, .037, .17, ebony],
+    [crown, W - .228, H + .462, .18, .32, .14, ebony],
+    [tube, W - .25, H + .391, .19, .075, .153, red],
+    [tube, W - .17, H + .602, .21, .026, .155, brass],
+  ] as const) p.push({ shape, at: [x, y, .35], turn: [.11, 0, -.39], size: [w, h, d], color });
+  for (const f of [1, -1]) {
+    for (const [x, y, r] of [[.06, 0, .069], [.13, -.025, .072], [.21, -.03, .064], [.28, -.01, .052], [.335, .03, .043], [.36, .085, .030]]) {
+      p.push({ shape: ball, at: [f * x, -H - .295 + y, .36], size: [r * 1.32, r, r], color: "#241328" });
+    }
+  }
   return frameOf(p);
 }

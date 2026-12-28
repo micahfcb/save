@@ -6,7 +6,7 @@ import { Director } from "../src/audio/director.ts";
 import { bossAt, JAIL, OCTOPUS, ROBOT, SCRIBBLE, still, wholeLevel } from "../src/audio/lab/script.ts";
 import { HEROES, JOIN_AT, packsOf } from "../src/audio/heroes.ts";
 import { JOINING } from "../src/game/heroes.ts";
-import { ENDING } from "../src/scene/museum/ending-times.ts";
+import { ENDING, shineAt } from "../src/scene/museum/ending-times.ts";
 import { JOIN } from "../src/scene/joining.ts";
 import { Mixer } from "../src/audio/mixer.ts";
 import { BOSSES, WORLDS } from "../src/audio/places.ts";
@@ -121,12 +121,12 @@ test("a boss who joins puffs, whirls and lands with the picture. The page ends i
   assert.deepEqual(run(["ghost"], [], 1.5).at.map((x) => x[0]), ["join.puff", "join.whirl"], "a press: nothing over his fanfare");
   assert.equal(run([], []).at.length, 0); assert.equal(run(["word"], []).at.length, 0); assert.equal(run(["ghost"], ["ghost"]).at.length, 0, "he is in the team already");
 });
-test("the ending follows the second of the picture: nine pictures, nine shouts, one photo. A press jumps to the click, and nothing that was left out is heard", () => {
-  const heroes = (Object.keys(HEROES) as BossId[]).filter((id) => !LATE.includes(id));
+test("the party of a room follows the second of the picture: every picture shines, every hero shouts, one photo. A press jumps to the click, and nothing that was left out is heard", () => {
+  const heroes = (Object.keys(HEROES) as BossId[]).filter((id) => !LATE.includes(id)).slice(0, 10);
   const run = (press = Infinity) => { const k = desk(); k.d.place("gallery"); k.d.tick(0.1); let x = -1; for (let i = 0; i < 15 / STEP && x < ENDING.end; i++) { x = x < 0 ? 0 : x > press && x < ENDING.flash ? ENDING.flash : x + STEP; k.d.ending(x, heroes); k.d.tick(0.1); clock.t += STEP; } k.d.ending(-1, heroes); return k; };
   const all = run(); assert.equal(all.named("photo.shine").length, heroes.length); assert.equal(all.named("photo.click").length, 1); for (const h of heroes) assert.equal(all.named(`${h}.ha`).length, 1, h);
   assert.deepEqual([...all.missing], []); assert.equal(all.d.player.wanted, "museum");
-  const cut = run(2); assert.equal(cut.named("photo.click").length, 1); assert.equal(cut.named("lamine.cheer").length, 1); assert.equal(cut.named("photo.shine").length, 4); assert.equal(cut.named("join.land").length + cut.named("photo.squeeze").length + cut.named("plop").length, 0);
+  const cut = run(2); assert.equal(cut.named("photo.click").length, 1); assert.equal(cut.named("lamine.cheer").length, 1); assert.equal(cut.named("photo.shine").length, heroes.filter((_, i) => shineAt(i) <= 2).length); assert.equal(cut.named("join.land").length + cut.named("photo.squeeze").length + cut.named("plop").length, 0);
   const none = desk(); none.d.place("gallery"); for (let i = 0; i < 60; i++) { none.d.ending(-1, heroes); clock.t += STEP; } assert.equal(none.hits.length, 0, "no show, no sound");
   for (let i = 0; i < 60; i++) { none.d.ending(0, heroes); none.d.tick(0.1); clock.t += STEP; } assert.equal(none.d.player.wanted, "museum", "while it loads the hall keeps its music");
 });

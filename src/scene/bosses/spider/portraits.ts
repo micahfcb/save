@@ -22,17 +22,17 @@ function onBack(springs: number) {
 const pad = (turn: number) => ({ make: () => { const m = one(arrow(1)); m.rotation.y = turn; return m; }, from: [0, 10, 9] as V3, to: [0, 0.1, 0] as V3, fov: 16 });
 export const portraits: Portraits = {
   faces: {
-    1: { act: "still", t: 0.5, from: [4, 5.6, 21], to: [0, 1.75, 0.6], fov: 15.5 },
-    2: { act: "puzzled", t: 0.3, dur: 2.8, stage: 2, x: { left: 3 }, from: [3, 5.6, 21], to: [0, 1.8, 0.6], fov: 15.5 },
-    3: { act: "hiccup", t: 0.7, dur: 0.9, stage: 3, x: { left: 2 }, from: [2, 6, 21], to: [0, 1.35, 0.8], fov: 17 },
-    dizzy: { act: "dizzy", t: 1, dur: 7, stage: 3, x: { left: 0 }, from: [2, 6, 21], to: [0, 1.35, 0.8], fov: 17 },
+    1: { act: "still", t: 0.5, from: [4, 5.6, 21], to: [0, 1.75, 0.6], fov: 17.5 },
+    2: { act: "puzzled", t: 0.3, dur: 2.8, stage: 2, x: { left: 3 }, from: [3, 5.6, 21], to: [0, 1.8, 0.6], fov: 17.5 },
+    3: { act: "hiccup", t: 0.7, dur: 0.9, stage: 3, x: { left: 2 }, from: [2, 6, 21], to: [0, 1.35, 0.8], fov: 23 },
+    dizzy: { act: "dizzy", t: 1, dur: 7, stage: 3, x: { left: 0 }, from: [2, 6, 21], to: [0, 1.35, 0.8], fov: 23 },
   },
-  hero: { mid: 0.59, high: 1.34, turn: 0.16 }, turned: { mid: 0.59, high: 1.36, turn: 0.16 },
+  hero: { mid: 0.59, high: 1.64, turn: 0.16 }, turned: { mid: 0.59, high: 1.64, turn: 0.16 },
   things: {
     "spider-net": { make: netPicture, from: [2, 2.4, 12], to: [0, 0.5, 0], fov: 12 },
     "spider-arrow": pad(0), "spider-arrow-down": pad(Math.PI), "spider-arrow-left": pad(Math.PI / 2), "spider-arrow-right": pad(-Math.PI / 2),
     "spider-truck": { make: () => one(truck(1)), from: [-9, 5, -3], to: [0, 1.6, 0], fov: 25 },
-    "spider-back": { make: () => onBack(3), from: [2, 6, 21], to: [0, 1.7, 0.2], fov: 15 },
+    "spider-back": { make: () => onBack(3), from: [2, 6, 21], to: [0, 1.7, 0.2], fov: 18 },
     "spider-leg": { make: () => { const on = new Sewing(); on.place(put(0, 0, 0)); bedLeg(on, 7, 1.5, 28); on.lathe([[1.24, 7], [0, 7]], 28, { is: 0, dye: MILK }); return one(on.done()); }, from: [0, 6, 24], to: [0, 3.4, 0], fov: 18 },
   },
 };

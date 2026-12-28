@@ -7,7 +7,10 @@ import type { Boss, BossId, V3 } from "../contract.ts";
 /** The entrance of a boss whose trick happens beside him: the middle of it, the headings to choose from (the first with the fewest heroes in the way, and in a long show rather a near one), what of it nobody may hide, how much steeper than usual the camera looks, what must fit in (width and height in meters), the seconds of the way in and of the way back to the hero, and whether he looks at the hero, so that his face must be seen from there. A show that goes on over several acts is over after `until` seconds of the entrance, and when something comes toward the camera, the middle of the picture lies `near` meters nearer to it. Without `until` it begins with the act `rise` and ends with the act `show`. */
 export type Stage = { at: V3; headings: number[]; keep: V3[]; climb: number; fit: [number, number]; go: number; back: number; face?: boolean; until?: number; near?: number };
 /** While something large on the floor has to be read, the camera looks along `turn` and does not turn with the hero, so the stick keeps its direction too. It stands `back` meters farther back, looks `climb` steeper, and its middle leans from the hero to `at` (x, z): `lean` of the way, 0 to 1, and `most` meters at most. */
-export type Sheet = { turn: number; back: number; climb: number; at: [number, number]; lean: number; most: number };
+export type Sheet = { turn: number; back: number; climb: number; at: [number, number]; lean: number; most: number;
+  /** A room-height aim above the floor for a temporarily elevated scene. */
+  high?: number;
+};
 export type BossView = {
   stage?: Stage;
   /** What the player has to read on him before he attacks: how far before him and how high it is. The camera climbs when a raised wall hides it. */

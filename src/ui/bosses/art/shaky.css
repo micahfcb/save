@@ -1,0 +1,12 @@
+.shaky-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-shaky .shaky-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .shaky-launch {transform-origin:50px 56px;animation:shaky-rock 2.2s ease-in-out infinite}
+  .shaky-sip {animation:shaky-up 2.2s ease-in-out infinite}
+  .shaky-hop {animation:shaky-pop .83s ease-in-out alternate infinite}
+  .shaky-line {animation:shaky-follow 1.8s ease-in-out infinite}
+  @keyframes shaky-rock {0%,25%,100%{transform:rotate(8deg)}46%,78%{transform:rotate(-13deg)}}
+  @keyframes shaky-up {0%,42%,88%,100%{transform:none}61%{transform:translate(-9px,-8px)}}
+  @keyframes shaky-pop {to{transform:translateY(4px)}}
+  @keyframes shaky-follow {0%,100%{transform:translateX(-6px)}65%{transform:translateX(8px)}}
+}

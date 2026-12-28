@@ -1,0 +1,10 @@
+.pepperoni-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-pepperoni .pepperoni-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .pepperoni-turn{transform-origin:50px 50px;animation:pepperoni-turn 2.4s ease-in-out infinite}
+  .pepperoni-wheel{animation:pepperoni-cut 1.85s ease-in-out infinite}
+  .pepperoni-roll{animation:pepperoni-roll .83s ease-in-out alternate infinite}
+  @keyframes pepperoni-cut{0%,16%{transform:translateX(-4px)}74%,100%{transform:translateX(47px)}}
+  @keyframes pepperoni-turn{0%,28%{transform:none}72%,100%{transform:rotate(90deg)}}
+  @keyframes pepperoni-roll{from{transform:translateY(-15px)}to{transform:translateY(16px)}}
+}

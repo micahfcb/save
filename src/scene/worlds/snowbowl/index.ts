@@ -1,4 +1,4 @@
-/** The snack stadium: a football field in heavy snow, under floodlights. Pretzel sticks are the goal, marshmallows in woolen hats the fans, and where somebody has run the grass shows through the snow. Nothing is downloaded. */
+/** A winter stadium sewn from felt, yarn, and wool. */
 import { Group, Mesh } from "three";
 import { createHome } from "../../home/index.ts";
 import { loadHome } from "../../home/models.ts";

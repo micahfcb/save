@@ -1,0 +1,6 @@
+.p-rattle .rattle-shot { width: 26%; left: 20%; top: 40%; animation: rattle-roll var(--t) linear infinite; }
+@keyframes rattle-roll { 0%, 14% { transform: none; opacity: 0; } 18% { opacity: 1; } 45% { transform: translate(260%, 0) rotate(720deg); opacity: 1; } 50%, 100% { transform: translate(280%, 0) rotate(760deg); opacity: 0; } }
+.rattle-route { position:absolute; inset:0; width:100%; height:100% }
+.rattle-go { animation:rattle-bounce 2s ease-out infinite }
+@keyframes rattle-bounce { 0%,22% { transform:none } 65%,90% { transform:translateX(34px) } }
+@media (prefers-reduced-motion:reduce) { .rattle-go,.p-rattle .rattle-shot { animation:none } }

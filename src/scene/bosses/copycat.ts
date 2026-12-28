@@ -1,5 +1,5 @@
 /**
- * Copycat: a fat cat of blown glass behind a mirror that is not one. He does all that the hero does, until he steps into the cream pie.
+ * Copycat: a dapper cat of silvered glass behind a mirror that is not one. He does all that the hero does, until he steps into the cream pie.
  * Four draw calls: he with the posts of the pane, the pane itself, the pie, and the cream that flies. The cat: copycat/model.ts, his joints: copycat/rig.ts, his poses: copycat/moves.ts, the pies (also those of the waves): copycat/pies.ts, the glass: copycat/pane.ts.
  * His acts are told in sim/bosses/copycat.ts. Of his four fine things he wears `x.left`: hat, lens, bow, moustache. The one that he has just lost flies away in `ouch`.
  */
@@ -54,7 +54,7 @@ export function createCopycat(): ScenePart {
       const p = b.parts?.[0]; if (p) { const now_ = b.x.side ?? 0; if (p.act === "rise") rolled = 0; else rolled += clamp(now_ - side, -0.2, 0.2); side = now_; pies.part(0, p, 1, { wheels: b.x.roll > 0, roll: rolled, yaw: -b.x.turn }); } pies.show();
       // The glass between them.
       const up = soft(b.x.pane ?? 0), a = pane.own, n = Math.sin(b.x.turn), c = Math.cos(b.x.turn), late = b.act === "shine" && b.t > b.dur - FLASH; a.uAt.value.set(b.x.midx, b.x.midz, b.x.turn, up); a.uOther.value = b.x.other ?? 0; a.uWay.value = b.x.way ?? 1; a.uHit.value.set((b.x.clinkx - b.x.midx) * c + (b.x.clinkz - b.x.midz) * n, 0.9, b.x.clink, 0);
-      goal += ((b.x.clue && b.act === "copy" ? 1 : 0) - goal) * Math.min(1, dt * 7); a.uGoal.value.set(b.x.gox, b.x.goz, goal, 0); const seen = late ? sin(clamp((b.t - b.dur + FLASH) / FLASH) * Math.PI) : 0, hx = Math.sin(b.heading), hz = -Math.cos(b.heading); a.uFrom.value.set(x + hx * 1.1, 1.5, z + hz * 1.1, seen); a.uTo.value.set(x + hx * 24, 0.3, z + hz * 24, 0); pane.mesh.visible = up > 0.01 || goal > 0.01 || seen > 0.01;
+      goal += (((b.x.clue || b.x.match) && b.act === "copy" ? 1 : 0) - goal) * Math.min(1, dt * 7); a.uGoal.value.set(b.x.gox, b.x.goz, goal, b.x.match); const seen = late ? sin(clamp((b.t - b.dur + FLASH) / FLASH) * Math.PI) : 0, hx = Math.sin(b.heading), hz = -Math.cos(b.heading); a.uFrom.value.set(x + hx * 1.1, 1.5, z + hz * 1.1, seen); a.uTo.value.set(x + hx * 24, 0.3, z + hz * 24, 0); pane.mesh.visible = up > 0.01 || goal > 0.01 || seen > 0.01;
       if (tick !== beat || fresh) {
         beat = tick; const to = want(b, time, tick, run, hero); if (["copy", "enter", "strut", "clean", "shine"].includes(b.act)) { const d = Math.atan2(b.x.tx - b.pos[0], b.x.tz - b.pos[2]) - yaw; to.gaze[0] = clamp(sin(d) * 1.5, -1, 1); if (b.act === "copy") to.look += clamp(turn(d), -0.5, 0.5) * 0.6; }
         toward(now, to, first || (fresh && SNAP.has(b.act)) ? 1 : 0.55); rig.pose(now, wears);
@@ -78,10 +78,24 @@ export const view: BossView = {
   // The show: the partner walks aside on this side of the glass, he on the other, into the pie.
   stage: { at: [0, 1.2, -1.7], headings: [0, 0.3, -0.3, 0.55, -0.55], keep: [[-2.6, 0, -5.2], [0, 0, -5.2], [3, 0, -5.2]], climb: 0.14, fit: [13.5, 10.4], go: 0.8, back: 0.9, until: 5.2 },
   // The camera looks through the pane and does not turn with the hero, so he on this side and the cat on the other side are always in the picture.
-  sheet(b, _hero, upright) {
+  sheet(b, hero, upright) {
     const x = b.x, p = b.parts?.[0]?.pos ?? b.pos; if (x.demo || !["strut", "copy", "shine", "cream", "clean", "ouch"].includes(b.act)) return null;
     // As long as he copies, the pie has to be seen too. Then only he counts.
     const both = ["strut", "copy", "shine"].includes(b.act), at: [number, number] = !both ? [b.pos[0], b.pos[2]] : upright ? [(b.pos[0] + p[0]) / 2, (b.pos[2] + p[2]) / 2] : [x.midx + Math.sin(x.turn) * 1.2, x.midz - Math.cos(x.turn) * 1.2];
+    // In portrait the footprints can fall beyond the left or right edge. Center
+    // the near pair laterally. In reverse rounds the pie is on the opposite side.
+    if (upright && both && x.clue) {
+      const c = Math.cos(x.turn), n = Math.sin(x.turn);
+      const across = (x.gox - hero.x) * c + (x.goz - hero.z) * n;
+      const pane = (x.midx - hero.x) * c + (x.midz - hero.z) * n;
+      const spread = Math.abs(across - pane);
+      const extra = x.other ? clamp((spread - 3.5) * 3.6, 0, 12) : 0;
+      const target = x.other ? pane + .15 * (across - pane) : across * .43;
+      const shift = target / .41 - ((at[0] - hero.x) * c + (at[1] - hero.z) * n);
+      at[0] += shift * c;
+      at[1] += shift * n;
+      return { turn: x.turn, back: x.other ? 18 + extra : 14, climb: .18, at, lean: .41, most: 9 };
+    }
     return { turn: x.turn, back: upright ? 8 : 3.4, climb: upright ? 0.16 : 0.12, at, lean: !both ? 0.8 : upright ? 0.55 : 0.5, most: upright || !both ? 9 : 6 };
   },
 };

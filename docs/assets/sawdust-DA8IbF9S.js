@@ -1,0 +1,48 @@
+import{B as e,R as t,St as n,Wt as r,dt as i,n as a,zt as o}from"./scene-0nP_afjM.js";import{n as s}from"./home-DvjrDgl7.js";import{t as p}from"./away-BSTb4rS5.js";import{Ei as l}from"./index-DgI0jZ7J.js";import{n as u,t as d}from"./forge-B0-KhgjJ.js";import{a as f,c,i as m,o as h,r as g,s as _,t as v}from"./pads-4k7Sosyr.js";var y=1.91,b=4.03,x=-.44,S=`
+  varying vec3 vP,vN;
+  void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}
+`;function C(i){let a=new d(0,i),s={c:`#ffffff`},p=l[0][0],u=l[1][0],f=l[0][2],c=f-b,m=f+b,h=(e,t,n,r,i=0)=>a.quad([e,i,r],[t,i,r],[t,i,n],[e,i,n],s);h(-63,63,-63,c),h(-63,63,m,63),h(-63,p-y,c,m),h(p+y,u-y,c,m),h(u+y,63,c,m);for(let e of[p,u]){let t=e-y,n=e+y;h(t,n,c,m,x),a.quad([t,x,c],[n,x,c],[n,0,c],[t,0,c],s),a.quad([n,x,m],[t,x,m],[t,0,m],[n,0,m],s),a.quad([t,x,m],[t,x,c],[t,0,c],[t,0,m],s),a.quad([n,x,c],[n,x,m],[n,0,m],[n,0,c],s)}let _=new n(a.done(),new o({name:`afternoon window light on timber floor`,uniforms:e,vertexShader:S,fragmentShader:`
+      #define SHADE_FRAGMENT
+      ${t}
+      ${g}
+      varying vec3 vP,vN;
+      float box(vec2 p,vec2 c,vec2 r){vec2 d=abs(p-c)-r;return max(d.x,d.y);}
+      void main(){
+        vec2 p=vP.xz;vec3 n=normalize(vN);
+        float row=floor((p.x+.17)/1.19),s=fract((p.x+.17)/1.19),plank=fract(sin(row*89.14)*731.7);
+        float seam=smoothstep(.012,.050,min(s,1.-s));
+        float t=fract((p.y+plank*7.3)/8.45);seam*=.69+.31*smoothstep(.004,.013,min(t,1.-t));
+        float sw=grain(p+vec2(row*.52,plank*5.));
+        vec3 c=mix(vec3(.49,.297,.193),vec3(.65,.442,.281),plank*.62+.28);
+        c*=.97+sw*1.36+pane(vP)*.19;
+        c*=mix(.66,1.,seam);
+        float border=abs(length(p)-21.64);
+        c=mix(c,vec3(.31,.18,.127),.68*(1.-smoothstep(.068,.135,border)));
+        float pit=min(box(p,vec2(-4.8,.2),vec2(1.91,4.03)),box(p,vec2(4.8,.2),vec2(1.91,4.03)));
+        c=mix(c,vec3(.183,.117,.092),smoothstep(.03,.35,-vP.y)*.86);
+        c=mix(c,vec3(.53,.24,.114),(1.-smoothstep(.025,.071,abs(pit-.058)))*.62);
+        float speck=fract(sin(dot(floor(p*37.),vec2(61.21,28.56)))*731.4);
+        c+=vec3(.254,.133,.054)*smoothstep(.90,.96,speck)*(.27+.22*cos(p.x*1.61+p.y*.71));
+        c*=.83+.31*shadeLight(vP,n);
+        gl_FragColor=vec4(shadeFinish(c,vP),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`}));_.name=`planked shop floor with recessed pivots`;let v=new n(new r(104,i?28:44,18),new o({name:`workshop walls and evening windows`,side:1,depthWrite:!1,uniforms:e,vertexShader:`varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
+      #define SHADE_FRAGMENT
+      ${t}
+      varying vec3 ray;
+      void main(){
+        vec3 p=normalize(ray);float angle=atan(p.x,-p.z);
+        vec3 c=mix(vec3(.45,.275,.214),vec3(.20,.29,.29),smoothstep(.015,.67,p.y));
+        float r=fract(angle*5.65+.51),floors=1.-smoothstep(.025,.061,abs(p.y-.098));
+        c*=.83+.16*smoothstep(.03,.085,min(r,1.-r));c=mix(c,vec3(.31,.188,.15),floors*.7);
+        float h=smoothstep(.13,.142,p.y)*(1.-smoothstep(.55,.568,p.y));
+        float glass=smoothstep(.145,.159,r)*(1.-smoothstep(.84,.853,r));
+        float ribs=smoothstep(.02,.044,abs(r-.5))*smoothstep(.017,.035,abs(p.y-.346));
+        vec3 sun=mix(vec3(.61,.90,.85),vec3(1.15,.87,.50),1.-smoothstep(.12,.52,p.y));
+        c=mix(c,sun,h*glass*ribs*(.74+.26*cos(angle*1.6)));
+        c+=vec3(.32,.15,.055)*pow(max(0.,dot(p,normalize(vec3(-.59,.34,-.72)))),8.);
+        gl_FragColor=vec4(shadeGrade(c),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`}));return v.frustumCulled=!1,v.renderOrder=-1,{floor:_,sky:v,dispose(){for(let e of[_,v])e.geometry.dispose(),e.material.dispose()}}}var w=Math.PI,T=`#397c7d`,E=`#65937e`,D=`#ba5950`,O=`#4f5a60`,k=`#e5af74`,A=`#643c32`;function j(e,t,n,r){if(t.shape.kind!==`box`)return;let i=t.shape.w,a=t.shape.d,o=u(...t.pos,-t.turn),s=a*.5;e.place(o),e.brick([0,t.h*.49,0],[i,t.h*.94,a],.093,h(`#745044`)),e.brick([0,t.h-.14,.06],[i+.22,.21,a+.28],.053,h(k)),e.brick([0,.27,.09],[i+.1,.47,a+.18],.067,_(n%2?E:T)),e.brick([0,t.h*.629,s+.047],[i-.36,t.h*.52,.153],.043,_(n%2?`#9c7653`:`#a27a60`)),e.brick([0,t.h*.95,s+.083],[i-.25,.18,.18],.04,_(n%2?D:T));let p=r?3:4;for(let t=0;t<p;t++)for(let n=0;n<6;n++)e.egg([-.98+n*.39,1.75+t*.42,s+.129],[.048,.04,.029],h(`#523a36`),7,4);e.brick([0,1.29,s+.105],[i-.25,.27,.27],.055,h(k)),e.brick([0,.75,s+.063],[i-.42,.25,.143],.041,h(`#a47150`));for(let n of[-1,1]){let r=n*(i*.5-.17);e.brick([r,t.h*.5,s],[.21,t.h-.35,.19],.055,h(`#c58c5d`)),e.egg([r+.001,t.h-.35,s+.117],[.077,.077,.033],f(`#ba9469`),9,5)}if(n%3==0)e.place(o.clone().multiply(u(0,0,s+.18))).press([[-1.1,2.74],[-.83,2.97],[.97,2.37],[1.12,2.02],[.95,2.12],[.79,2.08],[.66,2.25],[.5,2.21],[.4,2.37],[.23,2.32],[.1,2.49],[-.06,2.43],[-.18,2.59],[-.37,2.54],[-.5,2.69],[-.66,2.66],[-.78,2.81]],.058,f(`#cbb6a0`),f(O),!0),e.place(o),e.tube([[-.88,2.76,s+.235],[-1.28,2.86,s+.235],[-1.35,3.21,s+.235],[-1.02,3.35,s+.235],[-.83,3.06,s+.235]],.103,9,_(D),!0);else for(let t=0;t<3;t++){let n=-.82+t*.78,r=2.49+t%2*.28,i=s+.206;if(e.tube([[n-.06,r-.77,i],[n,r+.37,i]],.061,8,h(k)),t===1)e.brick([n,r+.38,i],[.55,.2,.21],.069,_(D)),e.brick([n+.24,r+.38,i],[.17,.204,.23],.036,f(`#caab90`));else{e.brick([n,r+.43,i],[.27,.17,.175],.048,f(O));for(let t=0;t<4;t++)e.brick([n-.11+t*.074,r+.6,i],[.035,.235,.09],.015,f(`#e4b883`))}}}function M(e,t,n){if(t.shape.kind!==`box`)return;let r=t.h,i=t.shape.w,a=t.shape.d,o=u(...t.pos,-t.turn);e.place(o);for(let t of[-1,1])for(let o of[-1,1])e.brick([t*(i/2-.28),r*.43,o*(a/2-.24)],[.47,r*.86,.49],.079,_(n%2?T:E));e.brick([0,r*.6,0],[i-.19,.43,a-.19],.08,h(`#9d684d`)),e.brick([0,r*.76,0],[i+.18,.38,a+.17],.072,h(k)),e.brick([0,.55,0],[i-.09,.27,a-.1],.055,h(`#966446`)),e.brick([0,r*.59,a*.44],[i-.17,.55,.19],.05,_(n%2?T:E));for(let t of[-.76,.76])e.brick([t,r*.6,a*.54],[1.08,.39,.085],.045,h(`#b48765`)),e.tube([[t-.172,r*.6,a*.6],[t-.1,r*.62,a*.64],[t+.11,r*.62,a*.64],[t+.17,r*.6,a*.6]],.038,8,f(`#705346`));let s=r*.76+.21;e.brick([.44,s+.053,.32],[1.56,.18,.98],.105,_(D));for(let t of[-.08,.71])e.brick([t,s+.26,.33],[.35,.49,.67],.09,_(D)),e.brick([t,s+.49,.33],[.32,.113,.8],.028,f(`#71767a`));e.tube([[-.17,s+.26,.28],[1.37,s+.26,.28]],.105,10,f(`#c39d80`)),e.tube([[1.33,s+.024,.09],[1.33,s+.55,.48]],.055,9,f(`#a77e65`));for(let[t,n]of[[s+.024,.09],[s+.55,.48]])e.egg([1.33,t,n],[.095,.096,.092],_(D),9,6);for(let t=0;t<4;t++)e.brick([-.92,s+.043+t*.077,-.36],[.69,.075,.49],.021,h(t%2?`#b67a53`:`#d7a575`))}function N(e,t,n,r){if(t.shape.kind!==`round`)return;let i=t.shape.r,a=t.h,o=u(...t.pos,-t.turn);e.place(o).lathe([[.01,0],[i*.88,0],[i,.087],[i,.195],[i*.94,.244],[i*.72,.275],[i*.72,a-.28],[i*.98,a-.237],[i,a-.159],[i,a-.067],[i*.9,a],[.31,a],[.284,a-.12],[.006,a-.125]],r?16:26,e=>e===5?_(n%2?T:D):h(e===11?A:e===9?`#edbb80`:`#c78f5b`));for(let t=0;t<4;t++){let n=t*w*.5;e.egg([Math.sin(n)*i*.66,a+.014,Math.cos(n)*i*.66],[.09,.021,.089],f(`#a28063`),8,4)}for(let t=0;t<4;t++){let r=.37+t*.18,a=Array.from({length:19},(e,t)=>{let n=t*2*w/18;return[i*.733*Math.sin(n),r,Math.cos(n)*i*.733]});e.tube(a,.028,5,h(n%2?`#dabc83`:`#cf9276`))}}function P(e,t){let r=new d(.63,t);for(let[n,i]of e.solids.entries())i.look===`wall`?j(r,i,n,t):i.look===`block`?M(r,i,n):N(r,i,n,t);for(let e=0;e<14;e++){let t=e/14*w*1.8+.13,n=24.5+e%2*.38,i=3.1+e%3;r.place(u(Math.sin(t)*n,0,-Math.cos(t)*n,-t)),r.brick([0,.35,0],[2.06,.63,.7],.093,h(A)),r.brick([1.03,i/2,.06],[.48,i,.43],.064,h(`#8b5a43`)),r.brick([-.19,i-.22,.12],[2.88,.23,.4],.053,h(`#bd8453`))}for(let e=0;e<(t?44:83);e++){let t=e*2.399,n=9.4+e*61%112*.096,i=Math.sin(t)*n,a=Math.cos(t)*n;if(r.place(u(i,0,a,t*.72)),e%10==0)r.brick([0,.092,0],[.58,.18,.37],.054,h(e%2?`#c7976a`:`#a56e4b`));else{let t=Array.from({length:6},(e,t)=>[Math.sin(t*.68)*(.042+t*.024),.027+t*.039,Math.cos(t*.68)*(.011+t*.02)]);r.tube(t,.026,5,e%3?h(`#e5b57b`):m(`#c29467`))}}let i=new n(r.done(),c(!0));return i.name=`woodworking racks, spools and bench vices`,{mesh:i,dispose(){i.geometry.dispose(),i.material.dispose()}}}var F=async({tier:t,spec:n,rest:r})=>{let o=new i,l=[],u=e=>(l.push(e),e),d=()=>{for(let e of l)e.dispose();o.clear()},f=t===`low`,c=a(t);c.catch(()=>{});try{let t=u(C(f));await r(.21);let i=u(P(n,f));await r(.47);let a=u(v(f));await r(.63);let l=await c,m=u(s(l,n,.46)),{pos:h,turn:g,w:_,d:y,h:b}=n.jail,x=p([{id:`jail`,look:`jail`,pos:h,turn:g,h:b,shape:{kind:`box`,w:_,d:y}}],()=>.9);return o.name=`Wood Shop`,o.add(t.floor,t.sky,i.mesh,a.root,m.root),{root:o,bytes:l.bytes,glow:.14,jailOpens:!0,light(){e.uKey.value.set(-.65,.62,.29).normalize(),e.uKeyColor.value.setRGB(1.34,1.06,.74),e.uFillUp.value.setRGB(.54,.62,.61),e.uFillDown.value.setRGB(.41,.24,.19),e.uFront.value.setRGB(.47,.42,.37),e.uRimColor.value.setRGB(1.22,.96,.62),e.uHazeColor.value.setRGB(.39,.32,.23),e.uHazeKey.value.setRGB(.86,.54,.27),e.uHaze.value.set(.01,23,.43),e.uSkyLow.value.set(`#f5d498`),e.uSkyHigh.value.set(`#627c77`),e.uShadeTint.value.setRGB(.92,.8,.79),e.uLightTint.value.setRGB(1.08,1,.91),e.uGrade.value.set(1.06,1.02,.23,1),e.uShadeInk.value.set(.13,.07,.075,0)},frame(e,t,n,r,i,o){x.frame(e,o),m.hideJail(x.gone[0]),m.frame(e,t,n,i),a.frame(t,i)},setTier(){},dispose:d}}catch(e){throw await c.catch(()=>{}),d(),e}};export{F as createWorld};

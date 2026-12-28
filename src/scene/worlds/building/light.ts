@@ -16,17 +16,22 @@ export const EVENING = /* glsl */ `
 ${NOISE}
 vec3 eveningAt(vec3 d) {
   float flat_ = max(length(d.xz), .12), h = d.y / flat_, a = atan(d.x, -d.z); float sun = max(dot(d, normalize(vec3(-.62, .20, -.76))), 0.);
-  vec3 c = mix(vec3(.98, .54, .28), vec3(.62, .32, .42), smoothstep(.0, .30, h)); c = mix(c, vec3(.24, .18, .46), smoothstep(.18, .75, h)); c = mix(c, vec3(.06, .09, .33), smoothstep(.7, 2.6, h));
+  vec3 c = mix(vec3(1., .682, .39), vec3(.307, .593, .79), smoothstep(.0, .30, h)); c = mix(c, vec3(.099, .356, .67), smoothstep(.18, .75, h)); c = mix(c, vec3(.06, .09, .33), smoothstep(.7, 2.6, h));
   c += vec3(1.0, .52, .18) * (pow(sun, 6.) * .26 + pow(sun, 40.) * .5); c = mix(c, vec3(1.9, 1.55, .98), smoothstep(.9945, .9955, sun));
-  #ifndef PLAIN
-  // Long flat clouds, lit from below, as if somebody had wiped them on with a wide brush.
-  vec2 q = vec2(a * 2.6 + h * .8 + uTime * .004, h * 9.); float cloud = siteNoise(q * vec2(1.3, 1.)) * .6 + siteNoise(q * vec2(4.1, 2.3) + 7.) * .4; c = mix(c, vec3(1.02, .52, .42), smoothstep(.50, .72, cloud) * smoothstep(.05, .22, h) * (1. - smoothstep(.75, 1.5, h)) * .75);
-  #endif
+  // A single, ragged cloud silhouette with the offset shadow of the cutout.
+  float cx=fract(a*2.546+.041)-.5;
+  float cy=h-.422-.059*sin(floor(a*2.546+.041)*1.76);
+  float arc=max(.177-2.6*cx*cx,max(.056-2.4*pow(abs(cx-.198),2.),.085-2.*pow(abs(cx+.191),2.)));
+  arc+=.005*sin(cx*84.);
+  float cloud=max(cy-arc,-.054-cy);
+  c=mix(c,vec3(.316,.309,.473),1.-smoothstep(.006,.01,cloud));
+  c=mix(c,vec3(1.17,.937,.716),1.-smoothstep(-.012,-.009,cloud));
+  c*=.957+.063*siteNoise(vec2(a*41.,h*87.));
   // Two rows of dunes with toy houses and cranes on them, cut out of the haze.
   for (int k = 0; k < 2; k++) {
     float n = k == 0 ? 52. : 34., x = (a / 6.2832 + .5) * n, id = floor(x), s = siteHash(vec2(id, float(k) * 9. + 2.)), hill = (k == 0 ? .12 : .035) + .05 * sin(a * (k == 0 ? 5. : 7.) + float(k) * 2.) + .02 * sin(a * 17.), at = fract(x) - .5;
     float house = step(abs(at), .36) * (s > .45 ? .05 + .13 * s : 0.), crane = s < .16 ? max(step(abs(at), .035) * .34, step(abs(at - .12), .40) * step(.30, h - hill + .02) * .345) : 0., high = hill + max(house, crane), in_ = 1. - smoothstep(high - .004, high + .004, h);
-    vec3 wall = mix(vec3(.42, .22, .34), vec3(.32, .17, .26), float(k)); wall *= .9 + .25 * s * step(hill, h); vec2 cell = vec2(x * 7., h * 42.); wall += vec3(.62, .40, .14) * step(.66, siteHash(floor(cell) + 3.)) * step(abs(fract(cell.x) - .5), .26) * step(abs(fract(cell.y) - .5), .28) * step(hill + .01, h) * (1. - smoothstep(.35, 1., fwidth(cell.y))) * .8;
+    vec3 wall = mix(vec3(.236, .281, .442), vec3(.175, .192, .313), float(k)); wall *= .9 + .25 * s * step(hill, h); vec2 cell = vec2(x * 7., h * 42.); wall += vec3(.62, .40, .14) * step(.66, siteHash(floor(cell) + 3.)) * step(abs(fract(cell.x) - .5), .26) * step(abs(fract(cell.y) - .5), .28) * step(hill + .01, h) * (1. - smoothstep(.35, 1., fwidth(cell.y))) * .8;
     c = mix(c, wall, in_);
   }
   return mix(c, vec3(.46, .27, .28), 1. - smoothstep(-.35, -.01, h));

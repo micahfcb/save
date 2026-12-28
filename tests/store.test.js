@@ -53,3 +53,27 @@ test('import rejects text that is not a backup', () => {
   assert.deepEqual(store.importText('{"count":5}'), { count: 5 });
   assert.deepEqual(store.load(), { count: 5 });
 });
+
+test('a rejected update keeps the latest progress for this session until saving works again', () => {
+  const storage = fakeStorage();
+  const store = createStore({ won: 0 }, { storage });
+  assert.equal(store.save({ won: 56 }), true);
+  const write = storage.setItem;
+  storage.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+  assert.equal(store.save({ won: 57 }), false);
+  assert.equal(store.load().won, 57);
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).won, 56);
+  storage.setItem = write;
+  assert.equal(store.save(store.load()), true);
+  assert.equal(createStore({ won: 0 }, { storage }).load().won, 57);
+  storage.removeItem(STORAGE_KEY);
+  assert.equal(store.load().won, 0);
+});
+
+test('missing browser storage reports session-only saves', () => {
+  const store = createStore({ won: 0 }, { storage: null });
+  assert.equal(store.save({ won: 3 }), false);
+  assert.equal(store.load().won, 3);
+  store.clear();
+  assert.equal(store.load().won, 0);
+});

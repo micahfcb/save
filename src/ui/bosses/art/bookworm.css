@@ -1,0 +1,11 @@
+.p-bookworm .bookworm-tome {position:absolute;width:26%;left:57%;top:37%;--fly:0%}
+.p-bookworm .bookworm-b0 {top:15%;--fly:-70%}
+.p-bookworm .bookworm-b2 {top:59%;--fly:70%}
+@media(prefers-reduced-motion:no-preference){
+ .p-bookworm .bookworm-tome {top:37%;animation:bookworm-fan var(--t) ease-out infinite}
+ @keyframes bookworm-fan{
+   0%,11%{transform:translateX(-100%) scale(.25);opacity:0}
+   16%{opacity:1}
+   49%,100%{transform:translate(46%,var(--fly)) rotate(315deg);opacity:0}
+ }
+}

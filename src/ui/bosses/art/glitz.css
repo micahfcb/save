@@ -1,0 +1,10 @@
+/* Madame Glitz. All sizes are shares of the sign. Every rule begins with .s-glitz-, .p-glitz or .glitz-, and every @keyframes with glitz-. Nothing blinks: the stars grow once, one after the other. */
+.s-glitz-light .spot { width: 92%; height: 92%; left: 4%; top: 20%; } .s-glitz-light .her { width: 50%; height: 50%; left: 25%; top: 14%; z-index: 2; transform-origin: 50% 100%; animation: glitz-dance 2.4s ease-in-out infinite; }
+.s-glitz-light .st { width: 24%; height: 24%; z-index: 3; animation: glitz-on 3.6s ease-out infinite; } .s-glitz-light .st0 { left: 0; top: 44%; } .s-glitz-light .st1 { left: 10%; top: 70%; animation-delay: .35s; } .s-glitz-light .st2 { left: 38%; top: 80%; animation-delay: .7s; } .s-glitz-light .st3 { left: 66%; top: 70%; animation-delay: 1.05s; } .s-glitz-light .st4 { left: 76%; top: 44%; animation-delay: 1.4s; }
+@keyframes glitz-dance { 0%, 100% { transform: rotate(-9deg); } 25% { transform: translateY(-9%); } 50% { transform: rotate(9deg); } 75% { transform: translateY(-9%); } }
+@keyframes glitz-on { 0% { transform: scale(.2); opacity: 0; } 12% { transform: scale(1.3); opacity: 1; } 20%, 58% { transform: none; opacity: 1; } 72%, 100% { transform: scale(.2); opacity: 0; } }
+/* Her power. */
+.p-glitz { --hit: 1s; } .p-glitz .me { width: 44%; left: 28%; top: 28%; z-index: 3; } .p-glitz .bad { width: 25%; } .p-glitz .b0 { left: 2%; top: 14%; } .p-glitz .b1 { left: 73%; top: 14%; } .p-glitz .b2 { left: 72%; top: 66%; }
+.p-glitz .ring { width: 44%; left: 28%; top: 28%; z-index: 2; animation: glitz-ring var(--t) ease-out infinite; }
+@keyframes glitz-ring { 0%, 14% { transform: scale(.5); opacity: 0; } 20% { opacity: 1; } 46% { transform: scale(2.2) rotate(70deg); opacity: 1; } 56%, 100% { transform: scale(2.5) rotate(90deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :is([class*="s-glitz-"]) img { animation: none; } }

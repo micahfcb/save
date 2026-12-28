@@ -30,14 +30,18 @@ test("the stick: dead zone, full strength, and a base that follows", () => {
 });
 
 /** A page with just enough of a page: events, and pieces that know their job. */
-function page() {
+function page(inset = 0) {
   const heard = new Map<string, ((e: unknown) => void)[]>(), keys = new Map<string, ((e: unknown) => void)[]>();
   const on = (m: typeof heard) => (t: string, f: (e: unknown) => void) => m.set(t, [...(m.get(t) ?? []), f]);
   Object.assign(globalThis, { addEventListener: on(keys), removeEventListener() {} });
   let pads: unknown[] = [];
   Object.defineProperty(globalThis, "navigator", { value: { getGamepads: () => pads }, configurable: true });
   let paused = 0;
-  const area = { addEventListener: on(heard), removeEventListener() {}, setPointerCapture() {}, releasePointerCapture() {} };
+  const area = {
+    querySelector: () => inset ? { offsetWidth: 164, getBoundingClientRect: () => ({
+      left: 1280 - 41.75 * 7 - inset, top: 800 - 29 * 7, width: 23.5 * 7, height: 23.5 * 7,
+    }) } : null,
+    addEventListener: on(heard), removeEventListener() {}, setPointerCapture() {}, releasePointerCapture() {} };
   const c = createControls({ area: area as unknown as HTMLElement, unit: () => 7, toStage: (x, y) => [x, y], size: () => ({ w: 1280, h: 800 }), onPause: () => { paused++; } } as Host);
   c.live = true;
   const target = (job?: string) => ({ closest: () => (job ? { getAttribute: () => job } : null) });
@@ -64,8 +68,8 @@ test("a finger that starts on the stick never presses a button, wherever it goes
 });
 test("a thumb beside the two large buttons hits the nearer one, and the top edge is no stick", () => {
   const near = (x: number, y: number) => { const { c, send } = page(); send("pointerdown", 1, x, y); const i = c.read(0); return i.action ? "attack" : i.grab ? "grab" : i.swap ? "switch" : "none"; };
-  assert.equal(near(1270, 790), "attack"); assert.equal(near(1240, 740), "attack"); assert.equal(near(1000, 560), "grab"); assert.equal(near(1000, 460), "grab"); assert.equal(near(1100, 300), "none");
-  assert.equal(near(935, 630), "switch"); assert.equal(near(850, 560), "none", "far from the switch a thumb must not switch heroes");
+  assert.equal(near(1270, 790), "attack"); assert.equal(near(1240, 740), "attack"); assert.equal(near(1070, 679), "attack"); assert.equal(near(1163, 536), "grab"); assert.equal(near(1100, 300), "none");
+  assert.equal(near(902, 630), "switch"); assert.equal(near(850, 560), "none", "far from the switch a thumb must not switch heroes");
   const { c, send } = page();
   send("pointerdown", 2, 200, 40); assert.equal(c.stick.on, false);
 });
@@ -162,4 +166,35 @@ test("a direction key that is still held works again after a pause, and a held b
   const { c, key } = page(); c.live = false; c.release(); c.live = true;
   for (const code of ["ArrowUp", "Space"]) key("keydown", code, true);
   const i = c.read(0); assert.ok(i.move[1] === 1 && !i.action);
+});
+
+test("near misses follow the landscape controls away from a notch", () => {
+  const { c, send } = page(42);
+  send("pointerdown", 1, 960, 700);
+  const first = c.read(0);
+  assert.equal(first.swap, false);
+  assert.equal(first.action, true);
+  send("pointerup", 1, 960, 700);
+  c.read(0);
+  send("pointerdown", 2, 800, 700);
+  assert.equal(c.read(0).swap, true);
+});
+
+test("the right thumb can pivot between Attack and Grab without switching heroes or releasing the stick", () => {
+  // Sample either side of the gap between the two discs, including a notch offset.
+  for (const inset of [0, 42]) {
+    const { c, send } = page(inset);
+    send("pointerdown", 1, 180, 590);
+    send("pointermove", 1, 180, 320);
+    for (const fraction of [.49, .55, .55, .49]) {
+      const x = 1280 - inset - 7 * (30 - fraction * 13.25);
+      const y = 800 - 7 * (17.25 + fraction * 20.5);
+      send("pointerdown", 2, x, y);
+      const press = c.read(0);
+      assert.deepEqual([press.action, press.grab, press.swap], [fraction < .5, fraction > .5, false]);
+      assert.ok(press.move[1] > .99);
+      send("pointerup", 2, x, y);
+      c.read(0);
+    }
+  }
 });

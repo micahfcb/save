@@ -1,0 +1,82 @@
+import{B as e,Bt as t,Gt as n,H as r,J as i,Kt as a,Yt as o,et as s,ot as c}from"./scene-0nP_afjM.js";import{n as l,t as u}from"./arena-C-jo7qYv.js";import{t as d}from"./panorama-D54lWBAq.js";var f=`#eacb9e`,p=`#f2dab0`,m=`#d7b482`,h=`#ab7e59`,g=`#755843`,_=`#536b75`,v=`#344b60`,y=`#b76760`,b=`#a34a53`,x=`#694453`,{sin:S,cos:C,PI:w}=Math,T=(e,t,n,r)=>new a(new i(e.map(e=>new o(...e))),n,t,r);function E(e,n,r,i=.021){let a=new t;for(let[t,[n,r]]of e.entries())t===0?a.moveTo(n,r):a.lineTo(n,r);return a.closePath(),new c(a,{depth:n,curveSegments:1,bevelEnabled:!r&&i>0,bevelThickness:i,bevelSize:i,bevelSegments:r?1:2})}var D=`
+  float px=max(.016,length(fwidth(p))*.31);
+  vec2 weave=vec2(p.x*.848-p.y*.53,p.x*.53+p.y*.848);
+  float wash=noise2d(p*.178)*.54+.46*noise2d(p*.448+.36);
+  float pulp=noise2d(weave*vec2(14.2,3.7));
+  float lint=noise2d(weave*vec2(6.2,16.8));
+  float close=1. - smoothstep(.022,.108,px);
+  vec3 c=mix(vec3(.187,.117,.085),vec3(.296,.206,.139),wash*.81+.11);
+  float lamp=exp(-pow((p.x+8.2)/14.6,2.)-pow((p.y+5.1)/12.3,2.));
+  c+=vec3(.065,.041,.023)*lamp;
+  c*=.940+close*(.103*pulp+.060*lint);
+  float outer=smoothstep(9.9,15.4,r);
+
+  // The paper overlaps like a cut-and-paste print. Only the outer scraps show hard seams.
+  float chop=noise2d(vec2(weave.x*1.238,.19))*.44+noise2d(vec2(weave.x*3.87,2.07))*.12;
+  float rip=weave.y-9.1-.532*sin(weave.x*.61)-chop;
+  float edge=1. - smoothstep(.029,.139+px*.31,abs(rip));
+  float cover=smoothstep(.038,.164,rip)*outer;
+  vec3 bluePaper=mix(vec3(.109,.171,.202),vec3(.202,.272,.279),wash);
+  c=mix(c,bluePaper,cover*.91);
+  c=mix(c,vec3(.407,.332,.235),edge*outer*.54);
+  float leftTear=abs(p.x)-11.4-.382*cos(p.y*.65)-noise2d(p*.67)*.23;
+  float left=outer*smoothstep(.023,.183,leftTear)*smoothstep(1.38,3.8,p.y);
+  vec3 warmPaper=mix(vec3(.367,.237,.179),vec3(.451,.327,.221),wash);
+  c=mix(c,warmPaper,left*.62);
+
+  // Cancellation rings and streaks survive in the pulp as broken, faded impressions.
+  vec2 q=vec2((abs(p.x)-15.6)*.995,(p.y+2.75)*.924);
+  float d=length(q);
+  float arcs=min(abs(d-1.94),abs(d-2.24));
+  float scruff=noise2d(p*3.32+.85);
+  float mark=(1. - smoothstep(.037,.123+px*.22,arcs))*smoothstep(.31,.53,scruff)*(1. - smoothstep(2.7,3.4,d));
+  float wave=.040+.161*sin(p.x*2.32+q.y*.39);
+  float streak=(1. - smoothstep(.019,.089+px*.24,abs(fract((q.y+wave)*1.693+.50)-.50)));
+  streak*=smoothstep(.55,.88,q.x)*(1. - smoothstep(2.79,3.29,q.x))*(1. - smoothstep(.80,1.08,abs(q.y)));
+  c=mix(c,vec3(.095,.101,.127),outer*(mark*.69+streak*.43));
+
+  float band=1. - smoothstep(.312,.407,abs(r-21.65));
+  float a=atan(p.x,p.y);
+  float segment=sin(a*57.+r*3.95);
+  vec3 air=mix(vec3(.087,.175,.226),vec3(.421,.139,.130),smoothstep(-.11,.14,segment));
+  c=mix(c,air,band*.92);
+  float liner=1. - smoothstep(.045,.121+px*.42,abs(r-21.17));
+  c=mix(c,vec3(.546,.419,.289),liner*.66);
+  float frame=smoothstep(22.14,22.70,r);
+  c=mix(c,vec3(.139,.101,.097)+vec3(.174,.109,.074)*wash,frame);
+`,O=`
+  float a=uv.x,h=uv.y;
+  float lamp=exp(-pow(sin((a+.89)*.5)*5.7,2.)-pow((h-.288)*4.61,2.));
+  float shade=exp(-pow(sin((a-.96)*.5)*4.37,2.)-pow((h-.335)*4.58,2.));
+  vec3 c=mix(vec3(.258,.284,.274),vec3(.149,.172,.234),smoothstep(.043,.83,h));
+  c+=vec3(.277,.194,.107)*lamp + vec3(.060,.113,.119)*shade;
+  float grain=noise2d(vec2(a*34.6,h*106.));
+  float fibers=noise2d(vec2(a*91.9,h*83.3));
+  float high=.302+.078*sin(a*3.34-.45)+.059*cos(a*5.61+.36)+.023*sin(a*11.15);
+  float torn=.125+.045*sin(a*4.40+.77)+.036*sin(a*6.80-.57)+.016*cos(a*15.3);
+  float lower=.047+.037*cos(a*4.07-.45)+.028*sin(a*9.34+.15)+.011*cos(a*17.7);
+  high+=.031*(grain-.50);
+  torn+=.025*(grain-.50);
+  vec3 kraft=mix(vec3(.318,.232,.163),vec3(.524,.397,.254),grain*.54+.17*lamp);
+  vec3 printed=mix(vec3(.173,.216,.237),vec3(.295,.330,.327),grain*.51+.16*shade);
+  vec3 back=mix(vec3(.206,.126,.128),vec3(.369,.233,.178),grain*.59+.16*lamp);
+  c=mix(c,kraft,1. - smoothstep(high-.006,high+.015,h));
+  c=mix(c,printed,1. - smoothstep(torn-.006,torn+.015,h));
+  c=mix(c,back,1. - smoothstep(lower-.006,lower+.017,h));
+  float welt=(1. - smoothstep(.001,.013,abs(h-high+.009)))*.45;
+  c=mix(c,vec3(.642,.512,.351),welt);
+  vec2 ab=vec2(a*2.21,h*2.99),tile=fract(ab+.5)-.5;
+  float envelope=abs(tile.y+.42*abs(tile.x));
+  float fold=(1. - smoothstep(.009,.029,envelope))*(1. - smoothstep(.334,.457,abs(tile.x)));
+  c=mix(c,vec3(.585,.454,.317),fold*(1. - smoothstep(high-.028,high+.026,h))*.16);
+  vec2 seal=vec2((fract(a*.41+.29)-.50)*1.19,h-.312);
+  float rr=length(seal);
+  float ring=1. - smoothstep(.002,.0085,min(abs(rr-.109),abs(rr-.135)));
+  float bars=1. - smoothstep(.003,.008,abs(fract((seal.y+.022*sin(44.*seal.x))*33.)-.50)/33.);
+  bars*=smoothstep(.040,.077,seal.x)*(1. - smoothstep(.199,.25,seal.x))*(1. - smoothstep(.043,.063,abs(seal.y)));
+  float printedMark=(ring*.60+bars*.38)*smoothstep(.29,.69,grain);
+  c=mix(c,vec3(.129,.116,.158),printedMark*.54);
+  float ink=max(0.,pow(noise2d(vec2(a*4.2,h*32.7)),3.1)-.28);
+  c=mix(c,vec3(.136,.111,.157),ink*.93);
+  c*=.944+.115*fibers;
+`,k=u({name:`Post Office`,landscape:()=>d(`Post Office`,D,O),furniture:function(e,i){let a=[],o=new r(1,1,1),u=new s(1,1,1,i?12:20),d=function(e){return E([[-1.72,.23],[-1.68,1.89],[-1.71,3.83],[-1.56,3.98],[-1.31,4.18],[-1.21,4.13],[-1.14,4.24],[-.79,4.21],[-.63,4.29],[-.27,4.22],[-.14,4.31],[.27,4.2],[.47,4.27],[.7,4.19],[.82,4.23],[1.14,4.12],[1.22,4.18],[1.657,3.98],[1.725,3.7],[1.73,.306],[1.349,.184],[.96,.239],[.46,.16],[.1,.221],[-.228,.177],[-.518,.225],[-.794,.176],[-1.122,.241]],.541,e,.039)}(i),D=function(e){let n=new t;n.moveTo(-.3875,-.466);let r=-.3875,i=-.466;for(let[e,t,a,o,s]of[[.775,0,0,1,4],[0,.932,-1,0,5],[-.775,0,0,-1,4],[0,-.932,1,0,5]]){for(let c=0;c<s;c++){let l=(c+.25)/s,u=(c+.5)/s,d=(c+.75)/s;n.lineTo(r+e*l,i+t*l),n.quadraticCurveTo(r+e*u+a*.059,i+t*u+o*.059,r+e*d,i+t*d)}r+=e,i+=t,n.lineTo(r,i)}return n.closePath(),new c(n,{depth:.046,curveSegments:e?1:4,bevelEnabled:!1})}(i),O=E([[-1.479,0],[1.454,0],[.618,-.549],[.078,-.939],[-.081,-.962],[-.223,-.932]],.04,i,.007),k=E([[0,0],[.398,.139],[.419,.433],[.227,.257]],.022,i,.003),A=new s(1,1,1,i?11:18);for(let[t,r]of e.solids.entries()){let e=(e,n,r,i,o,s=0)=>a.push({shape:e,at:n,size:r,color:i,turn:o,bone:t,glow:s}),c=(t,n,r,a=15)=>e(T(t,n,i?Math.ceil(a*.38):a,i?3:5),[0,0,0],1,r);if(r.shape.kind===`round`){let{r:n}=r.shape;e(u,[0,.121,0],[n,.214,n],g),e(u,[0,.783,0],[n*.895,1.201,n*.895],t%2?h:m),e(u,[0,1.397,0],[n,.171,n],t%2?x:_),e(u,[0,1.481,0],[n*.929,.05,n*.929],m),e(u,[0,1.51,0],[n*.388,.026,n*.388],b),e(u,[0,1.525,0],[n*.232,.025,n*.232],g);let a=i?5:16,c=new s(n*.902,n*.907,.031,i?10:23,1,!0);for(let t=0;t<a;t++)e(c,[0,.267+.987*t/(a-1),0],1,t%3?h:p,[.009*C(t),0,0]);for(let[t,r]of[.39,2.43,4.42].entries())e(o,[n*.607*S(r),1.516,n*.607*C(r)],[.049,.028,.278],t%2?_:x,[0,r,0])}else if(r.look===`wall`){e(d,[0,.007,-.304],1,t%2?g:x),e(o,[0,.176,0],[3.56,.346,.888],g),e(d,[.011,.128,.192],[.906,.888,.176],t%2?m:h,[0,0,t%2?.041:-.043]),e(o,[0,2.338,.33],[2.968,2.562,.132],t%2?p:f,[0,0,t%2?-.071:.067]);let r=t%2?-.071:.067;e(O,[.008,3.557,.421],1,t%2?f:m,[0,0,r]),e(k,[1.105,3.361,.477],[1,1,1],p,[.248,.08,-.694]),e(A,[.109,2.612,.476],[.187,.048,.172],b,[w/2,0,.061]),e(A,[.104,2.621,.511],[.119,.041,.112],y,[w/2,0,.068]),e(A,[.092,2.629,.54],[.061,.026,.065],x,[w/2,0,.064]);let a=[-.897,2.315,.442],s=new n(.367,.021,i?3:5,i?12:27,w*1.86);e(s,a,1,v,[0,0,.37+r]),e(s,[a[0]+.013,a[1]-.006,a[2]+.009],.742,_,[0,0,.53+r]);for(let[e,t]of[2.172,2.279,2.384].entries())c([[-.588,t,.447],[-.433,t+.057,.453],[-.282,t+.031,.453],[-.121,t-.027,.45],[.018,t+.011,.459]],.022,e===0?_:v,10);let l=t%3!=1;e(D,[.88,3.128,.484],[1.071,1.118,1],l?y:`#678c88`,[0,.04,-.158+r]),e(o,[.89,3.132,.539],[.645,.748,.051],l?b:_,[0,.04,-.158+r]),e(k,[.814,3.011,.579],[.549,.592,.371],p,[0,0,.951]),e(k,[.995,3.023,.575],[.527,.489,.364],m,[0,0,1.413]);for(let[t,[n,i]]of[[-.46,.472],[-.36,.603],[-.21,.431]].entries())e(o,[n,1.786-t*.136,.448],[i,.026,.029],t%2?_:v,[0,0,r+.028*C(t)]);for(let n of[-1,1])e(k,[n*1.452,.768,.328],[.624,.803,.773],t%2?p:y,[0,0,n*1.16]),e(o,[n*1.068,.622,.338],[.536,.114,.073],n>0?_:y,[0,0,-.24*n])}else{let{w:n,d:i}=r.shape;e(o,[0,.205,0],[n,.398,i],g),e(o,[0,.665,-.017],[n*.959,.555,i*.956],h,[0,.03,0]),e(o,[.075,1.188,.012],[n*.868,.477,i*.917],t%2?m:f,[0,-.064,0]),e(o,[-.093,1.667,-.035],[n*.815,.423,i*.781],m,[0,.079,0]),e(o,[.03,2.096,.04],[n*.732,.366,i*.773],h,[0,-.055,0]),e(o,[-.06,2.47,-.008],[n*.699,.363,i*.693],t%2?_:y,[0,.066,0]),e(o,[-.077,2.785,-.046],[n*.602,.241,i*.633],f,[0,-.1,0]);for(let[t,r]of[.572,.741,1.156,1.28,1.628,1.738,2.096,2.463].entries()){let a=Math.max(.59,.963-.03*t);e(o,[0,r,i*.471*a],[n*.846-.079*t,.021,.031],t%2?m:g,[0,0,.021*C(t)])}let a=[[-.36,.492,.923],[-.337,1.142,.903],[-.335,1.805,.807],[-.324,2.462,.722],[-.305,2.929,.532],[-.283,2.944,-.65],[-.267,2.6,-.752],[-.264,1.969,-.87],[-.25,.523,-.941]];c(a,.04,x,30),c(a.map(([e,t,n])=>[e+.687,t-.008,n+.016]),.037,g,29),e(D,[.469,1.775,.807],.565,f,[.119,.09,-.213]),e(A,[.487,1.744,.857],[.119,.053,.099],b,[w/2,0,-.213])}}return l(e,a,.45,.22)},glow:.091,light(){e.uKey.value.set(-.48,.731,.48).normalize(),e.uKeyColor.value.setRGB(1.187,1.064,.878),e.uFillUp.value.setRGB(.442,.459,.545),e.uFillDown.value.setRGB(.28,.246,.243),e.uFront.value.setRGB(.358,.359,.342),e.uRimColor.value.setRGB(1.21,1.04,.84),e.uHazeColor.value.setRGB(.426,.361,.35),e.uHazeKey.value.setRGB(.617,.479,.367),e.uHaze.value.set(.0041,26,.4),e.uSkyLow.value.setRGB(.43,.34,.29),e.uSkyHigh.value.setRGB(.24,.25,.33),e.uShadeTint.value.setRGB(.986,.979,1.041),e.uLightTint.value.setRGB(1.063,1.02,.943),e.uGrade.value.set(1.072,1.045,.158,1),e.uShadeInk.value.set(.065,.044,.06,.096)}});export{k as createWorld};

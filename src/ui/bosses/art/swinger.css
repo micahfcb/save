@@ -12,10 +12,12 @@
 @keyframes swinger-point { 0%, 100% { transform: none; } 50% { transform: translateY(-26%); } }
 
 /* The film: a push from behind, higher; one more, and he flies right round the bar and hangs there upside down. */
-.lesson .for-swinger { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: linear-gradient(#9cc6e2, #f6e3b8 62%, #3f7f8b 62.5%, #2f6878); }
+/* Leave the approach to either mat visible as his tire passes under the film. */
+.hud .lesson[data-kind="own"]:has(.for-swinger) { --w: calc(var(--u) * 34); }
+.lesson .for-swinger { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: linear-gradient(#9abdbc, #fce6b6 62%, #296665 62.5%, #20464f); }
 .lesson .for-swinger i { position: absolute; }
 .lesson .for-swinger .floor { left: 20%; top: 78%; width: 56%; height: 16%; border-radius: 50%; background: #e6c766; opacity: .75; }
-.lesson .for-swinger .bar { left: 5%; top: 15%; width: 90%; height: 5%; border-radius: 9em; background: repeating-linear-gradient(90deg, #e39a17 0 14%, #f3e9d2 14% 20%); }
+.lesson .for-swinger .bar { left: 5%; top: 15%; width: 90%; height: 5%; border-radius: 9em; background: repeating-linear-gradient(90deg, #794524 0 14%, #eca94a 14% 20%); }
 .lesson .for-swinger .leg { left: 6%; top: 17%; width: 2.4%; height: 74%; border-radius: 9em; background: #e39a17; rotate: 5deg; } .lesson .for-swinger .leg.two { left: 91%; rotate: -5deg; }
 .lesson .for-swinger .king { width: 35%; height: 70%; left: 29%; top: 17%; transform-origin: 50% 0; transform: rotate(-32deg); }
 .lesson .for-swinger .place { width: 17%; height: 34%; left: 72%; top: 66%; } .lesson .for-swinger .me { width: 16%; height: 32%; left: 72.5%; top: 46%; }

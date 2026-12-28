@@ -1,0 +1,1 @@
+import{n}from"./reactive-DSODc9ZT.js";import{t}from"./config-P_VOflb_.js";var{world:e,boss:r}=n(t);export{r as boss,e as world};

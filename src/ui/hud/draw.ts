@@ -51,8 +51,8 @@ export function captionSpot(x: number, half: number, b: Box | null, min: number,
 
 /** An arrow never lies on the buttons: to their left, and to the left of the switch when it is as low as that. `r`: its half, in units. */
 export function offButtons(x: number, y: number, r: number, w: number, h: number, u: number): [number, number] {
-  const low = y > h - (23 + r) * u, side = w - ((low ? 56 : 45) + r) * u;
-  return y < h - (47 + r) * u || x < side ? [x, y] : [side, y];
+  const low = y > h - (23 + r) * u, side = w - ((low ? 62 : 43) + r) * u;
+  return y < h - (49 + r) * u || x < side ? [x, y] : [side, y];
 }
 
 /** Where the film of the goalie hangs on an upright screen: below his goal, or else below the hero, and above the buttons. The last place is just above the words. It stays where it is as long as it hides neither of them. Null: no room. */
@@ -92,7 +92,7 @@ export function signSpot(p: { x: number; y: number }, gap: number, keep: Box[], 
     return [{ ...span(0, 12), top: y - 6 * u, bottom: y + 6 * u }, { ...span(11, 28), top: y - 9 * u, bottom: y + 9 * u }];
   };
   // The row of the heroes and of the boss, and the corner of the buttons, stay free too.
-  const walls: Box[] = [{ left: -1e5, right: 1e5, top: -1e5, bottom: (15 + row) * u }, { left: -1e5, right: 2 * u, top: -1e5, bottom: 1e5 }, { left: w - 2 * u, right: 1e5, top: -1e5, bottom: 1e5 }, { left: -1e5, right: 1e5, top: h - 2 * u, bottom: 1e5 }, { left: w - 45 * u, right: 1e5, top: h - 48 * u, bottom: 1e5 }, { left: w - 57 * u, right: 1e5, top: h - 24 * u, bottom: 1e5 }];
+  const walls: Box[] = [{ left: -1e5, right: 1e5, top: -1e5, bottom: (15 + row) * u }, { left: -1e5, right: 2 * u, top: -1e5, bottom: 1e5 }, { left: w - 2 * u, right: 1e5, top: -1e5, bottom: 1e5 }, { left: -1e5, right: 1e5, top: h - 2 * u, bottom: 1e5 }, { left: w - 45 * u, right: 1e5, top: h - 50 * u, bottom: 1e5 }, { left: w - 63 * u, right: 1e5, top: h - 24 * u, bottom: 1e5 }];
   const side: Spot["mode"][] = from <= p.x ? ["right", "left"] : ["left", "right"], order: Spot["mode"][] = [...(last ? [last] : []), "up", ...side];
   for (const mode of order) {
     const x = p.x + (mode === "right" ? gap : mode === "left" ? -gap : 0), y = mode === "up" ? p.y - gap : p.y;

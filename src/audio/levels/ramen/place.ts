@@ -35,6 +35,17 @@ export const world: WorldSound = {
   air(d) { d.bed("noodlebar", 1); },
   tell(d, e, s) {
     if (inCrowd(e, s)) return true;
+    if (e.type === "boss" && !s.boss) { // the pot in the middle
+      const say = (name: string, more = {}) => d.say(name, "action", { from: e.pos, ...more });
+      if (e.what === "order") { say("bubblepot", { gain: 1.6 }); d.notes("bowlchime", [76, 81], 0.14, { gain: 0.6, delay: 0.1 }); }
+      else if (e.what === "pick") say("food.flies");
+      else if (e.what === "drop") { if (d.seldom("food.lands", 0.07)) say("food.lands"); }
+      else if (e.what === "yum") { d.say("soup.gulps", "reward", { from: e.pos }); d.notes("bowlchime", [76, 79, 84], 0.07, { gain: 0.9, delay: 0.2 }); }
+      else if (e.what === "yuck") say("soup.burps");
+      else if (e.what === "noodles") d.say("noodles.shoot", "reward", { from: e.pos });
+      else if (e.what === "steal") say("food.stolen");
+      return true;
+    }
     if (e.type !== "bounce") return false;
     d.say("awn.bounce", "reward", { from: e.pos }); d.notes("bowlchime", [72, 76, 83], 0.05, { gain: 0.8 }); return true;
   },

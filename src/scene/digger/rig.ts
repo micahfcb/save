@@ -30,7 +30,7 @@ export function createRig(own: DiggerUniforms) {
   const set = (bone: number, from: Matrix4 | null, x: number, y: number, z: number, a: number, b: number, c: number, s: Vector3 = one) => { m.compose(at.set(x, y, z), q.setFromEuler(e.set(a, b, c)), s); if (from) bones[bone].copy(from).multiply(m); else bones[bone].copy(m); };
   return function pose(o: Pose): void {
     const wide = 1 / Math.sqrt(o.tall), body = bones[BONE.body]; set(BONE.body, null, 0, MIDDLE + o.up - (1 - o.tall) * HALF[1], 0, o.lean, o.turn, o.tip, size.set(wide, o.tall, wide));
-    for (const i of [0, 1]) { const s = i ? -1 : 1; set(i ? BONE.trackR : BONE.trackL, null, s * 0.62, o.up + o.lift[i], 0, o.kick[i], 0, 0); set(i ? BONE.browR : BONE.browL, body, 0.29 * s, 0.50 + o.brows[i], 0.70, 0, 0.22 * s, o.frown[i] * s - 0.05 * s); }
+    for (const i of [0, 1]) { const s = i ? -1 : 1; set(i ? BONE.trackR : BONE.trackL, null, s * 0.62, o.up + o.lift[i], 0, o.kick[i], 0, 0); set(i ? BONE.browR : BONE.browL, body, 0.29 * s, 0.486 + o.brows[i], 0.831, 0, 0.22 * s, o.frown[i] * s - 0.05 * s); }
     set(BONE.boom, body, ARM.at[0], ARM.at[1], ARM.at[2], o.arm[0], 0, 0); m.makeRotationZ(-o.out); bones[BONE.boom].multiply(m); set(BONE.stick, bones[BONE.boom], 0, ARM.boom, 0, o.arm[1], 0, 0); set(BONE.bucket, bones[BONE.stick], 0, ARM.stick, 0, o.arm[2], 0, 0);
     const lean = o.wobble; set(BONE.hatA, body, 0, HALF[1] + HAT - 0.38, 0, lean, 0, lean * 0.7, size.setScalar(Math.max(1e-3, o.hats[0]))); set(BONE.hatB, bones[BONE.hatA], 0.05, 0.34, 0, lean * 1.6, 0.5, 0.10 + lean, size.setScalar(Math.max(1e-3, o.hats[1])));
     set(BONE.cape, body, 0, 0.34, -0.60, 0.10 + 0.22 * o.swing, 0, 0);

@@ -1,0 +1,30 @@
+import{B as e,H as a,Wt as i,et as r}from"./scene-0nP_afjM.js";import{n,t}from"./arena-C-jo7qYv.js";import{t as o}from"./panorama-D54lWBAq.js";var s=`
+  vec2 q=vec2(p.x+p.y,p.y-p.x)*.32;
+  vec2 tile=floor(q);
+  float square=mod(tile.x+tile.y,2.);
+  vec2 d=abs(fract(q)-.5);
+  float edge=smoothstep(.482,.498,max(d.x,d.y));
+  float rug=length(vec2(p.x*.94,p.y*1.18));
+  float gloss=pow(max(0.,cos(p.x*.78+.13*p.y)),28.);
+  vec3 c=mix(vec3(.027,.039,.097),vec3(.438,.577,.45),square);
+  c=mix(c,vec3(.069,.17,.183)+square*.034,1.-smoothstep(11.3,11.51,rug));
+  c*=1.-.22*edge;
+  c+=vec3(.68,.103,.132)*(1.-smoothstep(.17,.23,abs(rug-11.5)));
+  c+=vec3(.92,.87,.56)*(1.-smoothstep(.04,.075,abs(rug-11.1)));
+  c+=gloss*vec3(.028,.018,.047);
+  c*=.97-.57*smoothstep(14.,26.,r);
+`,c=`
+  vec3 c=mix(vec3(.75,.185,.233),vec3(.03,.091,.185),smoothstep(-.23,.39,uv.y));
+  vec2 strip=vec2(uv.x*8.91268,uv.y);
+  float x=floor(strip.x),h=hash2d(vec2(x,.213))*.246;
+  float lamp=hash2d(floor(strip*vec2(4.,38.)));
+  vec2 hole=abs(fract(strip*vec2(4.,38.))-.5);
+  float lit=step(.61,lamp)*step(max(hole.x,hole.y),.249);
+  c=mix(c,vec3(.045,.029,.103)+lit*vec3(.8,.423,.15),1.-smoothstep(h-.11,h-.106,uv.y));
+  float pane=abs(fract(strip.x*.5)-.5);
+  c=mix(c,vec3(.042,.026,.084),smoothstep(.464,.484,pane));
+  float beam=abs(uv.y-.211);
+  c=mix(c,vec3(.291,.023,.036),1.-smoothstep(.036,.039,beam));
+  c+=vec3(.83,.41,.19)*(1.-smoothstep(.002,.009,abs(beam-.021)));
+  c+=vec3(.24,.082,.07)*exp(-beam*19.);
+`,l=t({name:`Shake Bar`,landscape:()=>o(`Shake Bar`,s,c),furniture:function(e,t){let o=[],s=new a,c=new r(1,1,1,t?14:20),l=new i(1,t?8:13,t?6:9),u=`#bbcee1`,d=`#516687`,f=`#1a203e`,p=`#d52342`,m=`#fff5d3`,h=`#3ceed7`;for(let[a,i]of e.solids.entries()){let e=(e,i,r,n,t,c,l,u=0)=>o.push({bone:a,shape:s,at:[e,i,r],size:[n,t,c],color:l,glow:u}),r=(e,i,r,n,t=0,s=0)=>o.push({bone:a,shape:c,at:[t,e,s],size:[i,r,i],color:n}),n=(e,i,r,n,t,s,c,u=0)=>o.push({bone:a,shape:l,at:[e,i,r],size:[n,t,s],color:c,glow:u});if(i.shape.kind===`round`){r(.132,1.192,.264,d),r(.243,1.092,.151,u),r(.63,.347,.86,d),r(.783,.351,.285,u),r(.997,1.322,.159,f),r(1.111,1.393,.105,u),r(1.252,1.357,.197,p),r(1.289,1.37,.036,m),n(0,1.315,0,1.365,.219,1.365,p);for(let e of[-1,1])for(let a of[-1,1])r(1.521,.054,.019,`#981438`,e*.319,a*.319)}else if(i.h>3.35){e(0,1.87,-.09,3.56,3.74,.65,f),e(0,2.184,.17,3.472,2.95,.342,p);for(let e=-3;e<=3;e++)n(.47*e,2.221,.29,.25,1.416,.173,e%2?`#fe5260`:p);e(0,.642,.125,3.6,.15,.652,u),e(0,3.817,0,3.78,.26,.94,u),e(0,4.029,0,3.71,.135,.76,h,.41),e(0,4.213,0,3.72,.208,.756,d);for(let a of[-1,1])e(a*1.703,2.181,.332,.093,3.056,.16,m)}else{e(0,1.27,0,2.78,2.47,1.8,`#258786`);for(let a=0;a<5;a++)e(0,.621+a*.308,0,2.85,.09,1.88,h,.17);e(0,2.441,0,3.05,.186,2.02,u),e(0,2.61,0,3.03,.143,2.03,m);for(let e of[-1,1]){let a=.467*e;r(3.023,.252,.714,e<0?`#ffb525`:p,a),r(3.411,.169,.171,m,a),r(3.552,.049,.211,m,a)}for(let a=-3;a<=3;a++)e(.429*a,2.344,.982,.43,.242,.06,a%2?f:m)}}return n(e,o,.63,.52)},glow:.26,light(){e.uKey.value.set(.21,.91,-.36).normalize(),e.uKeyColor.value.setRGB(1.31,1.04,.874),e.uFillUp.value.setRGB(.452,.712,.782),e.uFillDown.value.setRGB(.466,.238,.33),e.uFront.value.setRGB(.48,.411,.421),e.uRimColor.value.setRGB(1.68,.58,.77),e.uHazeColor.value.setRGB(.221,.137,.211),e.uHazeKey.value.setRGB(.947,.382,.247),e.uHaze.value.set(.016,21,.47),e.uSkyLow.value.set(`#ff999c`),e.uSkyHigh.value.set(`#272451`),e.uShadeTint.value.setRGB(.79,.78,1.06),e.uLightTint.value.setRGB(.99,1,1.04),e.uGrade.value.set(1.08,1.07,.24,1),e.uShadeInk.value.set(.137,.06,.19,0)}});export{l as createWorld};

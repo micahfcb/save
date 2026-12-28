@@ -1,0 +1,15 @@
+.tilt-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-tilt .tilt-bumper { width:42%; left:45%; top:32% }
+@media (prefers-reduced-motion: no-preference) {
+  .tilt-flip { transform-origin:74px 67px; animation:tilt-flip 1.7s ease infinite }
+  .tilt-steel { animation:tilt-score 1.7s ease infinite }
+  @keyframes tilt-flip { 0%,28%,65%,100% { transform:rotate(0) } 39%,47% { transform:rotate(38deg) } }
+  @keyframes tilt-score {
+    0%,30% { transform:none; opacity:1 }
+    54%,66% { transform:translate(-19px,-29px); opacity:1 }
+    72%,85% { transform:translate(-19px,-29px) scale(.96); opacity:0 }
+    86% { transform:none; opacity:0 }
+  }
+  .p-tilt .tilt-bumper { animation:tilt-spring var(--t) ease-out infinite }
+  @keyframes tilt-spring { 0%,20%,92%,100% { transform:scale(.4); opacity:0 } 40%,73% { transform:scale(1); opacity:1 } 57% { transform:scale(1.2,.76) } }
+}

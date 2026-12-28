@@ -1,0 +1,40 @@
+/* The Block Boss. A kick knocks the gold block out of the tower, and his head comes down. When it is alone, a kick makes it dizzy. */
+.tower-him { position: absolute; display: block; } .tower-him img, .lesson .tower-him img { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; }
+/* The little tower falls on a crook. */
+.story .s-tower-stack .tower-crook { width: 46%; height: 46%; left: 54%; top: 40%; animation: tower-under 2.6s linear infinite; }
+.story .s-tower-stack .tower-stack { width: 76%; height: 76%; left: 2%; top: -2%; transform-origin: 62% 92%; animation: tower-topple 2.6s linear infinite; }
+.story .s-tower-stack .tower-ball { width: 27%; height: 27%; left: -4%; top: 56%; animation: tower-knocks 2.6s linear infinite; }
+@keyframes tower-knocks { 0%, 8% { transform: translate(-60%, 30%); opacity: 0; } 14% { opacity: 1; } 28% { transform: translate(70%, -10%) rotate(200deg); } 42% { transform: translate(-30%, -50%) rotate(60deg); opacity: 1; } 54%, 100% { transform: translate(-70%, 40%); opacity: 0; } }
+@keyframes tower-topple { 0%, 27% { transform: none; opacity: 1; } 36% { transform: rotate(12deg); } 52%, 86% { transform: rotate(78deg); opacity: 1; } 92% { transform: rotate(78deg); opacity: 0; } 93% { transform: translateY(-40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes tower-under { 0%, 48% { transform: none; } 53%, 88% { transform: translateY(26%) scale(1.2, .5); } 96%, 100% { transform: none; } }
+/* The hero walks round to the side where the gold sticks out. */
+.story .s-tower-side .tower-him { width: 92%; height: 92%; left: 12%; top: -8%; }
+.story .s-tower-side .tower-me { width: 46%; height: 46%; left: -4%; top: 48%; animation: tower-round 2.8s ease-in-out infinite; }
+.story :is(.s-tower-side, .s-tower-loose) .tower-gold { animation: tower-wiggle .5s ease-in-out infinite alternate; }
+@keyframes tower-round { 0%, 10% { transform: translate(126%, 6%); opacity: 0; } 18% { transform: translate(120%, 8%); opacity: 1; } 56%, 90% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes tower-wiggle { from { transform: translateX(-2%); } to { transform: translateX(3%); } }
+/* The ball hits the gold. */
+.story .s-tower-loose .tower-him { width: 92%; height: 92%; left: 8%; top: -6%; } .story .s-tower-loose .tower-gold { animation: tower-out 2.4s linear infinite; } .story .s-tower-loose .tower-top { animation: tower-down 2.4s linear infinite; }
+.story .s-tower-loose .tower-ball { width: 28%; height: 28%; left: -4%; top: 34%; animation: tower-push 2.4s linear infinite; }
+@keyframes tower-push { 0%, 6% { transform: translate(-70%, 90%); opacity: 0; } 12% { opacity: 1; } 30% { transform: translate(40%, 0) rotate(220deg); } 44% { transform: translate(-30%, 30%) rotate(90deg); opacity: 1; } 56%, 100% { transform: translate(-70%, 100%); opacity: 0; } }
+@keyframes tower-out { 0%, 14% { transform: none; opacity: 1; } 22% { transform: translateX(-2%); } 30% { transform: none; } 46% { transform: translate(44%, -10%) rotate(30deg); opacity: 1; } 56%, 90% { transform: translate(70%, 20%) rotate(80deg); opacity: 0; } 91% { transform: translateX(-20%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes tower-down { 0%, 38% { transform: none; } 48% { transform: translateY(19%); } 53% { transform: translateY(15%); } 58%, 88% { transform: translateY(18.5%); } 100% { transform: none; } }
+/* Only his head is left. */
+.story .s-tower-head .tower-face { width: 88%; height: 88%; left: 12%; top: -2%; transform-origin: 50% 90%; animation: tower-hit 2s linear infinite; }
+.story .s-tower-head .tower-ball { width: 30%; height: 30%; left: -4%; top: 40%; animation: tower-push 2s linear infinite; }
+@keyframes tower-hit { 0%, 29% { transform: none; } 35% { transform: rotate(12deg) scale(1.1, .86); } 48% { transform: rotate(-8deg); } 60% { transform: rotate(6deg); } 72%, 100% { transform: none; } }
+/* The film, 57 x 28: he goes to the gold side, kicks it out, then the head alone gets the ball and is dizzy. */
+.lesson .for-tower { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: linear-gradient(#a9d3ea 46%, #6cc29c 47%, #54ad88); }
+.lesson .for-tower .tower-him { width: 48%; height: 98%; left: 36%; top: -3%; } .lesson .for-tower .tower-face { width: 34%; height: 69%; left: 44%; top: 28%; opacity: 0; }
+.lesson .for-tower .tower-me { width: 25%; height: 51%; left: 3%; top: 42%; } .lesson .for-tower .tower-ball { width: 9%; height: 18%; left: 25%; top: 74%; }
+.lesson.on .for-tower .tower-him { animation: tower-f-him 6s linear both; } .lesson.on .for-tower .tower-gold { animation: tower-f-gold 6s linear both; } .lesson.on .for-tower .tower-top { animation: tower-f-top 6s linear both; } .lesson.on .for-tower .tower-face { animation: tower-f-face 6s linear both; } .lesson.on .for-tower .tower-me { animation: tower-f-me 6s linear both; } .lesson.on .for-tower .tower-ball { animation: tower-f-ball 6s linear both; }
+@keyframes tower-f-me { 0% { transform: translate(270%, 6%); } 6% { transform: translate(262%, 4%); } 26% { transform: none; } 30% { transform: rotate(-9deg); } 34% { transform: rotate(9deg); } 40%, 60% { transform: none; } 63% { transform: rotate(-9deg); } 66% { transform: rotate(9deg); } 71%, 84%, 96% { transform: none; } 78%, 90% { transform: translateY(-12%); } 100% { transform: none; } }
+@keyframes tower-f-ball { 0%, 24% { opacity: 0; transform: none; } 27%, 33% { opacity: 1; transform: none; } 38% { transform: translate(190%, -160%) rotate(260deg); } 48%, 65% { transform: none; opacity: 1; } 70% { transform: translate(260%, -70%) rotate(260deg); } 80%, 100% { transform: translate(90%, 16%) rotate(60deg); } }
+@keyframes tower-f-gold { 0%, 8%, 16%, 24% { transform: none; } 4%, 12%, 20%, 28% { transform: translateX(-4%); } 32%, 38% { transform: none; opacity: 1; } 46% { transform: translate(52%, -8%) rotate(40deg); opacity: 1; } 52%, 100% { transform: translate(90%, 30%) rotate(110deg); opacity: 0; } }
+@keyframes tower-f-top { 0%, 42% { transform: none; } 48% { transform: translateY(19%); } 51% { transform: translateY(15%); } 54%, 100% { transform: translateY(18.5%); } }
+@keyframes tower-f-him { 0%, 70% { opacity: 1; transform: none; } 71%, 100% { opacity: 0; } }
+@keyframes tower-f-face { 0%, 70% { opacity: 0; transform: translateY(-30%); } 71% { opacity: 1; transform: translateY(-24%); } 76% { transform: scale(1.1, .84) translateY(8%); } 82%, 94% { transform: rotate(-7deg); } 88%, 100% { opacity: 1; transform: rotate(7deg); } }
+/* His power as a hero: a wall shoots up and falls on them. */
+.p-tower .tower-shot { width: 40%; aspect-ratio: 1; left: 24%; top: 22%; z-index: 3; transform-origin: 60% 94%; animation: tower-p-wall var(--t) linear infinite; }
+@keyframes tower-p-wall { 0%, 14% { transform: scale(1, 0); opacity: 0; } 18% { opacity: 1; } 28% { transform: scale(1, 1.08); } 32%, 38% { transform: none; } 52%, 66% { transform: rotate(74deg) scale(1, .9); opacity: 1; } 74%, 100% { transform: rotate(74deg) scale(1, .9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tower-him img, .tower-face, .tower-me, .tower-stack { animation: none !important; } }

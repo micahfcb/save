@@ -48,6 +48,7 @@ export const boss: BossSound = {
     else if (act === "rest") says("chat", 0.3);
     else if (act === "wake") says(b.x.fed ? "haha" : "aha");
     else if (act === "pat") own("hole.pat");
+    else if (act === "unwind") d.notes("starglass", [[72, 76, 79, 84][b.x.stars - 1]], 0.1, { gain: 0.85 });
     else if (act === "grown") d.say("planet.grown", "world", { from: at });
     else if (act === "chat" && b.act === "hungry") says("chat");
   },

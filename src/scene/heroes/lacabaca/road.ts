@@ -9,14 +9,14 @@ import { WORDS } from "../../worlds/songland/kiln.ts";
 import { Kiln, linear, OVER, step12, thing } from "../shared/body.ts";
 import type { HeroPart, Moment } from "../types.ts";
 
-const CREAM = linear("#f8efdb"), SHEET = linear("#3fb4f2"), BLUE = linear("#2a57bd"), NOTES = 9, COLORS = [linear(WORDS[1].color), linear(WORDS[0].color), linear("#1fb7ab"), linear(WORDS[3].color), linear("#8a63e0")];
+const CREAM = linear("#f8efdb"), SHEET = linear("#cb6843"), BLUE = linear("#154c4e"), NOTES = 9, COLORS = [linear(WORDS[1].color), linear(WORDS[0].color), linear("#1fb7ab"), linear(WORDS[3].color), linear("#8a63e0")];
 /** Kinds: 0 the road (x along, y side), 1 a note (n: its number), 2 the rolled front. */
 function shapes(tier: Tier) {
   const k = new Kiln(), low = tier === "low", N = low ? 18 : 34;
   for (const [a, b, ink] of [[-0.84, 0.84, SHEET], [-1, -0.84, BLUE], [0.84, 1, BLUE]] as const) { const at = Array.from({ length: N + 1 }, (_, j) => [a, b].map((s) => k.point(j / N, s, 0, 0, 1, 0, ink, 0, 0))); for (let j = 0; j < N; j++) { k.tri(at[j][0], at[j][1], at[j + 1][1]); k.tri(at[j][0], at[j + 1][1], at[j + 1][0]); } }
   // A note: a head, a stem and a flag, thick enough to read as a toy.
   const box = (i: number, c: readonly number[], x: number, y: number, w: number, h: number, d: number, lean = 0, round = false) => {
-    const rows = round ? 6 : 1, sides = round ? 10 : 4;
+    const rows = round ? low ? 3 : 6 : 1, sides = round ? low ? 6 : 10 : 4;
     for (let r = 0; r <= rows; r++) for (let j = 0; j <= sides; j++) { const u = (j / sides) * Math.PI * 2 + (round ? 0 : Math.PI / 4), v = (r / rows - 0.5) * Math.PI, q = round ? Math.cos(v) : Math.SQRT2 * 0.5 * 2, py = round ? Math.sin(v) : r * 2 - 1, X = Math.cos(u) * q * w, Y = py * h, Z = Math.sin(u) * q * d; k.point(x + X + Y * lean, y + Y, Z, Math.cos(u) * (round ? Math.cos(v) : 1), round ? Math.sin(v) : 0.2, Math.sin(u) * (round ? Math.cos(v) : 1), c, 1, i); }
     const first = k.points - (rows + 1) * (sides + 1); for (let r = 0; r < rows; r++) for (let j = 0; j < sides; j++) { const p = first + r * (sides + 1) + j; k.tri(p, p + 1, p + sides + 2); k.tri(p, p + sides + 2, p + sides + 1); }
   };

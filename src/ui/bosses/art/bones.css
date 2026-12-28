@@ -1,0 +1,6 @@
+.bones-card { position:absolute; inset:0; width:100%; height:100% }
+.bones-piece { transform-origin:center; animation:bones-wiggle 1.8s ease-in-out infinite }
+@keyframes bones-wiggle { 25% { transform:rotate(-6deg) } 50% { transform:rotate(6deg) } }
+.p-bones .bones-shot { width:26%; left:19%; top:40%; animation:bones-return var(--t) ease-in-out infinite }
+@keyframes bones-return { 0%,12% { opacity:0 } 24%,76% { opacity:1 } 50% { transform:translate(180%,-40%) rotate(360deg) } 90%,100% { transform:rotate(720deg); opacity:0 } }
+@media (prefers-reduced-motion:reduce) { .bones-piece,.p-bones .bones-shot { animation:none } }

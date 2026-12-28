@@ -1,5 +1,5 @@
 /**
- * The floor: soft rubber crumbs, blue-green, with games painted on it that many shoes have walked on. A pale sun lies below the giant swing. Around it grass, bark, paths and raked leaves,
+ * The floor: soft rubber crumbs, blue-green, with games painted on it that many shoes have walked on. A maple rubbing lies below the giant swing. Around it grass, bark, paths and raked leaves,
  * and three puddles of last night's rain that show the sky. All of it is painted once while the level loads. Its alpha says what a place is: 0 grass, about half rubber, 1 water.
  */
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, RGBAFormat, SRGBColorSpace, ShaderMaterial } from "three";
@@ -8,12 +8,13 @@ import { BAR, HOOKS } from "../../../sim/bosses/swinger-swing.ts";
 import { SHADE, look } from "../../kit.ts";
 import { dice } from "../painting/plan.ts";
 import { KEY } from "./light.ts";
+import { rubbing } from "./print.ts";
 import { PARK } from "./yard.ts";
 
 const HALF = 26;
 type Pen = CanvasRenderingContext2D;
 const canvas = (side: number) => { const c = document.createElement("canvas"); c.width = c.height = side; const g = c.getContext("2d", { willReadFrequently: true })!; g.scale(side / HALF / 2, side / HALF / 2); g.translate(HALF, HALF); return [c, g] as const; };
-const INK = { rubber: "#3a7480", deep: "#2c5a6b", sand: "#d9c58f", sun: "#e6c766", cream: "#efe6cf", navy: "#2a5268", grass: "#7c8f45", bark: "#8a6844", path: "#b7a78a", leaf: ["#d8902f", "#e3b044", "#b8662d", "#a9883a", "#c97b2b"] };
+const INK = { rubber: "#295961", deep: "#193f4a", sand: "#d9c58f", sun: "#e6c766", cream: "#efe6cf", navy: "#2a5268", grass: "#687334", bark: "#8a6844", path: "#b7a78a", leaf: ["#f1921c", "#e3b044", "#b33c19", "#b03324", "#e7681e"] };
 /** A soft shape like a big pebble. */
 function pebble(g: Pen, x: number, z: number, r: number, wave: number, seed: number): void { g.beginPath(); for (let i = 0; i <= 80; i++) { const a = (i / 80) * Math.PI * 2, q = r + wave * (Math.sin(a * 3 + seed) + 0.5 * Math.sin(a * 5 + seed * 2)); g.lineTo(x + Math.cos(a) * q, z + Math.sin(a) * q); } g.closePath(); }
 
@@ -27,10 +28,24 @@ function paint(side: number, spec: WorldSpec, leaves: number): DataTexture {
   // The rubber: a pebble with a darker border, and large soft fields in it.
   g.fillStyle = INK.navy; pebble(g, 0, 0, 21.2, 0.34, 1); g.fill(); g.fillStyle = INK.rubber; pebble(g, 0, 0, 20.75, 0.34, 1); g.fill(); k.fillStyle = "#808080"; pebble(k, 0, 0, 21.2, 0.34, 1); k.fill();
   g.save(); pebble(g, 0, 0, 20.75, 0.34, 1); g.clip(); g.fillStyle = INK.deep; for (const [x, z, q, s] of [[-13, -9, 5.4, 2], [14, -9, 5, 4], [-14.6, 10.4, 5, 1], [14.2, 10.8, 5.6, 5], [0, 17.6, 4.6, 3]]) { pebble(g, x, z, q, 0.5, s); g.fill(); }
-  // The big sun below the swing: worn, so it never competes with a warning.
-  g.translate(0, BAR.z); g.globalAlpha = 0.78; g.fillStyle = "#739078"; g.beginPath(); g.arc(0, 0, 9.1, 0, 7); g.fill(); g.fillStyle = "#b3a870"; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; g.beginPath(); g.moveTo(Math.cos(a - 0.12) * 4.5, Math.sin(a - 0.12) * 4.5); g.lineTo(Math.cos(a) * (i % 2 ? 7 : 8.3), Math.sin(a) * (i % 2 ? 7 : 8.3)); g.lineTo(Math.cos(a + 0.12) * 4.5, Math.sin(a + 0.12) * 4.5); g.fill(); } g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill(); g.fillStyle = "#cbb878"; g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fill();
-  // The face of the sun: sleepy eyes and a smile.
-  g.strokeStyle = "#6d7a62"; g.lineWidth = 0.28; g.lineCap = "round"; for (const q of [-1.3, 1.3]) { g.beginPath(); g.arc(q, -0.5, 0.55, 0.25, Math.PI - 0.25); g.stroke(); } g.beginPath(); g.arc(0, 0.3, 1.7, 0.5, Math.PI - 0.5); g.stroke(); g.globalAlpha = 1; g.translate(0, -BAR.z);
+  // A pressed maple in a sewn ring. Keep the canvas quiet below the two timing mats.
+  g.save();
+  g.translate(0,BAR.z);
+  g.beginPath(); g.arc(0,0,9.35,0,7); g.fillStyle="#1a4044"; g.fill();
+  g.beginPath(); g.arc(0,0,9.01,0,7); g.fillStyle="#416964"; g.fill();
+  g.beginPath(); g.arc(0,0,8.7,0,7); g.setLineDash([.21,.20]); g.lineWidth=.076;
+  g.strokeStyle="#92a370"; g.stroke(); g.setLineDash([]);
+  g.globalAlpha=.66;
+  rubbing(g,0,-.05,8.37,-.12,"#87904d",true);
+  g.restore();
+  for(let i=0;i<24;i++) {
+    const a=2*Math.PI*i/24, x=17*Math.sin(a), y=17*Math.cos(a);
+    g.save(); g.globalAlpha=.46;
+    rubbing(g,x,y,2.93,-a+.3,i%3?"#8a663e":"#8a4339",true);
+    g.restore();
+  }
+  g.beginPath();g.arc(0,0,19.8,0,7);g.strokeStyle="#be8e49";g.lineWidth=.13;g.stroke();
+  g.setLineDash([.21,.22]);g.beginPath();g.arc(0,0,19.44,0,7);g.strokeStyle="#cca15e";g.lineWidth=.08;g.stroke();g.setLineDash([]);
   // Hopscotch where the heroes begin, a snail with numbers' boxes, and wavy lines.
   g.save(); g.translate(-0.2, 11.4); g.strokeStyle = INK.cream; g.globalAlpha = 0.72; g.lineWidth = 0.13; const S = 1.25; for (const [x, y] of [[0, 0], [0, 1], [-0.5, 2], [0.5, 2], [0, 3], [-0.5, 4], [0.5, 4]]) { g.strokeRect((x - 0.5) * S, -y * S + 3.4, S, S); g.fillStyle = [INK.sun, "#8fc0c4", "#c9a4c4"][(y + (x > 0 ? 1 : 0)) % 3]; g.globalAlpha = 0.34; g.fillRect((x - 0.5) * S, -y * S + 3.4, S, S); g.globalAlpha = 0.72; } g.beginPath(); g.arc(0, -4 * S + 3.4, S * 0.98, Math.PI, 0); g.stroke(); g.restore();
   g.globalAlpha = 0.6; g.lineWidth = 0.34; for (const [x, z, a] of [[-13.6, -2.4, 1.25], [13.4, 2.6, 1.5]]) for (let i = 0; i < 3; i++) { g.save(); g.translate(x, z); g.rotate(a); g.strokeStyle = [INK.cream, INK.sun, "#c9a4c4"][i]; g.beginPath(); for (let s = -3; s <= 3; s += 0.2) g.lineTo(s, Math.sin(s * 2) * 0.42 + i * 0.62); g.stroke(); g.restore(); }
@@ -41,7 +56,10 @@ function paint(side: number, spec: WorldSpec, leaves: number): DataTexture {
   // Puddles.
   for (const [x, z, q, s] of [[-9.6, 7.1, 1.35, 1], [11.6, -6.2, 1.5, 4], [5.4, 11.9, 1.05, 2]]) { g.fillStyle = "rgba(24,60,72,.55)"; pebble(g, x, z, q + 0.14, 0.16, s); g.fill(); k.fillStyle = "#ffffff"; pebble(k, x, z, q, 0.16, s); k.fill(); }
   // Leaves: thick at the edge, few in the middle, and heaps before everything that stops the wind.
-  const drop = (x: number, z: number, s: number, i: number) => { g.save(); g.translate(x, z); g.rotate(r() * 6.3); g.fillStyle = INK.leaf[i % 5]; g.beginPath(); g.moveTo(-s, 0); g.quadraticCurveTo(-s * 0.1, -s * 0.72, s, 0); g.quadraticCurveTo(-s * 0.1, s * 0.72, -s, 0); g.fill(); g.strokeStyle = "rgba(90,48,20,.5)"; g.lineWidth = s * 0.12; g.beginPath(); g.moveTo(-s * 1.35, 0); g.lineTo(s * 0.7, 0); g.stroke(); g.restore(); };
+  const drop = (x: number, z: number, s: number, i: number) => {
+    const big=i%5===0;
+    rubbing(g,x,z,s*(big?2.2:1.28),r()*6.3,INK.leaf[i%5],big);
+  };
   for (let i = 0; i < 1500 * leaves; i++) { const a = r() * 6.283, q = 26 - 15 * r() ** 2.6; drop(Math.cos(a) * q, Math.sin(a) * q, 0.12 + r() * 0.12, i); } for (let i = 0; i < 60; i++) { const a = r() * 6.283, q = Math.sqrt(r()) * 15; drop(Math.cos(a) * q, Math.sin(a) * q, 0.14 + r() * 0.08, i); }
   for (const s of spec.solids) { const w = s.shape.kind === "round" ? s.shape.r : s.shape.d / 2 + 0.3; for (let i = 0; i < 26 * leaves; i++) { const a = Math.PI * 0.6 + r() * 1.7, q = w + r() * 0.8; drop(s.pos[0] + Math.cos(a) * q, s.pos[2] + Math.sin(a) * q, 0.12 + r() * 0.1, i); } }
   shades(g, spec);
@@ -76,7 +94,8 @@ void main() {
   vec3 view = cameraPosition - vW; float off = length(view); view /= off; vec2 p = vW.xz; vec4 t = texture2D(uMap, p / ${(HALF * 2).toFixed(1)} + .5); float out_ = smoothstep(${(HALF - 1.6).toFixed(1)}, ${(HALF - 0.2).toFixed(1)}, max(abs(p.x), abs(p.y))), fine = length(fwidth(p));
   vec3 lawn = mix(vec3(.165, .215, .052), vec3(.30, .27, .075), soft(p * .35) * .8 + soft(p * 2.1) * .3), base = mix(t.rgb, lawn, out_); float kind = mix(t.a, 0., out_), rubber = smoothstep(.36, .46, kind) * (1. - smoothstep(.55, .75, kind)), wet = smoothstep(.72, .9, kind);
   // Crumbs: each has its own tone, and now and then one is cream or navy.
-  float close = 1. - smoothstep(.012, .05, fine); vec2 cell = floor(p * 21. + soft(p * 9.) * 1.6); float a = grit(cell), b = grit(cell + 31.); base *= 1. + (a - .5) * .62 * rubber * close; base *= mix(1., .86 + .28 * soft(p * .8) , rubber); base = mix(base, a > .5 ? vec3(.62, .58, .46) : vec3(.04, .10, .15), step(.955, b) * rubber * close * .75);
+  float close = 1. - smoothstep(.012, .05, fine); vec2 cell = floor(p * 21. + soft(p * 9.) * 1.6); float a = grit(cell), b = grit(cell + 31.); base *= 1. + (a - .5) * .62 * rubber * close;
+  base *= 1. + .046 * rubber * sin(p.x*13.+p.y*26.+soft(p*6.)) * sin(p.x*17.-p.y*10.); base *= mix(1., .86 + .28 * soft(p * .8) , rubber); base = mix(base, a > .5 ? vec3(.62, .58, .46) : vec3(.04, .10, .15), step(.955, b) * rubber * close * .75);
   // Blades of grass.
   float blade = soft(p * vec2(26., 9.) + soft(p * 3.) * 4.), lawnOn = (1. - smoothstep(.02, .10, kind)); base *= mix(1., .66 + .68 * blade, lawnOn * (1. - smoothstep(.03, .12, fine)));
   vec3 n = normalize(vec3((a - .5) * .5 * rubber * close, 1., (b - .5) * .5 * rubber * close)); if (wet > 0.) { vec2 q = p * 5.; n = normalize(mix(n, vec3(.02 * sin(q.x + uTime * 1.3) + .015 * sin(q.y * 1.7 - uTime * 1.9), 1., .02 * cos(q.y * 1.2 + uTime * 1.6)), wet)); }

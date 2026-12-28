@@ -11,20 +11,20 @@ import { createCrane } from "../../worlds/building/crane.ts";
 const [PX, , PZ] = PEDALS[0], PEDAL = { from: [PX, 11, PZ + 19] as [number, number, number], to: [PX, 0.16, PZ] as [number, number, number], fov: 7.2 };
 export const portraits: Portraits = {
   faces: {
-    "1": { act: "drive", t: 0.55, from: [-2.6, 2.2, 11], to: [0.36, 1.24, 0], fov: 15 },
-    "2": { act: "drive", t: 0.4, from: [-2.6, 2.3, 12.4], to: [0.34, 1.42, 0], fov: 14.4, x: { hats: 1 } },
-    "3": { act: "bare", t: 0.4, from: [-2.2, 2.2, 11.4], to: [0.14, 1.32, 0], dur: 0.9 },
-    dizzy: { act: "dizzy", t: 1.2, from: [-1.8, 2, 11.2], to: [0.42, 1.12, 0], fov: 15 },
+    "1": { act: "drive", t: 0.55, from: [-2.6, 2.2, 11], to: [0.36, 1.24, 0], fov: 16.66 },
+    "2": { act: "drive", t: 0.4, from: [-2.6, 2.3, 12.4], to: [0.34, 1.42, 0], fov: 15.35, x: { hats: 1 } },
+    "3": { act: "bare", t: 0.4, from: [-4, .12, 11.4], to: [.18, 1.3, 0], fov: 15.74, dur: 0.9 },
+    dizzy: { act: "dizzy", t: 1.2, from: [-1.8, 2, 11.2], to: [0.42, 1.12, 0], fov: 16.66 },
   },
-  hero: { mid: 0.52, high: 1.36, turn: -0.36, t: 0.4 }, turned: { mid: 0.52, high: 1.36, turn: -0.36, t: 0.6 },
+  hero: { mid: 0.52, high: 1.62, turn: -0.26, t: 0.4 }, turned: { mid: 0.52, high: 1.66, turn: .315, t: 0.6 },
   things: {
-    "digger-magnet": { from: [3, 6.4, 24], to: [0, 5.66, MIDDLE[2]], fov: 6.9, make: () => crane("hold", "up") },
+    "digger-magnet": { from: [6.7, 9.7, 24], to: [0, 5.67, MIDDLE[2]], fov: 6.93, make: () => crane("hold", "up") },
     "digger-pedal": { ...PEDAL, make: () => crane("hold", "up") },
     "digger-pressed": { ...PEDAL, make: () => crane("hold", "down") },
     "digger-spot": { from: [0, 17, 17], to: [0, 0, 0], fov: 12.6, make: spot },
-    "digger-hang": { from: [-1.6, 0.4, 13], to: [0.22, 1.5, 0], fov: 16.5, make: hangs },
-    "digger-hat": { from: [0, 3.2, 12], to: [0, 0.22, 0], fov: 8.6, make: () => only(false, BONE.hatOff) },
-    "digger-scoop": { from: [0, 6, 12], to: [0, 0.35, 0], fov: 13.6, make: () => only(true, BONE.scoop) },
+    "digger-hang": { from: [-1.6, 0.4, 13], to: [0.22, 1.5, 0], fov: 18, make: hangs },
+    "digger-hat": { from: [0, 3.2, 12], to: [0, 0.22, 0], fov: 9, make: () => only(false, BONE.hatOff) },
+    "digger-scoop": { from: [0, 6, 12], to: [0, 0.35, 0], fov: 15.6, make: () => only(true, BONE.scoop) },
     "digger-hump": { from: [2.4, 4, 12], to: [0, 0.3, 0], fov: 10.4, make: () => only(true, BONE.hump) },
   },
 };

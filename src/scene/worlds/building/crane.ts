@@ -8,7 +8,7 @@ import { MIDDLE, PEDALS } from "../../../worlds/building.ts";
 import { SHADE, look } from "../../kit.ts";
 import { Sewing, dye } from "../felt/shape.ts";
 import { CREAM, INK, MUSTARD, STEEL } from "./light.ts";
-import { GUM, METAL, PAINT, SURFACE } from "./stuff.ts";
+import { EDGE, GUM, METAL, PAINT, SURFACE } from "./stuff.ts";
 import { of, put } from "./things.ts";
 
 const PART = { arm: 0, trolley: 1, rope: 2, magnet: 3, foot: 4, dome: 6 };
@@ -30,17 +30,41 @@ function build(fine: boolean): BufferGeometry {
   shoe(on, 0.86, 0.38, 1.05, fine, PART.magnet);
   // The pedals: a foot of steel with a rubber ring, and a dome with a small magnet on it.
   for (const i of [0, 1]) {
-    on.place(put(0, 0, 0)).lathe([[1.25, 0], [1.22, 0.16], [1.05, 0.26], [0.92, 0.26], [0.9, 0.12]], fine ? 28 : 16, (k) => of(k < 2 ? GUM : METAL, k < 2 ? INK : STEEL, PART.foot + i));
+    on.place(put(0,0,0)).lathe([[1.25,0],[1.25,.137],[1.22,.158],[1.05,.26],[.92,.26],[.89,.12]],fine?30:18,
+      (k)=>of(k===0?EDGE:k<3?GUM:METAL,k<3?INK:STEEL,PART.foot+i),(u,y)=>[u*38,y/.137]);
     on.lathe([[0.88, 0.1], [0.88, 0.36], [0.74, 0.5], [0.45, 0.58], [0.001, 0.6]], fine ? 28 : 16, of(PAINT, VIOLET, PART.dome + i)); on.place(put(0, 0.6, 0.36, 0, 0.02)); flat(on, fine, PART.dome + i);
   }
   return on.done();
 }
 /** The big one: bow and legs of paint, ends of silver. */
 function shoe(on: Sewing, r: number, thick: number, leg: number, fine: boolean, part: number): void {
-  const sides = fine ? 14 : 8, bow = line(fine ? 14 : 8, (k): V3 => [-Math.cos(k * Math.PI) * r, 0, leg + Math.sin(k * Math.PI) * r]);
-  // Drawn lying down and then put up: a cord that turns from up to sideways would be twisted.
-  on.place(put(0, 0, 0, 0, -Math.PI / 2), false).tube([[-r, 0, leg * 0.42], ...bow, [r, 0, leg * 0.42]], thick, sides, of(PAINT, VIOLET, part));
-  for (const s of [1, -1]) on.place(put(s * r, 0, 0), false).lathe([[0.001, 0], [thick * 1.04, 0], [thick * 1.04, leg * 0.46], [0.001, leg * 0.46]], sides, of(METAL, SILVER, part));
+  // Three layers follow the same horseshoe as the silver ends. Each cut
+  // has its own strip of fluting, running all the way around the bend.
+  const arc=fine?20:12, depth=.3;
+  on.place(put(0,0,0),false);
+  function trace(t:number, offset:number, z:number):V3 {
+    const a=Math.PI*Math.min(1,Math.max(0,t)), q=r+offset;
+    const y=leg+Math.sin(a)*q;
+    return [-Math.cos(a)*q,y-Math.max(0,-t,t-1)*arc*leg*.56,z];
+  }
+  for (const k of [-1,1]){
+    const profile=[[thick,-depth],[thick,depth],[thick*.86,depth+.046],[thick*.73,depth+.046]];
+    for(let j=0;j<3;j++){
+      const [x0,z0]=profile[j],[x1,z1]=profile[j+1];
+      for(const face of j===0?[1]:[-1,1]){
+        on.surface(arc+2,1,(u,v)=>({
+          p:trace((u*(arc+2)-1)/arc,k*(x0+(x1-x0)*v),face*(z0+(z1-z0)*v)),
+          m:[u*(k===1?22:13),v]
+        }),of(j===0?EDGE:PAINT,VIOLET,part),[0,leg,0]);
+      }
+    }
+    on.surface(arc+2,1,(u,v)=>({
+      p:trace((u*(arc+2)-1)/arc,(2*v-1)*thick*.73,k*(depth+.046)),
+      m:[u*3.,v*.53]
+    }),of(PAINT,VIOLET,part),[0,leg,0]);
+    on.place(put(k*r,leg*.229,0),false).block(thick*2.07,leg*.473,.71,.036,of(METAL,SILVER,part));
+    on.place(put(0,0,0),false);
+  }
 }
 /** The little sign on a pedal lies flat and looks up. */
 function flat(on: Sewing, fine: boolean, part: number): void { const bow = line(fine ? 10 : 6, (k): V3 => [-Math.cos(k * Math.PI) * 0.27, 0, 0.36 + Math.sin(k * Math.PI) * 0.27]); on.tube([[-0.27, 0, 0.08], ...bow, [0.27, 0, 0.08]], 0.1, fine ? 7 : 5, of(PAINT, SILVER, part)); }
@@ -57,7 +81,7 @@ void main() {
   vec3 col = s.rgb * shadeLight(vW, n) * vTint.a + uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), 34.) * s.a * .45 + uSkyLow * edge * edge * s.a * .5;
   // Iron is near: the ends of the magnet and the domes of the pedals shine in mint, softly up and down.
   float beat = .62 + .38 * sin(uTime * 7.); vec3 mint = vec3(.16, 1.30, .85);
-  if (part > 2.5 && part < 3.5) col += mint * uFeel * (step(1.5, vKind.x) * .55 + edge * .5) * beat; else if (part > 5.5) col = mix(col, vec3(.10, .95, .62) * (.65 + .5 * max(n.y, 0.)) + s.rgb * .25, uFeel * beat * .85 * step(vTint.r, .8));
+  if (part > 2.5 && part < 3.5) col += mint * uFeel * (step(1.5, vKind.x) * step(vKind.x,2.5) * .55 + edge * .5) * beat; else if (part > 5.5) col = mix(col, vec3(.10, .95, .62) * (.65 + .5 * max(n.y, 0.)) + s.rgb * .25, uFeel * beat * .85 * step(vTint.r, .8));
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

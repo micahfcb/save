@@ -35,8 +35,8 @@ export type Photos = {
   only(names: string[]): void;
   /** Call it in each frame with the photos that should be in full size, the most important first. It changes at most one of them. */
   near(names: string[]): void;
-  /** For the ending: all photos in full size, so that none is unpacked or sent to the graphics card while it runs. */
-  all(): Promise<void>;
+  /** Only the pictures of this room, all in full size before the camera starts to move. */
+  party(names: string[]): Promise<void>;
   /** Afterwards: only as many as before. */
   few(): void;
   bytes: number;
@@ -47,6 +47,7 @@ export type Photos = {
 export function createPhotos(tier: Tier, count: number, show: (name: string, t: Texture | null) => void, upload: (t: Texture) => void): Photos {
   const full = FULL[tier], photos = new Map<string, Photo>(), places: Place[] = Array.from({ length: NEAR }, () => ({ name: null, texture: texture(true) }));
   let busy = false, gone = false, ready: { name: string; image: TexImageSource } | null = null;
+  let party: Set<string> | null = null;
   function texture(mips: boolean): Texture {
     const t = new Texture(); t.flipY = false; t.magFilter = LinearFilter; t.minFilter = mips ? LinearMipmapLinearFilter : LinearFilter; t.generateMipmaps = mips; if (mips) t.anisotropy = tier === "high" ? 8 : tier === "mid" ? 4 : 2; return t;
   }
@@ -58,13 +59,16 @@ export function createPhotos(tier: Tier, count: number, show: (name: string, t: 
   }
   const whole = async (name: string) => (await get(asset(`models/world/view-${name}.webp`))).blob();
   const self: Photos = {
-    bytes: NEAR * full[0] * full[1] * 4 * 4 / 3 + count * SMALL[0] * SMALL[1] * 4,
+    get bytes() { return places.length * full[0] * full[1] * 4 * 4 / 3 + count * SMALL[0] * SMALL[1] * 4; },
     async load(name, now = false) {
       if (photos.has(name)) return;
       let file: Blob | null | undefined, little: ImageBitmap | HTMLCanvasElement, image: ImageBitmap | HTMLCanvasElement | null = null;
       try { if (now) little = await unpack(file = await whole(name), SMALL); else little = await unpack(await (await get(asset(`models/world/small-${name}.webp`))).blob(), SMALL); }
       catch (e) { try { little = await unpack(file ??= await whole(name), SMALL); } catch { console.warn("A photo is lost", name, e); file = null; little = linen(SMALL); } }
-      if (file && now) image = await unpack(file, full).catch((e) => { console.warn("A photo stays small", name, e); file = null; return null; }); if (gone || photos.has(name)) return;
+      if (file && now) image = await unpack(file, full).catch((e) => { console.warn("A photo stays small", name, e); file = null; return null; });
+      if (gone || photos.has(name) || (party && !party.has(name))) {
+        if (little instanceof ImageBitmap) little.close(); if (image instanceof ImageBitmap) image.close(); return;
+      }
       const small = texture(false); photos.set(name, { file, small }); fill(small, little); if (image) put(name, image, [name]); else show(name, small);
     },
     async whole(name) {
@@ -75,19 +79,26 @@ export function createPhotos(tier: Tier, count: number, show: (name: string, t: 
       for (const [name, photo] of photos) { if (names.includes(name)) continue; show(name, null); photos.delete(name); free(photo.small); photo.small.dispose(); for (const p of places) if (p.name === name) p.name = null; }
     },
     near(names) {
+      if (party) return;
       const wanted = names.slice(0, NEAR);
       if (ready) { const { name, image } = ready; ready = null; if (wanted.includes(name)) { put(name, image, wanted); return; } if (image instanceof ImageBitmap) image.close(); }
       if (busy) return; const name = wanted.find((n) => photos.get(n)?.file && !places.some((p) => p.name === n)); if (!name) return;
       busy = true; const photo = photos.get(name)!;
-      unpack(photo.file!, full).then((image) => { busy = false; if (gone) { if (image instanceof ImageBitmap) image.close(); } else ready = { name, image }; }, (e) => { busy = false; /* Not tried again in every frame. */ photo.file = null; console.warn("A photo stays small", name, e); });
+      unpack(photo.file!, full).then((image) => { busy = false; if (gone || party || photos.get(name) !== photo) { if (image instanceof ImageBitmap) image.close(); } else ready = { name, image }; }, (e) => { busy = false; /* Not tried again in every frame. */ photo.file = null; console.warn("A photo stays small", name, e); });
     },
-    async all() {
-      for (const [name, photo] of photos) {
-        await self.whole(name); if (!photo.file || places.some((p) => p.name === name)) continue; const image = await unpack(photo.file, full).catch(() => null); if (gone) { if (image instanceof ImageBitmap) image.close(); return; }
+    async party(names) {
+      // A late gallery request must not add a full-size texture to the party.
+      party = new Set(names); self.only(names);
+      if (ready?.image instanceof ImageBitmap) ready.image.close(); ready = null;
+      await Promise.all(names.map(async (name) => { await self.load(name); if (!gone) await self.whole(name); }));
+      for (const name of names) {
+        if (gone) return;
+        const photo = photos.get(name);
+        if (!photo?.file || places.some((p) => p.name === name)) continue; const image = await unpack(photo.file, full).catch(() => null); if (gone) { if (image instanceof ImageBitmap) image.close(); return; }
         if (!image) continue; if (!places.some((p) => !p.name)) places.push({ name: null, texture: texture(true) }); put(name, image, []);
       }
     },
-    few() { for (const p of places.splice(NEAR)) { if (p.name) show(p.name, photos.get(p.name)!.small); free(p.texture); p.texture.dispose(); } },
+    few() { party = null; for (const p of places.splice(NEAR)) { if (p.name) show(p.name, photos.get(p.name)!.small); free(p.texture); p.texture.dispose(); } },
     dispose() { gone = true; for (const t of [...[...photos.values()].map((p) => p.small), ...places.map((p) => p.texture)]) { free(t); t.dispose(); } if (ready?.image instanceof ImageBitmap) ready.image.close(); },
   };
   return self;

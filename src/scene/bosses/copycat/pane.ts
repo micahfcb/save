@@ -26,6 +26,13 @@ void main() {
     // Thin glass: a breath of color, a bright cut edge on top, and slanted light that wanders over it as the eye moves.
     c.rgb += cold * (.035 + .10 * exp(-y * 1.5)); c.a += .05; c.rgb += cold * 1.5 * (1. - smoothstep(.0, .035, top)) + vec3(1., .9, .7) * .8 * (1. - smoothstep(.0, .012, top));
     float slant = x * .32 + y * .20 + v.x * 1.4, band = (1. - smoothstep(.055, .07, abs(fract(slant) - .5))) + .6 * (1. - smoothstep(.015, .025, abs(fract(slant) - .62))); c.rgb += vec3(.75, .80, 1.) * band * .11 * (.4 + .6 * vQ.y);
+    // Subtle bevels pick out the physical ends. Keep the middle and both
+    // moving arrow lanes clear so the cream pie remains visible through them.
+    float facet = abs(side*8. + top*1.95 - 1.22);
+    float jewel = 1. - smoothstep(.015,.052,facet);
+    float flint = (1.-smoothstep(.012,.05,abs(facet-.18))) * smoothstep(.8,.92,abs(vQ.x));
+    c.rgb += jewel * vec3(1.12,.66,.26) + flint*cold;
+    c.rgb += cold*.42*(1.-smoothstep(.036,.09,abs(top-.12)))*smoothstep(.56,.97,abs(vQ.x));
     // The wrong way round: arrows that run toward each other.
     if (uOther > .5) { vec2 q = vec2(x, y - 2.0); float way = q.y > 0. ? uWay : -uWay; q.y = abs(q.y) - .62; float s = fract((q.x * way - uTime * 1.3) / 1.9) * 1.9 - .95, a = abs(s + abs(q.y) * 1.1 - .28) - .13; c.rgb += cold * .75 * (1. - smoothstep(0., .04, a)) * step(abs(q.y), .42) * (1. - smoothstep(.45, .95, abs(vQ.x))); }
     // Rings from the place where a ball has hit.
@@ -34,7 +41,7 @@ void main() {
   } else if (vPart < 1.5) { if (up < .01) discard; float e = 1. - abs(vQ.y); c.rgb = cold * (.55 * smoothstep(.55, .95, e) + .22 * e) * up + vec3(1.3, .72, .22) * (1. - smoothstep(.0, .08, abs(e - .22))) * .8 * up; c.a = .35 * up * smoothstep(0., .3, e); }
   else if (vPart < 2.5) {
     if (uGoal.z < .01) discard; vec2 q = vQ * 1.7; float beat = .5 + .5 * sin(uTime * 5.), r = length(q), wave = fract(uTime * .8), ring = exp(-pow((r - 1.35) * 11., 2.)) + .8 * exp(-pow((r - .4 - 1.2 * wave) * 9., 2.)) * (1. - wave); float shoes = max(foot(q - vec2(.40, .12)), foot(q - vec2(-.40, .12)));
-    vec3 gold = vec3(1.9, 1.25, .30); c.rgb = gold * (shoes * (.75 + .45 * beat) + ring * .75 + .20 * (1. - smoothstep(.2, 1.5, r))); c.a = shoes * .85 + .25 * (1. - smoothstep(1.1, 1.5, r)); c *= uGoal.z; }
+    vec3 gold = mix(vec3(1.9, 1.25, .30), vec3(.3, 1.8, 1.4), uGoal.w); c.rgb = gold * (shoes * (.75 + .45 * beat) + ring * .75 + .20 * (1. - smoothstep(.2, 1.5, r))); c.a = shoes * .85 + .25 * (1. - smoothstep(1.1, 1.5, r)); c *= uGoal.z; }
   else { if (uFrom.w < .01) discard; float e = 1. - abs(vQ.x), k = uFrom.w; c.rgb = (vec3(2.6, 2.3, 1.6) * smoothstep(.45, .95, e) + vec3(1.3, .95, .45) * e * e) * k; }
   gl_FragColor = shadeBlend(c, vW);
   #include <tonemapping_fragment>

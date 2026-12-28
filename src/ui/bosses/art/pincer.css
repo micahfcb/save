@@ -1,0 +1,14 @@
+.pincer-seal { position:absolute; inset:0; width:100%; height:100% }
+.p-pincer .pincer-line { width:45%; top:30%; left:40% }
+@media (prefers-reduced-motion: no-preference) {
+  .pincer-mark { animation:pincer-pulse 1.25s ease-in-out infinite }
+  .p-pincer .pincer-line { animation:pincer-scuttle var(--t) linear infinite }
+  @keyframes pincer-pulse { 50% { opacity:.47 } }
+  @keyframes pincer-scuttle {
+    0%,18% { transform:translateX(-100%); opacity:0 }
+    32% { transform:translateX(-60%) rotate(-6deg); opacity:1 }
+    45% { transform:rotate(6deg) }
+    64% { transform:translateX(40%) rotate(-6deg); opacity:1 }
+    85%,100% { transform:translateX(80%); opacity:0 }
+  }
+}

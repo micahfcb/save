@@ -40,7 +40,8 @@ export function createRig(own: PlopUniforms): Rig {
         at.set(0, -ARM * long, 0.02).applyEuler(e.set(f, p.twist * 0.4, a)); const { x, y, z } = at; set(base, BONE.wand, tip[0] + x, tip[1] + y, tip[2] + z, p.wandFront, 0, p.wandSide, Math.max(NONE, p.wand));
       }
       for (const [n, up, stride] of [[BONE.footL, p.footL, p.strideL], [BONE.footR, p.footR, p.strideR]] as const) { const r = REST[n]; set(base, n, r[0] * p.wide, up, r[2] * p.wide + stride, -up * 1.4, 0, 0, Math.max(NONE, p.feet)); }
-      on(BONE.cape, -p.cape * 0.75 + fx * 0.5, p.twist * 0.6, fz * 0.6, p.wide, Math.max(0.24, p.tall), p.wide);
+      // Lift the hem backwards so it trails the pot while he runs.
+      on(BONE.cape, p.cape * 0.58 + fx * 0.5, p.twist * 0.6, fz * 0.6, p.wide, Math.max(0.24, p.tall), p.wide);
       bent(0, 2.7, 0, own, tip); set(base, BONE.ducks, tip[0], tip[1] + 0.12 + 0.05 * sin(time * 5), tip[2], 0.1 * sin(time * 2.1), -time * 3.2, 0.1 * Math.cos(time * 2.1), Math.max(NONE, p.ducks));
     },
   };

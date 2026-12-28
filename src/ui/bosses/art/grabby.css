@@ -1,0 +1,15 @@
+.grabby-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-grabby .grabby-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .grabby-claw-wait,.grabby-claw-leave{animation:grabby-lower 1.6s ease-in-out infinite}
+  .grabby-claw-snap,.grabby-toy-snap{animation:grabby-strain .8s ease-in-out infinite}
+  @keyframes grabby-lower{0%,17%,100%{transform:translateY(0)}54%,73%{transform:translateY(18px)}}
+  @keyframes grabby-strain{0%,100%{transform:translate(0,0)}28%{transform:translate(-2px,-7px)}42%{transform:translate(2px,-9px)}60%{transform:translate(-1px,-8px)}}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grabby-exit { animation:grabby-out .9s ease-in-out infinite alternate }
+  .grabby-lift { animation:grabby-up .68s ease-out infinite alternate }
+  @keyframes grabby-out { from { transform:translateX(-9px) } to { transform:translateX(4px) } }
+  @keyframes grabby-up { from { transform:translateY(8px) } to { transform:translateY(-4px) } }
+}

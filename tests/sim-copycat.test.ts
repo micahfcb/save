@@ -82,7 +82,7 @@ test("he is the mirror image of the hero, and from the third time on the wrong w
   }
 });
 
-test("four times into the pie and a kick, then he is dizzy and can be lifted", () => {
+test("four times into the pie without any kick, then he is dizzy and can be lifted", () => {
   const w = start(1);
   const b = w.state.boss!;
   for (const [left, roll, other] of [[4, 0, 0], [3, 3.6, 0], [2, 0, 1], [1, 3.6, 1]]) {
@@ -90,7 +90,8 @@ test("four times into the pie and a kick, then he is dizzy and can be lifted", (
     assert.deepEqual([b.x.left, b.x.roll, b.x.other], [left, roll, other]);
     lead(w);
     assert.equal(b.x.left, left);
-    kickHim(w);
+    assert.notEqual(w.state.hint, "creamed");
+    until(w, "ouch", 1.1);
     assert.equal(b.act, "ouch");
     assert.equal(b.x.left, left - 1);
   }
@@ -107,13 +108,13 @@ test("a ball bounces off the glass and does nothing", () => {
   assert.equal(b.x.left, 4);
 });
 
-test("nobody kicks him: he licks himself clean, and it begins again", () => {
+test("a kick during a slip never takes a second accessory", () => {
   const w = start(1);
   lead(w);
-  put(active(w), 0, 15);
-  until(w, "clean", 12);
-  const b = until(w, "copy", 5);
-  assert.equal(b.x.left, 4);
+  kickHim(w);
+  const b = until(w, "copy", 6);
+  assert.equal(b.x.left, 3);
+  assert.equal(b.stage, 2);
 });
 
 test("whoever waits is helped: footprints shine where he has to stand", () => {
@@ -187,4 +188,18 @@ test("whoever holds the stick against the pane is never pulled through it", () =
     });
     assert.ok(glass > 60 * 8 && most > -1.2, `he really stands at the pane: ${glass} steps, ${most.toFixed(2)} m`);
   }
+});
+
+test("the reverse mirror rewards matching the moving footprints, not crossing them for an instant", () => {
+  const w = start(4);
+  const b = until(w, "copy");
+  const follow = () => { put(active(w), b.x.gox, b.x.goz); return input(); };
+  run(w, .25, follow);
+  assert.ok(b.x.match > 0 && b.x.match < 1);
+  assert.equal(b.act, "copy");
+  run(w, .08, () => { put(active(w), b.x.midx - Math.sin(b.x.turn) * 9, b.x.midz + Math.cos(b.x.turn) * 9); return input(); });
+  assert.equal(b.x.match, 0);
+  lead(w);
+  until(w, "dizzy", 4);
+  assert.equal(b.x.left, 0);
 });

@@ -10,7 +10,15 @@ export const PLASTIC = 0, FLAKE = 1, CHROME = 2, RUBBER = 3, LAMP = 4, CHECK = 5
 export type Style = { c: string; k?: number; /** The part that carries it. */ b?: number; /** How much light reaches it, 1 is open. */ o?: number; /** Size of a printed square or stripe, in meters. */ m?: number };
 type P2 = readonly [number, number];
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), known = new Map<string, number[]>();
-export const ink = (hex: string): number[] => { let c = known.get(hex); if (!c) known.set(hex, (c = [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255)))); return c; };
+export const ink = (hex: string): number[] => {
+  const cached = known.get(hex);
+  if (cached) return cached;
+  if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) throw new Error("Invalid toy color " + hex);
+  const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, "$&$&") : hex;
+  const color = [1, 3, 5].map(i => linear(parseInt(full.slice(i, i + 2), 16) / 255));
+  known.set(hex, color);
+  return color;
+};
 const bow = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
 
 export class Forge {

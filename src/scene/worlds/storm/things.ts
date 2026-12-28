@@ -3,6 +3,7 @@ import { Matrix4, type BufferGeometry } from "three";
 import type { Solid, V3, WorldSpec } from "../../../contract.ts";
 import { Sewing, dye, type P2, type Style } from "../felt/shape.ts";
 import { CYAN, LEMON, MINT, PINK, ROOF, VIOLET, WHITE } from "./light.ts";
+import { accents, backing, surround } from "./marquee.ts";
 import { BOLT, DRAWN, type Line, type Sign } from "./signs.ts";
 import { BRICK, GUM, HOUSE, LAMP, METAL, PAINT, WOOD } from "./stuff.ts";
 
@@ -60,7 +61,7 @@ export const wireAt = (x: number): number => POLES[0][1] - 0.45 * (1 - (x / POLE
 
 export function buildThings(spec: WorldSpec, low: boolean): BufferGeometry {
   const on = low ? new Rough() : new Sewing(); let bounce = 0;
-  for (const s of spec.solids) { const at = placeOf(s); if (s.look === "tank") tank(on, at, 1); else if (s.look === "vent") vent(on, at); else if (s.look === "cooler") cooler(on, at); else if (s.look === "sign") billboard(on, at, ++bounce); else if (s.look === "hut") hut(on, at); else if (s.look === "mast") mast(on, at); else if (s.look === "chimney") chimney(on, at); else if (s.look === "socket") foot(on, at); }
+  for (const s of spec.solids) { const at = placeOf(s); accents(on, at, s.look, low); if (s.look === "tank") tank(on, at, 1); else if (s.look === "vent") vent(on, at); else if (s.look === "cooler") cooler(on, at); else if (s.look === "sign") billboard(on, at, ++bounce); else if (s.look === "hut") hut(on, at); else if (s.look === "mast") mast(on, at); else if (s.look === "chimney") chimney(on, at); else if (s.look === "socket") foot(on, at); }
   // The wire of the cable car.
   for (const [x, y, z] of POLES) { on.place(put(x, 0, z)).lathe([[0.42, 0], [0.42, 0.16], [0.16, 0.26], [0.11, 0.4], [0.09, y - 0.1], [0.2, y], [0.2, y + 0.18], [0.001, y + 0.24]], 12, of(METAL, STEEL)); }
   on.place(put(0, 0, 0), false).tube(Array.from({ length: 25 }, (_, i): V3 => { const x = -14.4 + i * 1.2; return [x, wireAt(x), 4.4]; }), 0.045, 4, of(METAL, DARK));
@@ -82,6 +83,7 @@ export function buildTown(signs: readonly Sign[], low: boolean): BufferGeometry 
     wall(0, d / 2, 0, w); wall(w / 2, 0, Math.PI / 2, d); wall(-w / 2, 0, -Math.PI / 2, d); on.place(then(at, put(0, h, 0)), false).block(w + 0.5, 0.5, d + 0.5, 0.1, of(PAINT, color));
     const top = roll(); if (top < 0.35) tank(on, then(at, put((roll() - 0.5) * w * 0.4, h, 0)), 0.8); else if (top < 0.65) { on.place(then(at, put(0, h, 0)), false).block(w * 0.55, 3, d * 0.55, 0.1, of(PAINT, color)); on.tube([[0, 1.5, 0], [0, 6, 0]], 0.09, 4, of(METAL, STEEL)); on.place(then(at, put(0, h + 6, 0)), false).lathe([[0.001, -0.2], [0.22, 0], [0.001, 0.25]], 6, of(LAMP, roll() < 0.5 ? CYAN : PINK)); }
   }
+  for (const sign of signs) backing(on,sign,low);
   // Scaffolds behind the signs on the edge of the roof.
   for (const s of signs) if (s.at[1] > 3 && Math.hypot(s.at[0], s.at[2]) < 34) { const w = s.size * 0.8, at = put(s.at[0], 0, s.at[2], s.turn); for (const x of [-w, 0, w]) on.place(at, false).tube([[x, -6, -0.3], [x, s.at[1] + s.size * 0.7, -0.3]], 0.09, 5, of(METAL, SLATE)); for (const y of [s.at[1] - s.size * 0.6, s.at[1], s.at[1] + s.size * 0.6]) on.place(at, false).tube([[-w * 1.15, y, -0.3], [w * 1.15, y, -0.3]], 0.07, 5, of(METAL, SLATE)); }
   return on.done();
@@ -89,9 +91,10 @@ export function buildTown(signs: readonly Sign[], low: boolean): BufferGeometry 
 /** Where all signs hang. The four quarters of the town get their light back with the four bulbs: left, right, middle, all around. */
 export function signsOf(spec: WorldSpec): Sign[] {
   const list: Sign[] = [], hang = (what: string, a: number, r: number, y: number, size: number, group: number) => list.push({ at: [Math.sin(a) * r, y, -Math.cos(a) * r], turn: -a, size, group, lines: DRAWN[what] });
-  hang("cloud", 0, 31, 13.2, 4.6, 2); hang("star", 0.42, 30.5, 8.6, 2.1, 1); hang("moon", -0.44, 30.5, 9.4, 2.2, 0); hang("fish", -0.8, 31, 7.2, 2.3, 0); hang("cone", 0.8, 31, 7.4, 2.2, 1); hang("umbrella", -1.2, 32, 8.8, 2.4, 0); hang("planet", 1.2, 32, 8.8, 2.4, 1); hang("shoe", 1.62, 31, 7, 2.4, 1); hang("cactus", -1.62, 31, 7.2, 2.3, 0); hang("cup", 2.05, 32, 7.4, 2.2, 1); hang("rocket", -2.05, 32, 8, 2.4, 0); hang("note", 2.6, 32, 7.6, 2.1, 3); hang("star", -2.6, 32, 8, 2, 3); hang("moon", 3.1, 33, 8.6, 2.2, 3);
+  hang("cloud", 0, 30.4, 14.38, 4.93, 2); hang("star", 0.42, 30.5, 8.6, 2.1, 1); hang("moon", -0.44, 30.5, 9.4, 2.2, 0); hang("fish", -0.8, 31, 7.2, 2.3, 0); hang("cone", 0.8, 31, 7.4, 2.2, 1); hang("umbrella", -1.2, 32, 8.8, 2.4, 0); hang("planet", 1.2, 32, 8.8, 2.4, 1); hang("shoe", 1.62, 31, 7, 2.4, 1); hang("cactus", -1.62, 31, 7.2, 2.3, 0); hang("cup", 2.05, 32, 7.4, 2.2, 1); hang("rocket", -2.05, 32, 8, 2.4, 0); hang("note", 2.6, 32, 7.6, 2.1, 3); hang("star", -2.6, 32, 8, 2, 3); hang("moon", 3.1, 33, 8.6, 2.2, 3);
+  list.forEach((sign,i) => surround(sign, i === 0));
   // Arrows and a frame on the springy billboards. They show the way to the jail.
-  for (const s of spec.solids) { if (s.look !== "sign") continue; const back = s.pos[0] < 0 ? 1 : -1; for (const side of [1, -1]) { const turn = -s.turn + (side < 0 ? Math.PI : 0), dir = back * side; list.push({ at: [s.pos[0] + Math.sin(turn) * 0.18, 1.75, s.pos[2] + Math.cos(turn) * 0.18], turn, size: 1, group: s.pos[0] < 0 ? 0 : 1, lines: [{ points: [[-2.2, -0.56], [2.2, -0.56], [2.2, 0.56], [-2.2, 0.56]], color: MINT, closed: true, thick: 0.9 }, ...[-1.2, 0, 1.2].map((x): Line => ({ points: [[x - 0.22 * dir, 0.32], [x + 0.22 * dir, 0], [x - 0.22 * dir, -0.32]], color: x ? CYAN : WHITE }))] }); } }
+  for (const s of spec.solids) { if (s.look !== "sign") continue; const back = s.pos[0] < 0 ? 1 : -1; for (const side of [1, -1]) { const turn = -s.turn + (side < 0 ? Math.PI : 0), dir = back * side; list.push({ at: [s.pos[0] + Math.sin(turn) * 0.18, 1.75, s.pos[2] + Math.cos(turn) * 0.18], turn, size: 1, group: s.pos[0] < 0 ? 0 : 1, lines: [{ points: [[-2.2, -0.56], [2.2, -0.56], [2.2, 0.56], [-2.2, 0.56]], color: MINT, closed: true, thick: 1.03 }, ...[-1.2, 0, 1.2].map((x): Line => ({ points: [[x - 0.22 * dir, 0.32], [x + 0.22 * dir, 0], [x - 0.22 * dir, -0.32]], color: x ? CYAN : WHITE, chase: 2 + Math.sign(x) * dir, thick:1.44 }))] }); } }
   const h = spec.solids.find((s) => s.look === "hut"); if (h) list.push({ at: [h.pos[0] + Math.sin(-h.turn) * 1.4, 4.95, h.pos[2] + Math.cos(-h.turn) * 1.4], turn: -h.turn, size: 0.9, group: 1, lines: [{ points: BOLT, color: LEMON, closed: true }, { points: [[-1.5, -0.7], [-1.5, 0.7]], color: VIOLET }, { points: [[1.5, -0.7], [1.5, 0.7]], color: VIOLET }] });
   return list;
 }

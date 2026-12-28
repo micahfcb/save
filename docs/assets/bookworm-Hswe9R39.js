@@ -1,0 +1,1 @@
+import{n,r}from"./index-DgI0jZ7J.js";var e=r(),t={signs:{},power:e.jsx(e.Fragment,{children:[0,1,2].map(r=>e.jsx(n,{now:!0,name:`bookworm-power`,className:`bookworm-tome bookworm-b`+r},r))})};export{t as art};

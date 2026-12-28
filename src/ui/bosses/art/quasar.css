@@ -1,0 +1,48 @@
+/* Quasar. A sign stands on a dish and is drawn 6 to 12 em large, so everything is large and slow. */
+.story [class*=quasar-roll] .beads { display: none; }
+.lamp-sign [class*=quasar-roll] .beads { display: block; position: absolute; inset: -11%; }
+.story [class*=quasar-roll] .beads img { inset: 0; }
+/* The hero walks against a planet, and it rolls. */
+.story [class*=quasar-push] .ball { width: 66%; height: 66%; left: 36%; top: 22%; animation: quasar-rolls 1.8s ease-in-out infinite; }
+.story [class*=quasar-push] .me { width: 50%; height: 50%; left: -10%; top: 42%; animation: quasar-pushes 1.8s ease-in-out infinite; }
+@keyframes quasar-rolls { 0%, 28% { transform: translate(-14%, 0) rotate(-40deg); } 78%, 100% { transform: translate(16%, 0) rotate(110deg); } }
+@keyframes quasar-pushes { 0% { transform: translate(-34%, 0) rotate(4deg); } 28% { transform: translate(0, 0) rotate(10deg); } 40% { transform: translate(6%, -4%) rotate(6deg); } 52% { transform: translate(14%, 0) rotate(12deg); } 64% { transform: translate(24%, -4%) rotate(6deg); } 78%, 100% { transform: translate(32%, 0) rotate(2deg); } }
+/* It rolls along its arrows into the cup. */
+.s-quasar-rollPink { --orbit: #ef4f92; } .s-quasar-rollGreen { --orbit: #5fb52e; }
+.story [class*=quasar-roll] .cup { position: absolute; width: 58%; height: 40%; left: 48%; top: 52%; border-radius: 50%; background: radial-gradient(closest-side, #0c2a6b 54%, #ffffff 58% 80%, var(--orbit, #2f7fe6) 84%); filter: drop-shadow(0 .06em .05em rgba(40, 20, 50, .5)); animation: quasar-calls 1s ease-in-out infinite; }
+.story [class*=quasar-roll] .ball { width: 48%; height: 48%; left: -4%; top: 4%; animation: quasar-goes 2s ease-in-out infinite; }
+.story [class*=quasar-roll] .dash { position: absolute; width: 0; height: 0; left: 39%; top: 25%; border: solid transparent; border-width: .62em 0 .62em .8em; border-left-color: #fff; background: none; filter: drop-shadow(0 .06em .05em rgba(40, 20, 50, .8)); transform: rotate(42deg); animation: quasar-arrows 1s linear infinite; }
+.story [class*=quasar-roll] .dash.b { left: 53%; top: 39%; animation-delay: .25s; }
+@keyframes quasar-calls { 50% { transform: scale(1.12); } }
+@keyframes quasar-goes { 0%, 14% { transform: none; } 70%, 88% { transform: translate(122%, 78%) rotate(230deg); } 100% { transform: translate(122%, 78%) rotate(230deg) scale(.84); } }
+@keyframes quasar-arrows { 0%, 100% { opacity: .35; } 40% { opacity: 1; } }
+/* The film: he basks in two rays of the sun. The hero rolls one planet before each of them. It is night, and he shivers. */
+.lesson .for-quasar i { position: absolute; }
+.lesson .for-quasar .sun { width: 18%; height: 36%; right: -3%; top: -10%; border-radius: 50%; background: radial-gradient(closest-side, #fffbe6 52%, #ffd75e 60% 78%, rgba(255, 215, 94, 0)); }
+.lesson .for-quasar .ray { height: 13%; right: 8%; width: 60%; border-radius: 1em; transform-origin: 100% 50%; }
+.lesson .for-quasar .r1 { top: 30%; background: linear-gradient(90deg, #fff1b8, #ff9cc6); }
+.lesson .for-quasar .r2 { top: 60%; background: linear-gradient(90deg, #fff1b8, #8cc8ff); }
+.lesson .for-quasar .night { inset: -1%; border-radius: .5em; background: radial-gradient(circle at 80% 20%, #fff 0 .8%, transparent 1%), radial-gradient(circle at 62% 74%, #fff 0 .7%, transparent .9%), radial-gradient(circle at 44% 16%, #fff 0 .8%, transparent 1%), radial-gradient(circle at 92% 62%, #fff 0 .7%, transparent .9%), rgba(28, 26, 92, .82); opacity: 0; }
+.lesson .for-quasar :is(.proud, .scared) { width: 46%; height: 92%; left: -2%; top: 5%; transform-origin: 50% 90%; }
+.lesson .for-quasar .scared { opacity: 0; }
+.lesson .for-quasar :is(.p1, .p2) { width: 19%; height: 38%; left: 58%; }
+.lesson .for-quasar .p1 { top: 18%; } .lesson .for-quasar .p2 { top: 48%; }
+.lesson .for-quasar .me { width: 19%; height: 38%; left: 58%; top: 40%; opacity: 0; }
+.lesson.on .for-quasar .proud { animation: quasar-f-proud 6s linear both; } .lesson.on .for-quasar .scared { animation: quasar-f-scared 6s linear both; } .lesson.on .for-quasar .night { animation: quasar-f-night 6s linear both; }
+.lesson.on .for-quasar .p1 { animation: quasar-f-p1 6s ease-in-out both; } .lesson.on .for-quasar .p2 { animation: quasar-f-p2 6s ease-in-out both; } .lesson.on .for-quasar .me { animation: quasar-f-me 6s ease-in-out both; }
+.lesson.on .for-quasar .r1 { animation: quasar-f-r1 6s linear both; } .lesson.on .for-quasar .r2 { animation: quasar-f-r2 6s linear both; }
+@keyframes quasar-f-proud { 0%, 20%, 40%, 60% { opacity: 1; transform: rotate(-4deg); } 10%, 30%, 50% { opacity: 1; transform: rotate(5deg); } 66% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; } }
+@keyframes quasar-f-scared { 0%, 66% { opacity: 0; } 68%, 73%, 78%, 83%, 88%, 93%, 98% { opacity: 1; transform: translateX(-1.4%); } 70%, 75%, 80%, 85%, 90%, 95%, 100% { opacity: 1; transform: translateX(1.4%); } }
+@keyframes quasar-f-night { 0%, 62% { opacity: 0; } 69%, 100% { opacity: 1; } }
+@keyframes quasar-f-p1 { 0%, 8% { transform: translate(0, 170%); opacity: 0; } 10% { transform: translate(0, 140%); opacity: 1; } 32%, 100% { transform: none; opacity: 1; } }
+@keyframes quasar-f-p2 { 0%, 36% { transform: translate(110%, 120%); opacity: 0; } 38% { transform: translate(105%, 92%); opacity: 1; } 60%, 100% { transform: none; opacity: 1; } }
+@keyframes quasar-f-me { 0%, 8% { transform: translate(0, 190%); opacity: 0; } 10% { transform: translate(0, 170%); opacity: 1; } 32% { transform: translate(0, 30%); opacity: 1; } 35% { opacity: 0; transform: translate(0, 30%); } 37% { opacity: 0; transform: translate(190%, 150%); } 39% { opacity: 1; transform: translate(185%, 120%); } 60% { transform: translate(88%, 40%); opacity: 1; } 100% { transform: translate(88%, 40%); opacity: 1; } }
+@keyframes quasar-f-r1 { 0%, 30% { width: 60%; } 34%, 100% { width: 30%; } }
+@keyframes quasar-f-r2 { 0%, 58% { width: 60%; } 62%, 100% { width: 30%; } }
+/* His power: the beam turns once around him, and whoever it touches gets dizzy. */
+.p-quasar { --hit: 1s; } .p-quasar .me { width: 46%; left: 26%; top: 26%; z-index: 2; } .p-quasar .shot { width: 96%; left: 2%; top: 6%; aspect-ratio: 1; z-index: 0; animation: quasar-turns var(--t) linear infinite; } .p-quasar .ground { display: none; }
+.p-quasar .bad { width: 23%; z-index: 1; animation: var(--t) linear infinite; } .p-quasar .b0 { left: 74%; top: 8%; animation-name: quasar-b0; } .p-quasar .b1 { left: 74%; top: 62%; animation-name: quasar-b1; } .p-quasar .b2 { left: 2%; top: 58%; animation-name: quasar-b2; }
+@keyframes quasar-turns { 0%, 14% { transform: scale(.2) rotate(-60deg); opacity: 0; } 18% { transform: scale(1) rotate(-30deg); opacity: 1; } 50% { transform: scale(1) rotate(330deg); opacity: 1; } 56%, 100% { transform: scale(1.06) rotate(360deg); opacity: 0; } }
+@keyframes quasar-b0 { 0%, 22% { transform: none; } 27%, 88% { transform: translate(8%, 10%) rotate(74deg); } 100% { transform: none; } }
+@keyframes quasar-b1 { 0%, 30% { transform: none; } 35%, 88% { transform: translate(8%, 10%) rotate(80deg); } 100% { transform: none; } }
+@keyframes quasar-b2 { 0%, 38% { transform: none; } 43%, 88% { transform: translate(-8%, 10%) rotate(-78deg); } 100% { transform: none; } }

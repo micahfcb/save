@@ -1,0 +1,1 @@
+import{l as e}from"./spark-BdCh3VJp.js";import{t}from"./crew-Cen0dDUx.js";var n=[{waves:[t([5,`sneak`]),t([1,`grabber`],[3,`sneak`],[1,`dasher`]),t([1,`grabber`],[1,`shield`],[2,`sneak`],[1,`dasher`])],gentle:[t([4,`sneak`]),t([1,`grabber`],[2,`sneak`],[1,`dasher`]),t([1,`grabber`],[1,`shield`],[1,`sneak`],[1,`dasher`])],idea:e}];export{n as storm};

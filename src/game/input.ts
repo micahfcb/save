@@ -3,7 +3,7 @@
  * Each finger is followed by its own id, so both thumbs work together, and a finger never changes its job.
  */
 import type { Input } from "../contract.ts";
-import { fromButton } from "../ui/size.ts";
+import { BUTTONS, fromButton } from "../ui/size.ts";
 
 /** One button as the rules will see it. A press and its release between two steps are kept in order, so the fastest tap still counts. */
 export class Latch {
@@ -109,6 +109,14 @@ export function createControls(host: Host): Controls {
     if (el) return null;
     const { w, h } = host.size(), u = host.unit();
     if (x < w * 0.5) return onStick(x, y) ? "stick" : null;
+    // All three buttons shift together for safe areas. Only measure on a missed press.
+    const button = area.querySelector?.<HTMLElement>('[data-play="action"]');
+    if (button?.offsetWidth) {
+      const rect = button.getBoundingClientRect();
+      const [cx, cy] = host.toStage(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      x += w - BUTTONS.action.x * u - cx;
+      y += h - BUTTONS.action.y * u - cy;
+    }
     if (fromButton("swap", x, y, w, h, u) < 2.5) return "swap";
     if (x < w - 47 * u || y < h - 50 * u) return null;
     return fromButton("action", x, y, w, h, u) <= fromButton("grab", x, y, w, h, u) ? "action" : "grab";

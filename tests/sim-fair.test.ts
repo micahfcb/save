@@ -33,7 +33,9 @@ for (const world of READY) test(`${world}: every danger leaves a way out for som
   const seen = { dangers: 0, hits: 0 };
   const from: LevelSetup["from"][] = [{ wave: 2 }, { wave: 3 }, { wave: 3, bossStage: 1 }, { wave: 3, bossStage: 2 }, { wave: 3, bossStage: 3 }];
   for (const f of from) {
-    for (let seed = 1; seed <= (world === "origami" ? 28 : 18); seed++) {
+    // These puzzles have no boss attacks. Collect more real wave dodges.
+    const samples = world === "origami" || (["chessgarden", "dressup", "fishpond", "honeyhive", "pizzakitchen", "icerink", "volcano", "marionettes", "shakebar", "cluetown", "bookshelf", "magnetlab", "sleepyfarm", "potteryshed", "junglevine", "ricepaddy", "stardojo", "ducktub", "beanstalk", "quiltland", "bowlingalley", "treehouse", "wildforest", "cloudworks", "lollylane", "minigolf", "robotworks", "choirhill", "chocoriver", "carousel", "toolbox", "circus", "postoffice", "slimelab", "dominotown", "sandbeach", "nightzoo", "masterpiece"].includes(world) && f?.bossStage === undefined) ? 28 : 18;
+    for (let seed = 1; seed <= samples; seed++) {
       const w = createWorld(setup({ world, seed, from: f }));
       const hand = dodger(w, 0.7);
       const met = new Set<number>();

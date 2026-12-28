@@ -56,3 +56,9 @@
 @keyframes blackhole-b0 { 0%, 16% { transform: none; } 24% { transform: translate(52%, 50%) rotate(60deg); } 33% { transform: translate(10%, 160%) rotate(150deg); } 43%, 90% { transform: translate(0, 112%) rotate(200deg); } 100% { transform: none; } }
 @keyframes blackhole-b1 { 0%, 16% { transform: none; } 24% { transform: translate(-60%, 60%) rotate(70deg); } 33% { transform: translate(-130%, -30%) rotate(160deg); } 43%, 90% { transform: translate(-40%, -14%) rotate(250deg); } 100% { transform: none; } }
 @keyframes blackhole-b2 { 0%, 16% { transform: none; } 24% { transform: translate(-20%, -110%) rotate(60deg); } 33% { transform: translate(90%, -170%) rotate(150deg); } 43%, 90% { transform: translate(40%, -66%) rotate(290deg); } 100% { transform: none; } }
+.story .s-blackhole-unwind .trail-star { width: 58%; height: 58%; left: 40%; top: 6%; }
+.story .s-blackhole-unwind .flier { width: 57%; height: 57%; left: 0; top: 36%; }
+@media (prefers-reduced-motion: no-preference) {
+  .story .s-blackhole-unwind .flier { animation: reach-star 1.35s ease-in-out infinite; }
+  @keyframes reach-star { 60%,80% { transform: translate(58%, -40%); } }
+}

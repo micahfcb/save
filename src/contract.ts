@@ -110,12 +110,12 @@ export type Input = {
 export type StarKind = "lamine" | "sprinkle" | BossId;
 export type HeroKind = StarKind | "pal";
 /** What the power of a boss hero has in the world now, for picture and sound. `kind` says whose. Documented in src/sim/powers/. */
-export type PowerShot = { id: number; by: number; kind: BossId; act: string; pos: V3; vel: V3; heading: number; r: number; t: number; dur: number; /** Whom it holds or pulls. */ units?: number[] };
+export type PowerShot = { id: number; by: number; kind: BossId; act: string; pos: V3; vel: V3; heading: number; r: number; t: number; dur: number; /** Whom it holds or pulls. */ units?: number[]; /** Visible length of a growing path in metres, limited by walls. */ span?: number };
 export type CrookKind = "sneak" | "shield" | "dasher" | "grabber";
 export type Act =
   | "idle" | "move" | "kick" | "throwBomb" | "grab" | "carry" | "spin" | "toss" | "swapIn"
   | "catchAndSlam" | "cheer" | "squashed" | "turned"
-  | "flee" | "hide" | "hunt" | "windup" | "lunge" | "flat" | "dizzy" | "stuck" | "carried" | "flying" | "plop"
+  | "flee" | "hide" | "hunt" | "windup" | "lunge" | "flat" | "dizzy" | "stuck" | "carried" | "flying" | "bounce" | "plop"
   /** A crook with a lid whose arms are tired: until `t` reaches `dur` a kick from the front gets him too. */
   | "rest"
   | "jailed" | "sorry" | "boss";
@@ -301,7 +301,7 @@ export type Game = { state: GameState; step(input: Input): void };
 /** src/sim/index.ts */
 export type CreateGame = (setup: LevelSetup) => Game;
 
-export type MuseumView = { /** Position in LEVELS (src/worlds/index.ts). */ selected: number; unlocked: number; /** For each level: can it be played. Without it, the first `unlocked` ones can. */ open?: boolean[]; stars: number[]; pals: number; /** The group photo of the ending. With it the hall has one place more: `selected` may be LEVELS.length. */ photo?: string };
+export type MuseumView = { /** A place along the wall (src/worlds/slots.ts). */ selected: number; unlocked: number; /** For each level: can it be played. Without it, the first `unlocked` ones can. */ open?: boolean[]; stars: number[]; pals: number; /** The photos of the parties: first the one of the nine, then one for each room. null: there is none. */ photos?: readonly (string | null)[] };
 
 /** src/scene/index.ts. Everything is loaded and compiled in prepare, nothing while playing. */
 export type Scene = {
@@ -316,10 +316,15 @@ export type Scene = {
   /** The jump through the canvas, about 1.6 s. Resolves at its end. A tap skips it. */
   enter(): Promise<void>;
   skip(): void;
-  /** Loads the heroes of the ending, after the last boss has joined. It closes the level. */
-  prepareEnding?(progress?: (p: number) => void): Promise<void>;
-  /** The ending in the museum, about 13 s. `photo` gets the group photo in the moment of the flash: keep it, and give it to showMuseum. Resolves at the end. After the first second `skip` goes to the flash. */
+  /** Loads the heroes for the party of a room (from 0 on), whose ten pictures are won. It closes the level. */
+  prepareEnding?(room: number, progress?: (p: number) => void, finale?: boolean): Promise<void>;
+  /** The party of a room in the museum, about 11 s. `photo` gets the group photo in the moment of the flash: keep it, and give it to showMuseum. Resolves at the end. After the first second `skip` goes to the flash. */
   playEnding?(photo: (file: string) => void): Promise<void>;
+  /** New pictures come on a paper plane, about 7 s. `places`: where they hang (src/worlds/slots.ts), the first one is in the middle. The view has to be there already. `on` is called when the number of them may be seen, and when the parcels open.
+   * Resolves when everything is over. `skip` goes on to the next of these moments. */
+  playNews?(places: number[], on: (what: "sign" | "open") => void): Promise<void>;
+  /** The second of the plane and the seconds since the parcels opened, each below 0 when it is not so far, and the meters from picture to picture. */
+  news?(): { t: number; age: number; space: number };
   /** Second of the ending, below 0 when it does not run. The times are in src/scene/museum/ending-times.ts. */
   ending?(): number;
   /** One frame. In a level `state` is given. `events` has everything since the last frame. alpha blends the last two steps. */
@@ -357,7 +362,9 @@ export type Audio = {
   /** `join` when a boss becomes a hero (2.3 s), `pick` when he is tapped for the team. `drop` is not used now: a tap never throws anybody out. */
   ui(s: UiSound | `${"join" | "pick" | "drop"}:${StarKind}`): void;
   pause(on: boolean): void;
-  /** In every frame of the museum: `Scene.ending()`. Below 0 it is silent, and at 0 it makes the voices of all heroes ready. */
-  ending?(t: number): void;
+  /** In every frame of the museum: `Scene.ending()`, and the room of the party. Below 0 it is silent, and at 0 it makes the voices of its heroes ready. */
+  ending?(t: number, room: number): void;
+  /** In every frame of the museum: `Scene.news()`, and how many new pictures there are. */
+  news?(t: number, age: number, many: number, space: number): void;
 };
 export type CreateAudio = () => Audio;

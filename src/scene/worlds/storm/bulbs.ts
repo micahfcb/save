@@ -49,7 +49,12 @@ export function createBulbs(low: boolean): Bulbs {
     void main() { shadeSee(vW); vec3 n = normalize(vN), v = normalize(cameraPosition - vW), back = reflect(-v, n); float f = max(dot(n, v), 0.), edge = pow(1. - f, 2.4), on = vHow.x;
       // Smoked glass while it is dark: the town lies on its edge, one window of light on its shoulder, and gold from inside when it burns.
       vec3 town = cityGlow(back) * 1.2 + vec3(.10, .12, .20); float spot = smoothstep(.955, .975, dot(n, normalize(v + vec3(-.55, .75, 0.)))) * smoothstep(7., 11., distance(vW, cameraPosition)); vec3 c = mix(vec3(.050, .055, .14), town * .75, edge * .8) + vec3(1.1, 1.2, 1.35) * spot * .8; float a = min(1., edge * .45 + .46 + spot * .5);
-      vec3 gold = mix(vec3(1.9, .92, .10), vec3(2.9, 2.15, .75), f * f); c = mix(c, gold * (.62 + .85 * f), on * .92); a = mix(a, .84, on);
+      vec3 gold = mix(vec3(.69,.24,.011), vec3(1.97,1.22,.135), f * f);
+      float contour = smoothstep(.38,.88,edge);
+      c = mix(c, gold * (.48 + .62 * f) + vec3(.55,.54,.29)*spot, on*.91);
+      c += mix(vec3(.08,.43,.60),vec3(.93,.67,.142),on)*contour;
+      c *= 1. - .42*smoothstep(.82,.99,edge);
+      a = mix(a, .832, on);
       // It is wanted and dark: a slow cyan breath on the edge.
       c += vec3(.12, .75, 1.) * edge * vHow.w * (1. - on);
       // Right before the lens it is only a breath of glass, so it never hides the fight.
@@ -95,14 +100,16 @@ export function createBulbs(low: boolean): Bulbs {
         const live = s?.bulbs[i], p = live?.pos ?? one.pos, was = places[i][0]; places[i][0] = p[0]; places[i][2] = p[2]; glow[i] += ((live?.on ?? 1) - glow[i]) * (live && live.t > 1 ? Math.min(1, dt * 4) : 1); const on = glow[i]; const w = swing[i], vx = dt > 0 ? (p[0] - was) / dt : 0; w.v += (-w.a * 22 - w.v * 1.6 - (vx - w.x) * 0.10 / Math.max(dt, 0.005) * dt * 6) * dt; w.a += w.v * dt; w.x = vx;
         const hangs = !!one.to, wanted = !!live?.used && !live.lit, mine = s?.unit != null; calls[i] += ((wanted && (boss || mine) ? (mine ? 1 : 0.45) : 0) - calls[i]) * Math.min(1, dt * 6); const breath = 0.72 + 0.28 * Math.sin(time * 4), y = hangs ? wireAt(p[0]) - CORD : FOOT;
         for (const g of [cap, glass]) { g.all[0].setXYZW(i, p[0], y, p[2], hangs ? -1 : 1); g.all[1].setXYZW(i, on, wanted ? 1 : 0, hangs ? w.a : 0, calls[i] * breath); }
-        put(p[0], 0.03, p[2], 4.2, 0, on); put(p[0], 0.05, p[2], SPARK.touch, 1, calls[i] * breath * (1 - on)); const m = middle(i); put(m[0], m[1], m[2], 2.8, 3, on * 0.7 * near(m, eye));
+        put(p[0], 0.03, p[2], 4.2, 0, on); put(p[0], 0.05, p[2], SPARK.touch, 1, calls[i] * breath * (1 - on)); const m = middle(i); put(m[0], m[1], m[2], 2.8, 3, on * 0.54 * near(m, eye));
       });
       plugs.forEach((p, i) => { const ready = s?.plugs[i]?.ready ?? 1; put(p[0], 0.04, p[2], SPARK.plug * 0.86, 2, state.phase === "wave" || state.phase === "intro" ? 1 : 0.0, 0, ready); });
       for (const x of [cap, glass]) for (const y of x.all) y.needsUpdate = true; at.needsUpdate = how.needsUpdate = true;
       for (let i = sparks.length - 1; i >= 0; i--) { const q = sparks[i]; q.t += dt; if (q.t >= q.dur) { sparks.splice(i, 1); continue; } const k = q.t / q.dur; bolts.add(q.from, q.to, q.wide, Math.sin(Math.min(1, k * 3) * Math.PI / 2) * (1 - k), 0.13, q.gold, i); }
       // The spark on a hero: small lightning from his feet over his head, fewer and shorter the less is left.
       const u = s?.unit != null && (boss || state.phase === "wave") ? state.units.find((x) => x.id === s.unit) : undefined;
-      if (u && s) { const left = Math.max(0, s.left), n5 = 3 + Math.ceil(left * 5); for (let k = 0; k < n5; k++) { const h = k * 2.4 + Math.floor(time * 7 + k * 0.4) * 1.9, r = 0.55 + 0.12 * Math.sin(k * 5); a[0] = u.pos[0] + Math.cos(h) * r; a[1] = u.pos[1] + 0.2 + (k % 3) * 0.45; a[2] = u.pos[2] + Math.sin(h) * r; b[0] = u.pos[0] + Math.cos(h + 0.9) * (r + 0.25); b[1] = a[1] + 0.55 + left * 0.75; b[2] = u.pos[2] + Math.sin(h + 0.9) * (r + 0.25); bolts.add(a, b, 0.10 + 0.05 * left, 0.55 + 0.45 * left, 0.2, 0, k); } }
+      if (u && s) { // Keep the handoff visible when the charged hero and Zap overlap.
+        const overlap = boss && state.boss && Math.hypot(state.boss.pos[0]-u.pos[0],state.boss.pos[2]-u.pos[2]) < 1.86;
+        const left = Math.max(0, s.left), n5 = overlap ? 4 : 3 + Math.ceil(left * 5); for (let k = 0; k < n5; k++) { const h = k * 2.4 + Math.floor(time * 7 + k * 0.4) * 1.9, r = 0.55 + 0.12 * Math.sin(k * 5); a[0] = u.pos[0] + Math.cos(h) * r; a[1] = u.pos[1] + 0.2 + (k % 3) * 0.45; a[2] = u.pos[2] + Math.sin(h) * r; b[0] = u.pos[0] + Math.cos(h + 0.9) * (r + 0.25); b[1] = a[1] + 0.55 + left * 0.75; b[2] = u.pos[2] + Math.sin(h + 0.9) * (r + 0.25); bolts.add(a, b, overlap ? .074 : 0.10 + 0.05 * left, overlap ? .66 : 0.55 + 0.45 * left, 0.2, 0, k); } }
       bolts.done();
       function middle(i: number): V3 { return [places[i][0], specs[i].to ? wireAt(places[i][0]) - CORD - MIDDLE : FOOT + MIDDLE, places[i][2]]; }
     },

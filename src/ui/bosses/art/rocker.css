@@ -23,8 +23,9 @@
 @keyframes rocker-stop { 0%, 24% { transform: translate(-70%, 60%); opacity: 0; } 28% { opacity: 1; } 44% { transform: translate(60%, -70%) rotate(220deg); opacity: 1; } 60% { transform: translate(-20%, 20%); opacity: 1; } 70%, 100% { transform: translate(-60%, 50%); opacity: 0; } }
 
 /* The film. He sings, the speaker blows at the player. A kick: it looks at Larry. He sings again, and over he goes. */
-.lesson .for-rocker { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: radial-gradient(circle at 78% 20%, #ff9fd0 0, #c22d77 34%, #7a1658 70%); }
-.lesson .for-rocker .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: linear-gradient(#1f8a96, #14606e); }
+.lesson .for-rocker { overflow: hidden; border-radius: calc(var(--u) * 1.6); background: radial-gradient(ellipse at 74% 37%, #eea17f 0%, #b56b91 29%, transparent 67%), linear-gradient(#30274e, #664263); }
+.lesson .for-rocker .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 34%; overflow: hidden; background: linear-gradient(#52648a, #242744); }
+.lesson .for-rocker .floor::after { content: ""; position: absolute; inset: -100% -18% 0; transform: perspective(100px) rotateX(45deg); transform-origin: bottom; background: repeating-linear-gradient(90deg, transparent 0 10%, #a9afd047 10% 10.5%), repeating-linear-gradient(0deg, transparent 0 16%, #a9afd047 16% 16.7%); pointer-events: none; }
 .lesson .for-rocker .him { width: 42%; height: 84%; left: 60%; top: 2%; } .lesson .for-rocker .him.two { opacity: 0; }
 .lesson .for-rocker .box { width: 30%; height: 60%; left: 34%; top: 32%; transform: scaleX(-1); }
 .lesson .for-rocker .me { width: 23%; height: 46%; left: 3%; top: 48%; }

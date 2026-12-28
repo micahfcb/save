@@ -1,0 +1,154 @@
+.zorp-demo, .zorp-boot-demo {
+  --cycle: 3.2s;
+  --repeat: infinite;
+  --play: running;
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 16%;
+  background: radial-gradient(circle at 73% 13%, #635bb9, transparent 48%), linear-gradient(150deg, #221c50, #403986);
+  box-shadow: inset 0 0 0 .08em #b79cec;
+}
+.for-zorp .zorp-demo { --cycle: var(--own, 5.4s); --repeat: 1; --play: paused; border-radius: calc(var(--u) * 1.6); }
+.lesson.on .for-zorp .zorp-demo { --play: running; }
+.zorp-demo > *, .zorp-boot-demo > * { position: absolute; }
+.zorp-demo > img, .zorp-boot-demo > img { inset: auto; height: auto; object-fit: contain; }
+.zorp-demo .zorp-deck, .zorp-boot-demo .zorp-deck {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 24%;
+  border-top: .1em dashed #a29ee7;
+  background: repeating-linear-gradient(115deg, #514694 0 16%, #3f4c98 16% 32%, #526bb2 32% 48%);
+  z-index: -2;
+}
+.zorp-demo .zorp-wake {
+  width: 43%;
+  height: 12%;
+  left: 53%;
+  top: 76%;
+  border: .13em solid #a0fff0;
+  border-radius: 50%;
+  background: #8df0db38;
+  z-index: -1;
+  animation: zorp-wake var(--cycle) linear var(--repeat) both var(--play);
+}
+.zorp-demo .zorp-lift {
+  top: 16%;
+  bottom: 15%;
+  left: 57%;
+  width: 36%;
+  background: linear-gradient(90deg, #80fbe33d, transparent 22% 78%, #80fbe348);
+  animation: zorp-wake var(--cycle) linear var(--repeat) both var(--play);
+  z-index: -1;
+}
+.zorp-demo .zorp-cord { left: 74%; top: 0; height: 19%; width: .09em; background: #ffd68d; }
+.zorp-demo .zorp-lamp { width: 31%; left: 59%; top: 2%; }
+.zorp-demo :is(.zorp-ready, .zorp-pulled) { width: 56%; left: 0; bottom: 6%; }
+.zorp-demo .zorp-hand { width: 37%; left: 0; top: 58%; animation: zorp-grip var(--cycle) ease-in-out var(--repeat) both var(--play); }
+.zorp-demo .zorp-ready { animation: zorp-ready var(--cycle) linear var(--repeat) both var(--play); }
+.zorp-demo .zorp-pulled { animation: zorp-pulled var(--cycle) linear var(--repeat) both var(--play); }
+.zorp-demo :is(.zorp-standing, .zorp-rider) { width: 54%; left: 48%; bottom: 5%; }
+.zorp-demo .zorp-standing { animation: zorp-standing var(--cycle) linear var(--repeat) both var(--play); }
+.zorp-demo .zorp-rider { animation: zorp-rise var(--cycle) linear var(--repeat) both var(--play); }
+.zorp-demo .zorp-stunned { width: 43%; left: 54%; bottom: 3%; animation: zorp-stunned var(--cycle) linear var(--repeat) both var(--play); }
+.zorp-demo .zorp-spark { width: 24%; left: 68%; top: 20%; animation: zorp-bonk var(--cycle) linear var(--repeat) both var(--play); }
+.s-zorp-rug .zorp-rider { width: 43%; left: 54%; animation-name: zorp-rug; }
+.for-zorp .zorp-lamp { width: 21%; left: 64%; top: -9%; }
+.for-zorp :is(.zorp-ready, .zorp-pulled) { width: 36%; left: 4%; bottom: 4%; }
+.for-zorp .zorp-hand { width: 22%; left: 1%; top: 52%; }
+.for-zorp :is(.zorp-standing, .zorp-rider) { width: 35%; left: 57%; bottom: 4%; }
+.for-zorp .zorp-stunned { width: 26%; left: 62%; }
+.for-zorp .zorp-spark { width: 15%; left: 70%; top: 9%; }
+
+@keyframes zorp-ready { 0%, 25%, 97%, 100% { opacity: 1; } 26%, 96% { opacity: 0; } }
+@keyframes zorp-pulled { 0%, 25%, 97%, 100% { opacity: 0; } 26%, 96% { opacity: 1; } }
+@keyframes zorp-grip {
+  0%, 6% { transform: translate(-60%, 38%); opacity: 0; }
+  21%, 25% { transform: translate(15%, -40%) rotate(-16deg); opacity: 1; }
+  34%, 48% { transform: translate(-9%, -16%) rotate(-29deg); opacity: 1; }
+  64%, 100% { transform: translate(-39%, 32%); opacity: 0; }
+}
+@keyframes zorp-wake { 0%, 25%, 74%, 100% { opacity: 0; } 34%, 55% { opacity: 1; } }
+@keyframes zorp-standing { 0%, 27%, 97%, 100% { opacity: 1; } 29%, 96% { opacity: 0; } }
+@keyframes zorp-rise {
+  0%, 27% { transform: none; opacity: 0; }
+  29% { transform: none; opacity: 1; }
+  47% { transform: translateY(-65%) rotate(-10deg); }
+  53% { transform: translateY(-68%) rotate(9deg) scale(1.1, .94); }
+  65% { transform: rotate(-16deg); opacity: 1; }
+  67%, 100% { transform: none; opacity: 0; }
+}
+@keyframes zorp-bonk {
+  0%, 46% { opacity: 0; transform: scale(.3) rotate(-20deg); }
+  51% { opacity: 1; transform: scale(1.1) rotate(15deg); }
+  63%, 100% { opacity: 0; transform: scale(1.5) rotate(32deg); }
+}
+@keyframes zorp-stunned {
+  0%, 65% { opacity: 0; }
+  67% { opacity: 1; transform: scale(1.1, .8) rotate(-10deg); }
+  76% { transform: rotate(8deg); }
+  86% { transform: rotate(-6deg); }
+  92%, 96% { opacity: 1; transform: none; }
+  97%, 100% { opacity: 0; }
+}
+@keyframes zorp-rug {
+  0%, 28% { transform: none; }
+  52% { transform: translate(-13%, -82%) rotate(-18deg); }
+  61% { transform: translate(9%, -83%) rotate(14deg); }
+  75% { transform: scale(1.16, .82); }
+  85%, 100% { transform: none; }
+}
+
+.zorp-boot-demo { --cycle: 2.5s; }
+.zorp-boot-demo :is(.zorp-heavy, .zorp-standing) { width: 72%; left: 24%; bottom: 4%; }
+.zorp-boot-demo .zorp-heavy { animation: zorp-heavy var(--cycle) linear infinite; }
+.zorp-boot-demo .zorp-standing { animation: zorp-socks var(--cycle) linear infinite; }
+.zorp-boot-demo .zorp-kick { width: 30%; left: 1%; top: 68%; animation: zorp-kick var(--cycle) linear infinite; }
+.zorp-boot-demo .zorp-boots { width: 37%; left: 49%; top: 55%; animation: zorp-boots var(--cycle) linear infinite; }
+@keyframes zorp-heavy { 0%, 35%, 95%, 100% { opacity: 1; } 37%, 94% { opacity: 0; } }
+@keyframes zorp-socks { 0%, 35%, 95%, 100% { opacity: 0; } 37%, 94% { opacity: 1; } }
+@keyframes zorp-kick {
+  0%, 14% { transform: none; }
+  36% { transform: translate(149%, -12%) rotate(290deg); }
+  54%, 100% { transform: none; }
+}
+@keyframes zorp-boots {
+  0%, 35% { opacity: 0; transform: none; }
+  37% { opacity: 1; transform: none; }
+  53% { transform: translate(26%, -105%) rotate(48deg); }
+  68%, 92% { opacity: 1; transform: translate(44%, 22%) rotate(94deg); }
+  97%, 100% { opacity: 0; transform: translate(44%, 22%) rotate(94deg); }
+}
+
+.p-zorp { --hit: 1.44s; }
+.p-zorp .me { width: 46%; }
+.p-zorp .bad { top: auto; animation: zorp-float var(--t) linear infinite; }
+.p-zorp .b0 { left: 47%; bottom: 14%; --rise: -74%; --turn: -15deg; }
+.p-zorp .b1 { left: 70%; bottom: 30%; --rise: -57%; --turn: 12deg; }
+.p-zorp .b2 { left: 72%; bottom: 0; --rise: -84%; --turn: 17deg; }
+.p-zorp .zorp-ring { left: 48%; top: 65%; width: 47%; height: 23%; border: .13em solid #67dbc3; border-radius: 50%; background: #a0efcd47; animation: zorp-ring var(--t) linear infinite; }
+.p-zorp .zorp-shot { width: 35%; left: 24%; top: 48%; animation: zorp-shot var(--t) linear infinite; }
+@keyframes zorp-float {
+  0%, 26% { transform: none; }
+  46% { transform: translateY(var(--rise)) rotate(var(--turn)); }
+  53% { transform: scale(1.18, .78); }
+  67%, 100% { transform: none; }
+}
+@keyframes zorp-ring {
+  0%, 23%, 60%, 100% { opacity: 0; transform: scale(.32); }
+  30% { opacity: .9; transform: scale(1); }
+  48% { opacity: .7; transform: scale(1.15); }
+}
+@keyframes zorp-shot {
+  0%, 14% { transform: scale(.55); opacity: 0; }
+  16% { opacity: 1; }
+  27% { transform: translateX(90%); opacity: 1; }
+  39%, 100% { transform: translateX(90%) scale(1.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zorp-demo > *, .zorp-boot-demo > *, .p-zorp > * { animation: none !important; }
+  .zorp-demo .zorp-hand { transform: translate(3%, -28%) rotate(-16deg); }
+  .zorp-demo :is(.zorp-pulled, .zorp-stunned, .zorp-spark, .zorp-lift), .zorp-demo:has(.zorp-standing) .zorp-rider, .zorp-boot-demo :is(.zorp-standing, .zorp-boots), .p-zorp .zorp-ring { opacity: 0; }
+}

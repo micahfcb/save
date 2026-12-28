@@ -1,0 +1,1 @@
+var e=(e,t=0)=>+((e+t*17)%41<2);export{e as t};

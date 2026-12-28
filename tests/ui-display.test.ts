@@ -271,9 +271,9 @@ test("the voice does not wait for the old line when the new one takes its place"
 });
 
 test("the two large buttons stand on a slant close together, clear of the pause button, and no arrow at the edge lies on one of the three", () => {
-  for (const [w, h, fine] of [[1280, 800, true], [1180, 820, true], [844, 390, true], [390, 844, false], [1920, 1080, false]] as const) {
+  for (const [w, h, fine] of [[1280, 800, true], [1180, 820, true], [844, 390, true], [667, 320, true], [390, 844, false], [1920, 1080, false]] as const) {
     const u = unitFor(w, h, fine), { action: a, grab: g, swap: s } = BUTTONS, gap = (x: { x: number; y: number; r: number }, y: { x: number; y: number; r: number }) => Math.hypot(x.x - y.x, x.y - y.y) - x.r - y.r;
-    assert.ok(2 * g.r * u >= 72 && 2 * a.r * u >= 72, `${w} x ${h}: large enough for a thumb`); assert.ok(gap(a, g) >= 1.5 && gap(a, s) >= 4 && gap(g, s) >= 4); assert.ok(g.x > a.x && g.y > a.y && s.x > g.x && s.y < g.y); assert.ok(h - (g.y + g.r) * u >= 17 * u, "free of the pause button");
+    assert.ok(2 * g.r * u >= 72 && 2 * a.r * u >= 72, `${w} x ${h}: large enough for a thumb`); assert.ok(gap(a, g) >= 1.5 && gap(a, s) >= 4 && gap(g, s) >= 4); assert.ok(g.x < a.x && g.y > a.y && a.x - g.x < g.y - a.y && s.x > a.x && s.y < g.y); assert.ok(h - (g.y + g.r) * u >= 17 * u, "free of the pause button");
     for (let i = 0; i < 200; i++) {
       const [ex, ey] = edgePoint((i / 200) * Math.PI * 2, w, h, { x: 13 * u, top: 25 * u, bottom: 12.5 * u }), [x, y] = offButtons(ex, ey, 9, w, h, u);
       for (const b of ["action", "grab", "swap"] as const) assert.ok(fromButton(b, x, y, w, h, u) > 4.2, `${w} x ${h}: ${b} is free at step ${i}`);
@@ -282,7 +282,7 @@ test("the two large buttons stand on a slant close together, clear of the pause 
 });
 
 test("the picture of a sign never lies below one of the three buttons: it goes to the left, or an arrow shows the place", () => {
-  for (const [w, h, fine] of [[1180, 820, true], [844, 390, true], [390, 844, false]] as const) {
+  for (const [w, h, fine] of [[1180, 820, true], [844, 390, true], [667, 320, true], [390, 844, false]] as const) {
     const u = unitFor(w, h, fine), seen = new Set<string | null>();
     for (let x = 0; x <= w; x += 2 * u) for (let y = 33 * u; y <= h; y += 2 * u) for (const wanted of ["up", "right", "left"] as const) {
       const side = clearSide(x, y, wanted, w, h, u); seen.add(side); if (!side) continue;

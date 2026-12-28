@@ -1,0 +1,43 @@
+/* Bun Bao: the signs over the baskets, the vents and him, the film before his fight, and the cloud that lifts the bad guys. */
+[class*="s-bao-get-"] .bao-thing, .s-bao-vent .bao-thing { width: 78%; height: 78%; left: 11%; top: 4%; animation: bao-lift 1.7s linear infinite; }
+[class*="s-bao-get-"] .hand, .s-bao-vent .hand { width: 50%; height: 50%; left: 46%; top: 48%; animation: bao-take 1.7s linear infinite; }
+@keyframes bao-lift { 0%, 38% { transform: none; } 44% { transform: scale(1.07, .9); } 62%, 84% { transform: translate(-4%, -24%); } 100% { transform: none; } }
+@keyframes bao-take { 0% { transform: translate(46%, 46%); opacity: 0; } 16%, 30% { transform: none; opacity: 1; } 40%, 46% { transform: scale(.86); } 62%, 84% { transform: translate(-6%, -34%) scale(.9); opacity: 1; } 100% { transform: translate(-6%, -34%) scale(.9); opacity: 0; } }
+/* Steam comes out as soon as the lid is off. */
+.bao-puff { position: absolute; width: 34%; height: 34%; left: 33%; top: 34%; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #fff 30%, #e4e6ee 78%); opacity: 0; animation: bao-steam 1.7s linear infinite; }
+.bao-puff.one { --x: -80%; --y: -120%; } .bao-puff.two { --x: 10%; --y: -160%; } .bao-puff.three { --x: 90%; --y: -110%; }
+@keyframes bao-steam { 0%, 44% { transform: scale(.3); opacity: 0; } 50% { opacity: 1; } 78% { transform: translate(var(--x), var(--y)) scale(1.1); opacity: .95; } 92%, 100% { transform: translate(var(--x), calc(var(--y) * 1.2)) scale(.7); opacity: 0; } }
+/* The basket comes down on the vent with the same picture. */
+[class*="s-bao-put-"] .bao-vent { width: 92%; height: 92%; left: 4%; top: 12%; }
+[class*="s-bao-put-"] .bao-thing { width: 62%; height: 62%; left: 19%; top: 20%; animation: bao-down 1.8s linear infinite; }
+@keyframes bao-down { 0% { transform: translate(-46%, -74%); opacity: 0; } 12%, 24% { transform: translate(-40%, -64%); opacity: 1; } 46% { transform: translateY(-34%); } 58% { transform: none; } 63% { transform: scale(1.08, .9); } 69%, 92% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+/* The lid lands on his head, and he swells a little. */
+.s-bao-cover .bao-him { width: 96%; height: 96%; left: 2%; top: 2%; transform-origin: 50% 90%; animation: bao-swell 1.8s linear infinite; }
+.s-bao-cover .bao-top { width: 62%; height: 62%; left: 19%; top: -26%; animation: bao-on 1.8s linear infinite; }
+@keyframes bao-on { 0% { transform: translate(50%, -46%); opacity: 0; } 14%, 24% { transform: translate(40%, -36%); opacity: 1; } 44% { transform: translateY(-30%); } 56% { transform: translateY(8%); } 62% { transform: translateY(16%); } 72%, 92% { transform: translateY(4%); opacity: 1; } 100% { transform: translateY(4%); opacity: 0; } }
+@keyframes bao-swell { 0%, 56% { transform: none; } 62% { transform: scale(1.06, .90); } 72% { transform: scale(1.02, 1.06); } 80% { transform: scale(1.06, 1.02); } 88% { transform: scale(1.02, 1.07); } 100% { transform: none; } }
+
+/* The film, 6.5 s: the hero brings the basket with the fish to the vent with the fish. The bun hops into it. The lid goes on, he puffs up and floats, and the hero kicks. */
+.lesson .for-bao .bao-vent { width: 34%; height: 68%; left: 46%; top: 38%; }
+.lesson .for-bao .bao-thing { width: 25%; height: 50%; left: 50.5%; top: 42%; }
+.lesson .for-bao .bao-him { width: 22%; height: 44%; left: 80%; top: 14%; }
+.lesson .for-bao .bao-cozy { width: 38%; height: 76%; left: 44%; top: 8%; opacity: 0; transform-origin: 50% 90%; }
+.lesson .for-bao .bao-top { width: 25%; height: 50%; left: 50.5%; top: -18%; opacity: 0; }
+.lesson .for-bao .bao-air { width: 44%; height: 88%; left: 41%; top: -10%; opacity: 0; }
+.lesson .for-bao .bao-me { width: 25%; height: 50%; left: 4%; top: 46%; }
+.lesson .for-bao .bao-ball { width: 9%; height: 18%; left: 24%; top: 76%; opacity: 0; }
+.lesson.on .for-bao .bao-thing { animation: bao-f-thing 6.5s linear both; } .lesson.on .for-bao .bao-him { animation: bao-f-him 6.5s linear both; } .lesson.on .for-bao .bao-cozy { animation: bao-f-cozy 6.5s linear both; } .lesson.on .for-bao .bao-top { animation: bao-f-top 6.5s linear both; }
+.lesson.on .for-bao .bao-air { animation: bao-f-air 6.5s linear both; } .lesson.on .for-bao .bao-me { animation: bao-f-me 6.5s linear both; } .lesson.on .for-bao .bao-ball { animation: bao-f-ball 6.5s linear both; }
+@keyframes bao-f-thing { 0%, 5% { transform: translate(-186%, -46%); } 20% { transform: translate(-60%, -60%); } 27% { transform: none; } 29% { transform: scale(1.07, .9); } 32%, 43% { transform: none; opacity: 1; } 43.5%, 100% { opacity: 0; } }
+@keyframes bao-f-him { 0% { transform: none; } 6% { transform: translateY(-8%); } 12%, 30% { transform: none; } 33% { transform: scale(1.1, .86); } 38% { transform: translate(-70%, -70%); } 43% { transform: translate(-112%, 0); opacity: 1; } 43.5%, 100% { transform: translate(-112%, 0); opacity: 0; } }
+@keyframes bao-f-cozy { 0%, 43% { opacity: 0; } 43.5% { transform: scale(1.06, .92); opacity: 1; } 47%, 57% { transform: none; } 59% { transform: scale(1.05, .92); } 62% { transform: scale(.98, 1.05); } 65% { transform: scale(1.05, .97); } 68% { transform: scale(1, 1.08); opacity: 1; } 68.5%, 100% { opacity: 0; } }
+@keyframes bao-f-top { 0%, 46% { transform: translate(-190%, 40%); opacity: 0; } 47% { transform: translate(-186%, 40%); opacity: 1; } 54% { transform: translate(-40%, -24%); } 58% { transform: translateY(6%); } 60% { transform: translateY(14%); } 68% { transform: translateY(-4%); opacity: 1; } 76% { transform: translate(60%, -110%) rotate(200deg); opacity: 0; } 100% { opacity: 0; } }
+@keyframes bao-f-air { 0%, 68% { opacity: 0; transform: scale(.7); } 68.5% { transform: scale(.72); opacity: 1; } 73% { transform: translateY(-4%) scale(1.04); } 78% { transform: translateY(2%) scale(1); } 84% { transform: translateY(-3%); } 86.5% { transform: translateY(-3%) scale(.9, 1.1); } 92% { transform: translate(40%, -60%) rotate(200deg) scale(.7); opacity: 1; } 97%, 100% { transform: translate(-30%, -110%) rotate(420deg) scale(.4); opacity: 0; } }
+@keyframes bao-f-me { 0%, 5% { transform: none; } 20% { transform: translate(110%, -6%); } 27%, 32% { transform: translate(114%, 0); } 42%, 47% { transform: none; } 54%, 60% { transform: translate(104%, -8%); } 70%, 79% { transform: none; } 82% { transform: translate(-6%, 3%) rotate(-10deg); } 85% { transform: translate(10%, -3%) rotate(12deg); } 90% { transform: translateY(-12%); } 95% { transform: none; } 100% { transform: translateY(-10%); } }
+@keyframes bao-f-ball { 0%, 69% { opacity: 0; } 72%, 83% { transform: none; opacity: 1; } 87% { transform: translate(330%, -230%); opacity: 1; } 90%, 100% { transform: translate(120%, -40%); opacity: 0; } }
+
+/* The cloud wells up under them, and they bob on it. */
+.p-bao { --hit: .8s; } .p-bao .bad { top: 34%; width: 23%; } .p-bao .b0 { left: 46%; } .p-bao .b1 { left: 60%; top: 26%; } .p-bao .b2 { left: 74%; }
+.p-bao .bao-shot { width: 48%; left: 40%; top: 52%; z-index: 2; animation: bao-cloud var(--t) linear infinite; }
+@keyframes bao-cloud { 0%, 10% { transform: translate(-70%, 24%) scale(.2); opacity: 0; } 12% { opacity: 1; } 26% { transform: translate(0, 24%) scale(.45); } 36% { transform: translateY(-14%) scale(1.06); } 44% { transform: translateY(-6%) scale(.98); } 54% { transform: translateY(-12%) scale(1.03); opacity: 1; } 66%, 100% { transform: translateY(20%) scale(1.2, .5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [class*="s-bao-"] .bao-thing, [class*="s-bao-"] .bao-him, [class*="s-bao-"] .bao-top, [class*="s-bao-"] .hand { animation: none; } }

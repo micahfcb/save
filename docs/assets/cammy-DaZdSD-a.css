@@ -1,0 +1,1 @@
+.p-cammy .cammy-shot{transform-origin:50% 61%;width:42%;position:absolute;top:37%;left:44%}@media (prefers-reduced-motion:no-preference){.p-cammy .cammy-shot{animation:1.92s ease-in-out infinite cammy-move}@keyframes cammy-move{0%,to{transform:rotate(-8deg)}31%{opacity:1}46%,72%{opacity:.14;transform:scale(.92)rotate(8deg)}86%{opacity:.78}}}

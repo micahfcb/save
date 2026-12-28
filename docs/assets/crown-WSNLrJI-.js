@@ -1,0 +1,1 @@
+var e={x:0,y:2.4,z:0,yaw:0,tip:0,size:1};export{e as t};

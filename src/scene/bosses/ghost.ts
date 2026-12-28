@@ -1,5 +1,6 @@
+import { OIL, OIL_HEAD } from "../ghost-paint.ts";
 /**
- * The Ghost: a tall sheet of pale clay, pulled thin. He reads the state of src/sim/bosses/ghost.ts and changes nothing.
+ * The Ghost: a swirl of moonlit oil paint, pulled thin. He reads the state of src/sim/bosses/ghost.ts and changes nothing.
  *
  * He is solid exactly while a kick counts (`boss.solid` above a half), whatever he does. This never depends on color alone. See-through: only the outline and the face show, he is thin, he waves
  * and hangs in the air. Solid: a closed heavy lump that sags to the ground and holds an arm before his eyes.
@@ -25,6 +26,7 @@ const soft = (k: number) => { const x = Math.max(0, Math.min(1, k)); return x * 
 /** The hem waves in held steps, like the rest of him. The ripple starts where the ball went through. */
 const HEAD = `uniform vec4 uRipple; uniform vec3 uGhost; uniform float uMouth; varying float vWave;`;
 const SHAPE = /* glsl */ `
+  vCanvas = position / 2.75;
   // The clay around the mouth is pulled open, downward from the upper lip.
   vec3 lip = position - vec3(0., 1.81, .55); q.xy += lip.xy * (uMouth - 1.) * (1. - smoothstep(.2, .7, length(lip)));
   float low = 1. - smoothstep(.0, 1.5, position.y), round_ = atan(position.x, position.z), loose = 1. - uGhost.x;
@@ -86,7 +88,7 @@ export function createGhost(): ScenePart {
     async prepare(_setup, _world, tier) {
       await loadClay(); const { shape, relief } = emptyModel(), picture = new PosePicture(1), uniforms = { uRipple, uGhost, uMouth };
       picture.colors(0, CLAY); picture.colors(0, PINK, true); picture.extra(0, 0, 0, 0);
-      const common = { rim: 1.1, iris: "#5a4a8c", uniforms, vertexHead: HEAD, shape: SHAPE, fragmentHead: "uniform vec3 uGhost; varying float vWave;" }, veil = clayFigures(picture.texture, relief, { ...common, transparent: true, fragmentEnd: VEIL }), behind = clayFigures(picture.texture, relief, { ...common, depthOnly: true, transparent: true });
+      const common = { rim: 1.1, iris: "#5a4a8c", uniforms, vertexHead: OIL_HEAD + HEAD, shape: SHAPE, fragmentHead: OIL_HEAD + "uniform vec3 uGhost; varying float vWave;" }, veil = clayFigures(picture.texture, relief, { ...common, transparent: true, fragmentEnd: OIL + VEIL }), behind = clayFigures(picture.texture, relief, { ...common, depthOnly: true, transparent: true });
       wait = { picture, veil, behind, relief, low: tier === "low", ...figure(shape, veil, behind) }; act = ""; early.learn(wait.copies.mesh);
     },
     /** His shape and relief are not needed before his entrance. They go to the card in two steps, and he is drawn once see-through, half and solid. */

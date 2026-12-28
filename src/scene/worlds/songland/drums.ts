@@ -7,6 +7,7 @@ import { Color, Mesh, Vector3, Vector4, type Texture } from "three";
 import type { GameEvent, GameState } from "../../../contract.ts";
 import { CORNERS, PADS, PAD_R } from "../../../worlds/songland.ts";
 import { fireSurface, glaze } from "./glaze.ts";
+import { flower, wordDetail, PINE, WOOD } from "./paint.ts";
 import { Kiln, KIND, WORDS, dye, put, round, scaled } from "./kiln.ts";
 
 /** uPad: x, z, how high it hops, how it leans. uPadLight: x light of the lamps 0 to 1, y how far the skin is pressed, z and w the ring that runs out: radius and strength. uPadMood: x rested 0 to 1, y wrong 0 to 1, z a wink of the sign. uHush: how dark the floor is while he sings, 0 to 1. */
@@ -17,17 +18,21 @@ const CREAM = "#f8efdb", GOLD = "#e0a92e";
 /** `free` of a point: 0 body, 1 skin, 2 sign, 3 to 6 a leg, 10 and more a lamp of the sign. */
 const SIGN_Y = 2.5, LAMPS = 10;
 function buildDrums(low: boolean) {
-  const on = new Kiln(), n = low ? 20 : 40, R = PAD_R;
+  const on = new Kiln().simplify(low), n = low ? 20 : 40, R = PAD_R;
   WORDS.forEach((word, i) => {
     const at = { bone: i }; on.place();
     on.wheel([0, 0, 0], [[R - 0.12, 0.02], [R + 0.04, 0.05], [R + 0.08, 0.13], [R + 0.03, 0.2], [R - 0.06, 0.22], [R - 0.13, 0.18], [R - 0.15, 0.1]], { ...at, color: CREAM, over: word.dark }, n, (k) => (k > 0.55 && k < 0.8 ? 0.8 : 0));
     for (let k = 0; k < 8; k++) { const a = ((k + 0.5) / 8) * Math.PI * 2; on.ball([Math.sin(a) * (R + 0.05), 0.14, Math.cos(a) * (R + 0.05)], [0.12, 0.1, 0.12], { ...at, color: GOLD, kind: KIND.gold }, low ? 6 : 8, low ? 3 : 5); }
     on.wheel([0, 0, 0], [[R - 0.13, 0.13], [R * 0.5, 0.15], [0.001, 0.155]], { ...at, color: word.color, free: 1, kind: KIND.glow }, n);
     // The picture lies in the middle with its feet to the south, and it is raised.
-    on.place(put(0, 0.155, 0, 0, 1, -Math.PI / 2)); on.cut(scaled(word.cut, 1.75), 0.1, { ...at, color: CREAM, free: 1, kind: KIND.picture }, 0.03, false); on.place();
+    on.place(put(0, 0.155, 0, 0, 1, -Math.PI / 2)); on.cut(scaled(word.cut, 1.75), 0.1, { ...at, color: CREAM, free: 1, kind: KIND.picture }, 0.03, false);
+    wordDetail(on,i,1.75,.05,{...at,color:word.dark,free:1},true);
+    on.place();
     // Its sign stands outside, away from the roads.
-    on.roll([[0, 0.05, 0], [0, 0.9, 0], [0, SIGN_Y - 0.7, 0]], (k) => 0.085 - 0.02 * k, { ...at, color: CREAM, free: 2 }, 3, 8); on.ball([0, 0.1, 0], [0.26, 0.14, 0.26], { ...at, color: word.dark, free: 2 }, 10, 5);
-    on.place(put(0, SIGN_Y, 0)); on.cut(round(0.92, low ? 18 : 32), 0.22, { ...at, color: CREAM, free: 2 }, 0.07); on.cut(round(0.74, low ? 16 : 30), 0.27, { ...at, color: word.color, free: 2, kind: KIND.glow }, 0.03, false); on.cut(scaled(word.cut, 1.12), 0.36, { ...at, color: CREAM, free: 2, kind: KIND.picture }, 0.04, false);
+    on.roll([[0, 0.05, 0], [0, 0.9, 0], [0, SIGN_Y - 0.7, 0]], (k) => 0.085 - 0.02 * k, { ...at, color: WOOD, free: 2 }, 3, 8); on.ball([0, 0.1, 0], [0.26, 0.14, 0.26], { ...at, color: word.dark, free: 2 }, 10, 5);
+    on.place(put(0, SIGN_Y, 0)); on.cut(flower(1.035,10,.112),.176,{...at,color:word.dark,free:2},.034);
+    on.cut(round(.902,low ? 20 : 32), .22, {...at,color:PINE,free:2},.038,false); on.cut(round(0.74, low ? 16 : 30), 0.27, { ...at, color: word.color, free: 2, kind: KIND.glow }, 0.03, false); on.cut(scaled(word.cut, 1.12), 0.36, { ...at, color: CREAM, free: 2, kind: KIND.picture }, 0.04, false);
+    wordDetail(on,i,1.12,.18,{...at,color:word.dark,free:2},true);
     for (let k = 0; k < LAMPS; k++) { const a = (k / LAMPS) * Math.PI * 2; on.ball([Math.sin(a) * 0.83, Math.cos(a) * 0.83, 0.12], [0.075, 0.075, 0.06], { ...at, color: "#fff3cf", over: word.color, free: 10 + k, kind: KIND.glow }, low ? 5 : 6, low ? 3 : 4); }
     on.place(); for (let k = 0; k < 4; k++) { const a = (k + 0.5) / 4 * Math.PI * 2, x = Math.sin(a) * R * 0.72, z = Math.cos(a) * R * 0.72; on.ball([x, -0.2, z], [0.13, 0.3, 0.13], { ...at, color: word.dark, free: 3 + k }, low ? 6 : 8, low ? 3 : 5); on.ball([x, -0.5, z + 0.08], [0.24, 0.13, 0.32], { ...at, color: CREAM, free: 3 + k }, low ? 7 : 10, low ? 4 : 6); }
   });

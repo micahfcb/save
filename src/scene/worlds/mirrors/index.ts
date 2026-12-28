@@ -27,10 +27,10 @@ export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, rest
     const homeModels = await loading, home = keep(createHome(homeModels, spec, 0.4)), { pos, turn, w, d, h } = spec.jail, prison = createAway([{ id: "jail", look: "jail", pos, turn, h, shape: { kind: "box", w, d } }], () => 0.9);
     root.add(sky.mesh, floor.mesh, things, ring, roof, wheel, pies.root, home.root);
     return {
-      root, bytes: homeModels.bytes + floor.bytes, glow: 0.24, opens: true, jailOpens: true,
+      root, bytes: homeModels.bytes + floor.bytes, glow: 0.17, opens: true, jailOpens: true,
       light() {
-        look.uKey.value.set(...KEY); look.uKeyColor.value.setRGB(1.18, 0.86, 0.58); look.uFillUp.value.setRGB(0.32, 0.29, 0.60); look.uFillDown.value.setRGB(0.28, 0.16, 0.27); look.uFront.value.setRGB(0.36, 0.31, 0.36); look.uRimColor.value.setRGB(1.35, 0.80, 0.62);
-        look.uHazeColor.value.setRGB(0.05, 0.02, 0.07); look.uHazeKey.value.setRGB(0.14, 0.06, 0.07); look.uHaze.value.set(0.008, 26, 0.30); look.uSkyLow.value.setRGB(0.52, 0.27, 0.32); look.uSkyHigh.value.setRGB(0.10, 0.07, 0.22);
+        look.uKey.value.set(...KEY); look.uKeyColor.value.setRGB(1.24, 0.94, 0.79); look.uFillUp.value.setRGB(0.26, 0.36, 0.56); look.uFillDown.value.setRGB(0.28, 0.16, 0.27); look.uFront.value.setRGB(0.36, 0.31, 0.36); look.uRimColor.value.setRGB(1.35, 0.80, 0.62);
+        look.uHazeColor.value.setRGB(0.012, 0.021, 0.061); look.uHazeKey.value.setRGB(0.07, 0.025, 0.065); look.uHaze.value.set(0.008, 26, 0.30); look.uSkyLow.value.setRGB(0.52, 0.27, 0.32); look.uSkyHigh.value.setRGB(0.10, 0.07, 0.22);
         look.uShadeTint.value.setRGB(0.99, 0.94, 1.10); look.uLightTint.value.setRGB(1.04, 1, 0.94); look.uGrade.value.set(1.14, 1.06, 0.30, 1); look.uShadeInk.value.set(0.035, 0.012, 0.055, 0);
       },
       frame(dt, state, events, _alpha, time, eye) { prison.frame(dt, eye); home.hideJail(prison.gone[0]); home.frame(dt, state, events, time); swing(dt, events); pies.waves(state, dt, time); },

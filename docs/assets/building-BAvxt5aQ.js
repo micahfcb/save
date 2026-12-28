@@ -1,0 +1,1 @@
+import{n}from"./magnet-BPTGlqPS.js";import{t}from"./crew-Cen0dDUx.js";var e=[{waves:[t([5,`sneak`]),t([1,`grabber`],[3,`sneak`],[1,`dasher`]),t([1,`grabber`],[1,`shield`],[3,`sneak`],[1,`dasher`])],gentle:[t([4,`sneak`]),t([1,`grabber`],[2,`sneak`],[1,`dasher`]),t([1,`grabber`],[1,`shield`],[1,`sneak`],[1,`dasher`])],idea:n}];export{e as building};

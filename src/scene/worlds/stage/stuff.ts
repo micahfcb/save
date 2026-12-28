@@ -5,16 +5,21 @@
  */
 import { Matrix4, ShaderMaterial } from "three";
 import { SHADE, look } from "../../kit.ts";
+import { AIRBRUSH } from "./finish.ts";
 
 /** What a face is made of. The numbers go into a Forge style as `k`. */
-export const LACQUER = 0, VELVET = 1, CHROME = 2, LEATHER = 3, LAMP = 4, GRILLE = 5, GLITTER = 6, GLASS = 7, WOOD = 8, EYE = 9, IVORY_ = 10, HAIR = 11, SPOTS = 12, BURST = 13, VINYL = 14;
+export const LACQUER = 0, VELVET = 1, CHROME = 2, LEATHER = 3, LAMP = 4, GRILLE = 5, GLITTER = 6, GLASS = 7, WOOD = 8, EYE = 9, IVORY_ = 10, HAIR = 11, SPOTS = 12, BURST = 13, VINYL = 14, PRISM = 15, ENAMEL = 16;
 
 /** What a shiny thing sees. soft: 0 a mirror, 1 a dull one. */
 export const HALL = /* glsl */ `
 vec3 hallMirror(vec3 r, float soft) {
-  float s = .03 + soft * .5; vec3 c = mix(vec3(.012, .055, .070), vec3(.30, .035, .115), smoothstep(-s, s, r.y)); c = mix(c, vec3(.035, .03, .085), smoothstep(.22 - s * .4, .62 + s * .4, r.y));
-  float a = atan(r.x, -r.z) * 2.5465 + 64., i = mod(floor(a), 3.), f = abs(fract(a) - .5), one = (1. - smoothstep(.10, .20 + s, f)) * (1. - smoothstep(.05, .11 + s, abs(r.y - .50)));
-  c += (i < .5 ? vec3(1.9, 1.15, .42) : i < 1.5 ? vec3(.42, 1.5, 1.55) : vec3(1.5, .55, 1.0)) * one * mix(1.9, .42, soft);
+  float s = .03 + soft * .5;
+  vec3 c = mix(vec3(.023, .034, .082), vec3(.38, .095, .20), smoothstep(-.22 - s, -s, r.y));
+  c = mix(c, vec3(.055, .040, .16), smoothstep(.11 - s, .59 + s, r.y));
+  float seam = exp(-pow((r.y + .035) / (.085 + s), 2.));
+  c += mix(vec3(.92, .46, .32), vec3(.24, .82, 1.), smoothstep(-.6, .55, r.x)) * seam * mix(.82, .20, soft);
+  float side = exp(-pow((abs(r.x) - .70) / (.065 + s), 2.)) * smoothstep(-.15, .35, r.y);
+  c += mix(vec3(.92, .27, .58), vec3(.20, .59, .96), smoothstep(-.4, .4, r.x)) * side * mix(.8, .2, soft);
   c += uKeyColor * mix(3., .5, soft) * pow(max(dot(r, uKey), 0.), mix(240., 9., soft)); return c;
 }`;
 
@@ -47,15 +52,19 @@ void main() {
 }`;
 /** Color and light of one place. Larry uses it too. */
 export const PAINT = /* glsl */ `
+${AIRBRUSH}
 float hash13(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 staged(vec3 base, float kind, vec3 n, vec3 view, vec3 at, vec2 uv, float size, float open, float lit, vec3 place) {
   vec3 r = reflect(-view, n), light = shadeLight(at, n); float ndv = max(dot(n, view), 0.), rim = pow(1. - ndv, 4.), fine = length(fwidth(place)); vec3 col;
-  if (kind > 12.5 && kind < 13.5) { float d = length(place.xy * vec2(1., .82) - vec2(0., 1.02)); base = mix(vec3(.95, .50, .055), mix(vec3(.72, .17, .015), vec3(.10, .018, .012), smoothstep(.98, 1.22, d)), smoothstep(.56, 1.0, d)); float g = .5 + .5 * sin(place.x * 26. + sin(place.y * 3.) * 2.2); base *= mix(1., .88 + .2 * g, 1. - smoothstep(.02, .06, fine)); kind = 0.; }
+  if (kind > 12.5 && kind < 13.5) {
+    base = tourBurst(vec2(place.x, place.y - 1.42) * vec2(1.06, 1.14));
+    kind = 0.;
+  }
   if (kind > 11.5 && kind < 12.5) { vec2 q = vec2(atan(place.x, place.z + .001) * .80, place.y * .95) / size; q.x += .5 * mod(floor(q.y), 2.); vec2 c = fract(q) - .5; float w = min(fwidth(place.y) * 4., .2) + 1e-4; base = mix(vec3(.93, .18, .42), base, smoothstep(.24 - w, .24 + w, length(c))); kind = 3.; }
   if (kind < .5) col = base * light * open + hallMirror(r, .08) * (.07 + .72 * rim) * open + base * uFillUp * .10;
   else if (kind < 1.5) { // Velvet: dark where you look into it, light where it turns away.
     float edge = pow(1. - ndv, 2.); col = base * light * (.42 + 1.25 * edge) * open + base * .05; }
-  else if (kind < 2.5) col = base * (hallMirror(r, .05) * 1.15 + light * .12) * open;
+  else if (kind < 2.5) col = base * (hallMirror(r, .07) * 1.05 + light * .22 + .06) * open;
   else if (kind < 3.5) { float close = 1. - smoothstep(.012, .05, fine), g = hash13(floor(place * 34.)); col = base * light * open * (1. + (g - .5) * .30 * close) + hallMirror(r, .8) * (.05 + .30 * rim) * open; }
   else if (kind < 4.5) { vec3 shine = lit < 0. ? vec3(.62, .95, 1.) : base; float l = abs(lit); col = mix(base, shine, min(l * 2., 1.)) * (light * .30 + .10 + l * 2.7) + hallMirror(r, .2) * (.05 + .4 * rim); }
   else if (kind < 5.5) { vec2 q = uv * 22., w = fwidth(q); float close = 1. - smoothstep(.35, .9, max(w.x, w.y)), g = (abs(sin(q.x * 1.571)) * .5 + abs(sin(q.y * 1.571)) * .5); col = base * light * open * mix(.82, .55 + .55 * g, close); }
@@ -67,7 +76,14 @@ vec3 staged(vec3 base, float kind, vec3 n, vec3 view, vec3 at, vec2 uv, float si
   else if (kind < 10.5) col = base * (light * .88 + .06) * open + hallMirror(r, .22) * (.035 + .4 * rim) * open;
   else if (kind < 11.5) { // Hair: locks with a band of light across them.
     float lock = .5 + .5 * sin(uv.y * 34. + sin(uv.x * 5.) * 1.5), close = 1. - smoothstep(.03, .10, length(fwidth(uv))); float band = pow(max(1. - abs(dot(n, normalize(uKey + view))  - .82) * 5., 0.), 2.); col = base * light * mix(1., .62 + .55 * lock, close) * open + (base + .12) * band * .55 * open + uRimColor * rim * .25; }
-  else { float w = fwidth(length(place.xz)) * 9., g = .5 + .5 * sin(length(place.xz) * 62.); col = base * light * mix(.8, .55 + .5 * g, 1. - smoothstep(.2, .7, w)) + hallMirror(normalize(r + vec3(place.x, 0., place.z) * .14 * (g - .5)), .3) * (.12 + .5 * rim); }
+  else if (kind < 14.5) { float w = fwidth(length(place.xz)) * 9., g = .5 + .5 * sin(length(place.xz) * 62.); col = base * light * mix(.8, .55 + .5 * g, 1. - smoothstep(.2, .7, w)) + hallMirror(normalize(r + vec3(place.x, 0., place.z) * .14 * (g - .5)), .3) * (.12 + .5 * rim); }
+  else if (kind < 15.5) {
+    vec2 pane = vec2((place.x - sign(place.x) * .33) / .29, place.y / .29);
+    col = prismLens(pane, r) * (light * .29 + .60) + hallMirror(r, .15) * (.09 + .23 * rim);
+  } else {
+    float glaze = pow(max(dot(r, uKey), 0.), 28.);
+    col = base * (light * .93 + .13) + hallMirror(r, .20) * (.08 + .29 * rim) + glaze * vec3(.30, .25, .31);
+  }
   return col + (kind > 3.5 && kind < 4.5 ? vec3(0.) : base * abs(lit) * .7);
 }`;
 const FRAGMENT = /* glsl */ `

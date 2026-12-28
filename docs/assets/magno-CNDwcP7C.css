@@ -1,0 +1,1 @@
+.p-magno .magno-field{width:43%;top:29%;left:32%}.p-magno .magno-dots{border:.14em dashed #57d9ff;border-radius:50%;position:absolute;inset:11%}@media (prefers-reduced-motion:no-preference){.p-magno .magno-dots{animation:1.37s ease-in infinite magno-draw}@keyframes magno-draw{0%{opacity:0}21%{opacity:1}to{opacity:0;transform:scale(.24)rotate(103deg)}}}

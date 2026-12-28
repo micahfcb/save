@@ -1,10 +1,18 @@
 /** The view during play. React lays the pieces out once. After that `HudView` moves them, without React, in the frame of the game. */
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
 import type { BossId } from "../../contract.ts";
+import { BUTTONS } from "../size.ts";
 import { ART } from "../bosses/art.ts";
 import { Pic } from "../pic.tsx";
 import { ALL_NEWS, Dizzy, Story } from "../Story.tsx";
 import { HudView, type HudHandle, type HudParts } from "./view.ts";
+
+// The whole group shifts together to clear the notch and home indicator.
+const buttonStyle = ({ x, y, r }: typeof BUTTONS[keyof typeof BUTTONS]) => ({
+  width: `calc(var(--u) * ${2 * r})`, height: `calc(var(--u) * ${2 * r})`,
+  right: `calc(var(--u) * ${x - r} + max(0px, var(--safe-r) - var(--u) * 3))`,
+  bottom: `calc(var(--u) * ${y - r} + max(0px, var(--safe-b) - var(--u) * 4.5))`,
+});
 
 const HOODS = 10;
 /** The energy around a portrait: whole, or half broken off with a danger sign. The next hit turns him then. */
@@ -77,14 +85,14 @@ export function Hud({ ref, parts, away, boss }: { ref: Ref<HudHandle>; /** The b
       <button type="button" className="play-button pause-button" data-play="none" aria-label="Pause"><Pic name="b-pause" /></button>
 
       <div className="stick"><Pic name="stick-base" className="base" /><Pic name="stick-knob" className="knob" /></div>
-      <button type="button" className="play-button swap" data-play="swap" aria-label="Switch heroes" tabIndex={-1}>
+      <button type="button" className="play-button swap" data-play="swap" style={buttonStyle(BUTTONS.swap)} aria-label="Switch heroes" tabIndex={-1}>
         <Beads /><Pic name="bed" /><Pic name="bed-gold" className="gold" /><img className="face" alt="" draggable={false} />
       </button>
       {/* Two large buttons, and neither ever changes its place or its job. */}
-      <button type="button" className="play-button big action" data-play="action" aria-label="Attack" tabIndex={-1}>
+      <button type="button" className="play-button big action" data-play="action" style={buttonStyle(BUTTONS.action)} aria-label="Attack" tabIndex={-1}>
         <Beads /><Pic name="bed" className="bed" /><Pic name="bed-gold" className="bed gold" /><Pic name="ball" className="thing kick" /><Pic name="bomb" className="thing bomb" /><img className="thing power-pic" alt="" draggable={false} />
       </button>
-      <button type="button" className="play-button big grip" data-play="grab" aria-label="Grab" tabIndex={-1}>
+      <button type="button" className="play-button big grip" data-play="grab" style={buttonStyle(BUTTONS.grab)} aria-label="Grab" tabIndex={-1}>
         <Beads /><Pic name="bed" className="bed" /><Pic name="bed-gold" className="bed gold" /><Pic name="hand" className="thing grab" /><Pic name="crook-sneak" className="thing toss" /><Pic name="ghost-dizzy" className="thing toss-boss" />
         <Pic name="jail" className="thing to-jail" /><img className="thing to-friend" alt="" draggable={false} /><span className="thing to-bounce"><Pic name="jail" /><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 35 14 20 22 31 34 12M25 13l10-3 1 11" /></svg></span>
       </button>

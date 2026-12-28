@@ -1,6 +1,6 @@
 /**
  * Turbo, a toy race car with teeth and a helmet that is too small. He races laps and nobody can stop him. But the track has switches: a kick turns the arrow, and he follows it
- * into the wall of tires, or into the car wash. Then he lies on his roof with his wheels in the air: kick him.
+ * into the wall of tires, or into the car wash. A route the child chose shakes a part off him. Only a partner demonstration needs a kick.
  *
  * SIZE. 1 on the track: 3.4 m long, 1.9 m high. 0.5 when he is carried, without his wheels. `pos` is his middle on the ground, pos[1] his height in a jump.
  *
@@ -11,7 +11,7 @@
  *   dash         straight through the middle. join: from there back to the track
  *   turnoff      he is on the side road, and it is too late to brake. x.way 1: to the tires, 2: to the car wash
  *   crash 0.9 (tires): BOING, he turns over in the air and lands on his roof. wash 2 (car wash): brushes and foam, and out he comes, spinning
- *   flat 5.5     KICK HERE. He lies on his roof and his wheels turn
+ *   flat 0.65    after the child's switch. A lesson gives 5.5 seconds to kick instead. He lies on his roof and his wheels turn
  *   hit 1.1      a part of him flies off: x.lost 1 the wing on his back, 2 the lid of his engine, 3 all wheels
  *   roll 0.8     nobody kicked, or after `hit`: he rolls back on his wheels. back: he drives to the track
  *   dizzy        without wheels: he can be lifted. Then carried, flying, jailed 2.4
@@ -26,7 +26,7 @@
  *    Own memory: laps, crew (id of the crook), spare (crooks that may still come), seen, wakes, told, dashed (in this lap), and those of aid.ts.
  *
  * EVENTS { type: "boss", what }: rise, vroom (he stands and roars), rev, dash, set (the arrow is turned and stays), early, whirl, guard (the crook has turned it back), pass (he laughs and is past the switch), jump, land, ramp (one stands up),
- *   turnoff, crash, wash, out (he comes out of the car wash), flat, hurt (a kick), roll, full (he can be lifted), wake, teach, end.
+ *   turnoff, crash, wash, out (he comes out of the car wash), flat, hurt (a part flies off), roll, full (he can be lifted), wake, teach, end.
  */
 import { STEP, type Boss, type V3 } from "../../contract.ts";
 import { aidX, beginLesson, gotOn, hammers, stagger, stepAid, teacherOf, wantsLesson } from "../aid.ts";
@@ -103,6 +103,7 @@ function counts(w: World, b: Boss, i: number): boolean {
 }
 function setPart(b: Boss, i: number, act: string, dur = 0): void {
   const p = b.parts![i];
+  b.x.switched &= ~(1 << i);
   p.act = act;
   p.t = 0;
   p.dur = dur;
@@ -145,6 +146,7 @@ function turnSwitch(w: World, b: Boss, i: number): void {
   if (p.act === "set" || p.act === "off") return;
   if (p.act === "now" && !mashes(w, b)) {
     setPart(b, i, "set");
+    b.x.switched |= 1 << i;
     tell(w, "set", p.pos);
     return;
   }
@@ -241,6 +243,9 @@ function lap(w: World, b: Boss): void {
   for (const i of [0, 1]) {
     if (!passes(was, step, FORKS[i].s)) continue;
     if (b.parts![i].act === "set" && isOpen(b, i)) {
+      // Latch the driver of this fork before the arrow resets. A lesson can start
+      // while the child is lining up the shot, so x.teach alone is not enough.
+      b.x.trapped = (b.x.switched >> i) & 1;
       b.x.way = i + 1;
       b.x.k = 0;
       go(b, "turnoff");
@@ -318,7 +323,7 @@ function lies(w: World, b: Boss): void {
   b.pos[0] = f.lies[0];
   b.pos[1] = 0;
   b.pos[2] = f.lies[1];
-  go(b, "flat", b.x.show ? 1 : mashes(w, b) ? 2 : TIME.flat + 2 * patience(b) + w.tune.dizzyMore);
+  go(b, "flat", b.x.show ? 1 : b.x.trapped ? 0.65 : mashes(w, b) ? 2 : TIME.flat + 2 * patience(b) + w.tune.dizzyMore);
   tell(w, "flat");
 }
 function hurt(w: World, b: Boss): void {
@@ -326,7 +331,7 @@ function hurt(w: World, b: Boss): void {
   b.x.lost = b.stage;
   b.x.wakes = 0;
   go(b, "hit", b.stage === 3 ? TIME.wreck : TIME.hit);
-  say(w, { type: "ballHit", unit: BOSS, pos: at(b.pos), row: 0 });
+  if (!b.x.trapped) say(w, { type: "ballHit", unit: BOSS, pos: at(b.pos), row: 0 });
   tell(w, "hurt");
 }
 /** He flies from the end of the side road to where he lies, k from 0 to 1. */
@@ -399,7 +404,9 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     lies(w, b);
   },
   flat(w, b) {
-    if (b.t < b.dur || coming(w)) return;
+    if (b.t < b.dur) return;
+    if (b.x.trapped) return hurt(w, b);
+    if (coming(w)) return;
     b.x.teach = 0;
     go(b, "roll", TIME.roll);
     tell(w, "roll");
@@ -492,7 +499,7 @@ export const turbo: BossRules = {
     const b: Boss = {
       id: "turbo", pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, stage, act: "enter", t: 0, dur: w.state.brief ? TIME.brief : TIME.enter, size: 1, solid: 0,
       parts: FORKS.map((f, i) => ({ id: `switch${i}`, pos: [f.at[0], 0, f.at[1]] as V3, heading: Math.PI / 2, act: "wait", t: 0, dur: 0 })),
-      x: { s: 0, way: 0, k: 0, hold: 0, ramp: stage === 3 ? 1 : 0, lost: stage - 1, v: 0, eta: 99, fork: -1, show: 1, dx: 0, dz: 0, m0: 0, laps: 0, crew: 0, spare: stage > 1 ? 1 : 0, seen: 0, wakes: 0, told: 0, prey: 0, dashed: 0, ...aidX() },
+      x: { switched: 0, trapped: 0, s: 0, way: 0, k: 0, hold: 0, ramp: stage === 3 ? 1 : 0, lost: stage - 1, v: 0, eta: 99, fork: -1, show: 1, dx: 0, dz: 0, m0: 0, laps: 0, crew: 0, spare: stage > 1 ? 1 : 0, seen: 0, wakes: 0, told: 0, prey: 0, dashed: 0, ...aidX() },
     };
     ACTS.enter(w, b);
     return b;
@@ -528,6 +535,7 @@ export const turbo: BossRules = {
     some.length = 0;
     if (b.x.show) return some;
     if (b.act === "flat") {
+      if (b.x.trapped) return some;
       him.x = b.pos[0];
       him.z = b.pos[2];
       some.push(him);
@@ -555,7 +563,7 @@ export const turbo: BossRules = {
   ball(w, x, z, tx, tz) {
     const b = boss(w);
     if (GONE_AWAY.has(b.act) || b.x.show || b.x.seen === w.kick.id) return null;
-    if (b.act === "flat" && distToLine(b.pos[0], b.pos[2], x, z, tx, tz) < 1.6) {
+    if (b.act === "flat" && !b.x.trapped && distToLine(b.pos[0], b.pos[2], x, z, tx, tz) < 1.6) {
       b.x.seen = w.kick.id;
       hurt(w, b);
       return "hit";
@@ -579,7 +587,7 @@ export const turbo: BossRules = {
   bomb(w, x, z, r, aimed) {
     const b = boss(w);
     if (b.x.show) return false;
-    if (b.act === "flat" && (aimed === BOSS || hyp(b.pos[0] - x, b.pos[2] - z) < r + 0.8)) {
+    if (b.act === "flat" && !b.x.trapped && (aimed === BOSS || hyp(b.pos[0] - x, b.pos[2] - z) < r + 0.8)) {
       hurt(w, b);
       return true;
     }
@@ -632,7 +640,7 @@ export const turbo: BossRules = {
     if (b.x.show) return null;
     if (b.act === "dizzy") return { hint: "grab", at: b.pos };
     const plain = canKick(active(w)) ? "kick" : "stick";
-    if (b.act === "flat") return { hint: plain, at: b.pos };
+    if (b.act === "flat") return b.x.trapped ? null : { hint: plain, at: b.pos };
     const i = b.x.fork;
     if (i < 0 || b.act !== "lap" || b.parts![i].act === "set") return null;
     const p = b.parts![i].pos;

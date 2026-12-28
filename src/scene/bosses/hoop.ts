@@ -18,10 +18,10 @@ const HELD = 1 / 12, STEP = 1 / 60, TALL = 5.2, BIG = 0.86, SLAM = 0.72, sin = M
 const spring = (x: number) => { const k = clamp(x); return 1 - Math.exp(-5.5 * k) * cos(k * 13); };
 /** In jail: how far behind the door, how far beside its middle, how high, how large. */
 const JAIL = { in: 1.35, side: -0.98, up: 0.22, size: 0.5 };
-const FLECKS = ["#ffc629", "#fbf7ee", "#17b3a6", "#ff6a1a"];
-export const view: BossView = { wide: 1.6, stage: { at: [0, 2.5, 2.2], headings: [0.3, -0.3, 0.55, -0.55, 0], keep: [[0, 0, 0.8], [0, 0, 0.8], [0, 0, 2.6]], climb: 0.02, fit: [10.5, 8], go: 0.8, back: 1, face: true, until: 5.8 }, slim: { back: 3.4, lean: 0.4 },
+const FLECKS = ["#dfff29", "#fff6da", "#04eac4", "#ff2345"];
+export const view: BossView = { wide: 5.8, stage: { at: [0, 5.05, 2.2], headings: [0.3, -0.3, 0.55, -0.55, 0], keep: [[0, 0, 0.8], [0, 0, 0.8], [0, 0, 2.6]], climb: 0.02, fit: [12.7, 11.8], go: 0.8, back: 1, face: true, until: 5.8 }, slim: { back: 7.7, lean: 0.4 },
   // While he is bent the ring must be seen: the camera looks past the hero.
-  sheet: (b, hero) => (b.x.demo || !["bend", "dunk", "burp"].includes(b.act) ? null : { turn: Math.atan2(b.pos[0] - hero.x, hero.z - b.pos[2]) - 0.4, back: 1.6, climb: 0.02, at: [b.pos[0], b.pos[2]], lean: 0.35, most: 2 }) };
+  sheet: (b, hero) => (b.x.demo || !["bend", "dunk", "burp"].includes(b.act) ? null : { turn: Math.atan2(b.pos[0] - hero.x, hero.z - b.pos[2]) - 0.4, back: 0.55, high: 2.46, climb: 0.02, at: [b.pos[0], b.pos[2]], lean: 0.35, most: 2 }) };
 bossSize.hoop = { shade: 1.5, high: -40, wide: 0.1 };
 export const hoopStats = { calls: 0, triangles: 0 };
 
@@ -80,7 +80,7 @@ export function createHoop(): ScenePart {
   const root = new Group(), own = hoopUniforms(), rig = createRig(own), now: Pose = { ...CALM }, rows = new Float32Array(12), lifted: V3 = [0, 0, 0], base = new Matrix4(), ball: V3 = [-1.7, 1.2, 0.7]; root.name = "hoop"; root.matrixAutoUpdate = false;
   let body: Mesh | null = null, bits: Bits | null = null, jail: WorldSpec["jail"], act = "", beat = -1, yaw = 0, liftedYaw = 0, spun = 0, fired = 0, last = 0, x = 0, y = 0, z = 0, dx = 0, dy = 0, dz = 0, low = false;
   const once = (bit: number, when: boolean) => when && !(fired & bit) ? ((fired |= bit), true) : false;
-  /** Paper stars and crumbs of asphalt. */
+  /** Paint splashes and crumbs of asphalt. */
   function spray(b: Boss, t: number, k: number): void {
     if (!bits) return; const n = (a: number) => Math.round(a * (low ? 0.6 : 1)), [rx, ry, rz] = [rig.ring.x, rig.ring.y, rig.ring.z];
     if (b.act === "burst" && once(1, true)) bits.burst(0, x, 0.1, z, n(18), 4.5, 6, 0.17, 1.2, 3); if (b.act === "burst" && once(2, k > 0.8)) bits.burst(0, x, 0.1, z, n(10), 5.5, 2.4, 0.13, 0.8, 3);

@@ -1,0 +1,8 @@
+.weed-card { position:absolute; inset:0; height:100%; width:100% }
+.weed-drop { animation:weed-rain 1.4s ease-in infinite }
+.weed-scoot { animation:weed-slide 1.7s ease-in-out infinite }
+@keyframes weed-rain { 0% { transform:translateY(-5px); opacity:0 } 25% { opacity:1 } 85%,100% { transform:translate(-8px,18px); opacity:0 } }
+@keyframes weed-slide { 0%,25% { transform:translateX(-5px) } 75% { transform:translateX(7px) } }
+.p-weed .weed-shot { width:31%; left:52%; top:38%; animation:weed-grow var(--t) ease-out infinite }
+@keyframes weed-grow { 0%,18% { transform:translate(-110%,15%) scale(.25); opacity:0 } 26%,74% { opacity:1 } 54% { transform:scale(1.12) } 90%,100% { opacity:0 } }
+@media (prefers-reduced-motion:reduce) { .weed-drop,.weed-scoot,.p-weed .weed-shot { animation:none } }

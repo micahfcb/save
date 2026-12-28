@@ -34,7 +34,7 @@ export function createRig(own: CatUniforms) {
   function pose(o: Pose, wears: Wears): void {
     const wide = 1 / Math.sqrt(Math.max(0.2, o.tall)); bone(BONE.body, 0, o.up, 0, o.lean, o.turn, o.tip, wide, o.tall, wide); const b = bones[BONE.body];
     // The head is not squashed with the body: it only sits lower.
-    on(BONE.head, b, 0, HEAD.y + 0.05, 0.10, o.nod, o.look, o.tilt, 1 / wide, 1 / Math.max(0.3, o.tall), 1 / wide); const h = bones[BONE.head];
+    on(BONE.head, b, 0, HEAD.y + 0.075, 0.225, o.nod, o.look, o.tilt, 1 / wide, 1 / Math.max(0.3, o.tall), 1 / wide); const h = bones[BONE.head];
     for (const i of [0, 1]) {
       const s = i ? -1 : 1, f = o.feet[i], a = o.hands[i];
       from.set(s * 0.40, 0.22, 0).applyMatrix4(b); to.set(f[0], f[1] + 0.17, f[2]); bone(i ? BONE.footR : BONE.footL, to.x, to.y, to.z, o.toes[i], s * 0.28, 0); limb(BONE.legL + i, i, from, to, s * 0.05, 0.18 * clamp(LEGS - o.up + f[1]));
@@ -42,7 +42,7 @@ export function createRig(own: CatUniforms) {
       on(i ? BONE.eyeR : BONE.eyeL, h, s * 0.33, 0.19, 0.60, 0, s * 0.16, 0); on(i ? BONE.browR : BONE.browL, h, s * 0.34, 0.585 + o.brows[i], 0.66, -0.2, s * 0.15, s * o.frown[i]);
     }
     const show = (k: number) => (wears[k] ? 1 : NONE);
-    on(BONE.hat, h, -0.10, 0.64 + o.hat, -0.02, -0.10, 0, 0.16, 0.98 * show(0)); on(BONE.lens, h, 0.345, 0.18, 0.84, 0, 0.16, 0, 1.06 * show(1)); on(BONE.bow, b, 0, 0.80, 0.97, -0.10, 0, 0, 0.86 * show(2)); on(BONE.lip, h, 0, -0.165, 0.87, 0, 0, 0, 0.90 * show(3));
+    on(BONE.hat, h, -0.10, 0.64 + o.hat, -0.02, -0.08, 0, 0.27, 0.96 * show(0)); on(BONE.lens, h, 0.345, 0.18, 0.84, 0, 0.16, 0, 1.06 * show(1)); on(BONE.bow, b, 0, 0.746, 0.956, -0.10, 0, 0, 0.86 * show(2)); on(BONE.lip, h, 0, -0.165, 0.87, 0, 0, 0, 0.90 * show(3));
     on(BONE.tail, b, 0, 0.30, -0.72, -0.12 + o.tail[1], 0, o.tail[2] ?? 0); (bends[4] as Vector4).set(o.tail[0], 0, 0, 0); on(BONE.cream, h, 0, 0, 0.10, 0, 0, 0, Math.max(NONE, o.cream));
     bones[BONE.mirror].copy(bones[BONE.handR]).multiply(m4.compose(at.set(0, -0.05, 0.05), q.setFromEuler(e.set(clamp((o.hands[1][2] - 0.4) * 1.1, 0, 1.35), 0, clamp((o.hands[1][1] - 0.9) * 1.3, 0, 2.7))), size.setScalar(Math.max(NONE, o.mirror))));
     own.uLook.value.x = o.dizzy; own.uLook.value.z = o.glow; own.uLids.value.set(o.lids[0], o.lids[1], o.slant, 0); own.uGaze.value.set(o.gaze[0], o.gaze[1], o.pupil, 0); own.uMouth.value.set(o.mouth[0], o.mouth[1], o.mouth[2], o.mouth[3]);

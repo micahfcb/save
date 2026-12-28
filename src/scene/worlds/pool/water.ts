@@ -1,6 +1,6 @@
 /**
- * The water. One flat face draws all of it: the tiles on the ground bend below the waves, nets of light run over them, the sky lies on top, and the sun glitters.
- * Two pictures, both painted while the level loads: the ground with its tiles, and a small one that repeats, with the net of light (r, a) and the slope of the waves (g, b). A weak tablet reads each of them once.
+ * The water. One flat face draws all of it: the printed liner bend below the waves, nets of light run over them, the sky lies on top, and the sun glitters.
+ * Two pictures, both painted while the level loads: the vinyl liner, and a small one that repeats, with the net of light (r, a) and the slope of the waves (g, b). A weak tablet reads each of them once.
  * Outside of the pool the same face is the lawn.
  */
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShaderMaterial, Vector4 } from "three";
@@ -20,13 +20,49 @@ function fish(g: Pen, x: number, z: number, turn: number, s: number, color: stri
   g.strokeStyle = stripe; g.lineWidth = 0.17; for (const q of [-0.45, -0.05]) { g.beginPath(); g.arc(q - 0.9, 0, 1, -0.62, 0.62); g.stroke(); } g.fillStyle = "#ffffff"; g.beginPath(); g.arc(0.72, -0.16, 0.2, 0, 7); g.fill(); g.fillStyle = "#17346b"; g.beginPath(); g.arc(0.77, -0.16, 0.1, 0, 7); g.fill(); g.restore();
 }
 function star(g: Pen, x: number, z: number, r: number, turn: number, points = 5, deep = 0.5): void { g.beginPath(); for (let i = 0; i < points * 2; i++) { const a = turn + (i / points) * Math.PI, q = i % 2 ? r * deep : r; g.lineTo(x + Math.sin(a) * q, z - Math.cos(a) * q); } g.closePath(); }
-/** Tiles, a large wind rose, fish, and the shades of the toys. */
+/** Panels, the captain’s crest, fish, and the shades of the toys. */
 function paint(side: number, spec: WorldSpec): DataTexture {
-  const [c, g] = canvas(side), rnd = dice(41), tile = 1.25; g.fillStyle = "#8fe6ea"; g.fillRect(-HALF, -HALF, HALF * 2, HALF * 2);
-  for (let i = -20; i < 20; i++) for (let j = -20; j < 20; j++) { const x = i * tile, z = j * tile, r = Math.hypot(x + tile / 2, z + tile / 2), band = Math.floor(r / 3.1) % 2, q = rnd(); g.fillStyle = r > 19.4 ? (Math.floor((Math.atan2(z, x) / Math.PI + 1) * 24) % 2 ? "#1f7fd0" : "#f4fbfa") : band ? (q < 0.12 ? "#5fd3e2" : q < 0.3 ? "#84e3ea" : "#9cecee") : q < 0.1 ? "#d9fbf6" : q < 0.35 ? "#b4f3f0" : "#a6eff0"; g.fillRect(x, z, tile, tile); }
-  g.strokeStyle = "rgba(24,132,170,.62)"; g.lineWidth = 0.085; for (let i = -20; i <= 20; i++) { g.beginPath(); g.moveTo(i * tile, -HALF); g.lineTo(i * tile, HALF); g.moveTo(-HALF, i * tile); g.lineTo(HALF, i * tile); g.stroke(); }
-  // The rose in the middle, where he is at home.
-  const m = -1.2; g.lineWidth = 0.4; g.strokeStyle = "#2b86dc"; for (const r of [6.1, 5.4]) { g.beginPath(); g.arc(0, m, r, 0, 7); g.stroke(); g.lineWidth = 0.14; } g.fillStyle = "#ffffff"; star(g, 0, m, 5.1, Math.PI / 4, 4, 0.3); g.fill(); g.fillStyle = "#ffd04a"; star(g, 0, m, 5.1, 0, 4, 0.3); g.fill(); g.fillStyle = "rgba(210,120,30,.35)"; for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2, b = a + Math.PI / 4; g.beginPath(); g.moveTo(0, m); g.lineTo(Math.sin(a) * 5.1, m - Math.cos(a) * 5.1); g.lineTo(Math.sin(b) * 1.53, m - Math.cos(b) * 1.53); g.fill(); } g.fillStyle = "#2b86dc"; g.beginPath(); g.arc(0, m, 0.75, 0, 7); g.fill();
+  const [c, g] = canvas(side), rnd = dice(41), turn = 2 * Math.PI;
+  g.fillStyle = "#60dae7";
+  g.fillRect(-HALF, -HALF, HALF * 2, HALF * 2);
+  // The liner is assembled in wedges. Print the border and little air bubbles first.
+  g.save();
+  g.translate(0, -1.2);
+  for (let i = 0; i < 24; i++) {
+    const a = turn * i / 24, b = turn * (i+1) / 24;
+    g.beginPath(); g.moveTo(0,0); g.arc(0,0,26,a,b); g.closePath();
+    g.fillStyle = i%2 ? "#62d6e9" : "#50c8e5"; g.fill();
+    g.lineWidth = .105; g.strokeStyle = "#248dc5"; g.stroke();
+    for (let j = 0; j < 5; j++) {
+      const q = a + (b-a)*rnd(), d = 7 + 10.4*rnd(), r = .12 + .24*rnd();
+      const x = d*Math.cos(q), y = d*Math.sin(q);
+      g.beginPath(); g.arc(x,y,r,0,turn);
+      g.lineWidth = .07; g.strokeStyle = "#9ff5fa"; g.stroke();
+      g.beginPath(); g.arc(x,y,r*.54,3.5,4.6); g.stroke();
+    }
+    g.beginPath(); g.arc(0,0,20.5,a,b);
+    g.lineWidth = 3.4; g.strokeStyle = i%2 ? "#2472bf" : "#e6fbfa"; g.stroke();
+  }
+  for (const radius of [6.4,17.7,18.15]) {
+    g.beginPath();
+    for (let i = 0; i <= 320; i++) {
+      const a = turn * i / 320, r = radius + .21 * Math.cos((radius < 8 ? 20 : 36)*a);
+      g.lineTo(r * Math.cos(a), r * Math.sin(a));
+    }
+    g.lineWidth = .15; g.strokeStyle = "#d6ffff"; g.stroke();
+  }
+  // Screen-printed anchor repeats the Captain's chest badge beneath the fountain.
+  g.beginPath(); g.arc(0,0,5.75,0,turn); g.fillStyle = "#a6ecf5"; g.fill();
+  g.lineWidth = .3; g.strokeStyle = "#187acd"; g.stroke();
+  g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = .66; g.strokeStyle = "#236ab0";
+  g.beginPath(); g.arc(0,-3.32,.68,0,turn); g.stroke();
+  g.beginPath(); g.moveTo(0,-2.64); g.lineTo(0,3.71);
+  g.moveTo(-1.75,-1.72); g.lineTo(1.75,-1.72);
+  g.moveTo(-3.45,.98); g.quadraticCurveTo(0,6.45,3.45,.98);
+  for (const s of [-1,1]) {
+    g.moveTo(2.15*s,1.32); g.lineTo(3.48*s,.88); g.lineTo(3.67*s,2.31);
+  }
+  g.stroke(); g.restore();
   for (const [x, z, a, s, k] of [[-9.6, 7.4, 0.5, 1.15, 0], [8.4, 8.2, 2.7, 1.2, 1], [-11, -4.6, -0.5, 1.2, 2], [10.6, -5.6, 3.4, 1.1, 0], [-3.4, 11.4, 0.1, 0.95, 1], [15.8, 3.4, 1.9, 1, 2], [-16.4, 5.6, -1, 1, 1], [5.6, -10.8, 2.6, 0.95, 2]] as const) fish(g, x, z, a, s, ["#ff9a4d", "#ff7fa8", "#ffd04a"][k], ["#ffffff", "#ffe6a8", "#ff8d5c"][k]);
   g.fillStyle = "#ff7fa8"; for (const [x, z, r, a] of [[-6.4, -9.6, 0.95, 0.3], [12.6, 5.4, 0.8, 1], [1.8, 13.8, 0.9, 0.6], [-14.6, -1.6, 0.75, 0.2]]) { star(g, x, z, r, a); g.lineJoin = "round"; g.lineWidth = 0.35; g.strokeStyle = "#ff7fa8"; g.stroke(); g.fill(); }
   shades(g, spec);
@@ -64,7 +100,7 @@ void main() {
   for (int i = 0; i < 4; i++) { vec4 j = uJump[i]; if (j.w <= 0.) continue; vec2 d = p - j.xy; float l = length(d), front = j.z * 5.5, k = exp(-pow((l - front) * .9, 2.)) * j.w * exp(-j.z * 1.1); slope += d / max(l, .1) * cos((l - front) * 5.) * k * 1.6; }
   float calm = 1. / (1. + off * .018); vec3 n = normalize(vec3(-slope.x * .34 * calm, 1., -slope.y * .34 * calm));
   // Down to the ground, and it bends there.
-  float down = max(view.y, .22); vec2 q = p - view.xz / down * .42 + slope * .30; vec3 tiles = texture2D(uMap, q / ${(HALF * 2).toFixed(1)} + .5).rgb;
+  float down = max(view.y, .22); vec2 q = p - view.xz / down * .42 + slope * .30; vec3 liner = texture2D(uMap, q / ${(HALF * 2).toFixed(1)} + .5).rgb;
   float net = a.x;
   #ifdef RICH
   vec4 c = texture2D(uWaves, (q + warp * 1.4) * .15 + t * vec2(-.021, .017)); net = min(a.x * 1.25, 1.) * .35 + 1.7 * min(c.x + .12, a.w + .12) ;
@@ -72,10 +108,10 @@ void main() {
   net = a.x * .75 + a.w * .4;
   #endif
   float deep = .75 / down; vec3 through = exp(-vec3(.62, .085, .05) * deep), sun = uKeyColor * uKey.y;
-  vec3 col = tiles * through * (sun * (.62 + .62 * net) + uFillUp * .55) + vec3(.0, .10, .12) * (1. - through.r) * (sun + uFillUp);
+  vec3 col = liner * through * (sun * (.66 + .44 * net) + uFillUp * .55) + vec3(.0, .10, .12) * (1. - through.r) * (sun + uFillUp);
   float bend = 1. - max(dot(n, view), 0.), glass = .025 + .72 * bend * bend * bend * bend * bend * 1.3; vec3 d = reflect(-view, n); d.y = abs(d.y); col = mix(col, dayMirror(d, .05), clamp(glass, 0., .82));
   // Glitter: only the steepest of the small waves throw the sun at the eye.
-  vec3 tilt = normalize(vec3(-slope.x * .9, 1., -slope.y * .9)); float flash = pow(max(dot(reflect(-view, tilt), uKey), 0.), 90.); col += uKeyColor * flash * flash * 3.2 * smoothstep(.45, 1.1, abs(slope.x) + abs(slope.y));
+  vec3 tilt = normalize(vec3(-slope.x * .9, 1., -slope.y * .9)); float flash = pow(max(dot(reflect(-view, tilt), uKey), 0.), 90.); col += uKeyColor * flash * flash * 2.5 * smoothstep(.45, 1.1, abs(slope.x) + abs(slope.y));
   // Foam along the shore. Then the lawn with its mown stripes.
   float edge = r + .16 * sin(atan(p.y, p.x) * 38. + t * 1.3) + slope.x * .25, foam = smoothstep(${(SHORE - 0.75).toFixed(2)}, ${(SHORE - 0.45).toFixed(2)}, edge); col = mix(col, vec3(.93, .99, 1.) * (sun * .6 + uFillUp * .5), foam * .9);
   float land = smoothstep(${(SHORE + 0.3).toFixed(2)}, ${(SHORE + 0.4).toFixed(2)}, r); if (land > 0.) { float mown = smoothstep(-.12, .12, sin(p.x * .85 + p.y * .32)), leaf = a.x * .5 + a.w * .5; vec3 grass = mix(vec3(.10, .36, .045), vec3(.17, .50, .07), mown) * (.72 + .5 * leaf); col = mix(col, grass * (sun * 1.05 + uFillUp * .7), land); }

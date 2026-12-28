@@ -1,0 +1,10 @@
+.p-gloop .gloop-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-gloop .gloop-shot {animation:gloop-move 1.92s ease-in-out infinite}
+ @keyframes gloop-move {
+  0%,100%{transform:translateX(-39%) scale(.48,.72);opacity:0}
+  23%{transform:translateX(-24%) scale(1.06,.88);opacity:1}
+  51%{transform:scale(.87,1.29)}
+  74%{transform:translateX(31%) scale(1.18,.75);opacity:1}
+ }
+}

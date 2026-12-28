@@ -10,8 +10,7 @@ export function blackhole(k: Kit): void {
   }
   noticed("bossDizzy", false);
   if (noticed("woozy", b.act === "woozy", style.react * (k.knows ? 0.5 : 1))) {
-    if (a.kind === "sprinkle" && s.bombBack < 1) k.swap("ball", 0.3);
-    else shootAt(b.pos, s.target === -1, "belt");
+    if (s.hintAt) goTo(s.hintAt, 0.5);
     return;
   }
   const at = (s.hint === "planet" || s.hint === "moon" || s.hint === "behind") && s.hintAt ? s.hintAt : null;

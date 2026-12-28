@@ -9,6 +9,7 @@ export function turbo(k: Kit): void {
     return;
   }
   noticed("bossDizzy", false);
+  if (b.act === "flat" && b.x.trapped) return;
   if (noticed("flat", b.act === "flat", style.react * (k.knows ? 0.5 : 1))) {
     if (a.kind === "sprinkle" && s.bombBack < 1) k.swap("ball", 0.3);
     else shootAt(b.pos, s.target === -1, "roof");

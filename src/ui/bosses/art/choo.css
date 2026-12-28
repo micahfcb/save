@@ -1,0 +1,6 @@
+.choo-card { position:absolute; inset:0; width:100%; height:100% }
+.choo-ping { animation:choo-glow 1.3s ease-in-out infinite }
+@keyframes choo-glow { 50% { opacity:.48 } }
+.p-choo .choo-shot { width:36%; left:49%; top:34%; animation:choo-ride var(--t) ease-in-out infinite }
+@keyframes choo-ride { 0%,20% { opacity:0; transform:translateX(-125%) } 36%,68% { opacity:1 } 47% { transform:translateY(-8%) } 85%,100% { opacity:0; transform:translateX(92%) } }
+@media (prefers-reduced-motion:reduce) { .choo-ping,.p-choo .choo-shot { animation:none } }

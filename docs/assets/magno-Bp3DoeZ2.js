@@ -1,0 +1,1 @@
+import{n,r}from"./index-DgI0jZ7J.js";var e=r(),t={signs:{},power:e.jsxs(e.Fragment,{children:[e.jsx(n,{now:!0,name:`magno-power`,className:`magno-field`}),e.jsx(`i`,{className:`magno-dots`})]})};export{t as art};

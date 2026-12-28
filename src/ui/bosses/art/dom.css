@@ -1,0 +1,10 @@
+.p-dom .dom-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-dom .dom-shot {animation:dom-move 1.92s ease-in-out infinite}
+ @keyframes dom-move {
+  0%,100%{transform:translateX(-39%) rotate(-11deg);opacity:0}
+  21%{transform:translateX(-33%) rotate(-6deg);opacity:1}
+  37%{transform:rotate(8deg)}
+  68%,84%{transform:translate(21%,29%) rotate(87deg);opacity:1}
+ }
+}

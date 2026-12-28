@@ -4,6 +4,7 @@
  */
 import type { Audio, BossId, LevelSetup, UiSound, Volumes, WorldId } from "../contract.ts";
 import { LEVELS, WORLDS as PLACES } from "../worlds/index.ts";
+import { TEN } from "../worlds/slots.ts";
 import { Director } from "./director.ts";
 import { LEVEL_SOUNDS } from "./levels/all.ts";
 import { HEROES, isTeam, packsOf, type TeamSound } from "./heroes.ts";
@@ -13,7 +14,7 @@ import type { PackId } from "./sounds/packs.ts";
 import { listener } from "./speech.ts";
 import { Store } from "./store.ts";
 
-export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the page of the team, "join:ghost" and so on. */ ui(s: UiSound | TeamSound): void; ending(t: number): void; readonly director: Director | null; /** Milliseconds of work for each pack, for the tests. */ readonly work: Partial<Record<PackId, number>> } {
+export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the page of the team, "join:ghost" and so on. */ ui(s: UiSound | TeamSound): void; ending(t: number, room: number): void; readonly director: Director | null; /** Milliseconds of work for each pack, for the tests. */ readonly work: Partial<Record<PackId, number>> } {
   const store = new Store(), names = new Map<PackId, string[]>(), work: Partial<Record<PackId, number>> = {}, asked = new Set<PackId>(["museum", "game"]);
   let ctx: AudioContext | null = null, director: Director | null = null, volumes: Volumes = { music: true, effects: true, voice: true };
   let where: Parameters<Audio["place"]>[0] = "title", held = false, lastFrame = 0, turn = 0, setup: LevelSetup | null = null; const listen = listener();
@@ -35,8 +36,8 @@ export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the 
     for (const p of [...asked]) if (p !== "museum" && p !== "game" && !want.includes(p)) { asked.delete(p); delete work[p]; ready.delete(p); const own = names.get(p) ?? []; names.delete(p); for (const n of own) if (![...names.values()].some((l) => l.includes(n))) store.drop(n); } // a shout may belong to a whole hero too
     for (const p of want) if (!asked.has(p)) order(p);
   };
-  /** All bosses in the order of the hall, for the ending. */
-  const everybody = [...new Set(LEVELS.map((l) => PLACES[l.world]!.boss))];
+  /** The bosses of a room in the order of the hall, for its party. */
+  const guests = (room: number) => LEVELS.slice(room * TEN, (room + 1) * TEN).map((l) => PLACES[l.world]!.boss);
   const isWorld = (w: typeof where): w is WorldId => w !== null && w !== "title" && w !== "gallery";
 
   /** After a call or another app the output may sleep. It wakes with the page, or with the next touch. */
@@ -91,11 +92,12 @@ export function createAudio(): Omit<Audio, "ui"> & { /** Also the sounds of the 
       if (ctx.state === "running") director?.ui(s);
       else void ctx.resume().then(() => director?.ui(s)).catch(() => {}); // the very first tap is heard too
     },
-    /** The ending in the museum, every frame: `scene.ending()`, or below 0. Call it with 0 while the picture still loads, then the shouts of all heroes are ready in time. */
-    ending(t) {
-      if (t >= 0) for (const id of everybody) { const whole = HEROES[id]?.pack, shout = `shout.${id}` as const; if (whole && !asked.has(whole) && !asked.has(shout)) order(shout); }
-      if (ctx?.state === "running" && !held) director?.ending(t, everybody);
+    /** The party of a room in the museum, every frame: `scene.ending()`, or below 0. Call it with 0 while the picture still loads, then the shouts of its heroes are ready in time. */
+    ending(t, room) {
+      const all = t >= 0 ? guests(room) : []; for (const id of all) { const whole = HEROES[id]?.pack, shout = `shout.${id}` as const; if (whole && !asked.has(whole) && !asked.has(shout)) order(shout); }
+      if (ctx?.state === "running" && !held) director?.ending(t, all);
     },
+    news(t, age, many, space) { if (ctx?.state === "running" && !held) director?.news(t, age, many, space); },
     pause(on) { held = on; director?.mixer.hold(on); if (on) { director?.voices.cut(false); director?.voices.hush(); } },
   };
 }

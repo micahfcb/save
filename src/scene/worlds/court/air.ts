@@ -11,7 +11,7 @@ export function createSky(): { mesh: Mesh; dispose(): void } {
     ${DUSK}
     ${STREET}
     varying vec3 vP; void main() { vec3 d = normalize(vP); vec3 low = normalize(vec3(uKey.x, .30, uKey.z)); vec3 c = duskAt(d, 1.); float s = acos(clamp(dot(d, low), -1., 1.)); c = mix(c, vec3(2.0, 1.35, .62), 1. - smoothstep(.115, .122, s)); c += vec3(1., .5, .2) * exp(-s * 5.) * .7;
-      vec2 q = vec2(atan(d.x, -d.z) * 3.2, d.y * 9.); float band = cloud(q * vec2(1., 1.6) + vec2(uTime * .012, 0.)) * .6 + cloud(q * vec2(2.7, 4.3)) * .4, puff = smoothstep(.52, .60, band) * smoothstep(.10, .24, d.y) * (1. - smoothstep(.62, .85, d.y)); c = mix(c, mix(vec3(.92, .40, .46), vec3(1.35, .78, .42), smoothstep(.60, .74, band)), puff * .8);
+      vec2 q = vec2(atan(d.x, -d.z) * 3.2, d.y * 9.); float band = cloud(q * vec2(1., 1.6) + vec2(uTime * .012, 0.)) * .6 + cloud(q * vec2(2.7, 4.3)) * .4, puff = smoothstep(.54, .56, band) * smoothstep(.10, .24, d.y) * (1. - smoothstep(.62, .85, d.y)); c = mix(c, mix(vec3(.62, .094, .23), vec3(1.11, .39, .22), smoothstep(.60, .74, band)), puff * .8);
       gl_FragColor = vec4(shadeGrade(c * vec3(.80, .74, .78)), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

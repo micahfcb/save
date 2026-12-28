@@ -1,7 +1,7 @@
 /** The noodle street: china, lacquer, a pot that never stops, rain on paper and cloth. */
 import { between, drive, filter, hiss, hz, level, loop, pluck, ring, room, tone, walls, type Buf, type Rng } from "../../render/dsp.ts";
 import type { Recipe } from "../../render/recipe.ts";
-import { boing, pat, plop, tin, wood } from "../../sounds/clay.ts";
+import { boing, pat, plop, squelch, tin, whoosh, wood } from "../../sounds/clay.ts";
 import { note, section } from "../../sounds/orchestra.ts";
 
 /** Soup that thinks: blub, blub. */
@@ -26,6 +26,13 @@ export const placeSounds: Recipe[] = [
   { name: "boardknife", seconds: 0.2, lufs: -24, takes: 2, make(o, r, n) { wood(o, r, 0.001, 520 + 40 * n, 1.1); hiss(o, r, { at: 0.001, f: 3100, q: 0.8, rise: 0.0005, fall: 0.03, gain: 0.8 }); tin(o, r, 0.001, 2300, 0.15, 0.5); walls(o, 0.18); } }, // tschopp
   { name: "soupdrum", seconds: 0.35, lufs: -22, make(o, r) { tone(o, { f: [[0, 400], [0.05, 265], [0.2, 225]], wave: "hollow", rise: 0.002, fall: 0.24, drive: 2 }); pat(o, r, 0, 1.2, 0.6); plop(o, r, 0.01, 300, 0.4); drive(o, 1.6); walls(o, 0.14); } },
   { name: "bubblepot", seconds: 0.16, lufs: -26, takes: 3, make(o, r, n) { plop(o, r, 0, [420, 560, 480][n], 1); plop(o, r, 0.05, [600, 460, 700][n], 0.5); } }, // blip
+  // ------------------------------------------------ what goes into the soup, for the pot in the waves and for him
+  { name: "food.flies", seconds: 0.6, lufs: -19, make(o, r) { pat(o, r, 0, 1.3, 1.1); squelch(o, r, 0.002, 0.1, 500, 1500, 0.7); tone(o, { at: 0.02, f: [[0, 520], [0.26, 1250], [0.5, 760]], wave: "hollow", vib: [13, 0.03], amp: [[0, 0], [0.02, 0.5], [0.4, 0.35], [0.52, 0]] }); walls(o, 0.16); } }, // popp, fiiiuuu: up it goes
+  { name: "food.lands", seconds: 0.3, lufs: -22, takes: 2, make(o, r, n) { pat(o, r, 0, 1.3, 1.1); plop(o, r, 0.012, 400 + 70 * n, 0.8); wood(o, r, 0, 420 + 60 * n, 0.4); walls(o, 0.16); } }, // plomp
+  { name: "soup.gulps", seconds: 0.6, lufs: -18.5, make(o, r) { plop(o, r, 0, 300, 1.5); squelch(o, r, 0.01, 0.18, 260, 1000, 0.9); slurp(o, r, 0.14, 0.24, 0.8); bowl(o, r, 0.4, 740, 0.6); walls(o, 0.18); } }, // GLUPP, ssllp
+  { name: "soup.burps", seconds: 0.75, lufs: -19, make(o, r) { plop(o, r, 0, 280, 1.1); tone(o, { at: 0.05, f: [[0, 210], [0.12, 165], [0.4, 190]], wave: "saw", vib: [31, 0.2], amp: [[0, 0], [0.01, 0.9], [0.36, 0.7], [0.44, 0]] }); filter(o, "band", [[0, 500], [0.3, 1000]], 1.4, 0.4, 1); simmer(o, r, 0.05, 0.4, 5, 0.7); pat(o, r, 0.5, 0.9, 0.7); drive(o, 1.7); walls(o, 0.16); } }, // brrrp: not that one
+  { name: "noodles.shoot", seconds: 0.95, lufs: -17.5, make(o, r) { pat(o, r, 0, 1.6, 1.3); bowl(o, r, 0, 440, 0.8); whoosh(o, r, 0, 0.4, 500, 2400, 1, 0.5); [0.02, 0.1, 0.17].forEach((t, i) => slurp(o, r, t, 0.22, 0.7 - 0.1 * i)); [0.4, 0.48, 0.56].forEach((t, i) => { squelch(o, r, t, 0.12, 400, 1600, 0.7); boing(o, t, 330 + 60 * i, 0.16, 0.7); }); drive(o, 1.5); walls(o, 0.2); } }, // WUPP, ssslllp ssllp, flapp flapp flapp
+  { name: "food.stolen", seconds: 0.45, lufs: -22, make(o, r) { plop(o, r, 0, 520, 0.8); [0.08, 0.16, 0.24, 0.32].forEach((t) => pat(o, r, t, 0.8, 0.6)); tone(o, { at: 0.06, f: [[0, 700], [0.08, 900], [0.16, 760], [0.26, 980]], wave: "hollow", amp: [[0, 0], [0.01, 0.4], [0.24, 0.3], [0.28, 0]] }); walls(o, 0.16); } }, // hihi, tippel tippel
   // The air: rain on an awning, a pot, a gutter, paper lanterns that rub, bowls that are washed somewhere.
   { name: "noodlebar", seconds: 8.4, lufs: -40, loop: true, make(o, r) {
     hiss(o, r, { f: 2700, q: 0.5, rise: 0.001, hold: 9, gain: 0.06 }); hiss(o, r, { f: [[0, 600], [4, 760], [8.4, 600]], q: 0.7, rise: 0.001, hold: 9, gain: 0.08 }); for (let i = 0; i < 46; i++) hiss(o, r, { at: r() * 8.2, f: between(r, 900, 1900), q: 2.5, rise: 0.0006, fall: 0.018, gain: between(r, 0.04, 0.13) }); simmer(o, r, 0.1, 8, 22, 0.13); for (const [t, f] of [[2.3, 1500], [2.52, 1750], [6.1, 1600]] as const) bowl(o, r, t, f, 0.05); for (const t of [1.1, 3.9, 5.2, 7.3]) tone(o, { at: t, f: [[0, 900], [0.05, 1400]], rise: 0.001, fall: 0.07, gain: 0.1 }); return loop(o, 8); } },

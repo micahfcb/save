@@ -1,11 +1,11 @@
-/** Everything that stands in the hall: telescopes, globes of the sky, benches, sprung drums, the cups of the planets, rows of velvet seats, the star projector, and the great planets that go round the hall on arms of brass. */
+/** Everything that stands in the hall: telescopes, globes of the sky, benches, sprung drums, the cups of the planets, a gallery of glass lenses, the star projector, and the great planets that go round the hall on arms of brass. */
 import { BufferAttribute, Matrix4, type BufferGeometry } from "three";
 import type { Solid, V3, WorldSpec } from "../../../contract.ts";
 import { Sewing, dye, type P2, type Style } from "../felt/shape.ts";
 import { SEATS, WALL } from "./light.ts";
-import { BRASS, GLASS, GLOW, PAINT, VELVET, WOOD } from "./stuff.ts";
+import { BRASS, GLASS, GLOW, PAINT, CUT, VELVET, WOOD } from "./stuff.ts";
 
-const GOLD = dye("#f3c069"), OLD = dye("#c98a45"), PLUM = dye("#8a2466"), WINE = dye("#6a1c5c"), BLUE = dye("#2f3fae"), TEAL = dye("#1fa79f"), WALNUT = dye("#5a3324"), MINT = dye("#b8ffcf"), LAMP = dye("#ffc46a"), CREAM = dye("#efe2c4"), DARK = dye("#1b1330");
+const GOLD = dye("#f3c069"), OLD = dye("#c98a45"), PLUM = dye("#211439"), WINE = dye("#391c58"), BLUE = dye("#131f61"), TEAL = dye("#1fa79f"), WALNUT = dye("#241437"), MINT = dye("#b8ffcf"), LAMP = dye("#ffc46a"), CREAM = dye("#efe2c4"), DARK = dye("#1b1330");
 const of = (is: number, color: readonly number[], extra = 0): Style => ({ is, dye: color, extra });
 const put = (x: number, y: number, z: number, turn = 0, lean = 0, roll = 0) => new Matrix4().makeRotationY(turn).multiply(new Matrix4().makeRotationX(lean)).multiply(new Matrix4().makeRotationZ(roll)).setPosition(x, y, z), of2 = (at: Matrix4, more: Matrix4) => at.clone().multiply(more);
 const ball = (on: Sewing, r: number, sides: number, rows: number, style: Style, y = 0): Sewing => on.surface(sides, rows, (u, v) => { const a = u * Math.PI * 2, b = (v - 0.5) * Math.PI, c = Math.cos(b); return { p: [Math.sin(a) * c * r, y + Math.sin(b) * r, Math.cos(a) * c * r], m: [u * r * 6, v * r * 3] }; }, style, [0, y, 0]);
@@ -40,22 +40,85 @@ export function buildThings(spec: WorldSpec, round: number): BufferGeometry {
       const r = s.shape.r, i = drums.indexOf(s) + 1, skin = of(VELVET, TEAL, i); on.place(at).lathe([[r * 0.86, 0], [r * 0.95, 0.06], [r * 0.95, 0.2], [r * 0.84, 0.26]], n(28), of(BRASS, GOLD)).lathe([[r * 0.84, 0.24], [r * 0.98, 0.5], [r * 0.84, 0.74], [r * 1.0, 1.0], [r * 0.86, 1.24], [r * 1.02, 1.44], [r * 0.95, 1.64], [r * 0.6, 1.76], [0, 1.8]], n(30), (q) => (q === 1 || q === 3 ? of(VELVET, TEAL.map((c) => c * 0.62), i) : skin)); on.place(of2(at, put(0, 1.80, 0))); glowTop(on, i);
     }
   }
-  // The cups: a slim foot of brass, a stem with a knot, and an open bowl.
-  for (const p of spec.props) on.place(put(p.pos[0], 0, p.pos[2])).lathe([[0.5, 0], [0.52, 0.06], [0.42, 0.11], [0.12, 0.17], [0.075, 0.26], [0.14, 0.32], [0.075, 0.38], [0.16, 0.44], [0.40, 0.56], [0.50, 0.72], [0.53, 0.72], [0.43, 0.53], [0.02, 0.45]], n(20), of(BRASS, GOLD));
+  // A crown of cut glass raises each planet on a foot of brass.
+  for (const p of spec.props) {
+    on.place(put(p.pos[0], 0, p.pos[2])).lathe(
+      [[.58,0],[.57,.07],[.45,.13],[.15,.16],[.10,.27],[.16,.41],[.43,.49],[.50,.57],[.46,.57],[.02,.40]],
+      n(20), (i) => i === 1 || i === 4 || i === 6 ? of(CUT, dye("#70eaff")) : of(BRASS,GOLD));
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI/4;
+      on.place(put(p.pos[0]+.45*Math.sin(a),.53,p.pos[2]+.45*Math.cos(a),a),false);
+      on.lathe([[.13,0],[.07,.10],[.01,.18]],5,of(BRASS,GOLD));
+    }
+  }
   return on.done();
 }
 /** A star of thread on the drum. */
 function glowTop(on: Sewing, i: number): void { on.surface(20, 1, (u, v) => { const a = u * Math.PI * 2, k = (0.42 + 0.2 * Math.cos(a * 5)) * v; return { p: [Math.sin(a) * k, 0.03 - v * 0.035, Math.cos(a) * k], m: [a, v] }; }, of(VELVET, dye("#ffe9a8"), i), [0, -1, 0]); }
 
+/**
+ * A crown of eighteen doublets. The blue-green bows have a rhomboid
+ * cross-section: the three faces looking into the room reflect the dome,
+ * catch the light from the horizon, then go dark in a single wide band.
+ */
+function lensGallery(on: Sewing, low: boolean) {
+  const count = 18, half = Math.PI/count, span = WALL * Math.sin(half);
+  const base = WALL * Math.cos(half);
+  const tones = ["#1753b8","#8234e8","#0a9b9b","#c72c74","#2c58c9","#1dbba9"].map(dye);
+  const brass = of(BRASS,GOLD), pale = of(BRASS,dye("#ffe8b4")), lamp = of(GLOW,dye("#91deff").map(c=>c*.38));
+  const n = low ? 14 : 28;
+  on.place(put(0,0,0),false).lathe([[WALL,0],[WALL,1.7],[WALL-.35,1.96],[WALL-.30,2.04],[WALL,2.16]],90,
+    (i)=>i===0 ? of(WOOD,WALNUT) : i===2 ? lamp : brass);
+  for (let i = 0; i<count; i++) {
+    const a = i*half*2;
+    const at = put(Math.sin(a)*base,0,Math.cos(a)*base,a+Math.PI);
+    const post = of2(at,put(span,0,0));
+    const glass = of(CUT,tones[i%tones.length],1);
+    const h = i%2 ? 10.1 : 8.6;
+    // Broad section on the inside of each arch, set between brass fillets.
+    const rim = (t:number, dr:number, z:number): V3 => {
+      const b = Math.PI * t;
+      return [(span + dr)*Math.cos(b), 2.09+(h-2+dr)*Math.sin(b), z];
+    };
+    on.place(at,false);
+    const section = [[-.73,.0],[-.54,.35],[-.27,.47],[-.06,.20],[.025,.0]];
+    for (let j=0;j<4;j++) {
+      const [x,y]=section[j], [dx,dy]=section[j+1];
+      on.surface(n,1,(u,v)=>({p:rim(u,x+(dx-x)*v,y+(dy-y)*v),m:[u*16,v]}),glass,[0,0,0],true);
+    }
+    for (const [w,z,thick] of [[-.73,.01,.082],[-.27,.47,.043],[.025,0,.11]]) {
+      on.tube(Array.from({length:n+1},(_,j)=>rim(j/n,w,z)),thick,5,brass);
+    }
+    // The finial is cut from one hexagonal rod and clamped by collars.
+    on.place(post,false);
+    on.lathe([[.64,1.84],[.82,2.18],[.56,2.54],[.33,2.72],[.38,4.18],[.48,4.36],[.24,4.55]],8,
+      (j)=> j===1 || j===3 ? glass : brass);
+    on.lathe([[.12,4.06],[.84,5.36],[.68,6.72],[.01,9.52]],6,of(CUT,tones[(i+2)%tones.length],2));
+    on.place(of2(post,put(0,5.36,0)),false);
+    hoop(on,.84,.058,12,pale);
+    // Suspended magnifiers alternate with clear bays for the orrery.
+    if (i%2 === 1) {
+      const top = h-.29;
+      on.place(at,false).tube([[0,top,.47],[0,top-1.27,.47]],.05,5,pale);
+      on.place(of2(at,put(0,top-2.33,.47,0,Math.PI*.5)),false);
+      hoop(on,1.12,.093,low ? 18 : 32,brass);
+      hoop(on,.98,.027,low ? 18 : 32,lamp);
+      on.lathe([[1.05,0],[.92,.18],[.62,.32],[.25,.41],[.001,.43]],low ? 18 : 32,of(GLASS,tones[(i+1)%tones.length]));
+      on.place(of2(at,put(0,top-2.33,.96)),false);
+      glowStar(on,.63,pale);
+    }
+  }
+}
+
 export function buildRoom(round: number): BufferGeometry {
   const n = (k: number) => Math.max(5, Math.round(k * round)), on = new Sewing(), low = round < 0.8; let seed = 7; const roll = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   // A rail of brass around the carpet, on short posts with lamps.
   on.place(put(0, 0.62, 0), false); hoop(on, 22.75, 0.09, low ? 80 : 120, of(BRASS, GOLD)); for (let i = 0; i < 40; i++) { const a = (i + 0.5) / 40 * Math.PI * 2; if (Math.abs(a - Math.PI) < 0.24) continue; on.place(put(Math.sin(a) * 22.75, 0, Math.cos(a) * 22.75)).lathe([[0.15, 0], [0.16, 0.05], [0.06, 0.1], [0.06, 0.56], [0.13, 0.62], [0.06, 0.74]], 6, of(BRASS, OLD)); if (i % 2) { on.place(put(Math.sin(a) * 22.75, 0.86, Math.cos(a) * 22.75), false); ball(on, 0.15, n(8), n(5), of(GLOW, LAMP, (i % 5) * 0.3)); } }
-  // Two rows of seats on steps, with a gap behind the jail. The back is a round cushion, the arms end in brass.
-  for (const [r, up, many] of [[SEATS + 0.75, 0.25, 74], [SEATS + 3.05, 0.95, 82]] as const) {
+  // A single low row of seats on the step inside the lens gallery.
+  for (const [r, up, many] of [[SEATS + 0.75, 0.25, 64]] as const) {
     on.place(put(0, 0, 0), false).surface(96, 2, (u, v) => { const a = u * Math.PI * 2, q = v < 0.5 ? r - 1.12 : r + 1.4; return { p: [Math.sin(a) * q, v < 0.25 ? 0 : up, Math.cos(a) * q], m: [a * r, v] }; }, of(WOOD, WALNUT.map((c) => c * 0.7)), [0, -9, 0]);
     for (let i = 0; i < many; i++) {
-      const a = (i + 0.5) / many * Math.PI * 2; if (Math.abs(a - Math.PI) < 0.21) continue; const at = put(Math.sin(a) * r, up, Math.cos(a) * r, a + Math.PI), color = (i + (up > 0.5 ? 1 : 0)) % 9 === 4 ? BLUE : up > 0.5 ? WINE : PLUM, soft = of(VELVET, color.map((c) => c * (0.88 + roll() * 0.28)));
+      const a = (i + 0.5) / many * Math.PI * 2; if (Math.abs(a - Math.PI) < 0.21) continue; const at = put(Math.sin(a) * r, up, Math.cos(a) * r, a + Math.PI), color = i % 9 === 4 ? BLUE : i % 2 ? WINE : PLUM, soft = of(VELVET, color.map((c) => c * (0.88 + roll() * 0.28)));
       const back = of2(at, put(0, 1.02, -0.42, 0, -0.14));
       on.place(back, false).surface(low ? 6 : 10, low ? 4 : 7, (u, v) => { const b = (u - 0.5) * Math.PI, c = (v - 0.5) * 2, e = Math.sign(Math.sin(b)) * Math.abs(Math.sin(b)) ** 0.55, w = 0.74 * (1 - 0.10 * Math.max(0, c)), h = Math.sign(c) * Math.abs(c) ** 0.75; return { p: [e * w, h * 0.88, Math.cos(b) ** 0.55 * 0.27 * Math.max(0, 1 - Math.abs(c) ** 5) ** 0.5], m: [e * w, h] }; }, soft, [0, 0, -0.4]);
       // On weak devices a seat is only what one sees of it from the carpet: a bent cushion and a bent arm.
@@ -68,8 +131,7 @@ export function buildRoom(round: number): BufferGeometry {
       on.place(of2(at, put(0, 0.42, 0.14)), false).block(1.36, 0.34, 0.92, 0.13, soft); for (const q of [1]) { on.place(of2(at, put(q * 0.86, 0.66, 0.05)), false).block(0.17, 0.13, 0.98, 0.05, of(WOOD, WALNUT)); if (!low) { on.place(of2(at, put(q * 0.86, 0.34, 0.1)), false).block(0.12, 0.6, 0.5, 0.04, of(BRASS, OLD)); on.place(of2(at, put(q * 0.86, 0.66, 0.55)), false); ball(on, 0.1, 6, 4, of(BRASS, GOLD)); } }
     }
   }
-  // The wall behind them, with the warm strip of light on top.
-  on.place(put(0, 0, 0), false).surface(96, 1, (u, v) => { const a = u * Math.PI * 2; return { p: [Math.sin(a) * WALL, v * 3.1, Math.cos(a) * WALL], m: [a * WALL * 0.5, v * 3] }; }, of(WOOD, WALNUT), [0, 1, 0]); on.place(put(0, 3.12, 0), false); hoop(on, WALL - 0.05, 0.11, low ? 64 : 96, of(GLOW, LAMP, 0)); on.place(put(0, 2.86, 0), false); hoop(on, WALL - 0.1, 0.09, low ? 64 : 96, of(BRASS, GOLD));
+  lensGallery(on, low);
   // The star projector: two balls full of lenses on a waist of brass struts, in a fork. One left of the jail, and a smaller one at the back.
   for (const [x, z, k, turn] of [[-17.5, -29, 1.25, 0.55], [22, 30, 0.95, 3.7]] as const) {
     const at = put(x, 0, z, turn).multiply(new Matrix4().makeScale(k, k, k)), head = of2(at, put(0, 6.6, 0, 0, 0, 0.62));
@@ -86,7 +148,7 @@ export function buildRoom(round: number): BufferGeometry {
 
 /** The great planets: each goes round the hall behind the seats on an arm of brass, and turns around itself. */
 const GREAT = [
-  { r: 33, y: 7.6, size: 3.1, look: 0, at: 0.36, go: 0.010, spin: 0.10, ring: false }, { r: 34, y: 6.9, size: 2.3, look: 1, at: 0.565, go: 0.010, spin: 0.16, ring: true }, { r: 32, y: 6.2, size: 1.7, look: 2, at: 0.70, go: 0.010, spin: 0.22, ring: false },
+  { r: 33, y: 10.9, size: 3.1, look: 0, at: 0.392, go: 0.010, spin: 0.10, ring: false }, { r: 34, y: 11.3, size: 2.3, look: 1, at: 0.571, go: 0.010, spin: 0.16, ring: true }, { r: 32, y: 6.2, size: 1.7, look: 2, at: 0.70, go: 0.010, spin: 0.22, ring: false },
   { r: 33, y: 7.0, size: 2.1, look: 5, at: 0.87, go: 0.010, spin: 0.14, ring: false }, { r: 34, y: 7.4, size: 2.7, look: 3, at: 0.04, go: 0.010, spin: 0.12, ring: false }, { r: 32, y: 6.4, size: 1.8, look: 4, at: 0.20, go: 0.010, spin: 0.2, ring: true },
 ];
 export function buildGreat(round: number): BufferGeometry {

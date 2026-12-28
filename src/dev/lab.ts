@@ -20,7 +20,7 @@ type App = { g: { game: Game | null; loop: Loop | null; controls: Controls | nul
 type Where = { wave?: number; boss?: number; team?: StarKind[]; pals?: number; losses?: number };
 const app = (): App => (window as unknown as { __save: App }).__save, wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), DT = 1 / 30;
 const state = (): GameState => app().g.game!.state;
-let most = { calls: 0, triangles: 0, at: "" }, dumb = new Set<string>(), seed = 5;
+let most = { calls: 0, triangles: 0, at: "", trianglePeak: "" }, dumb = new Set<string>(), seed = 5;
 
 function see() {
   const s = state(), info = bench.picture!.renderer.info;
@@ -31,7 +31,10 @@ async function until(done: (s: GameState) => boolean, seconds: number, who = "no
   try {
     for (let i = 0; i < seconds / DT; i++) {
       if (done(s) || s.phase === "won" || s.phase === "lost") break; g.loop!.frame(DT);
-      const { calls, triangles } = bench.picture!.renderer.info.render; if (calls > most.calls) most = { ...most, calls, at: `${s.phase} ${s.boss?.act ?? s.wave}` }; most.triangles = Math.max(most.triangles, triangles);
+      const { calls, triangles } = bench.picture!.renderer.info.render; if (calls > most.calls) most = { ...most, calls, at: `${s.phase} ${s.boss?.act ?? s.wave}` }; if (triangles > most.triangles) {
+        most.triangles = triangles;
+        most.trianglePeak = `${s.phase} ${s.boss?.act ?? s.wave} at ${s.time.toFixed(1)}s`;
+      }
       if (s.hint && !ownHint(s, s.hint) && !hintLine(s.hint, s.button)) dumb.add(s.hint);
       if (i % 30 === 29) await wait(0);
     }
@@ -45,7 +48,7 @@ export const lab = {
     if (!LEVELS.some((l) => l.world === world)) { LEVELS.push({ world, round: 1 }); if (COMING.includes(world)) COMING.splice(COMING.indexOf(world), 1); }
     const index = LEVELS.findIndex((l) => l.world === world), key = keyOf(LEVELS[index]), levels = Object.fromEntries(LEVELS.slice(0, index).map((l) => [keyOf(l), [true, true, true]])) as Progress["levels"];
     now.current = { ...now.current, levels, pals: at.pals ?? 42, losses: at.losses ? { [key]: at.losses } : {}, met: Object.values(WORLDS).map((w) => w.boss), team: at.team, power: true, pick: true, grab: true, danger: true, begun: at.boss || at.wave ? { key, wave: at.wave ?? 3, bossStage: at.boss, tricks: 0, turned: 0 } : undefined } as Progress;
-    most = { calls: 0, triangles: 0, at: "" }; dumb = new Set(); void start(index); for (let i = 0; i < 600; i++) { await wait(100); const page = app().view().at; if (g.game && g.loop && (page === "play" || page === "pause")) { g.loop.run(false); return JSON.stringify(see()); } if (page === "broken") return "broken: see the console"; } return "It did not open in 60 s";
+    most = { calls: 0, triangles: 0, at: "", trianglePeak: "" }; dumb = new Set(); void start(index); for (let i = 0; i < 600; i++) { await wait(100); const page = app().view().at; if (g.game && g.loop && (page === "play" || page === "pause")) { g.loop.run(false); return JSON.stringify(see()); } if (page === "broken") return "broken: see the console"; } return "It did not open in 60 s";
   },
   play: (seconds: number, who = "average") => until(() => false, seconds, who),
   async whole(who = "average", limit = 600): Promise<string> { const last = await until(() => false, limit, who); return `${last}\nmost ${JSON.stringify(most)}, hints without words: ${[...dumb].join() || "none"}`; },

@@ -73,10 +73,12 @@ const shape = new PlaneGeometry(WIDE + 0.06, HIGH + 0.06);
 
 /** `book`: 1 when the picture is printed in an open book. */
 export function createCanvas(photo: Texture, book = 0): Canvas {
+  // Party warmup visits hidden canvases too. Never leave a disposed photo in their uniforms.
+  const blank = photo;
   const u = { ...look, uPhoto: { value: photo }, uStill: { value: photo as Texture }, uFit: { value: new Vector2(WIDE, HIGH) }, uHit: { value: [new Vector4(0, 0, -1, 0), new Vector4(0, 0, -1, 0)] }, uWake: { value: 0 }, uLit: { value: 1 }, uStir: { value: 0 }, uLife: { value: 1 }, uBook: { value: book }, uGleam: { value: 0 } };
   const m = new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: u }), mesh = new Mesh(shape, m); mesh.name = "canvas"; let hung = false;
   return {
-    mesh, photo(t) { if (!t) { hung = false; return; } if (u.uStill.value === photo) u.uStill.value = t; u.uPhoto.value = photo = t; hung = true; }, near(k) { mesh.visible = k && hung; }, stir(k) { u.uStir.value = k; }, lit(k) { u.uLit.value = k; }, gleam(k) { u.uGleam.value = k; }, wake(k) { u.uWake.value = k; },
+    mesh, photo(t) { if (u.uStill.value === photo) u.uStill.value = t ?? blank; u.uPhoto.value = photo = t ?? blank; hung = !!t; }, near(k) { mesh.visible = k && hung; }, stir(k) { u.uStir.value = k; }, lit(k) { u.uLit.value = k; }, gleam(k) { u.uGleam.value = k; }, wake(k) { u.uWake.value = k; },
     still(view, wide, high) { if (view) hung = true; /* also when its photo is still on the way */ u.uStill.value = view ?? photo; u.uFit.value.set(wide, high); },
     hit(i, x, y, age, power) { u.uHit.value[i].set(x, y, age, power); }, dispose() { m.dispose(); },
   };

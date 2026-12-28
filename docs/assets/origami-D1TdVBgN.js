@@ -1,0 +1,1 @@
+import{t}from"./crew-Cen0dDUx.js";var e=[{waves:[t([3,`sneak`],[1,`grabber`]),t([2,`sneak`],[1,`grabber`],[2,`dasher`]),t([1,`grabber`],[1,`shield`],[2,`dasher`],[1,`sneak`],[1,`grabber`])],gentle:[t([2,`sneak`],[1,`grabber`]),t([2,`sneak`],[1,`grabber`],[1,`dasher`]),t([1,`grabber`],[1,`shield`],[1,`dasher`],[1,`sneak`])]}];export{e as origami};

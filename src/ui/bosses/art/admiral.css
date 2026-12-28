@@ -1,0 +1,12 @@
+.p-admiral .admiral-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-admiral .admiral-shot {animation:admiral-move 1.92s ease-in-out infinite}
+ @keyframes admiral-move {
+  0%,100% {transform:translate(-92%,32%) scale(.42) rotate(-18deg);opacity:0}
+  25% {transform:translate(-39%,-12%) rotate(21deg);opacity:1}
+  46% {transform:translate(12%,12%) rotate(-14deg)}
+  62% {transform:translate(38%,-21%) rotate(6deg)}
+  79% {transform:translate(53%,14%) rotate(-5deg);opacity:1}
+  91% {transform:translate(76%,-11%) rotate(15deg);opacity:0}
+ }
+}

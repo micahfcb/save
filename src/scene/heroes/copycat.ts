@@ -1,5 +1,5 @@
 /**
- * Copycat as a hero: the cat of blown glass with a violet cape, a gold star and his bow tie, and with nobody to make fun of. He is drawn by the shapes and the shader of the boss (bosses/copycat), so nothing is downloaded.
+ * Copycat as a hero: the silver tuxedo cat with a violet cape, a gold star and his bow tie, and with nobody to make fun of. He is drawn by the shapes and the shader of the boss (bosses/copycat), so nothing is downloaded.
  * His power: he holds up his hand mirror, and his twin of light jumps out of it and runs from one crook to the next. A second draw call, only while the twin is there.
  * `state.powers`, one shot. twin: it runs to `units[0]`. paw: it taps him. poof: it goes out like a lamp.
  */
@@ -44,7 +44,7 @@ function want(m: Moment, steps: number): Pose {
   }
   if (m.cracked && !m.masked && !["squashed", "kick"].includes(m.act)) { o.frown = [-0.4, -0.4]; o.mouth[1] = Math.min(o.mouth[1], 0.1); o.pupil *= 0.7; }
   // The tail hangs to the side, or it would hide the star on the cape.
-  o.tail = [0.5 * o.tail[0], (o.tail[1] ?? 0) * 0.5, -0.95]; return o;
+  o.tail = [0.5 * o.tail[0], (o.tail[1] ?? 0) * 0.5, -0.24]; return o;
 }
 
 function createPart(): HeroPart {
@@ -83,7 +83,7 @@ function createPart(): HeroPart {
 }
 
 /** Only for bits and flashes of the cast: he is drawn in his own colors. */
-const CLAY = { main: "#8fa8f0", second: "#f3e2c0", third: "#e8739a", trim: "#d99a2b", cape: "#a02a86", white: "#ffffff" };
+const CLAY = { main: "#202756", second: "#b8d6fb", third: "#c70943", trim: "#d99a2b", cape: "#900873", white: "#ffffff" };
 export const hero: HeroFile = {
   id: "copycat", body: { tall: 1.5, top: 1.55, thick: 0.5, wide: 0.6, stride: 0.85, swing: 0, bob: 0.02, moves: PAL }, colors: paint(CLAY), turned: paint(CLAY, { color: "#5d4a80", amount: 0.66 }),
   load: async () => ({ model: { bones: [{ name: "body", pos: [0, 0, 0], parent: -1 }, { name: "head", pos: [0, 0.75, 0], parent: 0 }, ...(["L", "R"] as const).flatMap((s, n) => { const x = n ? -0.45 : 0.45, at = 2 + n * 3; return [{ name: `arm${s}`, pos: [x, 0.75, 0.05], parent: 0 }, { name: `fore${s}`, pos: [x, 0.55, 0.05], parent: at }, { name: `hand${s}`, pos: [x, 0.4, 0.05], parent: at + 1 }] as { name: string; pos: [number, number, number]; parent: number }[]; })] }, part: createPart() }),

@@ -18,15 +18,15 @@ function him(change: (o: Pose) => void): Group {
 }
 export const portraits: Portraits = {
   faces: {
-    1: { act: "enter", t: 0.62, dur: 1, from, to, fov: 23.5, x: { left: 4, demo: 0, tx: 3, tz: 9 } },
-    2: { act: "wind", t: 0.8, dur: 0.9, from, to, fov: 23, x: { left: 3, tx: 3, tz: 9, gox: 3, goz: 9 } },
-    3: { act: "watch", t: 1.4, dur: 0, from, to, fov: 21, x: { left: 1, tx: 3, tz: 9 } },
+    1: { act: "enter", t: 0.62, dur: 1, from, to, fov: 24.9, x: { left: 4, demo: 0, tx: 3, tz: 9 } },
+    2: { act: "wind", t: 0.8, dur: 0.9, from, to, fov: 24, x: { left: 3, tx: 3, tz: 9, gox: 3, goz: 9 } },
+    3: { act: "watch", t: 1.4, dur: 0, from, to, fov: 24.5, x: { left: 1, tx: 3, tz: 9 } },
     dizzy: { act: "dizzy", t: 0.75, dur: 9, from, to: [0, 1.5, 0], fov: 19.5, x: { left: 0 } },
   },
-  hero: { mid: 0.76, high: 1.26, turn: 0.35 }, turned: { mid: 0.76, high: 1.30, turn: 0.35 },
+  hero: { mid: 0.60, high: 1.46, turn: 0.35 }, turned: { mid: 0.60, high: 1.44, turn: 0.35 },
   things: {
     "cheese-ball": { make: football, from: [0.6, 1.2, 6], to: [0, 0, 0], fov: 12.5 },
     "cheese-biscuit": { make: biscuit, from: [1.6, 2.0, 7], to: [0, 0.98, 0], fov: 19 },
-    "cheese-power": { make: () => him((o) => { o.lean = 0.34; o.turn = -0.75; o.lids = [0.2, 0.2]; o.slant = 0.4; o.frown = [0.4, 0.4]; o.hands = [[1.4, 0.8, 1.0], [-1.5, 0.6, -0.7]]; o.feet = [[0.36, 0.5, 0.8], [-0.36, 0.05, -0.7]]; o.mouth = [0.42, 0.7, 0.9, 0]; }), from: [-8.6, 1.0, 5.6], to: [0, 1.42, 0.25], fov: 19 },
+    "cheese-power": { make: () => him((o) => { o.lean = 0.34; o.turn = -0.75; o.lids = [0.2, 0.2]; o.slant = 0.4; o.frown = [0.4, 0.4]; o.hands = [[1.4, 0.8, 1.0], [-1.5, 0.6, -0.7]]; o.feet = [[0.36, 0.5, 0.8], [-0.36, 0.05, -0.7]]; o.mouth = [0.42, 0.7, 0.9, 0]; }), from: [-8.7, 1.0, 5.44], to: [-0.10, 1.46, 0.09], fov: 25 },
   },
 };

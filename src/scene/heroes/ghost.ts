@@ -1,3 +1,4 @@
+import { OIL, OIL_HEAD } from "../ghost-paint.ts";
 /**
  * The Ghost as a hero: small, awake and proud, with a violet cape. Shape: art/cast/hero_ghost.py.
  * His power: he turns see-through, dashes through everything (`dash`), and scares whoever stands around him (`boo`).
@@ -22,6 +23,7 @@ const BOO: Clip = { keys: [[0, scare(1.34, 6)], [0.08, scare(1.42, -6)], [0.16, 
 
 /** The hem ripples in the held steps of his poses. uGhost: 1 solid to 0 see-through, and the time. */
 const SHAPE = /* glsl */ `
+  vCanvas = position / 1.45;
   float low = 1. - smoothstep(.05, .75, position.y), round_ = atan(position.x, position.z), loose = low * low * step(aPart.x, 3.5);
   q.xz *= 1. + loose * .09 * sin(round_ * 5. + uGhost.y * 5.); q.y += loose * .05 * sin(round_ * 4. - uGhost.y * 6.5);`;
 const VEIL = /* glsl */ `
@@ -43,8 +45,8 @@ export const hero: HeroFile = {
     return {
       model, part: createBoo(),
       materials(pose) {
-        const common = { rim: 1.1, iris: "#5a3fa8", uniforms: { uGhost }, vertexHead: "uniform vec3 uGhost;", shape: SHAPE, fragmentHead: "uniform vec3 uGhost;", transparent: true }, first = clayFigures(pose, relief, { ...common, depthOnly: true }); behind = first; drawn = 0;
-        return [first, clayFigures(pose, relief, { ...common, fragmentEnd: VEIL })];
+        const common = { rim: 1.1, iris: "#5a3fa8", uniforms: { uGhost }, vertexHead: OIL_HEAD + "uniform vec3 uGhost;", shape: SHAPE, fragmentHead: OIL_HEAD + "uniform vec3 uGhost;", transparent: true }, first = clayFigures(pose, relief, { ...common, depthOnly: true }); behind = first; drawn = 0;
+        return [first, clayFigures(pose, relief, { ...common, fragmentEnd: OIL + VEIL })];
       },
       pose(p, skeleton, m) {
         const act = m.act === "kick" ? m.shot?.act : undefined, one = skeleton.slot("hem1"), two = skeleton.slot("hem2"), fast = Math.max(-0.4, Math.min(1, m.ahead / 7)), beat = m.tick * 0.9;

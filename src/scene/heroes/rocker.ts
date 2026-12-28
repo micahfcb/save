@@ -8,10 +8,11 @@ import { rockerModel } from "./rocker/shape.ts";
 import { createSound } from "./rocker/sound.ts";
 import { FACES, FLAT, LID, upright } from "./shared/body.ts";
 import { noGrain, noRelief } from "./shared/maker.ts";
+import { TINTS } from "../worlds/stage/finish.ts";
 import type { HeroFile } from "./types.ts";
 
 /** `skin` is the gold of the team's star, `lining` the wig, `trim` its pink strand, `hair` the pale crack, `third` the neck. */
-const CLAY: Colors = { main: "#f7a51e", skin: "#ffd23f", second: "#1d5a66", accent: "#19b3b0", third: "#8a4a20", trim: "#ff6fb2", shoe: "#8b2f9e", white: "#fff6e2", dark: "#241c30", mouth: "#3a0d26", tongue: "#ff7da6", eye: "#fffdf4", cape: "#7a35c9", lining: "#2458d6", hair: "#fffaf0", metal: "#e9e4ee" };
+const CLAY: Colors = { main: "#f7a51e", skin: TINTS.gold, second: TINTS.indigo, accent: TINTS.mint, third: "#8a4a20", trim: TINTS.rose, shoe: TINTS.violet, white: "#fff6e2", dark: "#241c30", mouth: "#3a0d26", tongue: "#ff7da6", eye: "#fffdf4", cape: "#3e2b73", lining: "#2959bd", hair: "#fffaf0", metal: "#e9e4ee" };
 const JAW: Partial<Record<string, number>> = { idle: 0.012, move: 0.02, kick: 0.045, cheer: 0.05, swapIn: 0.045, toss: 0.045, spin: 0.03, grab: 0.01, carry: 0.015, squashed: 0.04, turned: 0.03, carried: 0.05, flying: 0.05 };
 let body: Model | undefined;
 

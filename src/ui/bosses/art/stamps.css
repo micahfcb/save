@@ -1,0 +1,10 @@
+.p-stamps .stamps-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-stamps .stamps-shot {animation:stamps-move 1.92s ease-in-out infinite}
+ @keyframes stamps-move {
+  0%,100%{transform:translateY(-46%) rotate(13deg);opacity:0}
+  26%{transform:translateY(-55%) rotate(-7deg);opacity:1}
+  48%{transform:translateY(27%) scale(1.23,.65)}
+  66%{transform:translateY(10%) scale(.93,1.13);opacity:1}
+ }
+}

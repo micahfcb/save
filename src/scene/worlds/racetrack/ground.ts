@@ -13,7 +13,7 @@ import { DUSK } from "./toy.ts";
 const HALF = 25;
 type Pen = CanvasRenderingContext2D;
 const canvas = (side: number) => { const c = document.createElement("canvas"); c.width = c.height = side; const g = c.getContext("2d", { willReadFrequently: true })!; g.scale(side / HALF / 2, side / HALF / 2); g.translate(HALF, HALF); return [c, g] as const; };
-export const INK = { board: "#523a78", field: "#64468a", line: "#8f6fb4", road: "#16a6a0", roadDark: "#0f8f90", side: "#7fd6a2", cream: "#f6e8c8", berry: "#c92c62", gold: "#ffc93c", night: "#231a33" };
+export const INK = { board: "#482856", field: "#333666", line: "#7489a1", road: "#14afa8", roadDark: "#0f8f90", side: "#7fd6a2", cream: "#f6e8c8", berry: "#fa573b", gold: "#ffc93c", night: "#231a33" };
 function loop(g: Pen, out = 0): void { const r = LOOP.r + out; g.beginPath(); g.roundRect(-LOOP.w - out, LOOP.z0 - out, 2 * (LOOP.w + out), LOOP.z1 - LOOP.z0 + 2 * out, r); }
 function side(g: Pen, i: number): void { const p = FORKS[i].road; g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.bezierCurveTo(p[1][0], p[1][1], p[2][0], p[2][1], p[3][0], p[3][1]); }
 function arrow(g: Pen, x: number, z: number, heading: number, s: number): void { g.save(); g.translate(x, z); g.rotate(heading); g.beginPath(); for (const [u, v] of [[0, -0.75], [0.62, 0.1], [0.24, 0.1], [0.24, 0.7], [-0.24, 0.7], [-0.24, 0.1], [-0.62, 0.1]]) g.lineTo(u * s, v * s); g.closePath(); g.fill(); g.restore(); }
@@ -25,8 +25,22 @@ function paint(side_: number, spec: WorldSpec): DataTexture {
   // The board: a lighter field inside of the loop with rings of a target around its middle, and sun rays outside.
   g.save(); loop(g); g.clip(); g.fillStyle = INK.field; g.fillRect(-HALF, -HALF, HALF * 2, HALF * 2); g.restore();
   g.save(); g.beginPath(); g.rect(-HALF, -HALF, HALF * 2, HALF * 2); g.roundRect(-LOOP.w - 2.6, LOOP.z0 - 2.6, 2 * LOOP.w + 5.2, LOOP.z1 - LOOP.z0 + 5.2, LOOP.r + 2.6); g.clip("evenodd"); g.globalAlpha = 0.16; g.fillStyle = INK.line; for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, b = a + Math.PI / 32; g.beginPath(); g.moveTo(0, 0.5); g.lineTo(Math.cos(a) * 60, Math.sin(a) * 60); g.lineTo(Math.cos(b) * 60, Math.sin(b) * 60); g.fill(); } g.restore();
+  // The elongated chevrons of a screen-printed speedway poster.
+  g.save(); loop(g); g.clip(); g.translate(0,3.4);
+  for (const side of [-1,1]) {
+    g.save(); g.scale(side,1);
+    for (let j=0; j<4; j++) {
+      g.fillStyle=[INK.line,INK.berry,INK.gold,INK.cream][j];
+      g.globalAlpha=.52;
+      const x=5.4+1.4*j;
+      g.beginPath(); g.moveTo(x,0);g.lineTo(x+7,-14);g.lineTo(x+8.1,-14);
+      g.lineTo(x+.72,0);g.lineTo(x+8.1,14);g.lineTo(x+7,14);g.fill();
+    }
+    g.restore();
+  }
+  g.restore();
   // In the middle a large winged star, like the badge on the lid of the box.
-  g.save(); g.translate(0, 3.4); g.globalAlpha = 0.55; g.strokeStyle = INK.line; g.lineWidth = 0.14; for (const r of [3.3, 3.62]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } g.fillStyle = INK.line; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 1.18 : 2.75; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
+  g.save(); g.translate(0, 3.4); g.globalAlpha = 0.8; g.strokeStyle = INK.cream; g.lineWidth = 0.14; for (const r of [3.3, 3.62]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); } g.fillStyle = INK.gold; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 1.18 : 2.75; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill();
   for (const s of [1, -1]) for (let i = 0; i < 4; i++) { g.beginPath(); g.roundRect(s > 0 ? 4 : -4 - (4.3 - i * 0.75), -1.25 + i * 0.72, 4.3 - i * 0.75, 0.42, 0.21); g.fill(); } g.restore();
   // Curbs.
   const curb = (path: () => void, wide: number, dash: number) => { g.lineWidth = wide; g.strokeStyle = INK.cream; path(); g.stroke(); g.setLineDash([dash, dash]); g.strokeStyle = INK.berry; path(); g.stroke(); g.setLineDash([]); }, dash = LAP / 2 / Math.round(LAP / 2 / 0.9);

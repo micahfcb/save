@@ -1,0 +1,59 @@
+import{At as e,B as t,Gt as n,H as r,Wt as i,Y as a,et as o}from"./scene-0nP_afjM.js";import{n as s,t as c}from"./arena-C-jo7qYv.js";import{t as l}from"./panorama-D54lWBAq.js";var u=`#273741`,d=`#455a62`,f=`#c59156`,p=`#b96946`,m=`#efe1c1`,h=`
+  float a = atan(p.y, p.x);
+  float fine = noise2d(p * 20.);
+  float broad = noise2d(p * .71);
+  float cut = 22.22 + (noise2d(vec2(a * 15., 1.)) - .5) * .13;
+  float metal = 1. - smoothstep(cut - .12, cut + .08, r);
+  vec3 c = vec3(.043, .052, .066) * (.65 + .46 * fine + .22 * broad);
+  float damp = 1. - smoothstep(0., 24., r);
+  c += vec3(.018, .022, .031) * damp;
+
+  // Opposite pole centres give a family of lines that bends around their gap.
+  vec2 left = p - vec2(-11.7, -.18);
+  vec2 right = p - vec2(11.7, .18);
+  float angle = atan(left.y, left.x) - atan(right.y, right.x);
+  float field = abs(fract(angle * 3.501) - .5);
+  float aa = clamp(fwidth(angle) * 2.0, .013, .15);
+  float line = 1. - smoothstep(.034, .042 + aa, field);
+  float away = min(length(left), length(right));
+  float soften = smoothstep(.52, 2.4, away) * (1. - smoothstep(18., 21.1, r));
+  float drift = .55 + .45 * smoothstep(.24, .8, noise2d(vec2(p.x * 1.82, p.y * 1.19)));
+  float middle = mix(.40, 1., smoothstep(3., 12.5, abs(p.x)));
+  c += vec3(.09, .19, .26) * line * soften * middle * drift;
+  vec2 filings = p * 29.;
+  float fleck = step(.844, hash2d(floor(filings))) * (1. - smoothstep(.06, .31, length((fract(filings) - .5) * vec2(2.3, .67))));
+  c += vec3(.21, .23, .22) * fleck * (1. - smoothstep(.28, .85, length(fwidth(filings)))) * (.12 + .42 * line);
+
+  float woodGrain = noise2d(p * vec2(.46, 13.7)) * .66 + noise2d(p * vec2(.19, 4.2)) * .34;
+  float timberEdge = smoothstep(.468, .492, abs(fract((p.y + .26 * noise2d(p * .42)) * .23) - .5));
+  vec3 timber = vec3(.172, .078, .037) * (.69 + .49 * woodGrain - .40 * timberEdge);
+  c = mix(timber, c, metal);
+  float rail = min(abs(r - 22.09), abs(r - 22.44));
+  float lip = 1. - smoothstep(.052, .077 + .65 * fwidth(r), rail);
+  float aged = .66 + .37 * noise2d(p * 6.);
+  c = mix(c, vec3(.57, .272, .111) * aged, lip);
+  float head = length(vec2((fract(a * 5.093) - .5) * 4.34, (r - 22.26) * 1.38));
+  float brass = 1. - smoothstep(.056, .085 + fwidth(r), head);
+  c = mix(c, vec3(.65, .41, .201) * aged, brass);
+`,g=`
+  float panel = uv.x * 2.8 + .5;
+  float side = fract(panel);
+  float bay = floor(panel);
+  float h = uv.y;
+  vec3 c = mix(vec3(.075, .091, .111), vec3(.015, .030, .048), smoothstep(.01, .63, h));
+  float jamb = smoothstep(.45, .48, abs(side - .5));
+  float beam = (1. - smoothstep(.010, .023, abs(h - .088))) + (1. - smoothstep(.011, .026, abs(h - .37)));
+  c = mix(c, vec3(.098, .064, .047), clamp(jamb * .7 + beam * .79, 0., 1.));
+  vec2 glass = vec2((side - .5) * 1.16, (h - .20) * 2.7);
+  float top = length(vec2(glass.x * .89, (h - .26) * 2.7));
+  float arch = (1. - smoothstep(.39, .42, top)) * smoothstep(.074, .090, h);
+  float base = (1. - smoothstep(.399, .428, abs(glass.x))) * smoothstep(.074, .092, h) * (1. - smoothstep(.252, .263, h));
+  float pane = max(arch * smoothstep(.246, .265, h), base);
+  float leading = max(1. - smoothstep(.012, .027, abs(fract(side * 3.) - .5)), 1. - smoothstep(.004, .010, abs(h - .224)));
+  float bloom = .7 + .3 * noise2d(vec2(side * 2., h * 7. + bay * 2.));
+  vec3 glassColor = mix(vec3(.120, .253, .360), vec3(.353, .532, .616), smoothstep(.06, .43, h));
+  c = mix(c, glassColor * bloom, pane * .84 * (1. - leading * .82));
+  float warm = (1. - smoothstep(.075, .14, abs(side - .5))) * (1. - smoothstep(.005, .020, abs(h - .053)));
+  c += vec3(.37, .16, .055) * warm * (.45 + .55 * hash2d(vec2(bay, .95)));
+  c *= .93 + .13 * noise2d(uv * vec2(80., 40.));
+`,_=c({name:`Magnet Lab`,landscape:()=>l(`Magnet Lab`,h,g),furniture:function(t,c){let l=new r,h=new o(1,1,1,c?8:20),g=new n(1,.095,c?3:6,c?9:24),_=new i(1,c?6:14,c?4:8),v=c?new a(1,8).rotateX(-Math.PI/2):h,y=c?new e:l,b=[];return t.solids.forEach((e,t)=>{let n=e.h,r=e=>b.push({...e,bone:t});if(e.shape.kind===`round`){let t=e.shape.r;r({shape:h,at:[0,.13,0],size:[t,.26,t],color:u}),r({shape:h,at:[0,n*.46,0],size:[t*.81,n*.76,t*.81],color:`#5ca8a9`}),r({shape:h,at:[0,n-.15,0],size:[t,.3,t],color:d}),r({shape:h,at:[0,n+.01,0],size:[t*.77,.05,t*.77],color:`#96cff0`,glow:.16}),r({shape:g,at:[0,n+.048,0],turn:[Math.PI/2,0,0],size:[t*.66,t*.66,t*.38],color:f});for(let e=0;e<(c?4:7);e++)r({shape:g,at:[0,.27+e*(c?.239:.143),0],turn:[Math.PI/2,0,.065],size:[t*.87,t*.87,.55],color:e%3==1?f:p});return}let{w:i,d:a}=e.shape;r({shape:l,at:[0,.18,0],size:[i,.36,a],color:`#704a33`}),r({shape:l,at:[0,n*.48,0],size:[i*.93,n*.83,a*.88],color:u}),r({shape:l,at:[0,n*.91,0],size:[i*.98,.31,a*.99],color:d}),r({shape:l,at:[0,n*.46,a*.45],size:[i*.87,n*.69,.087],color:f}),r({shape:l,at:[0,n*.46,a*.5],size:[i*.8,n*.63,.068],color:`#506267`});for(let e of[-1,1])for(let t of[n*.18,n*.76])r({shape:v,at:[e*i*.405,t,a*.556],turn:[Math.PI/2,0,0],size:[.085,.056,.085],color:m});let o=n*(e.look===`wall`?.61:.57),s=e.look===`wall`?.76:.62,x=a*.5+.105;r({shape:h,at:[0,o,x],turn:[Math.PI/2,0,0],size:[s,.14,s],color:f}),r({shape:v,at:[0,o,x+.094],turn:[Math.PI/2,0,0],size:[s*.84,.062,s*.84],color:m});for(let e=0;e<7;e++){let t=(e-3)*.34;r({shape:y,at:[s*.66*Math.sin(t),o+s*.66*Math.cos(t),x+.115],turn:[0,0,-t],size:[.038,.097,.023],color:d})}let S=e.pos[0]>0?1:-1;r({shape:l,at:[s*.143*S,o+s*.24,x+.142],turn:[0,0,-.48*S],size:[.048,s*.56,.055],color:`#ae4a38`}),r({shape:_,at:[0,o,x+.151],size:[.09,.09,.045],color:f});for(let t of[-1,1]){let o=i*.275*t;if(r({shape:h,at:[o,n*.25,a*.548],turn:[Math.PI/2,0,0],size:[.26,.11,.26],color:u}),r({shape:_,at:[o,n*.25,a*.612],size:[.147,.147,.103],color:t===S?`#76c7e2`:`#e79d55`,glow:.19}),e.look===`wall`){r({shape:h,at:[o,n*.913,0],size:[.128,n*.163,.128],color:m});for(let e=0;e<3;e++)r({shape:g,at:[o,n*.852+.155*e,0],turn:[Math.PI/2,0,0],size:[.19,.19,.45],color:e===1?m:p});r({shape:_,at:[o,n*.997,0],size:[.133,.092,.133],color:f})}}if(e.look===`wall`&&t%2==0){let e=[[-.18,.93],[-.08,.976],[.065,.94],[.143,.987],[.24,.951]];for(let t=1;t<e.length;t++){let[o,s]=e[t-1],[c,u]=e[t],d=c-o,f=(u-s)*n;r({shape:l,at:[(o+c)*.5*i,(s+u)*n*.5,a*.41],size:[Math.hypot(d*i,f),.038,.027],turn:[0,0,Math.atan2(f,d*i)],color:`#8edaff`,glow:.4})}}if(e.look!==`wall`)for(let e of[-1,1])for(let t=0;t<(c?3:5);t++)r({shape:g,at:[e*.51,n*.95+t*(c?.071:.038),0],turn:[Math.PI/2,0,.13],size:[.29,.39,.26],color:t%2?f:p})}),s(t,b,.64,.44)},glow:.17,light(){t.uKey.value.set(-.44,.79,.44).normalize(),t.uKeyColor.value.setRGB(1.29,1.15,.94),t.uFillUp.value.setRGB(.33,.44,.58),t.uFillDown.value.setRGB(.225,.172,.143),t.uFront.value.setRGB(.37,.35,.36),t.uRimColor.value.setRGB(.82,1.08,1.34),t.uHazeColor.value.setRGB(.073,.108,.142),t.uHazeKey.value.setRGB(.28,.185,.131),t.uHaze.value.set(.012,28,.32),t.uSkyLow.value.set(`#a48369`),t.uSkyHigh.value.set(`#27445e`),t.uShadeTint.value.setRGB(.88,.95,1.08),t.uLightTint.value.setRGB(1.05,1,.91),t.uGrade.value.set(1.1,1.07,.22,1),t.uShadeInk.value.set(.047,.044,.055,.04)}});export{_ as createWorld};

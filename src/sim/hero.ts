@@ -29,6 +29,11 @@ export function stepHero(w: World, input: Input): void {
     else look(w);
     return;
   }
+  const controls = w.boss?.controls;
+  if (controls?.active(w)) {
+    controls.input(w, input, attack, swap);
+    return;
+  }
   if (swap) trySwap(w);
   if (input.pick != null) tryPick(w, input.pick);
   const u = active(w);
@@ -99,6 +104,11 @@ function move(w: World, u: Body, input: Input): void {
 
 /** The attack button. While he carries somebody his hands and feet are busy. */
 function tryAttack(w: World, u: Body): boolean {
+  const action = w.boss?.action;
+  if (action?.active(w)) {
+    action.press(w);
+    return true;
+  }
   const move = moveOf(w, u);
   if (u.act === "squashed" || u.carries !== undefined || w.dart.left > 0 || !move.ready(w, u)) return false;
   aim(w, u);
@@ -158,12 +168,24 @@ export function readButton(w: World): void {
   // Two pulls in vain are forgotten when he has left the tab.
   if (tabAt(w, u.pos[0], u.pos[2]) < 0) w.pulls = 0;
   if (s.phase === "won" || s.phase === "lost" || u.act === "squashed" || u.act === "turned" || u.act === "catchAndSlam") return;
+  const controls = w.boss?.controls;
+  if (controls?.active(w)) {
+    controls.buttons(w);
+    return;
+  }
   if (u.carries !== undefined) {
     s.grabs = "toss";
     return;
   }
-  s.button = moveOf(w, u).button;
-  aim(w, u);
+  const action = w.boss?.action;
+  if (action?.active(w)) {
+    s.button = action.button ?? "kick";
+    s.target = action.marked(w);
+    if (s.button !== "none") return;
+  } else {
+    s.button = moveOf(w, u).button;
+    aim(w, u);
+  }
   const { id, prop } = takes(w, u);
   if (id === null && prop < 0) return;
   s.grabs = "grab";

@@ -1,0 +1,11 @@
+.p-grain .grain-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-grain .grain-shot {animation:grain-move 1.92s ease-in-out infinite}
+ @keyframes grain-move {
+  0%,100% {transform:translateX(-71%) scale(.24);opacity:0}
+  28% {transform:translate(-37%,-66%) rotate(-17deg);opacity:1}
+  51% {transform:translate(17%,12%) scale(1.21,.63)}
+  65% {transform:translate(17%,-6%) scale(.87,1.12)}
+  81% {transform:translate(17%,0);opacity:1}
+ }
+}

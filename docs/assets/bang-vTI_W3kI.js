@@ -1,0 +1,1 @@
+import{n}from"./bigbang-seed-_PSmUiMG.js";import{t}from"./crew-Cen0dDUx.js";var e=[{idea:n,waves:[t([5,`sneak`]),t([1,`grabber`],[4,`sneak`]),t([1,`grabber`],[1,`shield`],[1,`dasher`],[3,`sneak`])],gentle:[t([4,`sneak`]),t([1,`grabber`],[4,`sneak`]),t([1,`grabber`],[1,`shield`],[3,`sneak`])]}];export{e as bang};

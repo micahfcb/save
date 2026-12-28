@@ -46,7 +46,7 @@ export const jobs = {
         const fov = 20, high = tall * p.high, far = high / 2 / Math.tan((fov * Math.PI) / 360), a = p.turn ?? 0.5; aim([Math.sin(a) * far, tall * p.mid + far * 0.1, Math.cos(a) * far], [0, tall * p.mid, 0], fov); out.push(await keep(name));
       }
       for (const [name, [act, stage, t]] of Object.entries(GHOSTS)) {
-        if (only && !name.includes(only)) continue; await fresh(() => [createGhost()]); const s = state([]); s.boss = { id: "ghost", pos: [0, 0, 0], vel: [0, 0, 0], heading: Math.PI, stage, act: "drift", t: 0, dur: 1, size: 1, solid: 1, x: { giggle: 0, glue: 0 } };
+        if (only && !name.includes(only)) continue; const ghost = createGhost(); await fresh(() => [ghost]); await ghost.late?.(); const s = state([]); s.boss = { id: "ghost", pos: [0, 0, 0], vel: [0, 0, 0], heading: Math.PI, stage, act: "drift", t: 0, dur: 1, size: 1, solid: 1, x: { giggle: 0, glue: 0 } };
         for (let i = 0; i < 40; i++) tick(s); s.boss.act = act; for (let i = 0; i <= t * 60; i++) { s.boss.t = i / 60; tick(s); } aim([3.6, 2.6, 8.6], [0, act === "boo" ? 2.3 : 1.95, 0], act === "boo" ? 15 : 12.5); out.push(await keep(name));
       }
       return out;

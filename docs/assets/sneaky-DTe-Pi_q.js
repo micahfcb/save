@@ -1,0 +1,1 @@
+import{n,r}from"./index-DgI0jZ7J.js";var e=r(),t={signs:{},power:e.jsxs(e.Fragment,{children:[e.jsx(`i`,{className:`sneaky-ray`}),e.jsx(n,{now:!0,name:`sneaky-power`,className:`sneaky-lamp`})]})};export{t as art};

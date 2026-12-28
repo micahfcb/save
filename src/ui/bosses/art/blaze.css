@@ -1,0 +1,49 @@
+.s-blaze-hose .blaze-coupling { width: 71%; height: 71%; left: 8%; top: 12%; rotate: 26deg; }
+.s-blaze-hose .blaze-hand { width: 49%; height: 49%; left: 42%; top: 47%; animation: blaze-grab 2s ease-in-out infinite; }
+.s-blaze-tap .blaze-tap { width: 82%; height: 82%; left: 24%; top: 8%; }
+.s-blaze-tap .blaze-coupling { width: 61%; height: 61%; left: 0; top: 24%; rotate: 70deg; animation: blaze-connect 2.3s ease-in-out infinite; }
+.s-blaze-knot .blaze-knot { width: 90%; height: 90%; left: 18%; top: 6%; animation: blaze-knot 2.1s ease-out infinite; }
+.s-blaze-knot .blaze-ball { width: 35%; height: 35%; left: 5%; top: 50%; animation: blaze-kick 2.1s ease-in infinite; }
+.s-blaze-spray .blaze-target, .s-blaze-wash .blaze-target { width: 70%; height: 70%; left: 30%; top: 11%; animation: blaze-hit 2.3s ease-out infinite; }
+.s-blaze-spray .blaze-water, .s-blaze-wash .blaze-water { width: 55%; height: 55%; left: 4%; top: 29%; rotate: 66deg; animation: blaze-spray 2.3s linear infinite; }
+.p-blaze .blaze-shot { width: 35%; left: 30%; top: 29%; rotate: 66deg; animation: blaze-shot var(--t) linear infinite; }
+
+@keyframes blaze-grab {
+  0%, 100% { transform: translate(20%, 12%); }
+  45%, 68% { transform: translate(-16%, -20%) scale(.86); }
+}
+@keyframes blaze-connect {
+  0%, 100% { transform: translateX(-25%); }
+  43%, 79% { transform: translateX(33%); }
+}
+@keyframes blaze-knot {
+  0%, 38%, 100% { transform: none; }
+  46% { transform: rotate(16deg) scale(.82, 1.14); }
+  61%, 84% { transform: translateX(14%) rotate(-11deg) scale(.88); }
+}
+@keyframes blaze-kick {
+  0%, 13% { transform: translateX(-60%); opacity: 0; }
+  14% { opacity: 1; }
+  40% { transform: translate(114%, -45%) rotate(150deg); opacity: 1; }
+  58%, 100% { transform: translate(-54%, 24%) rotate(280deg); opacity: 0; }
+}
+@keyframes blaze-hit {
+  0%, 35%, 100% { transform: none; }
+  51%, 79% { transform: translateX(12%) scale(.88); }
+}
+@keyframes blaze-spray {
+  0%, 16% { transform: translateX(-15%) scale(.4); opacity: 0; }
+  24%, 50% { opacity: 1; }
+  68%, 100% { transform: translateY(-58%); opacity: 0; }
+}
+@keyframes blaze-shot {
+  0%, 14% { transform: translateY(22%) scale(.3); opacity: 0; }
+  18% { opacity: 1; }
+  43% { transform: translateY(-132%) scale(1.35); opacity: 1; }
+  56%, 100% { transform: translateY(-145%) scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s-blaze-hose .blaze-hand, .s-blaze-tap .blaze-coupling, .s-blaze-knot .blaze-knot,
+  .s-blaze-knot .blaze-ball, .s-blaze-spray .blaze-target, .s-blaze-wash .blaze-target,
+  .s-blaze-spray .blaze-water, .s-blaze-wash .blaze-water, .p-blaze .blaze-shot { animation: none; }
+}

@@ -1,0 +1,10 @@
+.dusty-dial { position:absolute; width:100%; height:100%; inset:0 }
+.p-dusty .dusty-prize { width:44%; left:43%; top:31% }
+@media (prefers-reduced-motion: no-preference) {
+  .dusty-place { animation:dusty-lay 1.4s ease-out infinite }
+  .dusty-turn { transform-origin:50px 47px; animation:dusty-right 1.5s ease-in-out infinite }
+  .dusty-ride { animation:dusty-drive 1.7s ease-in-out infinite }
+  @keyframes dusty-lay { 0% {transform:translateY(-10px);opacity:0} 40%,90% {transform:none;opacity:1} }
+  @keyframes dusty-right { 0%,30% {transform:none} 64%,100% {transform:rotate(90deg)} }
+  @keyframes dusty-drive { 0%,20% {transform:none} 85%,100% {transform:translateY(-48px)} }
+}

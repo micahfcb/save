@@ -1,0 +1,37 @@
+import{B as e,H as a,Wt as i,et as r}from"./scene-0nP_afjM.js";import{n,t}from"./arena-C-jo7qYv.js";import{t as o}from"./panorama-D54lWBAq.js";var s=`
+      vec2 paver=(p+vec2(.57,1.31))*.261;
+      vec2 uv=abs(fract(paver)-.5);
+      float joint=max(uv.x,uv.y);
+      float fleck=noise2d(p*1.82);
+      vec3 ceramic=mix(vec3(.012,.086,.104),vec3(.032,.165,.142),.48*hash2d(floor(paver))+.41*fleck);
+      vec3 c=mix(ceramic,vec3(.159,.166,.15),smoothstep(.481,.5,joint));
+      float grain=hash2d(floor(p*20.));
+      c*=.92+.16*grain;
+      float band=abs(r-20.31);
+      float badge=length(p-vec2(0.,1.));
+      c=mix(c,vec3(.901,.702,.42),.72*(1.-smoothstep(.03,.085,abs(badge-6.17))));
+      c=mix(c,vec3(.96,.641,.245),.71*step(.3,sin(atan(p.x,p.y-1.)*36.))*(1.-smoothstep(.08,.15,abs(badge-6.54))));
+      c=mix(c,mix(vec3(.82,.224,.147),vec3(.989,.868,.59),mod(floor(atan(p.x,p.y)*31.831),2.)),1.-smoothstep(.74,.81,band));
+      c=mix(c,vec3(.99,.74,.237),1.-smoothstep(.039,.093,abs(band-.83)));
+`,c=`
+      vec2 block=vec2(uv.x*11.141,uv.y*19.);
+      block.x+=.5*mod(floor(block.y),2.);
+      vec2 edge=abs(fract(block)-.5);
+      float mortar=max(smoothstep(.46,.49,edge.x),smoothstep(.42,.47,edge.y));
+      vec3 brick=mix(vec3(.39,.134,.065),vec3(.42,.198,.097),hash2d(floor(block)));
+      vec3 c=mix(brick,vec3(.597,.373,.26),mortar);
+      float window=length(vec2((fract(uv.x*1.90986)-.5)*.524,max(uv.y+.084,0.)));
+      c=mix(c,vec3(.184,.127,.146),1.-smoothstep(.162,.166,window));
+      c=mix(c,mix(vec3(1.,.743,.377),vec3(.239,.651,.812),smoothstep(-.101,.083,uv.y)),1.-smoothstep(.14,.145,window));
+      float pane=abs((fract(uv.x*1.90986)-.5)*.524);
+      c=mix(c,vec3(.232,.116,.086),(1.-smoothstep(.004,.008,min(abs(uv.y+.032),pane)))*(1.-smoothstep(.137,.151,window)));
+      float valance=fract(uv.x*19.0986);
+      // A printed sunburst through the arched shop windows.
+      vec2 printUV=vec2((fract(uv.x*1.90986)-.5)*.524,uv.y+.096);
+      float rays=step(.12,sin(17.*atan(printUV.y,printUV.x)));
+      c=mix(c,vec3(1.,.681,.168),.42*rays*(1.-smoothstep(.135,.142,window)));
+      float hem=.175-.026*sqrt(max(0.,1.-4.*(valance-.5)*(valance-.5)));
+      c=mix(c,vec3(.037,.136,.114),smoothstep(hem-.017,hem-.015,uv.y));
+      c=mix(c,vec3(.984,.655,.163),smoothstep(hem-.01,hem-.008,uv.y));
+      c=mix(c,mix(vec3(.83,.137,.082),vec3(.97,.84,.57),mod(floor(uv.x*19.0986),2.)),smoothstep(hem-.002,hem+.002,uv.y));
+`,l=t({name:`Pizza Kitchen`,landscape:()=>o(`Pizza Kitchen`,s,c),furniture:function(e,t){let o=[],s=new a,c=new r(1,1,1,t?16:24),l=new i(1,t?9:14,t?6:9);for(let[a,i]of e.solids.entries()){let e=(e,i,r,n,t,c,l,u=0)=>o.push({bone:a,shape:s,at:[e,i,r],size:[n,t,c],color:l,turn:[0,0,u]}),r=(e,i,r,n,t=0,s=0)=>o.push({bone:a,shape:c,at:[t,e,s],size:[i,r,i],color:n}),n=(e,i,r,n,t,s,c,u=0)=>o.push({bone:a,shape:l,at:[e,i,r],size:[n,t,s],color:c,glow:u}),t=`#d8926b`,u=`#3f8163`,d=`#462632`,f=`#ffdda3`,p=`#d93a33`,m=`#884039`;if(i.shape.kind===`round`){let e=i.shape.r;r(.207,e,.414,m),r(.678,e*.943,.667,p),r(.44,e,.173,f),r(.75,e*.976,.36,u),r(1.146,e,.264,f),r(1.343,e*.882,.153,p);for(let e=0;e<3;e++){let a=e*Math.PI*2/3,i=.43*Math.cos(a),r=.43*Math.sin(a);n(i,1.443,r,.419,.188,.399,u),n(i,1.591,r,.225,.092,.201,`#89ab63`)}}else if(i.h>3.4){e(0,.25,0,3.62,.48,1,d),e(0,1.25,0,3.49,1.64,.78,t),e(0,1.924,0,3.61,.24,1.14,f),n(0,2.08,0,1.739,1.565,.481,`#b54d34`),e(0,3.74,0,.82,1.08,.794,m),e(0,4.21,0,.985,.27,.9,f),n(0,2.102,.308,1.23,1.101,.252,d);for(let a=-3;a<=3;a++){let i=a*.448;e(Math.sin(i)*1.365,2.06+1.201*Math.cos(i),.369,.558,.295,.39,f,-i)}for(let e=-2;e<=2;e++)n(e*.341,2.251,.548,.194,.215+.12*Math.cos(e),.095,`#f15420`,.21),n(e*.341,2.148,.627,.13,.144,.064,`#ffcc33`,.5)}else{e(0,.772,0,3,1.53,1.91,m),e(0,1.555,0,3,.167,2,f);for(let a of[-1,1])e(a*.71,.814,.985,1.21,1.16,.064,t),n(a*.427,.826,1.03,.094,.081,.076,d),r(1.995,.544,.822,a<0?p:u,a*.622),r(2.456,.584,.169,f,a*.622),n(a*.622,2.624,0,.158,.112,.16,m)}}return n(e,o,.28,.36)},glow:.198,light(){e.uKey.value.set(.35,.78,-.51).normalize(),e.uKeyColor.value.setRGB(1.284,1.188,.866),e.uFillUp.value.setRGB(.63,.73,.78),e.uFillDown.value.setRGB(.32,.41,.357),e.uFront.value.setRGB(.56,.46,.5),e.uRimColor.value.setRGB(1.35,1.11,.76),e.uHazeColor.value.setRGB(.47,.322,.196),e.uHazeKey.value.setRGB(1,.746,.422),e.uHaze.value.set(.014,23,.52),e.uSkyLow.value.set(`#ffb755`),e.uSkyHigh.value.set(`#a7cbd4`),e.uShadeTint.value.setRGB(.86,.87,1.14),e.uLightTint.value.setRGB(.98,1,1.06),e.uGrade.value.set(1.08,1.04,.22,1),e.uShadeInk.value.set(.12,.04,.13,0)}});export{l as createWorld};

@@ -57,8 +57,17 @@ void main() {
   #ifndef PLAIN
   n.xz += drops(p) * wet * .10 * (1. - smoothstep(14., 30., far)) + (vec2(cityNoise(p * 3.1 + uTime * .35), cityNoise(p * 3.1 - uTime * .3 + 9.)) - .5) * mix(.02, .035, wet); n = normalize(n);
   #endif
-  vec3 stone = mix(vec3(.040, .055, .115), vec3(.120, .150, .250), clamp(plan.r * 1.9 - .45, 0., 1.)); stone *= mix(1., .55, max(wet, rim * .35)); stone = mix(stone, vec3(.40, .52, .60), smoothstep(.2, .7, plan.b) * .42 * (1. - .4 * wet));
+  vec3 stone = mix(vec3(.025, .029, .091), vec3(.074, .081, .152), clamp(plan.r * 1.9 - .45, 0., 1.)); stone *= mix(1., .55, max(wet, rim * .35)); stone = mix(stone, vec3(.40, .52, .60), smoothstep(.2, .7, plan.b) * .42 * (1. - .4 * wet));
   vec3 light = uFillUp * 1.05 + uFront * .55 + uKeyColor * max(dot(n, uKey), 0.) * plan.a + spotLight(vW, n), col = stone * light * mix(.55, 1., plan.a);
+  // A recessed cable follows the original worn double line. Only the
+  // intact lengths conduct, with a small pool of light next to each run.
+  float paint = smoothstep(.13,.67,plan.b);
+  float wire = length(p-vec2(0.,2.2));
+  float gap = abs(wire-12.4);
+  float tube = 1.-smoothstep(.046,.098+fwidth(wire)*.57,gap);
+  vec3 gas = mix(vec3(.52,.082,.68), vec3(.024,.66,.79), smoothstep(-3.,3.,p.x));
+  col = mix(col,vec3(.019,.022,.075),paint*.66);
+  col += gas * uTown * (.16*paint + tube*.83*paint + .096*max(0.,1.-gap*2.6));
   // The town in the wet roof.
   vec3 back = reflect(-v, n); back.y = abs(back.y); float edge = 1. - max(dot(v, n), 0.); edge *= edge; edge = .05 + .95 * edge * edge; float shiny = mix(.30, 1., wet);
   #ifdef PLAIN
@@ -66,9 +75,9 @@ void main() {
   #else
   vec3 town = cityAt(back, mix(1., .25, wet));
   #endif
-  col += town * uTown * shiny * (mix(.16, .42, wet) + .75 * edge);
+  col += town * uTown * shiny * (mix(.095, .33, wet) + .75 * edge);
   // The signs around the roof throw their colors on the stone near the edge.
-  col += cityGlow(vec3(p.x, .0, p.y)) * uTown * (.05 + .30 * smoothstep(9., 27., r)) * (.5 + plan.r) * plan.a;
+  col += cityGlow(vec3(p.x, .0, p.y)) * uTown * (.025 + .18 * smoothstep(9., 27., r)) * (.5 + plan.r) * plan.a;
   // Each bright bulb draws a long streak toward the eye.
   for (int i = 0; i < ${SHINES}; i++) { vec4 s = uShine[i]; if (s.w < .02) continue; vec3 to = s.xyz - vW; float l = length(to), side = length(to - back * dot(to, back)) / (.42 + .13 * l * (1.4 - wet)); col += uShineColor[i] * s.w * shiny * (exp(-side * side) * 1.1 + exp(-side * 1.8) * .22) * (.25 + .75 * edge) * step(0., dot(to, back)); }
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);

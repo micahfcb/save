@@ -1,5 +1,5 @@
 /** All full-size views beside play. Each asks one question, and its large golden button is the answer that most players want. */
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef } from "react";
 import type { StarKind, Volumes } from "../../contract.ts";
 import type { Goals } from "../../game/progress.ts";
 import type { Room } from "../../game/rooms.ts";
@@ -34,10 +34,10 @@ export function Title({ ready, busy, news, onPlay, onSettings }: { /** 0 to 1. *
 }
 
 export type Place = { name: string; stars: boolean[]; state: "open" | "locked" | "covered" | "photo" };
-export function Gallery({ place, at, count, room, news, busy, photo, onJump, onMove, onNext, onPlay, onLook, onBack, onRooms }: {
-  place: Place; at: number; count: number; /** The room of this picture. */ room: Room; /** Something new hangs in another room. */ news: boolean; busy: number | null; /** The group photo, which hangs in the last place. */ photo: string | null; /** Shows it large. */ onLook(): void; onMove(way: 1 | -1): void; /** Far away with one step. */ onJump(to: number): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; /** To the map. */ onRooms(): void;
+export function Gallery({ place, at, here, count, room, news, busy, photo, onJump, onMove, onNext, onPlay, onLook, onBack, onRooms }: {
+  place: Place; /** The level in the middle, -1 at a photo. */ at: number; /** So many places are before this one, and so many are there. */ here: number; count: number; /** The room of this picture. */ room: Room; /** Something new hangs in another room. */ news: boolean; busy: number | null; /** The group photo that hangs here. */ photo: string | null; /** Shows it large. */ onLook(): void; onMove(way: 1 | -1): void; /** Far away with one step. */ onJump(to: number): void; /** To the picture that is to be played now. */ onNext(): void; onPlay(): void; onBack(): void; /** To the map. */ onRooms(): void;
 }) {
-  const play = useContext(Sounds), move = (way: 1 | -1) => { if (at + way >= 0 && at + way < count) { play("swipe"); onMove(way); } }, go = useRef(move);
+  const play = useContext(Sounds), move = (way: 1 | -1) => { if (here + way >= 0 && here + way < count) { play("swipe"); onMove(way); } }, go = useRef(move);
   go.current = move;
   const swipe = useSwipe(move);
   useEffect(() => {
@@ -50,10 +50,10 @@ export function Gallery({ place, at, count, room, news, busy, photo, onJump, onM
       <div className="swipe" {...swipe} />
       <Press pic="b-back" label="Back" size={15} className="corner left" sound="back" onTap={onBack} />
       <Press pic={`room-${room.n + 1}`} label="All rooms" size={15} className="corner right" sound="open" onTap={onRooms}>{news && <NewTag />}</Press>
-      {at > 0 && <Press pic="b-left" label="Picture before" size={18} className="pager left" sound={null} onTap={() => move(-1)} />}
-      {at < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="pager right" sound={null} onTap={() => move(1)} />}
+      {here > 0 && <Press pic="b-left" label="Picture before" size={18} className="pager left" sound={null} onTap={() => move(-1)} />}
+      {here < count - 1 && <Press pic="b-right" label="Next picture" size={18} className="pager right" sound={null} onTap={() => move(1)} />}
       <Strip room={room} at={at} onJump={(to) => { play("swipe"); onJump(to); }} />
-      <div className="label" key={at}>
+      <div className="label" key={here}>
         {place.state === "open" && <Stars got={place.stars} size={13} />}
         <Plate>{place.state === "covered" ? "Coming soon" : place.name}</Plate>
       </div>
@@ -81,12 +81,16 @@ export function Photo({ file, onBack }: { file: string; onBack(): void }) {
   );
 }
 
-export function Pause({ dark, onContinue, onAgain, onGallery, onSettings }: { /** The graphics card has lost the picture. */ dark: boolean; onContinue(): void; onAgain(): void; onGallery(): void; onSettings(): void }) {
+export function Pause({ dark, checkpoint, onContinue, onReplay, onGallery, onSettings }: { /** The graphics card has lost the picture. */ dark: boolean; checkpoint: boolean; onContinue(): void; onReplay(): void; onGallery(): void; onSettings(): void }) {
   return (
     <Screen name="pause">
       <Shelf>
         <Press pic="b-gallery" label="All pictures" size={18} sound="back" onTap={onGallery} />
-        <Press pic="b-again" label="Start again" size={18} onTap={onAgain} />
+        <div className="replay">
+          <Press pic="b-again" label="Replay level" size={18} onTap={onReplay} />
+          <Plate>Replay level</Plate>
+          <span className="replay-checkpoint">{checkpoint ? "From your checkpoint" : "Keeps your progress"}</span>
+        </div>
         <Press pic="b-settings" label="Settings" size={18} sound="open" onTap={onSettings} />
         <Press pic="go-play" label="Go on" size={32} main off={dark} className={dark ? "" : "breathes"} onTap={onContinue} />
       </Shelf>
@@ -116,7 +120,7 @@ const For = ({ got, first }: { got: Goals; first: StarKind }) => (
     ))}
   </div>
 );
-export function Won({ goals, first, joined, last, finale, onNext, onAgain, onGallery }: { goals: Goals; /** A hero of the team that played. */ first: StarKind; /** Portraits of the crooks who joined. */ joined: string[]; /** No other artwork is open: the large button plays this one again, and harder. */ last: boolean; /** Every artwork is won: the large button goes to the ending. */ finale: boolean; onNext(): void; onAgain(): void; onGallery(): void }) {
+export function Won({ goals, first, joined, last, finale, onNext, onAgain, onGallery }: { goals: Goals; /** A hero of the team that played. */ first: StarKind; /** Portraits of the crooks who joined. */ joined: string[]; /** No other artwork is open: the large button plays this one again, and harder. */ last: boolean; /** The room is full now: the large button goes to its party. */ finale: boolean; onNext(): void; onAgain(): void; onGallery(): void }) {
   const play = useContext(Sounds), few = joined.slice(0, 8);
   useEffect(() => { const ts = goals.map((on, i) => (on ? setTimeout(() => play("star"), 700 + i * 420) : 0)); return () => ts.forEach(clearTimeout); }, [goals, play]);
   return (
@@ -137,50 +141,23 @@ export function Won({ goals, first, joined, last, finale, onNext, onAgain, onGal
 }
 
 const SWITCHES: { id: keyof Volumes; name: string }[] = [{ id: "music", name: "Music" }, { id: "effects", name: "Sounds" }, { id: "voice", name: "Voices" }];
-export function Settings({ volumes, onVolumes, onErase, onBack }: { volumes: Volumes; onVolumes(v: Volumes): void; onErase(): void; onBack(): void }) {
+export function Settings({ volumes, onVolumes, onManage, focusManage, onBack }: { volumes: Volumes; onVolumes(v: Volumes): void; onManage?(): void; focusManage?: boolean; onBack(): void }) {
+  const play = useContext(Sounds), manage = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (focusManage) manage.current?.focus({ preventScroll: true }); }, [focusManage]);
   return (
     <Screen name="settings">
-      <Press pic="b-back" label="Back" size={15} main className="corner left" sound="back" onTap={onBack} />
-      <Shelf>
+      <Press pic="b-back" label="Back" size={15} main={!focusManage} className="corner left" sound="back" onTap={onBack} />
+      <Shelf className={onManage ? "with-save-management" : ""}>
         {SWITCHES.map(({ id, name }) => (
           <div className="switch" key={id}>
             <Press pic={`${volumes[id] ? "on" : "off"}-${id}`} label={`${name} ${volumes[id] ? "on" : "off"}`} size={26} onTap={() => onVolumes({ ...volumes, [id]: !volumes[id] })} />
             <Plate>{name}</Plate>
           </div>
         ))}
-        <Erase onErase={onErase} />
       </Shelf>
+      {onManage && <button ref={manage} type="button" className="manage-save" onKeyDown={(e) => { if (e.repeat && e.key === "Enter") e.preventDefault(); }} onClick={() => { play("open"); onManage(); }}>Manage saved game</button>}
       <p className="build">Build {buildId()}</p>
     </Screen>
-  );
-}
-
-/** Two seconds of holding, so that no quick finger wipes everything out. */
-const HOLD = 2000, BEADS = 16;
-function Erase({ onErase }: { onErase(): void }) {
-  const play = useContext(Sounds), [beads, setBeads] = useState(0), [done, setDone] = useState(false), [short, setShort] = useState(false), clock = useRef(0), finger = useRef(-1);
-  const stop = () => { if (clock.current && !done) setShort(true); clearInterval(clock.current); clock.current = 0; finger.current = -1; setBeads(0); };
-  const start = () => {
-    if (clock.current || done) return;
-    const from = performance.now();
-    clock.current = window.setInterval(() => {
-      const n = Math.floor(((performance.now() - from) / HOLD) * BEADS);
-      if (n < BEADS) { setBeads(n); return; }
-      stop(); setShort(false); setDone(true); play("star"); onErase();
-    }, 50);
-  };
-  useEffect(() => () => clearInterval(clock.current), []);
-  return (
-    <div className="switch erase">
-      <button type="button" className={`press ${beads ? "down" : ""}`} aria-label="Hold to start over" style={{ "--size": 17 } as React.CSSProperties}
-        onPointerDown={(e) => { if (finger.current !== -1) return; finger.current = e.pointerId; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* gone */ } start(); }}
-        onPointerUp={(e) => { if (e.pointerId === finger.current) stop(); }} onPointerCancel={(e) => { if (e.pointerId === finger.current) stop(); }}
-        onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) start(); }} onKeyUp={stop} onBlur={stop}>
-        <Pic name={done ? "b-check" : "b-erase"} />
-        {beads > 0 && <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part" style={{ "--p": beads / BEADS } as React.CSSProperties} /></span>}
-      </button>
-      <Plate>{done ? "All new!" : short ? "Hold it down!" : "Start over"}</Plate>
-    </div>
   );
 }
 

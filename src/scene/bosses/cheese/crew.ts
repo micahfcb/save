@@ -3,6 +3,7 @@ import { BufferAttribute, DoubleSide, DynamicDrawUsage, Group, InstancedBufferAt
 import type { Boss, Tier, V3 } from "../../../contract.ts";
 import { SHADE, look, shadeUnder } from "../../kit.ts";
 import { GLITTER } from "../../worlds/snowbowl/stuff.ts";
+import { WOOL } from "../../worlds/snowbowl/wool.ts";
 import { Sewing, dye, type Style } from "../../worlds/felt/shape.ts";
 
 /** What a surface is made of. A leg or an arm has its side as `extra`: 1 his left, -1 his right. */
@@ -18,6 +19,7 @@ function biscuit(fine: boolean): BufferGeometry {
   for (const [x, y, r] of [[-0.44, -0.16, 0.085], [0.40, -0.36, 0.075], [-0.24, -0.46, 0.08], [0.05, -0.55, 0.06], [-0.55, 0.12, 0.06]]) { ball(on, put(x, 1.02 + y, 0.16), fine ? 8 : 5, of(CHIP, CHOCO), r, r, r * 0.6); if (fine) ball(on, put(-x, 1.02 + y, -0.16), 7, of(CHIP, CHOCO), r, r, r * 0.6); }
   // Helmet with a bar.
   on.place(put(0, 1.38, 0), false).surface(fine ? 22 : 13, fine ? 8 : 5, (u, v) => { const a = u * 6.2832, low = -0.12 + 0.16 * Math.max(0, Math.sin(a)), b = Math.asin(low / 0.5) * (1 - v) + 1.5708 * v; return { p: [Math.cos(a) * Math.cos(b) * 0.66, Math.sin(b) * 0.52, Math.sin(a) * Math.cos(b) * 0.46], m: [u, v] }; }, of(SHELL, PLUM)).tube([[-0.62, -0.06, 0.1], [-0.40, -0.36, 0.40], [0, -0.40, 0.48], [0.40, -0.36, 0.40], [0.62, -0.06, 0.1]], 0.036, 5, of(METAL, CREAM));
+  ball(on, put(0, 1.92, -.04), fine ? 10 : 6, of(SHELL, CREAM), .13, .13, .13);
   for (const f of [1, -1]) { on.place(new Matrix4(), false).tube([[f * 0.26, HIP + 0.02, 0], [f * 0.27, 0.14, 0]], 0.085, fine ? 8 : 5, of(LEG, PLUM, f)); ball(on, put(f * 0.28, 0.12, 0.08), fine ? 10 : 7, of(LEG, CHOCO, f), 0.15, 0.12, 0.26); on.place(new Matrix4(), false).tube([[f * 0.62, JOINT, 0], [f * 0.76, JOINT - 0.24, 0.02], [f * 0.78, JOINT - 0.44, 0.06]], 0.066, fine ? 7 : 5, of(ARM, BAKED, f)); ball(on, put(f * 0.78, JOINT - 0.52, 0.07), fine ? 9 : 6, of(ARM, CREAM, f), 0.15); }
   // Three stars over his head, only while he is dizzy.
   for (let i = 0; i < 3; i++) { const a = i * 2.094; on.place(put(Math.cos(a) * 0.62, 2.12, Math.sin(a) * 0.62), false).surface(10, 1, (u, v) => { const q = u * 6.2832 + 1.5708, r = (Math.round(u * 10) % 2 ? 0.08 : 0.19) * v; return { p: [Math.cos(q) * r, Math.sin(q) * r, (1 - v) * 0.05], m: [u, v] }; }, of(STAR, [1, 0.72, 0.18]), [0, 0, -1]); }
@@ -47,6 +49,7 @@ const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
 ${GLITTER}
+${WOOL}
 uniform sampler2D uGrain; varying vec3 vW, vN; varying vec2 vM; varying vec4 vTint; varying float vIs, vMood;
 void main() {
   shadeNear(vW); vec3 n = normalize(vN), v = normalize(cameraPosition - vW), albedo = vTint.rgb, extra = vec3(0.); if (dot(n, v) < 0.) n = -n; float gloss = .4, tight = 24., edge = 1. - max(dot(n, v), 0.); edge *= edge;
@@ -56,8 +59,18 @@ void main() {
     vec2 q = vec2(abs(vM.x) - .21, vM.y - .13); float px = fwidth(vM.y) + .004, white = 1. - smoothstep(-px, px, length(q * vec2(1., .82)) - .13), black = 1. - smoothstep(-px, px, length(q - vec2(-.03 * sign(vM.x) * 0., -.01)) - .062), eye = white; vec3 face_ = mix(vec3(.94, .93, .88), vec3(.02, .012, .03), black); if (q.y > .055 - abs(q.x) * .25 && vMood < .5) face_ = vec3(.36, .18, .07);
     if (vMood > 1.5) { eye = (1. - smoothstep(.016, .016 + px, abs(q.y + q.x * q.x * 3. - .02))) * step(abs(q.x), .12); face_ = vec3(.05, .02, .02); } else if (vMood > .5) { eye = max(1. - smoothstep(.022, .022 + px, abs(q.x - q.y)), 1. - smoothstep(.022, .022 + px, abs(q.x + q.y))) * step(length(q), .13); face_ = vec3(.05, .02, .02); }
     float open_ = vMood > .5 ? .06 : .045 + .015 * sin(uTime * 9.), mouth = 1. - smoothstep(-px, px, length(vec2(vM.x * (vMood > .5 ? 1. : .42), vM.y + .17 + (vMood > .5 ? 0. : vM.x * vM.x * -.6))) - open_); if (dot(normalize(vN), v) > 0. ) { albedo = mix(albedo, face_, eye); albedo = mix(albedo, vec3(.05, .015, .02), mouth); extra *= 1. - eye; } }
-  else if (vIs < 1.5) { gloss = 1.4; tight = 50.; } else if (vIs < 2.5) { float s = 1. - smoothstep(.02, .03, abs(abs(vM.x - .25) - 0.) * step(.0, 1.)); extra = skyMirror(reflect(-v, n), .4) * (.05 + .4 * edge); gloss = 2.; tight = 90.; if (!gl_FrontFacing) albedo *= .4; }
-  else if (vIs < 3.5) { gloss = 1.6; tight = 60.; } else if (vIs > 5.5 && vIs < 6.5) { vec4 g = texture2D(uGrain, vW.xy * .6 + vW.z * .4); albedo *= .86 + .22 * g.g; n = normalize(n + (g.rgb - .5) * .5); extra = vec3(.9, 1., 1.25) * glitter(vW, v, 9.); gloss = .1; } else if (vIs > 6.5) { extra = vTint.rgb * 1.6; }
+  else if (vIs < 1.5) { gloss = .14; tight = 9.; }
+  else if (vIs < 2.5) {
+    float stripe = yarn(fract(vM.x + .25) - .5, .032, .012);
+    float hem = yarn(vM.y - .09, .052, .019);
+    albedo = mix(albedo, vec3(.93, .79, .56), max(stripe, hem)) * (1. + .56 * stockinette(vM * vec2(22., 12.)));
+    extra = albedo * .12; gloss = .11; tight = 10.;
+    if (!gl_FrontFacing) albedo *= .4;
+  }
+  else if (vIs < 3.5) { albedo *= .83 + .22 * cos(vM.y * 2.0944 + vM.x * 12.); gloss = .15; tight = 9.; }
+  else if (vIs < 5.5) { albedo *= 1. + .42 * stockinette(vM * vec2(10., 13.)); gloss = .12; tight = 9.; }
+  else if (vIs < 6.5) { vec4 g = texture2D(uGrain, vW.xy * .6 + vW.z * .4); albedo *= .86 + .22 * g.g; n = normalize(n + (g.rgb - .5) * .5); extra = vec3(.9, 1., 1.25) * glitter(vW, v, 9.); gloss = .1; }
+  else { extra = vTint.rgb * 1.6; }
   vec3 col = albedo * shadeLight(vW, n) * (vIs < 5.5 ? 1. : vTint.a) + extra + gloss * uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), tight) * .34 + uRimColor * edge * edge * .45 * clamp(dot(n, uKey) * .75 + .5, 0., 1.);
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>

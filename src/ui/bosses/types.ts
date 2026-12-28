@@ -10,9 +10,11 @@ export type OwnHint = {
   line: string;
   /** Name of a small story in `art/<boss>.tsx` (`signs`). It hangs over `hintAt` on a golden dish. Without one a plain arrow points there. */
   sign?: string;
+  /** Delay the pointer when choosing between two visible objects is the puzzle. */
+  markerAfter?: number;
   /** How high above the ground the sign points, in metres. 3 when it is not given. */
   high?: number;
-  /** What the hand does: "stick" drags, "action" taps the attack button, "grab" and "swap" tap theirs, "hold" holds the grab button. A function can wait until a press would count, such as `(s) => (s.prop ? "action" : null)`. */
+  /** What the hand does: "stick" drags, "action" taps the attack button, "grab" and "swap" tap theirs, "hold" holds the grab button. "lift" releases it. A function can wait until a press would count, such as `(s) => (s.prop ? "action" : null)`. */
   hand?: Hand | ((s: GameState) => Hand | null);
   /** The picture in the arrow at the edge while `hintAt` is out of view. Without one there is no arrow. */
   arrow?: string;
@@ -27,8 +29,10 @@ export type OwnHint = {
   /** A danger on the ground does not take this sign away, as long as this is true: what he does is still the thing to do. */
   lasts?(s: GameState): boolean;
 };
-export type Hand = "stick" | "action" | "grab" | "hold" | "swap";
+export type Hand = "stick" | "action" | "grab" | "hold" | "lift" | "swap";
 export type BossSigns = {
+  /** The same action for every hero during a minigame. Undefined restores each hero’s usual button. */
+  actionIcon?(b: Boss): string | undefined;
   /** The hints of his rules (`BossRules.hint`, `WaveIdea.hint`) that are not in the display already, by their name. An own one goes before a shared one with the same name. */
   hints: Record<string, OwnHint>;
   /** The film at the start of the fight, from `film` in the art: so many seconds, and its words. After a loss it does not come again. */

@@ -15,3 +15,16 @@ test("the line to run over is the nearest one that is still open", () => {
   assert.deepEqual(lasting(s("scribble", "draw", "dodge", { x: { drawn0: 1 }, parts: [dot(1, "gone"), dot(3), dot(9)] }), before, [0, 0, 0]), { hint: "rub", at: [3, 0, 0] });
   assert.equal(lasting(s("scribble", "still", "dodge"), before, [0, 0, 0]), null);
 });
+
+import { keepOf } from "../src/ui/hud/keep.ts";
+test("the active chess pieces stay clear of signs, spent fountains and hidden dots do not reserve space", () => {
+  const state=s("rook","think","rook-line",{pos:[0,0,0],parts:[
+    {id:"fountain-a",act:"ready",pos:[3,0,0]},
+    {id:"fountain-b",act:"spent",pos:[6,0,0]},
+    {id:"dot-1",act:"path",pos:[9,0,0]},
+    {id:"dot-2",act:"off",pos:[12,0,0]},
+  ]});
+  const project=([x,y]:V3)=>({x:x*10,y:100-y*10,seen:true});
+  assert.deepEqual(keepOf(state,project).map(b=>(b.left+b.right)/2),[0,30,90]);
+  assert.deepEqual(keepOf({...state,phase:"wave"},project),[]);
+});

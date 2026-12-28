@@ -1,5 +1,5 @@
 /**
- * Lacabaca as a hero: a small glazed cow bus on two wheels, with one gold horn and a cape.
+ * Lacabaca as a hero: a small painted wooden cow bus on two wheels, with one flower horn and a cape.
  * His power: he beeps, and a road of notes rolls out before him, carries up to four crooks away and drops them, dizzy (sim/powers/lacabaca.ts, lacabaca/road.ts).
  */
 import { loadClay } from "../cast/clay.ts";
@@ -14,14 +14,25 @@ import { noGrain, noRelief } from "./shared/maker.ts";
 import type { HeroFile } from "./types.ts";
 
 /** `skin` is the gold of the team, `second` the blue of his patches, `third` his belt, `lining` his windows. */
-const CLAY: Colors = { main: "#fbf3e0", skin: "#efb42c", second: "#2348ae", accent: "#f490b0", third: "#16a79c", trim: "#f490b0", shoe: "#1d2440", white: "#fffaf0", dark: "#120d1e", mouth: "#5a1230", tongue: "#b04470", eye: "#fbf8ee", cape: "#7b3fd0", lining: "#27407e", hair: "#fffaf0", metal: "#f3dca4" };
+const CLAY: Colors = { main: "#ffebbd", skin: "#efb42c", second: "#233565", accent: "#f9847d", third: "#007267", trim: "#9fce3d", shoe: "#1d2440", white: "#fffaf0", dark: "#120d1e", mouth: "#5a1230", tongue: "#b04470", eye: "#fbf8ee", cape: "#d83d2b", lining: "#27407e", hair: "#fffaf0", metal: "#e9ae58" };
 /** He draws his head back, and beeps with all of himself. */
 const beep = (tip: number) => ({ body: [-10, 0, tip], head: [-14, 0, -tip], arms: [-34, 48, 0], fores: [24, 0, 0], legL: [26, 12, 0], legR: [14, 12, 0], feet: [8], size: [1.12, 0.94, 1.14], at: [0, 0.02, -0.04] });
 const KICK: Clip = { keys: [[0, { body: [14, 0, 0], head: [16, 0, 0], arms: [30, 14, 0], fores: [30, 0, 0], legs: [8, 10, 0], size: [0.94, 1.08, 0.94] }], [0.09, beep(5)], [0.18, beep(-5)], [0.27, beep(5)], [0.36, beep(-5)], [0.5, { body: [5, 0, 0], arms: [10, 34, 0], fores: [26, 0, 0], legs: [0, 10, 0], size: [1.08, 1.0, 1.08] }]] } as Clip;
 /** How far his jaw hangs down, in degrees. */
 const JAW: Partial<Record<string, number>> = { idle: 3, move: 8, kick: 30, cheer: 24, swapIn: 24, toss: 22, spin: 16, grab: 3, carry: 7, squashed: 18, turned: 12, carried: 26, flying: 26, catchAndSlam: 3 };
-/** His cow patches, on the rest pose. */
-const COW = /* glsl */ `if (abs(vRest.w - ${STUFF.cow}.) < .5 && vEye.w < .5) { vec3 q = vRest.xyz * 4.3 + vec3(2.1, .3, 1.2); float k = sin(q.x * 1.7 + sin(q.z * 1.3) * 1.4) + sin(q.y * 1.9 + sin(q.x * 1.1 + 2.) * 1.3) + sin(q.z * 1.6 + sin(q.y * 1.5) * 1.5), w = fwidth(k) + .02; base = mix(base, vPatch, smoothstep(.5 - w, .5 + w, k)); }`;
+/** Patches, grain and the painted diamond border stay put as the cape swings. */
+const COW = /* glsl */ `if (abs(vRest.w - ${STUFF.cow}.) < .5 && vEye.w < .5) { vec3 q = vRest.xyz * 4.3 + vec3(2.1, .3, 1.2); float k = sin(q.x * 1.7 + sin(q.z * 1.3) * 1.4) + sin(q.y * 1.9 + sin(q.x * 1.1 + 2.) * 1.3) + sin(q.z * 1.6 + sin(q.y * 1.5) * 1.5), w = fwidth(k) + .02; base = mix(base, vPatch, smoothstep(.5 - w, .5 + w, k)); }
+  if (vEye.w < .5) {
+    vec3 p = vRest.xyz;
+    float rings = p.y*114.+sin(15.*p.x+12.*p.z)+1.8*cos(8.*p.y-17.*p.x);
+    base *= .96+.078*cos(rings)+.048*sin(rings*2.);
+    if (abs(vRest.w - ${STUFF.border}.)<.5) {
+      float a = atan(p.x,-p.z);
+      float d = abs(fract(a*4.6)-.5)*2.+abs(p.y-.45)*15.;
+      base = mix(base,vec3(.99,.51,.036),1.-smoothstep(.55,.71,d));
+      base = mix(base,vec3(.05,.32,.17),1.-smoothstep(.20,.38,d));
+    }
+  }`;
 let body: Model | undefined;
 
 export const hero: HeroFile = {

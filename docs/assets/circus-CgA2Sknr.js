@@ -1,0 +1,71 @@
+import{B as e,Bt as t,Dt as n,Gt as r,H as i,Wt as a,et as o,ot as s}from"./scene-0nP_afjM.js";import{n as c,t as l}from"./arena-C-jo7qYv.js";import{t as u}from"./panorama-D54lWBAq.js";var d=`#37445c`,f=`#42374a`,p=`#5a707d`,m=`#648e89`,h=`#a75456`,g=`#ca7d6d`,_=`#774453`,v=`#d6a666`,y=`#efdbac`,b=`#af845e`,x=`#f5cc85`,S=[Math.PI/2,0,0],C=Math.PI*2;function w(e,t,n,r){return new s(e,{depth:t,bevelEnabled:!r&&n>0,bevelSize:n,bevelThickness:n,bevelSegments:1,curveSegments:r?4:8})}function T(e,n){let r=new t;for(let t=0;t<2*n;t++){let i=Math.PI/2+t*Math.PI/n,a=t%2?e*.46:e;t===0?r.moveTo(Math.cos(i)*a,Math.sin(i)*a):r.lineTo(Math.cos(i)*a,Math.sin(i)*a)}return r.closePath(),r}function E(e,n,i,a,o,s,c,l){let u=c*.5,d=new t;d.moveTo(-o*.466,.065),d.lineTo(o*.466,.065),d.lineTo(o*.466,s*.858),d.quadraticCurveTo(o*.359,s*.911,o*.27,s*.908),d.quadraticCurveTo(o*.122,s*.904,0,s*.983),d.quadraticCurveTo(-o*.122,s*.904,-o*.27,s*.908),d.quadraticCurveTo(-o*.359,s*.911,-o*.466,s*.858),d.closePath(),e.push({shape:w(d,c*.885,.029,l),at:[0,0,-.45*c],color:f,bone:a}),e.push({shape:w(d.clone(),.052,.017,l),at:[0,0,u*.869],color:_,bone:a}),n([0,s*.463,u],[o*.807,s*.754,.065],y),n([0,s*.473,u+.042],[o*.729,s*.687,.052],a%2?h:p),n([0,s*.137,u+.077],[o*.754,.105,.038],v),n([0,s*.813,u+.077],[o*.758,.081,.034],v),n([0,s*.932,u+.062],[o*.238,.052,.045],x);let m=new r(o*.205,o*.014,l?3:6,l?12:26),C=[0,s*.5,u+.109];e.push({shape:m,at:C,size:[1,1.098,1],color:y,bone:a}),e.push({shape:m,at:C,size:[.884,.997,.72],color:v,bone:a}),e.push({shape:w(T(o*.145,5),.022,l?0:.006,l),at:[0,s*.501,u+.103],turn:[0,0,a%2?.1:-.12],color:y,bone:a});for(let t of[-1,1]){n([t*o*.399,s*.456,u+.073],[.059,s*.711,.073],v),n([t*o*.347,s*.475,u+.075],[.023,s*.669,.028],g),n([t*o*.39,s*.43,-.109],[.042,s*.743,.037],b,[0,0,.2*t]),n([t*o*.328,s*.475,-u*.937],[.053,s*.691,.046],p),e.push({shape:i,at:[t*o*.361,s*.135,u+.105],size:[.05,.045,.022],turn:S,color:h,bone:a}),e.push({shape:i,at:[t*o*.361,s*.814,u+.104],size:[.058,.043,.024],turn:S,color:h,bone:a});for(let e=0;e<(l?6:10);e++){let r=s*(.244+.046*e);n([t*o*(.277+.019*Math.sin(e*.67)),r,u+.077],[.018,s*.061,.013],e%2?f:g,[0,0,-.48])}}}function D(e,t,n,r,i){let a=r*.5;e([0,n*.457,0],[t,n*.906,r],_),e([0,n*.9,0],[t,n*.198,r],h),e([0,n*.901,a+.023],[t*.922,.067,.051],x),e([0,n*.133,a+.03],[t*.921,.064,.059],v),e([0,n*.491,a+.024],[t*.752,n*.552,.055],b),e([0,n*.484,a+.048],[t*.639,n*.471,.026],p);for(let i of[-1,1]){let o=i*t*.339;e([o,n*.538,a+.065],[.179,n*.756,.069],v),e([o,n*.944,0],[.178,.079,r],v),e([o,n*.702,a+.104],[.253,.151,.049],d),e([o,n*.702,a+.135],[.121,.061,.019],y)}for(let r=0;r<(i?7:13);r++)e([(r/(i?6:12)-.5)*t*.489,n*.493,a+.073],[.021,n*.293,.013],r%2?f:m,[0,0,-.503]);e([0,n*.783,a+.085],[.311,.163,.036],v),e([0,n*.782,a+.106],[.121,.041,.014],f)}function O(e,t,n,i,a,o,s,c){e.push({shape:n,at:[0,s*.401,0],size:[o*.944,s*.796,o*.944],color:a%2?h:p,bone:a}),e.push({shape:n,at:[0,s*.071,0],size:[o*.994,s*.142,o*.994],color:d,bone:a}),e.push({shape:n,at:[0,s*.828,0],size:[o,s*.115,o],color:v,bone:a}),e.push({shape:n,at:[0,s*.925,0],size:[o*.936,s*.146,o*.936],color:a%2?_:m,bone:a});let l=new r(o*.791,.027,c?3:4,c?12:31);e.push({shape:l,at:[0,s*.989,0],turn:S,color:x,bone:a});let u=c?10:15;for(let n=0;n<u;n++){let r=C*n/u,c=Math.sin(r)*o,l=Math.cos(r)*o;t([c*.941,s*.483,l*.941],[.043,s*.606,.066],n%3?v:g,[0,r,.298]),e.push({shape:i,at:[c*.928,s*.141,l*.928],size:[.061,.041,.061],turn:[.21,r,0],color:y,bone:a})}e.push({shape:w(T(o*.34,5),.016,0,c),at:[0,s*.992,0],turn:[-Math.PI/2,0,.314],color:y,bone:a})}var k=`
+  float px=max(.016,length(fwidth(p))*.39);
+  float fibre=noise2d(vec2(p.x*10.9+p.y*2.36,p.y*22.6));
+  float dust=noise2d(p*24.9);
+  float sweep=noise2d(vec2(p.x*1.32+p.y*.42,p.y*.74));
+  vec3 c=mix(vec3(.234,.152,.119),vec3(.339,.251,.196),sweep*.51+.29);
+  c*=.912+.105*fibre+.069*dust*(1.-smoothstep(.026,.159,px));
+
+  float pool=exp(-pow((p.x+2.61)/6.23,2.)-pow((p.y-1.31)/7.83,2.));
+  float pool2=exp(-pow((p.x-4.43)/6.98,2.)-pow((p.y+5.47)/7.75,2.));
+  float pin=exp(-pow((p.x+.05)/10.11,2.)-pow((p.y-.52)/9.10,2.));
+  c+=vec3(.133,.078,.031)*pool+vec3(.104,.064,.033)*pool2;
+  c+=vec3(.021,.016,.010)*pin;
+
+  float circ=length((p-vec2(0.,-.15))*vec2(.934,1.039));
+  float edge=1.-smoothstep(.036,.082+px*.17,abs(circ-10.49));
+  float r2=1.-smoothstep(.024,.057+px*.19,abs(circ-10.81));
+  c=mix(c,vec3(.410,.277,.211),edge*.81);
+  c=mix(c,vec3(.453,.320,.242),r2*.60);
+  float saw=smoothstep(10.5,11.44,circ);
+  c=mix(c,vec3(.170,.178,.194)+vec3(.084,.053,.041)*fibre,.64*saw);
+  float grain=1.-smoothstep(.054,.157+px*.2,abs(fract((p.y*.85-p.x)*2.42+.5)-.5));
+  c*=1.-grain* .103*saw;
+  float seam=1.-smoothstep(.021,.057+px*.22,abs(r-19.45));
+  float dash=1.-smoothstep(.185,.251,abs(fract(atan(p.x,p.y)*20.+.5)-.5));
+  c=mix(c,vec3(.475,.331,.261),seam*dash*.691);
+  float path=(1.-smoothstep(1.82,1.98,abs(p.x)))*smoothstep(10.86,11.36,p.y)*(1.-smoothstep(16.7,18.8,p.y));
+  c=mix(c,vec3(.311,.158,.171)+.023*grain,.70*path);
+  c=mix(c,vec3(.130,.156,.192)+vec3(.052,.034,.032)*fibre,smoothstep(19.57,21.53,r)*.67);
+`,A=`
+  float a=uv.x,h=uv.y;
+  float canvas=noise2d(vec2(a*10.3,h*40.2));
+  float fibre=noise2d(vec2(a*77.8,h*201.3));
+  float stripe=a*5.21+.29+.38*h;
+  float fold=.746+.232*pow(abs(sin(stripe*3.14159)),.46);
+  float red=smoothstep(.07,.12,fract(stripe))*(1.-smoothstep(.520,.572,fract(stripe)));
+  vec3 c=mix(vec3(.447,.343,.283),vec3(.349,.174,.190),red);
+  c*=fold*(.855+.105*canvas+.104*fibre);
+  float sweep=abs(fract(stripe+.5)-.5);
+  float stitch=1.-smoothstep(.012,.027,sweep);
+  float dash=1.-smoothstep(.312,.384,abs(fract(h*97.2+.5)-.5));
+  c=mix(c,vec3(.590,.399,.287),stitch*dash*.34);
+  c=mix(vec3(.215,.206,.246),c,smoothstep(-.020,.166,h));
+  float lower=1.-smoothstep(.000,.022,h-.074);
+  c=mix(c,vec3(.163,.160,.203),lower*.70);
+  float bench=abs(fract(h*53.1+.5)-.5);
+  float b=1.-smoothstep(.028,.072,bench);
+  c=mix(c,vec3(.202,.196,.238),b*lower*.62);
+
+  float fest=a*3.39+.06;
+  float festY=.162+.036*cos(fest*6.28318);
+  float wire=1.-smoothstep(.002,.004,abs(h-festY));
+  c=mix(c,vec3(.610,.460,.364),wire*.482);
+  float flagX=fract(fest*9.0);
+  float flagY=(festY-h)/.039;
+  float penn=(1.-smoothstep(.019,.065,abs(flagX-.5)+flagY*.46-.419))*step(0.,flagY)*(1.-smoothstep(.739,.866,flagY));
+  float pick = mod(floor(fest*9.0),3.);
+  vec3 banner=mix(vec3(.574,.271,.260),vec3(.695,.494,.325),step(.5,pick));
+  banner=mix(banner,vec3(.226,.365,.394),step(1.5,pick));
+  c=mix(c,banner,penn*.91);
+
+  float beam1=exp(-pow(sin((a+.66+.78*h)*.50)*5.6,2.)-pow((h-.285)*2.8,2.));
+  float beam2=exp(-pow(sin((a-1.78-.92*h)*.50)*6.2,2.)-pow((h-.346)*3.4,2.));
+  c+=vec3(.149,.100,.055)*beam1+vec3(.107,.062,.053)*beam2;
+  vec2 cell=vec2(a*71.,h*110.);
+  float fleck=1.-smoothstep(.042,.083,length(fract(cell+.5)-.5));
+  float pickDust=step(.968,hash2d(floor(cell+.5)));
+  c+=vec3(.189,.157,.104)*fleck*pickDust*(beam1+.75*beam2);
+  float rope=1.-smoothstep(.016,.033,abs(h-(.506+.082*cos(a*2.0))));
+  c=mix(c,vec3(.227,.170,.217),rope*.67);
+`,j=l({name:`Tiny Circus`,landscape:()=>u(`Tiny Circus`,k,A),furniture:function(e,t){let r=[],s=new i,l=new o(1,1,1,t?16:27),u=t?new n(1):new a(1,12,7),d=new o(1,1,1,t?5:12);for(let[n,i]of e.solids.entries()){let e=(e,t,i,a,o)=>r.push({shape:s,at:e,size:t,color:i,turn:a,glow:o,bone:n});i.shape.kind===`round`?O(r,e,l,u,n,i.shape.r,i.h,t):i.look===`wall`?E(r,e,d,n,i.shape.w,i.h,i.shape.d,t):D(e,i.shape.w,i.h,i.shape.d,t)}return c(e,r,.28,.19)},glow:.13,light(){e.uKey.value.set(-.46,.76,.47).normalize(),e.uKeyColor.value.setRGB(1.24,1.04,.82),e.uFillUp.value.setRGB(.4,.46,.6),e.uFillDown.value.setRGB(.31,.27,.34),e.uFront.value.setRGB(.37,.36,.42),e.uRimColor.value.setRGB(1.09,.91,.76),e.uHazeColor.value.setRGB(.46,.44,.48),e.uHazeKey.value.setRGB(.65,.5,.43),e.uHaze.value.set(.0054,28,.4),e.uSkyLow.value.setRGB(.45,.39,.42),e.uSkyHigh.value.setRGB(.33,.24,.32),e.uShadeTint.value.setRGB(.95,.97,1.08),e.uLightTint.value.setRGB(1.07,1.01,.93),e.uGrade.value.set(1.035,1.057,.15,1),e.uShadeInk.value.set(.039,.046,.067,.086)}});export{j as createWorld};

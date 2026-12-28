@@ -1,0 +1,1 @@
+var e=(...e)=>e.flatMap(([e,t])=>Array(e).fill(t));export{e as t};

@@ -15,8 +15,8 @@ type Table = { dir: string; by: keyof typeof ids; name: string; /** Type of an e
 const TABLES: Table[] = [
   { dir: "src/worlds", by: "WorldId", name: "WORLDS", type: "WorldSpec", from: "../contract.ts" },
   { dir: "src/sim/bosses", by: "BossId", name: "BOSSES", type: "BossRules", from: "./boss.ts", later: "loadRules" },
-  { dir: "src/sim/levels", by: "WorldId", name: "LEVEL_TABLES", type: "LevelTable[]", from: "./index.ts" },
-  { dir: "src/sim/powers", by: "BossId", name: "POWERS", type: "Power", from: "./shared.ts" },
+  { dir: "src/sim/levels", by: "WorldId", name: "LEVEL_TABLES", type: "LevelTable[]", from: "./index.ts", later: "loadWaves" },
+  { dir: "src/sim/powers", by: "BossId", name: "POWERS", type: "Power", from: "./shared.ts", later: "loadPower" },
   { dir: "src/sim/players/fights", by: "BossId", name: "OWN_FIGHTS", type: "Fight", from: "../fights.ts" },
   { dir: "src/ui/bosses", by: "BossId", name: "BOSS_SIGNS", type: "BossSigns", from: "./types.ts" },
   { dir: "src/audio/levels", by: "BossId", name: "LEVEL_SOUNDS", type: "LevelSound", from: "./types.ts" },

@@ -1,4 +1,4 @@
-/** World 24: the rock stage. Dark lacquered boards, velvet, chrome and lamps, a wreath of piano keys, and an audience of plectrums. Everything is cast while it loads, and nothing is downloaded. */
+/** The rock stage has a lacquered grid, an airbrushed sunset and a wreath of piano keys. */
 import { Group, Mesh, Vector4 } from "three";
 import { createHome } from "../../home/index.ts";
 import { loadHome } from "../../home/models.ts";
@@ -28,13 +28,13 @@ export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, rest
     return {
       root, bytes: homeModels.bytes, glow: 0.18, opens: true, jailOpens: true,
       light() {
-        look.uKey.value.set(...KEY); look.uKeyColor.value.setRGB(1.62, 1.42, 1.16); look.uFillUp.value.setRGB(0.30, 0.34, 0.50); look.uFillDown.value.setRGB(0.10, 0.17, 0.24); look.uFront.value.setRGB(0.28, 0.25, 0.30); look.uRimColor.value.setRGB(0.62, 1.35, 1.5);
-        look.uHazeColor.value.setRGB(0.15, 0.045, 0.12); look.uHazeKey.value.setRGB(0.42, 0.20, 0.22); look.uHaze.value.set(0.012, 28, 0.45); look.uSkyLow.value.setRGB(0.45, 0.16, 0.26); look.uSkyHigh.value.setRGB(0.07, 0.07, 0.18);
-        look.uShadeTint.value.setRGB(0.95, 0.98, 1.08); look.uLightTint.value.setRGB(1.03, 1, 0.96); look.uGrade.value.set(1.12, 1.06, 0.30, 1); look.uShadeInk.value.set(0.006, 0.018, 0.035, 0);
+        look.uKey.value.set(...KEY); look.uKeyColor.value.setRGB(1.52, 1.25, 1.08); look.uFillUp.value.setRGB(0.34, 0.34, 0.53); look.uFillDown.value.setRGB(0.15, 0.12, 0.27); look.uFront.value.setRGB(0.38, 0.30, 0.36); look.uRimColor.value.setRGB(0.67, 1.17, 1.49);
+        look.uHazeColor.value.setRGB(0.075, 0.042, 0.12); look.uHazeKey.value.setRGB(0.24, 0.105, 0.20); look.uHaze.value.set(0.018, 24, 0.53); look.uSkyLow.value.setRGB(0.39, 0.13, 0.25); look.uSkyHigh.value.setRGB(0.055, 0.065, 0.23);
+        look.uShadeTint.value.setRGB(0.95, 0.98, 1.08); look.uLightTint.value.setRGB(1.03, 1, 0.96); look.uGrade.value.set(1.03, 1.04, 0.22, 1); look.uShadeInk.value.set(0.006, 0.018, 0.035, 0);
       },
       frame(dt, state, events, _alpha, time, eye) {
         for (const e of events) if ((e.type === "boss" && ["blown", "hurt", "chain", "end"].includes(e.what)) || e.type === "won" || (e.type === "jailed" && e.boss)) joy = 1;
-        joy = state.phase === "won" ? 1 : Math.max(0, joy - dt / 2.6); crowd.uniforms.uJoy.value += (joy - (crowd.uniforms.uJoy.value as number)) * Math.min(1, dt * 0.8); sky.joy.value = joy; prison.frame(dt, eye); home.hideJail(prison.gone[0]); home.frame(dt, state, events, time); swing(dt, events); speakers.frame(dt, state, events, time);
+        joy = state.phase === "won" ? 1 : Math.max(0, joy - dt / 2.6); crowd.uniforms.uJoy.value += (joy - (crowd.uniforms.uJoy.value as number)) * Math.min(1, dt * 0.8); sky.joy.value = crowd.uniforms.uJoy.value as number; prison.frame(dt, eye); home.hideJail(prison.gone[0]); home.frame(dt, state, events, time); swing(dt, events); speakers.frame(dt, state, events, time);
       },
       setTier() {}, dispose: free,
     };

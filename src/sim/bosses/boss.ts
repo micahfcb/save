@@ -1,4 +1,4 @@
-import type { Boss, Hint, V3 } from "../../contract.ts";
+import type { Boss, Hint, Input, V3 } from "../../contract.ts";
 import type { Body, World } from "../world.ts";
 
 /** Something that a kick or a bomb can aim at now. `sure`: it would count, so it gets the mark. A turning one has a circle: middle, and radians per second. */
@@ -29,6 +29,22 @@ export type BossRules = {
   step(w: World): void;
   /** The fight begins: after the show, or at the end of `rise`. */
   begin(w: World): void;
+  /** A self-contained ball game can temporarily own hero inputs and the shared ball, while ordinary attackers wait. */
+  controls?: {
+    active(w: World): boolean;
+    input(w: World, input: Input, attack: boolean, swap: boolean): void;
+    buttons(w: World): void;
+    /** Height of the surface under a unit, in metres above the floor. */
+    floor?(w: World, u: Body): number;
+  };
+  /** A boss can give Attack a local timing action and its existing button a target cue. */
+  action?: {
+    active(w: World): boolean;
+    press(w: World): void;
+    marked(w: World): number | null;
+    /** Quiet puzzles can leave Grab available without offering an attack. */
+    button?: "kick" | "none";
+  };
   /** What a kick or a bomb can aim at now. The list is reused by the next call. */
   spots(w: World): readonly Spot[];
   /** Where he is solid now. The list is reused by the next call. */

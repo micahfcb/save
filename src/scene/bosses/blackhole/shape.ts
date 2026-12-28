@@ -3,7 +3,7 @@ import { type BufferGeometry, Matrix4, Vector3 } from "three";
 import { Shape } from "../octopus/shapes.ts";
 
 export const BONE = { body: 0, eyeL: 1, eyeR: 2, browL: 3, browR: 4, armL: 5, armR: 6, handL: 7, handR: 8, footL: 9, footR: 10, ring0: 11, ring1: 12, ring2: 13, tongue: 14, curl: 15, cape: 16 } as const, BONES = 17;
-export const STUFF = { skin: 0, eye: 1, lip: 2, bowl: 3, tooth: 4, clay: 5, ring: 6, brass: 7, bib: 8, limb: 9, cape: 10 } as const;
+export const STUFF = { skin: 0, eye: 1, lip: 2, bowl: 3, tooth: 4, clay: 5, ring: 6, brass: 7, bib: 8, limb: 9, cape: 10, lens: 11 } as const;
 /** Colors of the three belts, from the inside to the outside. */
 export const BELTS = ["#ffc22e", "#2ff0d8", "#ff5fb0"];
 const turned = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, k = 1) => new Matrix4().makeRotationX(rx).premultiply(new Matrix4().makeRotationY(ry)).premultiply(new Matrix4().makeRotationZ(rz)).scale(new Vector3(k, k, k)).setPosition(x, y, z);
@@ -20,8 +20,30 @@ export function bodyShape(k: number, hero = false): BufferGeometry {
   s.use(B.tongue, S.clay, "#ff5d86").at().blob(q(10), q(6), 0, 0, 0.5, 0.5, 0.16, 0.62, 0.9);
   for (const b of [B.eyeL, B.eyeR]) s.use(b, S.eye, "#ffffff").at().blob(q(14), q(10), 0, 0, 0, 1, 1, 1);
   for (const b of [B.browL, B.browR]) s.use(b, S.clay, "#ffc53d").at().sheet(q(8), q(6), (a, c) => { const t = a * Math.PI * 2, x = c * 2 - 1, r = 0.092 * Math.sqrt(Math.max(0, 1 - Math.abs(x) ** 4)); return new Vector3(x * 0.34, 0.09 * (1 - x * x) + Math.cos(t) * r, Math.sin(t) * r); }, [1, 1], true);
-  // A curl of star dust on his head.
-  s.use(B.curl, S.clay, "#ff7a3d").at().sheet(q(7), q(12), (a, b) => { const t = a * Math.PI * 2, w = b * 5.4, r = 0.02 + 0.13 * (1 - b) ** 0.7, out = 0.34 * (1 - b * 0.72), cx = 0.10 + Math.sin(w) * out * (0.3 + b), cy = b < 0.25 ? b * 1.6 : 0.4 + (1 - Math.cos(w - 1.35)) * out * 0.62; return new Vector3(cx + Math.cos(t) * r, cy + Math.cos(t) * r * 0.2, Math.sin(t) * r); }, [1, 1], true); s.use(B.curl, S.brass, "#ffd34d"); star(s, turned(0.02, 0.56, 0.02, 0, 0, 0.2), 0.16, 0.07, q(10));
+  // The far side of the disk bends up around him. Its two ends twist
+  // toward the viewer. Leave the three food belts below completely clear.
+  s.use(B.body, S.lens, "#fff1c2").at().sheet(q(56), 4, (u, v) => {
+    const t = u * 2 - 1;
+    const arc = Math.min(1, Math.abs(t) / .74);
+    const end = Math.max(0, (Math.abs(t) - .74) / .26);
+    const turn = arc * (1 + arc - arc * arc);
+    const a = 1.30 * turn;
+    const r = 1.035 + (0.30 + 0.065 * t) * v;
+    const flare = (hero ? .33 : .50) * end * end;
+    const x = Math.sign(t) * (Math.sin(a) * r + flare);
+    const y = Math.cos(a) * r + 0.095 * x + flare * (0.14 - 0.34 * v) + 0.10 * v * arc ** 5;
+    return new Vector3(x, y, -0.22 - 0.1 * v + 0.57 * end * end);
+  });
+  // A four-point spark races away from the disk on a curved trail.
+  s.use(B.curl, S.lens, "#ffd65b").at().sheet(q(22), 2, (u, v) => {
+    const x = -1.28 + u * 0.81;
+    return new Vector3(x, 0.74 - 0.76 * x * x + 0.115 * v * Math.sin(Math.PI * u), -0.12);
+  });
+  s.use(B.curl, S.brass, "#ffdf6c").at(turned(-0.47, 0.57, -0.09, 0, 0, -0.31))
+    .sheet(16, 4, (u, v) => {
+      const a = u * Math.PI * 2, r = (0.22 - 0.16 * Math.abs(Math.sin(a * 2))) * Math.sin(Math.PI * v);
+      return new Vector3(0.77 * Math.sin(a) * r, Math.cos(a) * r, 0.07 * Math.cos(Math.PI * v));
+    });
   // Arms go along +y from 0 to 1. The gloves have a thumb and three fingers.
   for (const [arm, hand, side] of [[B.armL, B.handL, -1], [B.armR, B.handR, 1]] as const) {
     s.use(arm, S.limb, "#3a2280").at().lathe(q(8), [[0.15, 0], [0.13, 0.3], [0.125, 0.7], [0.15, 1]]);
@@ -39,7 +61,7 @@ export function bodyShape(k: number, hero = false): BufferGeometry {
   if (hero) {
     s.use(B.body, S.brass, "#ffcf3a"); star(s, turned(0, -0.72, 0.74, 0.72), 0.21, 0.05, q(12));
     // The cape lies on the ball and hangs down behind it. uv is its place in meters of the boss, from the middle of its star.
-    s.use(B.cape, S.cape, "#f2306e").at().sheet(q(9), q(8), (a, b) => { const x = (a - 0.5) * 2, y = 0.80 - b * 1.82, w = x * (0.50 + 0.66 * Math.sqrt(b)), out = Math.max(1.50 + 0.25 * b, 0), side = y > 0 ? Math.sqrt(Math.max(0.2, out * out - y * y)) : out + 0.11 * Math.sin(x * 9.5) * b; return new Vector3(w * (0.8 + 0.2 * Math.min(1, b * 2)), y - 0.80, -Math.sqrt(Math.max(0.05, side * side - w * w)) + 1.05); }, [1, 1]);
+    s.use(B.cape, S.cape, "#f2306e").at().sheet(20, q(8), (a, b) => { const x = (a - 0.5) * 2, y = 0.80 - b * (1.77 + .15 * Math.cos(a * Math.PI * 10)), w = x * (0.50 + 0.66 * Math.sqrt(b)), out = Math.max(1.50 + 0.25 * b, 0), side = y > 0 ? Math.sqrt(Math.max(0.2, out * out - y * y)) : out + 0.09 * Math.cos(x * 15.708) * b; return new Vector3(w * (0.8 + 0.2 * Math.min(1, b * 2)), y - 0.80, -Math.sqrt(Math.max(0.05, side * side - w * w)) + 1.05); }, [1, 1]);
   }
   // The bib of somebody who loves to eat, tied behind him.
   if (!hero) s.use(B.body, S.bib, "#fff8ea").at().sheet(q(16), q(9), (a, b) => { const x = (a - 0.5) * 2, w = 0.62 * Math.sqrt(Math.max(0, 1 - (b * 0.98) ** 3.2)), t = x * w, y = -0.50 - b * 0.44 - 0.06 * Math.abs(x) * b + 0.16 * x * x * (1 - b), z = Math.sqrt(Math.max(0.02, 1 - t * t - y * y)); return new Vector3(t, y, z).multiplyScalar(1.035 + 0.02 * Math.sin(x * 9) * b); }, [1, 1], true);

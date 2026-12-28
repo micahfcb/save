@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vect
 import type { PowerShot } from "../../../contract.ts";
 import { SHADE, look } from "../../kit.ts";
 import { BATH } from "../../worlds/bathroom/light.ts";
+import { fired } from "../../worlds/bathroom/porcelain.ts";
 import { SHINE } from "../../worlds/bathroom/wet.ts";
 
 const FAR = 8.5;
@@ -17,7 +18,7 @@ export function createSlide(low: boolean): Slide {
     for (let b = 0; b < nv; b++) for (let a = 0; a < nu; a++) { const q = first + b * (nu + 1) + a; index.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); } }
   const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3)); g.setAttribute("normal", new BufferAttribute(new Float32Array(n), 3)); g.setAttribute("aOwn", new BufferAttribute(new Float32Array(own), 4)); g.setIndex(index);
   /** Where it begins, its heading; its length, how much of it is still there, seconds. */
-  const lane = new Vector4(), now = new Vector4(0, 1, 0, 0), m = new ShaderMaterial({ name: "soap slide", side: DoubleSide, uniforms: { ...look, uLane: { value: lane }, uNow: { value: now } }, vertexShader: `attribute vec4 aOwn; uniform vec4 uLane, uNow; varying vec3 vW, vN; varying vec2 vM; varying float vFoam;
+  const lane = new Vector4(), now = new Vector4(0, 1, 0, 0), m = fired(new ShaderMaterial({ name: "soap slide", side: DoubleSide, uniforms: { ...look, uLane: { value: lane }, uNow: { value: now } }, vertexShader: `attribute vec4 aOwn; uniform vec4 uLane, uNow; varying vec3 vW, vN; varying vec2 vM; varying float vFoam;
     void main() { float along = aOwn.x * ${FAR.toFixed(1)}, s = sin(uLane.w), c = cos(uLane.w); vec3 q; float side = position.x;
       if (aOwn.w < 0.) { along = min(along, uNow.x); q = vec3(side * uNow.y, position.y, along); vFoam = 0.; vM = vec2(side, along); }
       else { float born = uNow.x - along, size = smoothstep(0., 1.1, born) * (1. + .5 * exp(-born * 1.6)) * uNow.y; float hop = max(0., sin(min(born * .8, 3.14))) * .5 * step(0., born); q = position * size + vec3(aOwn.y, aOwn.z * .7 * size + hop * fract(aOwn.w * .37), along); vFoam = 1.; vM = position.xz * 3. + aOwn.w; }
@@ -27,11 +28,17 @@ export function createSlide(low: boolean): Slide {
     ${SHINE}
     uniform vec4 uNow; varying vec3 vW, vN; varying vec2 vM; varying float vFoam; void main() { vec3 n = normalize(vN), v = normalize(cameraPosition - vW), col; if (dot(n, v) < 0.) n = -n;
       if (vFoam > .5) col = foamy(vW, n, v, vM, .6);
-      else { float wave = sin(vM.y * 3. - uNow.z * 9. + sin(vM.x * 4.) * 1.2); vec3 m = normalize(n + vec3(.08 * wave, 0., .08 * cos(vM.y * 5. - uNow.z * 7.))); vec3 film = .62 + .38 * cos(6.283 * (vec3(0., .33, .67) + vM.y * .22 + vM.x * .35)); col = glazed(vW, m, v, mix(vec3(.30, .74, .90), film, .45), 1.6) + .12 * film; }
+      else { float wave = sin(vM.y * 3. - uNow.z * 9. + sin(vM.x * 4.) * 1.2); vec3 m = normalize(n + vec3(.08 * wave, 0., .08 * cos(vM.y * 5. - uNow.z * 7.))); vec3 film = .62 + .38 * cos(6.283 * (vec3(0., .33, .67) + vM.y * .22 + vM.x * .35));
+        // The painted wave crest now runs the length of his soapy slide.
+        vec3 scroll = underglaze(vec2(vM.y*.63 - .58*uNow.z, .5 + .54*vM.x), 0.);
+        vec3 water = mix(vec3(.30,.74,.90), film, .42);
+        col = porcelain(vW,m,v,mix(water,scroll,.77)) + .095*film;
+        if (abs(vM.x) > .75) col = brassy(vW,m,v,vec3(1.,.73,.36));
+       }
       gl_FragColor = vec4(shadeFinish(col, vW), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }` }), mesh = new Mesh(g, m); mesh.name = "soap slide"; mesh.frustumCulled = false;
+    }` })), mesh = new Mesh(g, m); mesh.name = "soap slide"; mesh.frustumCulled = false;
   return {
     mesh,
     show(s, time) { mesh.visible = !!s; if (!s) return; lane.set(s.pos[0], s.pos[1], s.pos[2], s.heading); now.set(s.r, s.act === "foam" ? Math.min(1, Math.max(0, (s.dur - s.t) / 0.35)) : 1, time, 0); },

@@ -13,7 +13,7 @@ import { createTrail } from "./swinger/trail.ts";
 import type { HeroFile } from "./types.ts";
 
 /** `main` is the rope, `skin` the gold of star and crown, `second` the painted face, `third` the dark rope, `hair` the pale crack. */
-const CLAY: Colors = { main: "#d1954c", skin: "#f6bd2c", second: "#f6dcae", accent: "#2776ad", third: "#99642f", trim: "#8b4f86", shoe: "#33343a", white: "#fff6e2", dark: "#33343a", mouth: "#4a1520", tongue: "#f0788c", eye: "#fffdf4", cape: "#1f6fb2", lining: "#e8a58c", hair: "#fffaf0", metal: "#d3dadb" };
+const CLAY: Colors = { main: "#b65b27", skin: "#ffc426", second: "#ffda8e", accent: "#027e78", third: "#5e2719", trim: "#df3414", shoe: "#33343a", white: "#fff6e2", dark: "#33343a", mouth: "#4a1520", tongue: "#f0788c", eye: "#fffdf4", cape: "#006b69", lining: "#9e3218", hair: "#fffaf0", metal: "#d3dadb" };
 const JAW: Partial<Record<string, number>> = { idle: 5, move: 9, kick: 22, cheer: 24, swapIn: 20, toss: 20, spin: 14, grab: 3, carry: 6, squashed: 16, turned: 12, carried: 22, flying: 22 };
 let body: Model | undefined;
 

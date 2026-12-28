@@ -103,7 +103,7 @@ export function stepPartner(w: World, u: Body): void {
     stepSlam(w, u);
     return;
   }
-  if (!isFit(u) || u.act === "squashed" || u.id === w.state.active) return;
+  if (!isFit(u) || u.act === "squashed" || u.act === "bounce" || u.id === w.state.active) return;
   if (w.state.phase === "release") {
     makeWay(w, u);
     u.act = u.mind.wx || u.mind.wz ? "move" : "idle";

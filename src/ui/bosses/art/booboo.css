@@ -1,0 +1,6 @@
+.booboo-card { position:absolute; inset:0; height:100%; width:100% }
+.booboo-match { transform-origin:center; animation:booboo-nod 1.7s ease-in-out infinite }
+@keyframes booboo-nod { 50% { transform:scale(.9) rotate(-7deg) } }
+.p-booboo .booboo-shot { width:30%; left:52%; top:35%; animation:booboo-wrap var(--t) ease-out infinite }
+@keyframes booboo-wrap { 0%,15% { transform:translateX(-110%) rotate(-30deg); opacity:0 } 22%,75% { opacity:1 } 50%,90% { transform:none } 90%,100% { opacity:0 } }
+@media (prefers-reduced-motion:reduce) { .booboo-match,.p-booboo .booboo-shot { animation:none } }

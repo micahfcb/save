@@ -9,22 +9,31 @@ import { CATCH } from "../../../sim/bosses/cheese-ball.ts";
 import { Bits } from "../../bosses/word/bits.ts";
 import { SHADE, look, shadeUnder } from "../../kit.ts";
 import { Sewing, dye } from "../felt/shape.ts";
+import { WOOL } from "./wool.ts";
 
-const LEATHER = 0, LACE = 1, BAND = 2, clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const FELT = 0, LACE = 1, BAND = 2, clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 /** Lies along x, 0.62 from its middle to its tip. */
 export function shapeBall(fine: boolean): BufferGeometry {
-  const on = new Sewing(), n = fine ? 22 : 12, id = new Matrix4(), rad = (x: number) => 0.40 * Math.max(0, 1 - Math.abs(x / 0.62) ** 1.9) ** 0.82; on.place(id, false).surface(n, fine ? 20 : 12, (u, v) => { const a = u * 6.2832, x = (v - 0.5) * 1.24, r = rad(x); return { p: [x, Math.cos(a) * r, Math.sin(a) * r], m: [u, x] }; }, { is: LEATHER, dye: dye("#a2521f") });
+  const on = new Sewing(), n = fine ? 22 : 12, id = new Matrix4(), rad = (x: number) => 0.40 * Math.max(0, 1 - Math.abs(x / 0.62) ** 1.9) ** 0.82; on.place(id, false).surface(n, fine ? 20 : 12, (u, v) => { const a = u * 6.2832, x = (v - 0.5) * 1.24, r = rad(x); return { p: [x, Math.cos(a) * r, Math.sin(a) * r], m: [u, x] }; }, { is: FELT, dye: dye("#a2521f") });
   const over = (x: number, q: number): V3 => [x, Math.cos(q) * (rad(x) + 0.012), Math.sin(q) * (rad(x) + 0.012)]; on.tube([-0.24, -0.12, 0, 0.12, 0.24].map((x) => over(x, 0)), 0.026, 5, { is: LACE, dye: [0.93, 0.92, 0.86] }); for (const x of fine ? [-0.2, -0.1, 0, 0.1, 0.2] : [-0.16, 0, 0.16]) on.tube([-0.22, 0, 0.22].map((q) => over(x, q)), 0.024, 4, { is: LACE, dye: [0.93, 0.92, 0.86] });
   for (const f of [1, -1]) on.surface(n, 1, (u, v) => { const a = u * 6.2832, x = f * (0.36 + 0.07 * v), r = rad(x) + 0.008; return { p: [x, Math.cos(a) * r, Math.sin(a) * r], m: [u, v] }; }, { is: BAND, dye: [0.93, 0.92, 0.86] }); return on.done();
 }
 export const ballMaterial = (grain: Texture) => new ShaderMaterial({ name: "football", side: DoubleSide, uniforms: { ...look, uGrain: { value: grain }, uAt: { value: new Matrix4() }, uShine: { value: 0 } }, vertexShader: `attribute vec2 aMeter, aKind; attribute vec4 aTint; uniform mat4 uAt; varying vec3 vW, vN; varying vec2 vM; varying vec4 vTint; varying float vIs; void main() { vec4 w = uAt * vec4(position, 1.); vW = w.xyz; vN = mat3(uAt) * normal; vM = aMeter; vTint = aTint; vIs = aKind.x; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
 #define SHADE_FRAGMENT
 ${SHADE}
+${WOOL}
 uniform sampler2D uGrain; uniform float uShine; varying vec3 vW, vN; varying vec2 vM; varying vec4 vTint; varying float vIs;
 void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW), albedo = vTint.rgb; if (dot(n, v) < 0.) n = -n; float edge = 1. - max(dot(n, v), 0.); edge *= edge; vec4 g = texture2D(uGrain, vM * vec2(2., 3.));
-  if (vIs < .5) { float seam = 1. - smoothstep(.006, .014, abs(fract(vM.x * 4. + .5) - .5) * .25); albedo *= (.72 + .55 * g.g) * (1. - .55 * seam); n = normalize(n + (g.rgb - .5) * .35); } else albedo *= .9 + .16 * g.g;
-  vec3 col = albedo * shadeLight(vW, n) + .7 * uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), 28.) * .34 + vec3(1.4, .86, .24) * edge * uShine + uRimColor * edge * .25;
+  if (vIs < .5) {
+    float seam = yarn(fract(vM.x * 4. + .5) - .5, .058, .021);
+    float thread = stitchDash(vec2((abs(fract(vM.x * 4. + .5) - .5) - .09) * 4.3, vM.y * 17.));
+    albedo *= (.79 + .39 * g.g) * (1. - .39 * seam);
+    albedo = mix(albedo, vec3(.96, .72, .46), thread * .55);
+  } else {
+    albedo *= .93 + .45 * stockinette(vM * vec2(16., 12.));
+  }
+  vec3 col = albedo * shadeLight(vW, n) + .13 * uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), 9.) * .34 + vec3(1.4, .86, .24) * edge * uShine + uRimColor * edge * .25;
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

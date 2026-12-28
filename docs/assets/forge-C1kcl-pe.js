@@ -1,0 +1,1 @@
+import{t}from"./forge-B0-KhgjJ.js";var e=class extends t{tube(t,e,n,r,i=!1){let a=this.index,o=a.length;super.tube(t,e,n,r,i);for(let t=o;t<a.length;t+=3)[a[t],a[t+1]]=[a[t+1],a[t]];return this}};export{e as t};

@@ -103,8 +103,50 @@ div.play-spot { width: calc(var(--s) * 30); }
 .settings .things { gap: calc(var(--s) * 6); padding-inline: calc(var(--s) * 12); }
 .switch { display: grid; justify-items: center; }
 .switch .plate { padding-inline: calc(var(--s) * 4.6); }
-.erase { margin-left: calc(var(--s) * 5); }
-.erase .beads { position: absolute; inset: -16%; }
+.settings .with-save-management { bottom: calc(max(calc(var(--s) * 3), var(--safe-b)) + 48px); }
+.manage-save {
+  position: absolute; bottom: max(calc(var(--s) * 3), var(--safe-b)); left: 50%; translate: -50% 0;
+  display: grid; place-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #fbeed664; border-radius: 99px;
+  background: #2f203dcf; color: var(--paper); font-size: clamp(13px, calc(var(--s) * 3.2), 23px); white-space: nowrap;
+}
+.manage-save:focus-visible, .save-management .save-actions button:focus-visible { outline: 3px solid #ffec9c; outline-offset: 4px; }
+.manage-save:hover { background: #483054; }
+
+.replay { position: relative; display: grid; justify-items: center; align-items: end; margin-bottom: calc(var(--s) * 9.6); }
+.replay .plate { position: absolute; bottom: calc(var(--s) * -7.5); margin-bottom: 0; font-size: clamp(11px, calc(var(--s) * 3.7), 21px); padding: 0 calc(var(--s) * 3); pointer-events: none; }
+.replay-checkpoint { position: absolute; bottom: calc(var(--s) * -12); font-size: clamp(9px, calc(var(--s) * 2.8), 17px); text-shadow: 0 1px 4px #241329; white-space: nowrap; pointer-events: none; }
+
+.save-management {
+  display: grid; place-items: center;
+  padding: max(10px, var(--safe-t)) max(10px, var(--safe-r)) max(10px, var(--safe-b)) max(10px, var(--safe-l));
+  isolation: isolate;
+}
+.save-management.shaded::before { z-index: -1; background: radial-gradient(ellipse at 50% 38%, #3b264ec4, #19132dec); }
+.save-management .save-card {
+  display: grid; justify-items: center; gap: clamp(7px, calc(var(--s) * 2.3), 19px); width: min(100%, 580px);
+  padding: clamp(12px, calc(var(--s) * 5), 38px); text-align: center;
+  border: 2px solid #c59a65; border-radius: clamp(18px, calc(var(--s) * 4), 33px);
+  background: linear-gradient(155deg, #fff3d8, #f2d5ac); color: var(--ink);
+  box-shadow: inset 0 0 0 4px #ffecc8, inset 0 0 0 5px #deb482, 0 5px 0 #856044, 0 14px 34px #140b26aa;
+}
+.save-management .save-icon { width: clamp(35px, calc(var(--s) * 13), 76px); }
+.save-management .save-card h2 { margin: 0; font-size: clamp(21px, calc(var(--s) * 7), 43px); line-height: 1.05; }
+.save-management .save-card p { max-width: 40ch; font-size: clamp(13px, calc(var(--s) * 3.55), 19px); font-weight: 500; line-height: 1.35; }
+.save-management .save-card .save-instruction { color: #68362f; font-weight: 700; }
+.save-management .save-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; width: 100%; }
+.save-management .save-actions button {
+  position: relative; isolation: isolate; min-height: 44px; padding: 8px clamp(12px, calc(var(--s) * 4), 25px);
+  border: 1px solid; border-radius: 99px; font-size: clamp(13px, calc(var(--s) * 3.4), 18px); white-space: nowrap;
+}
+.save-management .save-actions button:focus-visible { outline-color: #513d6b; }
+.save-management .save-actions button:hover { filter: brightness(1.08); }
+.save-management .save-safe { background: linear-gradient(#ffe390, #efba48); border-color: #9b6b39; box-shadow: 0 3px #ac773e, inset 0 1px #fff9d4; }
+.save-management .save-erase { min-inline-size: 11.5em; background: #ffead5; border-color: #a96554; color: #702b34; }
+.save-management .save-erase::before { content: ""; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; background: #efbd9d; transform: scaleX(var(--hold)); transform-origin: left; }
+@media (max-height: 350px) and (orientation: landscape) {
+  .save-management .save-card { gap: 7px; padding-block: 13px; }
+  .save-management .save-icon { display: none; }
+}
 .beads img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .build { position: absolute; right: max(calc(var(--s) * 4), var(--safe-r)); top: calc(var(--s) * 5); font-size: calc(var(--s) * 3.4); font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
 

@@ -55,3 +55,19 @@ export function RoomMap({ rooms, here, stars, pals, onRoom, onBack, onSettings }
     </Screen>
   );
 }
+
+/** The finger taps the bow. A child may tap anywhere, including the sign. */
+export function Arrival({ many, step, onTap }: { many: number; step: "fly" | "sign" | "open"; onTap(): void }) {
+  const count = many === 1 ? "1 new picture" : `${many} new pictures`;
+  const label = step === "fly" ? "Skip flight" : step === "sign" ? `${count}. Open` : "Go to the gallery";
+  return (
+    <Screen name="arrival" shade={false}>
+      <button type="button" autoFocus aria-label={label} onClick={onTap} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }}>
+        {step === "sign" && <>
+          <span className="plate"><span>{count}!</span></span>
+          <Pic now name="hand-point" className="unwrap" />
+        </>}
+      </button>
+    </Screen>
+  );
+}

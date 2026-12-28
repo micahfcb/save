@@ -7,7 +7,7 @@ import { isAwake, units, type Body, type World } from "./world.ts";
 /** Moves everybody: from the wish of a brain (mind.wx, wz, speed) to a position that touches nothing. */
 
 /** Acts in which a body stands where it is, or somebody else moves it. */
-const HELD = new Set(["carried", "flying", "jailed", "dizzy", "stuck", "flat", "plop", "squashed", "lunge", "sorry", "windup"]);
+const HELD = new Set(["carried", "flying", "bounce", "jailed", "dizzy", "stuck", "flat", "plop", "squashed", "lunge", "sorry", "windup"]);
 const FREE_HEADING = new Set(["idle", "move", "flee", "hunt", "carry", "swapIn", "cheer", "turned"]);
 
 const spot: [number, number, number] = [0, 0, 0];
@@ -64,7 +64,7 @@ function room(w: World, a: Body, b: Body): number {
   return (a.id === w.state.active || b.id === w.state.active) && a.act !== "turned" && b.act !== "turned" ? 1.9 : 1.1;
 }
 
-const moved = (u: Body) => u.act === "carried" || u.act === "flying" || u.act === "jailed" || u.act === "catchAndSlam";
+const moved = (u: Body) => u.act === "carried" || u.act === "flying" || u.act === "bounce" || u.act === "jailed" || u.act === "catchAndSlam";
 /** The places of all bodies in one row, in step with `pos`. Every pair is looked at in every step, and almost all are far apart: this loop was 40% of the cost of the rules. */
 let xs = new Float64Array(64), zs = new Float64Array(64);
 
@@ -122,9 +122,9 @@ function nudge(w: World, u: Body, x: number, z: number): void {
 }
 
 /** Height on the ground or in the air, for everybody whom nobody holds. */
-export function settle(u: Body): void {
-  if (u.act === "carried" || u.act === "flying") return;
-  const goal = u.side === "hero" && u.act !== "squashed" && u.act !== "turned" ? HOVER : 0;
+export function settle(u: Body, floor = 0): void {
+  if (u.act === "carried" || u.act === "flying" || u.act === "bounce") return;
+  const goal = floor + (u.side === "hero" && u.act !== "squashed" && u.act !== "turned" ? HOVER : 0);
   if (u.pos[1] === goal) return;
   const d = goal - u.pos[1];
   const step = (d > 0 ? 4 : 9) * STEP;

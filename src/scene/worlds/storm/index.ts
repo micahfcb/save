@@ -37,11 +37,11 @@ export const createWorld: WorldModule["createWorld"] = async ({ tier, spec, rest
     const homeModels = await loading, home = keep(createHome(homeModels, spec, 0.5)), { pos, turn, w, d, h } = spec.jail, prison = createAway([{ id: "jail", look: "jail", pos, turn, h, shape: { kind: "box", w, d } }], () => 0.9);
     root.add(sky.mesh, floor.mesh, things, town, ...neon.meshes, ...bulbs.meshes, rain.mesh, home.root);
     return {
-      root, bytes: homeModels.bytes, glow: 0.14, opens: true, jailOpens: true,
+      root, bytes: homeModels.bytes, glow: 0.094, opens: true, jailOpens: true,
       light() {
         look.uKey.value.set(...KEY); look.uKeyColor.value.setRGB(0.78, 0.98, 1.38); look.uFillUp.value.setRGB(0.42, 0.40, 0.78); look.uFillDown.value.setRGB(0.40, 0.20, 0.46); look.uFront.value.setRGB(0.52, 0.48, 0.56); look.uRimColor.value.setRGB(0.55, 1.15, 1.6);
-        look.uHazeColor.value.setRGB(0.15, 0.085, 0.30); look.uHazeKey.value.setRGB(0.12, 0.22, 0.44); look.uHaze.value.set(0.010, 22, 0.5); look.uSkyLow.value.setRGB(0.42, 0.34, 0.72); look.uSkyHigh.value.setRGB(0.05, 0.06, 0.20);
-        look.uShadeTint.value.setRGB(0.98, 0.98, 1.08); look.uLightTint.value.setRGB(1.02, 1, 0.98); look.uGrade.value.set(1.12, 1.06, 0.26, 1.08); look.uShadeInk.value.set(0.010, 0.010, 0.045, 0); look.uFarCrook.value.set(0.35, 0.9, 1.2, 0.35);
+        look.uHazeColor.value.setRGB(0.047, 0.029, 0.136); look.uHazeKey.value.setRGB(0.05, 0.12, 0.28); look.uHaze.value.set(0.007, 26, 0.4); look.uSkyLow.value.setRGB(0.42, 0.34, 0.72); look.uSkyHigh.value.setRGB(0.05, 0.06, 0.20);
+        look.uShadeTint.value.setRGB(0.98, 0.98, 1.08); look.uLightTint.value.setRGB(1.02, 1, 0.98); look.uGrade.value.set(1.115, 1.13, 0.27, 1.08); look.uShadeInk.value.set(0.010, 0.010, 0.045, 0); look.uFarCrook.value.set(0.35, 0.9, 1.2, 0.35);
       },
       frame(dt, state, events, _alpha, time, eye) {
         prison.frame(dt, eye); home.hideJail(prison.gone[0]); home.frame(dt, state, events, time); swing(dt, events); bulbs.frame(dt, state, events, time, eye);

@@ -3,7 +3,7 @@
 Clay superheroes fly into works of art, catch the bad guys who hide there, and toss them in jail. Landscape 3D for a beginner who hardly reads, on a low-cost 8 inch tablet, phones, larger tablets, and keyboards.
 
 **Must be excellent:** kick, dizzy, grab, spin, let go, SLAM.
-**Signature:** everyone is hand-made clay, moved like stop motion, inside a world made of another art form. The real frame of the artwork stands around each arena.
+**Signature:** The two heroes are stop-motion clay visitors. Each picture comes alive in its own medium. The boss is made from the same stuff as the picture and keeps it when joining the team. The real frame of the artwork stands around each arena.
 
 `src/contract.ts` is the interface between rules, picture, sound, and screens. A world's layout has one owner: `src/worlds/<id>.ts`, read by rules and picture.
 
@@ -72,7 +72,7 @@ Levels: one level for each world, and one boss for each level. There are no rema
 
 ## Look
 
-**Heroes, crooks, jail, museum: stop-motion clay.** Sculpted silhouettes, fingerprints and tool marks in the relief, slightly uneven edges, small seams where two clays meet. Matte with a soft wide highlight; thumb-pressed places shine more. Color runs through the clay, so no painted lines. Eyes are glazed beads, the one sharp highlight. Faces change by swapped mouth shapes. Characters move in held poses at 12 per second, while camera, travel, and controls run at full rate.
+**The two heroes, common crooks, jail and museum use stop-motion clay.** Sculpted silhouettes, fingerprints and tool marks in the relief, slightly uneven edges, small seams where two clays meet. Matte with a soft wide highlight; thumb-pressed places shine more. Color runs through the clay, so no painted lines. Eyes are glazed beads, the one sharp highlight. Faces change by swapped mouth shapes. Characters move in held poses at 12 per second, while camera, travel, and controls run at full rate.
 
 **World 1, oil painting.** Strokes of thick paint with ridges that catch the light. Swirling sky in ultramarine and teal, warm windows, one big moon. Bright blue hour, never black. Key: moon from the back left, cool. Fill: soft blue. Accent: lantern gold, which also marks what matters. Paint strokes follow the form and stay fixed to it. A gilded frame rises around the town like a city wall.
 

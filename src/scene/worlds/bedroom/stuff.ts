@@ -1,3 +1,4 @@
+import { DRAFT } from "./drafting.ts";
 /** One material for everything in the bedroom: painted wood, plush, shiny plastic, knitted wool, paper, a quilt, steel, and what glows in the dark. */
 import { DoubleSide, ShaderMaterial, Vector4, type Texture } from "three";
 import type { Solid } from "../../../contract.ts";
@@ -52,6 +53,7 @@ void main() {
   vN = normal; vM = aMeter; vTint = aTint; vKind = aKind; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`;
 const FRAGMENT = /* glsl */ `
 #define SHADE_FRAGMENT
+${DRAFT}
 ${SHADE}
 ${ROOM}
 ${SURFACE}
@@ -60,6 +62,10 @@ void main() {
   shadeSee(vW);
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.) n = -n;
   vec3 col = surfaceAt(vW, n, v, vKind.x, vKind.y, vM, vTint);
+  if(vKind.x<5.5 && vW.y>.35) {
+    vec2 sheet=vec2(vW.x+.51*vW.z,vW.y+.36*vW.z);
+    col=mix(col,blueprint(col,sheet*.33,abs(dot(n,v))),.63);
+  }
   gl_FragColor = vec4(vKind.x > 6.5 ? shadeGrade(col) : shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

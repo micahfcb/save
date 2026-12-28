@@ -276,9 +276,9 @@ Each one keeps the throat that he had as a boss, but smaller and brighter. `hup`
 - After the win he becomes a hero in the picture, at the times of `JOIN` in `src/scene/joining.ts` (a copy in `heroes.ts`, a test compares them): 1.15 s foff and glitter, 1.4 s once round with a cape that flaps, 2.05 s two feet of clay and two notes of the win chord. Each begins in its own frame. The first tap or page ends them, so his fanfare is alone. Nobody joins: nothing is heard. They stand 3 to 5 dB over the win music in their best band (`lab.winning()`).
 - `ui("join:ghost")`: his fanfare in the key of the moment, "here I am", a cheer. 2.3 s, -16, the music steps back. `pick:` a tap and "here I am", `drop:` the sound of "back" (not used now: a tap never throws anybody out).
 
-## The ending in the museum
+## The party of a room in the museum
 
-`audio.ending(t)` in every frame, with the second of the picture (`src/scene/museum/ending-times.ts`), below 0 when no show runs. It has no clock of its own: after a jump nothing is played that was left out. Measured with nine heroes: -21 LUFS, loudest -15.9 at the photo, peak -4.2, 19 voices.
+`audio.ending(t, room)` in every frame, with the second of the picture and the room (from 0 on) whose ten heroes shout (`src/scene/museum/ending-times.ts`), below 0 when no show runs. It has no clock of its own: after a jump nothing is played that was left out. Measured with nine heroes: -21 LUFS, loudest -15.9 at the photo, peak -4.2, 19 voices.
 
 - A picture shines: a glass swell and one step up the scale. Its hero leaps: the cape, and "ha" in his own voice. Pots and strings keep the beat until all are out.
 - They gather: a run and a rush, then nine landings that climb. Three pals: plop and "hup". Everybody squeezes: clay on clay.

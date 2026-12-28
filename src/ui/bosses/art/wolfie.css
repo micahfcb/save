@@ -1,0 +1,6 @@
+.wolfie-theater { position:absolute; inset:0; width:100%; height:100% }
+.wolfie-shadow { transform-origin:50px 58px; animation:wolfie-grow 2s ease-in-out infinite }
+@keyframes wolfie-grow { 0%,100% { transform:scale(.62) } 50%,74% { transform:none } }
+.p-wolfie .wolfie-shot { width:38%; left:48%; top:24%; transform-origin:center bottom; animation:wolfie-loom var(--t) ease-out infinite }
+@keyframes wolfie-loom { 0%,22% { transform:scale(.1); opacity:0 } 50%,68% { transform:scale(1.2); opacity:1 } 90%,100% { opacity:0 } }
+@media (prefers-reduced-motion:reduce) { .wolfie-shadow,.p-wolfie .wolfie-shot { animation:none } }

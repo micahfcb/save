@@ -1,4 +1,4 @@
-/** The floor of the fair: polished tiles that get larger from a golden star in the middle outward, and all of the lamps in them. */
+/** The floor of the fair: parquet with gold and silver fans radiating from a wind rose in the middle outward, and all of the lamps in them. */
 import { BufferAttribute, BufferGeometry, CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, ShaderMaterial, type Texture } from "three";
 import type { WorldSpec } from "../../../contract.ts";
 import { SHADE, look } from "../../kit.ts";
@@ -28,17 +28,38 @@ uniform sampler2D uPlan, uGrain; varying vec3 vW;
 void main() {
   vec3 v = normalize(cameraPosition - vW); vec2 p = vW.xz; vec4 g = texture2D(uGrain, p / 2.7), wide = texture2D(uGrain, p / 15.); float r = max(length(p), .01), a = atan(p.x, -p.y), px = length(fwidth(p));
   vec4 plan = r < 25.8 ? texture2D(uPlan, p / ${(HALF * 2).toFixed(1)} + .5) : vec4(1., 0., 0., 1.);
-  // The tiles: 36 around, each ring larger than the one inside it. sin * sin is a chess board with soft edges as wide as a pixel.
-  float s = sin(a * 18.) * sin(log(r / 3.) * 18.), w = clamp(px * 18. / r, .01, 1.), chess = smoothstep(-w, w, s), tile = 1. - smoothstep(.45, 1., w); chess = mix(.5, chess, tile);
-  vec3 dark = vec3(.036, .013, .054), pale = vec3(.142, .053, .138), albedo = mix(dark, pale, chess) * (.86 + .26 * wide.g) * (.94 + .12 * g.g); float gold = 0.;
-  // The seams are gold wire. In the middle lies a star, and a golden line runs around the arena.
-  vec2 seam = abs(vec2(sin(a * 18.) * r / 18., sin(log(r / 3.) * 18.) * r / 18.)); gold = (1. - smoothstep(.012, .012 + px * 1.2, min(seam.x, seam.y))) * .55 * tile * step(3., r); float rim = abs(r - 3.); gold = max(gold, 1. - smoothstep(.07, .07 + px, rim)); gold = max(gold, 1. - smoothstep(.10, .10 + px, abs(r - 21.3)));
-  if (r < 3.) { albedo = dark * 1.1; for (int i = 0; i < 2; i++) { float b = a + float(i) * .3927, k = abs(fract(b * 1.2732) - .5) * 2., edge = mix(1.0, i == 0 ? 2.75 : 2.1, pow(k, 1.6)), in_ = 1. - smoothstep(edge - px, edge + px, r); vec3 leaf = fract(b * 1.2732) > .5 ? vec3(.46, .27, .09) : vec3(.20, .075, .14); albedo = mix(albedo, leaf, in_); } gold = max(gold, 1. - smoothstep(.34, .34 + px, r)); }
-  albedo = mix(albedo, vec3(.42, .24, .07), gold);
+  // Long, blue-black panes with a pattern of inlaid fans. Keep the space where
+  // the two footprints appear dark. Put the widest brass bands at the perimeter.
+  vec3 dark = vec3(.006,.009,.027), pale = vec3(.019,.034,.083);
+  float sector = a*3.819719, fold = fract(sector) - .5;
+  float blade = abs(fold) * r * .2618, join = abs(fract((r + blade*.82)/3.)-.5)*3.;
+  float line = min(.1309*r-blade,join);
+  float glint = smoothstep(.25,.45,abs(fold));
+  float repeat_ = smoothstep(.13,.66,fract(sector));
+  vec3 albedo = mix(dark,pale,(.34+.52*repeat_+.14*glint)*(.87+.22*wide.r));
+  float gold = .14 * (1.-smoothstep(.024,.024+px,line)) * smoothstep(2.5,5.,r);
+  if (r<3.1) {
+    float petal = abs(fract(a*1.2732395)-.5)*2.;
+    float length_ = 1.14+1.78*petal;
+    albedo = mix(dark,mix(vec3(.12,.079,.065),pale,step(.5,fract(a*1.2732395))),1.-smoothstep(length_-px,length_+px,r));
+    gold = max(gold,.45*(1.-smoothstep(.027,.027+px,abs(length_-r))));
+  }
+  if (r>14.) {
+    float blade_ = abs(fract(a*2.864789)-.5);
+    float y = r-14., x = blade_*r*.349066;
+    float fringe = y-.78*x;
+    float ray = fract(x/(y+.1)*5.2);
+    float mask = smoothstep(.0,.25,fringe)*(1.-smoothstep(5.2,5.55,y+x*.43));
+    albedo = mix(albedo,mix(dark,vec3(.09,.13,.22),step(.5,ray)),mask*.82);
+    gold = max(gold,max(.43*mask*(1.-smoothstep(.01,.08,abs(ray-.5))),.67*(1.-smoothstep(.046,.046+px,abs(fringe)))));
+  }
+  gold = max(gold,.40*(1.-smoothstep(.044,.044+px,abs(r-3.07))));
+  gold = max(gold,1.-smoothstep(.06,.06+px,abs(abs(r-21.)-.25)));
+  albedo = mix(albedo,vec3(.48,.265,.067),gold);
   float outer = smoothstep(${(HALL.r + 1).toFixed(1)}, ${(HALL.r + 2).toFixed(1)}, r); albedo = mix(albedo, vec3(.026, .015, .044) * (.7 + .6 * wide.r), outer);
   // Polished: the lamps, the mirrors and the night lie in it, a little shaken by the hand that polished it.
-  vec3 n = normalize(vec3(sin(p.x * 1.3 + p.y * .7) * .0035, 1., sin(p.y * 1.1 - p.x * .6) * .0035)), back = fairAt(vec3(p.x, 0., p.y), reflect(-v, n), .14 + .08 * g.g); float up = max(v.y, 0.), fresnel = .16 + .74 * pow(1. - up, 3.);
-  vec3 light = shadeLight(vW, vec3(0., 1., 0.)) - uKeyColor * max((uKey.y + .18) / 1.18, 0.) * (1. - plan.r) * .85; light += vec3(1.25, .62, .22) * plan.b * .55; light += vec3(.30, .15, .08) * exp(-r * r * .006);
+  vec3 n = normalize(vec3(sin(p.x * 1.3 + p.y * .7) * .0035, 1., sin(p.y * 1.1 - p.x * .6) * .0035)), back = fairAt(vec3(p.x, 0., p.y), reflect(-v, n), .14 + .08 * g.g); float up = max(v.y, 0.), fresnel = (.07 + .49 * pow(1. - up, 3.)) * (.40+.60*smoothstep(8.,17.,r));
+  vec3 light = shadeLight(vW, vec3(0., 1., 0.)) - uKeyColor * max((uKey.y + .18) / 1.18, 0.) * (1. - plan.r) * .85; light += vec3(1.25, .62, .22) * plan.b * .55; light += vec3(.16, .16, .26) * exp(-r * r * .006);
   vec3 col = albedo * light + mix(back, back * vec3(1.2, .85, .4), gold) * fresnel * (1. - .85 * plan.g) * (1. - .8 * outer) * (.62 + .38 * plan.r);
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>

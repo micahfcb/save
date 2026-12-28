@@ -1,0 +1,10 @@
+.p-drizzle .drizzle-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-drizzle .drizzle-shot {animation:drizzle-move 1.92s ease-in-out infinite}
+ @keyframes drizzle-move {
+ 0%,100%{transform:translate(-19%,12%) scale(.33);opacity:0}
+ 30%,70%{opacity:1}
+ 48%{transform:translate(5%,-12%) scale(1.12)}
+ 81%{transform:translate(10%,1%) scale(.96);opacity:.87}
+ }
+}

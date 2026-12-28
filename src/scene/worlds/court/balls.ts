@@ -17,11 +17,18 @@ export function createBalls(many: number, low: boolean): Balls {
     ${STREET}
     varying vec3 vW, vN, vP; varying vec2 vB; void main() {
       vec3 n = normalize(vN), v = normalize(cameraPosition - vW), p = normalize(vP); float px = length(fwidth(p)) + .004, bend = abs(length(p.xz - vec2(0., 1.28 * sign(p.z))) - .92);
-      float seam = min(min(abs(p.x), abs(p.y)), bend * .8); seam = 1. - smoothstep(.030 - px * .4, .030 + px, seam); vec3 col, dark;
+      float seam = min(min(abs(p.x), abs(p.y)), bend * .8); seam = 1. - smoothstep(.042 - px * .4, .042 + px, seam); vec3 col, dark;
       // The hero's balls are blue and cream, so they look like friends. His own is as orange as every danger.
-      if (vB.x < .5) { col = p.x * p.y > 0. ? vec3(.055, .30, .92) : vec3(.90, .87, .80); dark = vec3(.03, .07, .30); } else if (vB.x < 1.5) { col = vec3(1., .66, .10); dark = vec3(.55, .25, .02); } else { col = vec3(.90, .27, .045); dark = vec3(.10, .035, .05); }
-      vec2 d = vec2(atan(p.x, p.z) * 9., p.y * 10.); float dots = smoothstep(.45, .2, length(fract(d) - .5)) * (1. - smoothstep(.02, .06, px)); vec3 c = mix(col * (.92 + .10 * dots), dark, seam); float shine = vB.x > .5 && vB.x < 1.5 ? 1. : 0.;
-      vec3 o = rubbered(vW, n, v, c) + uKeyColor * pow(1. - max(dot(n, v), 0.), 3.) * .25; o += duskAt(reflect(-v, n), .3) * vec3(1., .7, .2) * shine * .75 + col * vB.y * (.30 + .22 * sin(uTime * 6.)); gl_FragColor = vec4(shadeFinish(o, vW), 1.);
+      if (vB.x < .5) { col = p.x * p.y > 0. ? vec3(.008, .34, 1.) : vec3(.90, .87, .80); dark = vec3(.006,.008,.095); } else if (vB.x < 1.5) { col = vec3(1., .66, .10); dark = vec3(.22,.044,.01); } else { col = vec3(1., .18, .013); dark = vec3(.029,.005,.036); }
+      vec2 d = vec2(atan(p.x, p.z) * 9., p.y * 10.); float dots = smoothstep(.45, .2, length(fract(d) - .5)) * (1. - smoothstep(.02, .06, px)); float hatch = length(fract(vec2(p.x-p.y,p.x+p.y)*5.)-.5);
+      float halftone = (1.-smoothstep(.18,.30,hatch)) * (1.-smoothstep(.04,.13,px)) * smoothstep(.10,.44,p.z);
+      vec3 c = mix(col * (.93 + .12 * dots - .48 * halftone), dark, seam); float shine = vB.x > .5 && vB.x < 1.5 ? 1. : 0.;
+      vec3 o = rubbered(vW, n, v, c) + uKeyColor * pow(1. - max(dot(n, v), 0.), 3.) * .25; o += duskAt(reflect(-v, n), .3) * vec3(1., .7, .2) * shine * .58 + c * vB.y * (.30 + .22 * sin(uTime * 6.));
+      float f = dot(v,n);
+      o *= .74+.26*smoothstep(.26,.38,n.y+.58);
+      o = mix(vec3(1.1,1.1,.95),o,.26+.74*smoothstep(.01,.055,abs(dot(n,normalize(vec3(-.55,.72,.35))) - .95)));
+      o = mix(vec3(.006,.004,.022),o,smoothstep(.26,.36,f));
+      gl_FragColor = vec4(shadeFinish(o, vW), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });

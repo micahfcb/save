@@ -2,10 +2,10 @@
 import { Matrix4, type BufferGeometry } from "three";
 import type { Solid, V3, WorldSpec } from "../../../contract.ts";
 import { Sewing, dye, type P2, type Style } from "../felt/shape.ts";
-import { BRICK, BULB, GRID, LEAF, MURAL, PAINT, PANE, RUBBER, SHEET, SPEAKER, STEEL, STONE, WIRE, WOOD } from "./stuff.ts";
+import { BANNER, BRICK, BULB, GRID, LEAF, MURAL, PAINT, PANE, RUBBER, SHEET, SPEAKER, STEEL, STONE, WIRE, WOOD } from "./stuff.ts";
 
-const TEAL = dye("#1fa79f"), CREAM = dye("#f3e7cf"), WHITE = dye("#f7f2e8"), INK = dye("#221c30"), PLUM = dye("#5b3a86"), YELLOW = dye("#f6bd27"), PINK = dye("#ee6f9f"), SKY = dye("#4f9fe0"), TIRE = dye("#2a2733"), PLANK = dye("#c98a4e"), GREY = dye("#8d8794"), IRON = dye("#4a4458"), CHROME = [0.86, 0.82, 0.84], GREEN = dye("#4d8a4a"), GLOW = [1.5, 0.95, 0.45];
-const BRICKS = [dye("#b4553c"), dye("#8f4a58"), dye("#c47a4a"), dye("#7d5470"), dye("#a8614a")];
+const TEAL = dye("#17c9bf"), CREAM = dye("#f3e7cf"), WHITE = dye("#f7f2e8"), INK = dye("#221c30"), PLUM = dye("#5b3a86"), YELLOW = dye("#f6bd27"), PINK = dye("#fa235c"), SKY = dye("#4f9fe0"), TIRE = dye("#2a2733"), PLANK = dye("#c98a4e"), GREY = dye("#8d8794"), IRON = dye("#4a4458"), CHROME = [0.86, 0.82, 0.84], GREEN = dye("#4d8a4a"), GLOW = [1.5, 0.95, 0.45];
+const BRICKS = [dye("#713445"), dye("#412247"), dye("#874449"), dye("#392853"), dye("#5a3043")];
 export const bouncyOf = (spec: WorldSpec): Solid[] => spec.solids.filter((s) => s.bouncy);
 const of = (is: number, color: readonly number[], extra = 0): Style => ({ is, dye: color, extra });
 /** Heading 0 looks along -z, and the front of a model along +z. */
@@ -26,10 +26,20 @@ const sheet = (on: Sewing, x: number, y: number, z: number, w: number, h: number
 
 function drum(on: Sewing, at: Matrix4, r: number, h: number, extra: number, sides: number): void {
   on.place(at); const q = (a: number, b: number): P2 => [a * r, b * h];
-  on.lathe([q(0.94, 0), q(1, 0.02), q(1, 0.3), q(1.06, 0.325), q(1.06, 0.35), q(1, 0.375), q(1, 0.63), q(1.06, 0.655), q(1.06, 0.68), q(1, 0.705), q(1, 0.96), q(1.05, 0.98), q(1.03, 1), q(0.94, 1), q(0.93, 0.96), q(0, 0.955)], sides, (i) => of(PAINT, i >= 5 && i <= 6 ? CREAM : i > 11 ? CREAM : TEAL, extra));
-  // Somebody has sprayed a smile on it.
-  for (const k of [-1, 1]) on.surface(8, 1, (u, v) => { const a = u * TURN, x = k * 0.28 + Math.sin(a) * 0.08 * v, y = h * 0.6 + Math.cos(a) * 0.13 * v; return { p: [Math.sin(x) * r * 1.02, y, Math.cos(x) * r * 1.02], m: [u, v] }; }, of(PAINT, INK, extra), [0, h * 0.6, 0]);
-  on.surface(10, 1, (u, v) => { const x = (u - 0.5) * 0.9; return { p: [Math.sin(x) * r * 1.075, h * (0.44 + 0.09 * (u * 2 - 1) ** 2) + v * 0.07, Math.cos(x) * r * 1.075], m: [u, v] }; }, of(PAINT, INK, extra), [0, h * 0.5, 0]);
+  const tint = extra % 2 ? PINK : TEAL;
+  on.lathe([q(0,0),q(.92,0),q(1,.03),q(1,.08),q(.95,.10),q(.95,.70),q(1,.71),q(1,.75),q(.95,.77),q(.74,.86),q(.41,.89),q(.35,.90),q(.35,.99),q(0,1)], sides,
+    i => of(PAINT, i===2 || i===11 || i===12 ? tint : i===4 ? INK : i===8 || i===9 ? CHROME : TIRE,extra));
+  // Sloping bars of lacquer, interrupted by a toothy grin. Everything bounces as one.
+  for (let i=0;i<4;i++) on.surface(sides,1,(u,v)=>{
+    const a = u*TURN, y = .185 + .12*i + .07 * Math.sin(a*2) + .069*v;
+    return { p: [Math.sin(a)*r*.97, h*y, Math.cos(a)*r*.97], m:[u,v] };
+  },of(PAINT,i===1 ? YELLOW : tint,extra),[0,h/2,0]);
+  for (const k of [-1,1]) {
+    egg(on,[0,h*.944,k*r*.35],[r*.12,.089,.036],of(PAINT,INK,extra),8,5);
+    egg(on,[0,h*.41,k*r*.94],[r*.54,h*.19,r*.084],of(PAINT,YELLOW,extra),12,8);
+    for (const side of [-1,1]) egg(on,[side*r*.14,h*.465,k*r*1.016],[r*.055,.091,r*.03],of(PAINT,INK,extra),7,5);
+    on.tube([[-.295*r,h*.386,k*r*1.016],[0,h*.336,k*r*1.03],[.295*r,h*.386,k*r*1.016]],.045,5,of(PAINT,INK,extra));
+  }
 }
 function tires(on: Sewing, at: Matrix4, r: number, h: number, extra: number, fine: number): void {
   on.place(at); const n = 3, high = h / n; for (let i = 0; i < n; i++) { const y = high * (i + 0.5), x = 0.09 * Math.sin(i * 2.6); torus(on, [x, y, 0], r * 0.7, r * 0.3, of(RUBBER, i === 1 ? TEAL : TIRE, extra), Math.round(26 * fine), Math.round(10 * fine), (high * 0.5) / (r * 0.3)); torus(on, [x, y, 0], r * 0.99, 0.045, of(PAINT, i === 1 ? CREAM : TEAL, extra), Math.round(26 * fine), 5, 2); }
@@ -92,8 +102,15 @@ export function buildStreet(fine: number): BufferGeometry {
   rough = fine < 0.6 ? 0.76 : 1; const on = new Sewing(), roll = roller(4711), one = new Matrix4(), R = 24.2; for (const h of HOUSES) house(on, h, roll, fine);
   // The fence, its posts and rails, and a low wall below it. Angle 0 is in front (+z).
   on.place(one, false); const ring = (y0: number, y1: number, from: number, to: number, r: number, st: Style, n: number) => on.surface(n, 1, (u, v) => { const a = from + (to - from) * u; return { p: [Math.sin(a) * r, y0 + (y1 - y0) * v, Math.cos(a) * r], m: [a * r, y0 + (y1 - y0) * v] }; }, st, [0, 0, 0]);
-  ring(0.7, 6.4, OPEN, TURN - OPEN, R, of(WIRE, CHROME), 64); for (const y of [0.75, 3.5, 6.4]) on.tube(Array.from({ length: 49 }, (_, i): V3 => { const a = OPEN + (TURN - OPEN * 2) * (i / 48); return [Math.sin(a) * R, y, Math.cos(a) * R]; }), 0.07, corners(6, 4), of(STEEL, GREY)); for (let i = 0; i <= 24; i++) { const a = OPEN + (TURN - OPEN * 2) * (i / 24), x = Math.sin(a) * R, z = Math.cos(a) * R; on.tube([[x, 0, z], [x, 6.6, z]], 0.12, corners(8, 6), of(STEEL, GREY)); egg(on, [x, 6.7, z], [0.17, 0.17, 0.17], of(PAINT, YELLOW), 7, 5); }
-  on.lathe([[R - 0.4, 0], [R - 0.36, 0.62], [R - 0.28, 0.72], [R + 0.3, 0.72], [R + 0.4, 0]], 72, of(STONE, dye("#b9aebb")));
+  ring(0.7, 6.4, OPEN, TURN - OPEN, R, of(WIRE, GREY), 64); for (const y of [0.75, 3.5, 6.4]) on.tube(Array.from({ length: 49 }, (_, i): V3 => { const a = OPEN + (TURN - OPEN * 2) * (i / 48); return [Math.sin(a) * R, y, Math.cos(a) * R]; }), 0.07, corners(6, 4), of(STEEL, GREY)); for (let i = 0; i <= 24; i++) { const a = OPEN + (TURN - OPEN * 2) * (i / 24), x = Math.sin(a) * R, z = Math.cos(a) * R; on.tube([[x, 0, z], [x, 6.6, z]], 0.12, corners(8, 6), of(STEEL, GREY)); egg(on, [x, 6.7, z], [0.17, 0.17, 0.17], of(PAINT, YELLOW), 7, 5); }
+  // Four curved fence pieces, made with the same lettering on both sides of the street.
+  for (const [angle, which] of [[.691,0],[-.691,1],[1.66,2],[-1.66,2]]) {
+    on.surface(16,1,(u,v) => {
+      const a = Math.PI + angle - (u-.5)*.85;
+      return { p: [Math.sin(a)*(R-.29), .76 + v*5.47, Math.cos(a)*(R-.29)], m:[u,v] };
+    },of(BANNER,WHITE,which));
+  }
+  on.lathe([[R - 0.4, 0], [R - 0.36, 0.62], [R - 0.28, 0.72], [R + 0.3, 0.72], [R + 0.4, 0]], 72, of(STONE, dye("#332547")));
   // Painted stripes on the low wall in front.
   for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.19; on.surface(4, 1, (u, v) => { const b = a + (u - 0.5) * 0.1; return { p: [Math.sin(b) * (R - 0.4), 0.05 + v * 0.58, Math.cos(b) * (R - 0.4)], m: [u, v] }; }, of(PAINT, [PINK, YELLOW, TEAL][i % 3]), [0, 0, 0]); }
   // Lamps on two high posts, and a string of bulbs from one to the other over the back.

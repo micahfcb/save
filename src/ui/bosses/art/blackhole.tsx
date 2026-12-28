@@ -7,6 +7,7 @@ import "./blackhole.css";
 const BEADS = <span className="beads"><Pic name="beads-off" /><Pic name="beads-on" className="part on" /></span>;
 export const art: BossArt = {
   signs: {
+    unwind: <><Pic name="bed" className="dish" /><Pic name="star-on" className="trail-star" /><Pic name="lamine" className="flier" /></>,
     planet: <>{BEADS}<Pic name="bed-gold" className="dish" /><Pic name="blackhole-1" className="him" /><Pic name="planet-ring" className="planet" /><Pic name="ball" className="ball" /></>,
     moon: <>{BEADS}<Pic name="bed-gold" className="dish" /><Pic name="planet-ring" className="planet" /><Pic name="planet-moon" className="half" /><Pic name="planet-moon" className="half low" /><Pic name="ball" className="ball" /></>,
     behind: <>{BEADS}<Pic name="bed" className="dish" /><Pic name="blackhole-1" className="him" /><Pic name="planet-ring" className="planet" /><Pic name="lamine" className="me" /></>,

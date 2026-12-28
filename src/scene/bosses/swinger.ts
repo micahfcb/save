@@ -12,7 +12,7 @@ import type { BossView } from "../views.ts";
 import { spot } from "../worlds/racetrack/forge.ts";
 import { yardStuff } from "../worlds/playground/yard.ts";
 import { ARM, BODY, BOW, BROW, CROWN, EYES, FOOT, FORE, GRIN, HAND, HEAD, HIP, LEG, LID, LIPS, MOUTH, NECK, PARTS, PUPIL, REACH, RUMP, SHIN, SHOULDER, TAIL, TOP, WRAP, buildSwinger } from "./swinger/body.ts";
-import { seat, yawOf } from "./swinger/seat.ts";
+import { inverted, seat, yawOf } from "./swinger/seat.ts";
 import { Bits } from "./word/bits.ts";
 
 const HELD = 1 / 12, STEP = 1 / 60, SMALL = 0.42, TALL = 2.6, clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), soft = (x: number) => { const k = clamp(x); return k * k * (3 - 2 * k); }, sin = Math.sin, mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -30,10 +30,21 @@ export const view: BossView = {
     const flies = b.act === "over"; if (flies) return { turn: 0, back: upright ? 12 : 7, climb: 0, at: [hx, BAR.z], lean: 0.7, most: 7 };
     // Upright the picture is narrow: whoever hangs there tied up comes into its middle.
     if (upright && b.act === "knot") return { turn: 0, back: 11, climb: 0.1, at: [b.pos[0], b.pos[2]], lean: 0.6, most: 9 };
-    if (upright && b.stage === 3) return { turn: 0, back: 13, climb: 0.1, at: [b.act === "hang" ? b.pos[0] * 0.75 : 0, mix(BAR.z, hero.z, 0.4)], lean: 0.55, most: 8 };
-    // Two swings are 24 m wide together.
-    if (b.stage === 3 && !upright) return { turn: 0, back: 7.5, climb: 0.04, at: [b.pos[0] * 0.35, mix(BAR.z, hero.z, 0.4)], lean: 0.72, most: 10 };
-    return { turn: 0, back: upright ? 8.5 : 3.4, climb: upright ? 0.1 : 0.02, at: end, lean: upright ? 0.5 : 0.55, most: upright ? 4.5 : 5.5 };
+    if (b.stage === 3) {
+      // When the rider changes ropes, the far end can lie beyond the hand button.
+      // Frame the span between him and the child before the next push.
+      const span = soft((Math.abs(hero.x-b.pos[0]) - 5) / 14);
+      const x = mix(b.pos[0] * (upright ? .75 : .35), b.pos[0], span);
+      return { turn: 0, back: upright ? 13 + 43*span : 10.6 + 5*span, high: 2.6,
+        climb: upright ? .1 : .05, at: [x, mix(BAR.z, hero.z, .4)],
+        lean: upright ? .55 : .72 - .15*span, most: 16 };
+    }
+    // Swinging to the far end: ease the camera across the rail. This keeps the lesson
+    // to the left of him and leaves the player's mat in view.
+    const cross = !upright && on && b.stage===1 ? soft((Math.abs(near.pos[0]-b.pos[0])-5)/6) : 0;
+    end[0] = mix(end[0],b.pos[0]*.47,cross);
+    return { turn: 0, back: upright ? 12.8 : 8.25+cross*3.1, high: upright ? 1.96 : 2.94,
+      climb: upright ? 0.12 : 0.06, at: end, lean: upright ? 0.72 : 0.69, most: upright ? 6.5 : 9.8 };
   },
 };
 /** gx, gy: where he looks. lid: 0 open, 1 shut. slant: brows, plus is grim. up: brows up. jaw: how far the mouth is open. pupil: size. nod, tilt: head. lean: the body, plus is back. rise: he stands up. legs: plus is forward. kick: how much they paddle. */
@@ -103,12 +114,17 @@ export function createSwinger(): ScenePart {
       if (holder) held(rows, holder, state, lifted, liftedYaw, TALL * size, 1.8 * size, size, time);
       else if (b.act === "flying") { spun += 11 * dt; place(rows, at[0], at[1] + 0.5 * size, at[2], spun, -0.5, 0.4, size, size, size); }
       else if (caught) { const n = jail, nx = Math.sin(n.turn), nz = -Math.cos(n.turn), out = n.d / 2 - JAIL.in; place(rows, n.pos[0] + nx * out + nz * JAIL.side, JAIL.up, n.pos[2] + nz * out - nx * JAIL.side, Math.PI - n.turn + 0.16, 0, 0, size, size * sq, size); }
-      else if (ROPED.has(b.act)) { spun = 0; seat(whole, b.x.hook, at, yawOf(b)); whole.multiply(more.makeScale(size * fat, size * sq, size * fat)); }
+      else if (ROPED.has(b.act)) { spun = 0; seat(whole, b.x.hook, at, yawOf(b));
+        if (b.act === "over") {
+          const roll = inverted(b);
+          whole.multiply(more.makeTranslation(0,.57*roll,0)).multiply(more.makeRotationZ(Math.PI*roll));
+        }
+        whole.multiply(more.makeScale(size * fat, size * sq, size * fat)); }
       else {
         spun = 0; let yaw = yawOf(b), pitch = 0, roll = 0, up = 0; const face = 0.35 * sin(yaw);
         // Head down in his rope, and he turns slowly. A kick spins him, and at the end he is the right way up again.
-        if (b.act === "knot") { roll = Math.PI + 0.10 * sin(time * 2.4); yaw = face + 0.35 * sin(time * 1.1); up = -0.25; }
-        else if (b.act === "hit") { yaw = face + Math.PI * 8 * soft(k * 1.05); roll = Math.PI * (1 - soft((k - 0.45) / 0.4)); up = b.stage === 3 ? 0.35 * soft((k - 0.8) / 0.2) : 0; }
+        if (b.act === "knot") { roll = Math.PI + 0.10 * sin(time * 2.4); yaw = face + 0.35 * sin(time * 1.1); up = .57; }
+        else if (b.act === "hit") { yaw = face + Math.PI * 8 * soft(k * 1.05); roll = Math.PI * inverted(b); up = .57 * inverted(b) + (b.stage === 3 ? .35 * soft((k - .8) / .2) : 0); }
         else if (b.act === "free") yaw = face + 0.3 * sin(time * 20) * (1 - k);
         else if (b.act === "leap") { pitch = 1.45 * soft(k * 1.5); up = 0.4 * soft(k); } else if (b.act === "flop") { const u = soft((k - 0.72) / 0.28); pitch = 1.5 * (1 - u); up = 0.42; } else if (b.act === "climb") { roll = 0.25 * sin(time * 9) * (1 - k); up = 0.35 * (1 - k); } else if (b.act === "hop") pitch = Math.PI * 2 * soft(k); else if (b.act === "dizzy") { yaw = face; up = 0.06; }
         place(rows, at[0], at[1] + up, at[2], yaw, pitch, roll, size * fat, size * sq, size * fat);
@@ -117,7 +133,7 @@ export function createSwinger(): ScenePart {
 
       if (tick === beat && !fresh) return; beat = tick; const goal = want(b, time, tick), soon = first || (fresh && SNAP.has(b.act)) ? 1 : 0.5; for (const n of Object.keys(now) as (keyof Pose)[]) now[n] = HARD.has(n) ? goal[n] : now[n] + (goal[n] - now[n]) * soon; const p = now, jolt = p.shake * 0.035 * (tick % 2 ? 1 : -1);
       chest.copy(spot(jolt, p.rise * 0.42, 0, 0, 1, -p.lean, 0)); part[BODY].copy(chest); skull.copy(spot(NECK[0], NECK[1], NECK[2], 0, 1, p.nod, p.tilt)).premultiply(chest); part[HEAD].copy(skull); const inHead = (m: Matrix4) => m.premultiply(skull);
-      inHead(part[GRIN].copy(spot(LIPS[0], LIPS[1] - 0.06, LIPS[2] - 0.03))); const open = clamp(p.jaw, 0.02, 1); inHead(part[MOUTH].copy(spot(LIPS[0], LIPS[1] - 0.01, LIPS[2] + 0.075 - 0.02 * open, 0, [0.85 + 0.2 * open, 0.10 + 0.62 * open, 1], 0.22)));
+      inHead(part[GRIN].copy(spot(LIPS[0], LIPS[1] - 0.06, LIPS[2] - 0.03))); const open = clamp(p.jaw, 0.02, 1); inHead(part[MOUTH].copy(spot(LIPS[0], LIPS[1] - 0.01, LIPS[2] + .143 + .02 * open, 0, [0.85 + 0.2 * open, 0.11 + .48 * open, 1], -.12)));
       for (const i of [0, 1]) {
         const [ex, ey, ez] = EYES[i], s = i ? -1 : 1, c = time * 7 + i * 2, gx = p.swirl ? 0.55 * Math.cos(c) : p.gx * 0.5, gy = p.swirl ? 0.55 * sin(c) : p.gy * 0.42, w = 0.55 + 0.45 * p.pupil; inHead(part[PUPIL + i].copy(spot(ex, ey, ez - 0.06, gx - s * 0.08, 1, -gy)).multiply(more.makeScale(w, w, 1)));
         inHead(part[LID + i].copy(spot(0, 0, 0, 0, 1, -0.95 + 2.2 * p.lid)).premultiply(more.makeRotationZ(-s * p.slant * 0.6)).premultiply(more.makeTranslation(ex, ey, ez - 0.05))); inHead(part[BROW + i].copy(spot(ex, ey + 0.36 + 0.15 * p.up - 0.10 * p.lid, ez + 0.14, 0, 1, 0, s * p.slant * 0.7)));

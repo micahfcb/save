@@ -1,6 +1,6 @@
 /**
  * Copycat. A fat cat of polished glass who does all that the hero does, as if there were a mirror between them. There is one: a pane of glass on the floor, `mid` and `turn`.
- * Nothing goes through the pane. But on his side lies a cream pie. Walk so that HE steps into it: he slips, the pane goes down, kick him.
+ * Nothing goes through the pane. But on his side lies a cream pie. Walk so that HE steps into it: the pane goes down and he slips out of one accessory.
  *
  * SIZE. About 2.7 m high with his ears, `pos` is the middle on the ground. Size 1, and 0.5 while he is carried.
  *
@@ -10,9 +10,9 @@
  *   strut 1.3     he walks to his place while the pane comes up at a new place, and a new pie
  *   copy          he is the mirror image of the hero. `x.other` 1: the wrong way round, he goes left when the hero goes right
  *   shine         he stops, holds up a hand mirror, and a beam of light looks for the hero (warning). Then flash 0.4, and he copies again
- *   cream 5       he has stepped into the pie and sees nothing. KICK HIM. The pane is down
- *   clean 0.9     nobody has: he licks himself clean, and it begins again
- *   ouch 1.4      kicked: he spins like a top, and one of his four fine things flies off: hat, monocle, bow tie, and the moustache, which was only stuck on. `x.left` counts without it already
+ *   cream 0.95    the slip wins the round. A ball during the splat can start the spin early
+ *   clean 0.8     in the demonstration only, he licks himself clean
+ *   ouch 1.4      he spins like a top, and one of his four fine things flies off: hat, monocle, bow tie, and the moustache, which was only stuck on. `x.left` counts without it already
  *   dizzy         none is left: he can be lifted. Then carried, flying, jailed. Whoever leaves him there too long: he finds his hat again
  *
  * STAGES. 1: the pie lies still. 2: it rolls to and fro on wheels. 3: he does everything the wrong way round. 4: both.
@@ -54,7 +54,7 @@ const R = 1;
 const SMALL = 0.5;
 /** Hat, monocle, bow tie, moustache. */
 export const THINGS = 4;
-const TIME = { enter: 1.2, strut: 1.3, flash: 0.4, cream: 5, clean: 0.9, ouch: 1.4, rise: 0.5, splat: 0.6 };
+const TIME = { enter: 1.2, strut: 1.3, flash: 0.4, cream: 0.95, ouch: 1.4, rise: 0.5, splat: 0.6 };
 /** The show: she waves, walks, and he slips. Then he licks himself clean. */
 const SHOW = { wave: 0.6, walk: 1.25, slip: 1.3, clean: 0.8, from: -2.4, to: 2.9, deep: 3.6, mid: -1.6 };
 /** The pane is so wide to each side, and so thick. He keeps away from it, and never goes farther behind it. */
@@ -197,6 +197,7 @@ const mirrored = (b: Boss, h: number) => (b.x.other ? h + Math.PI : 2 * b.x.turn
 function begin(w: World, b: Boss): void {
   lay(w, b);
   bake(w, b);
+  b.x.match = 0;
   b.x.fresh = 1;
   go(b, "strut", TIME.strut);
 }
@@ -210,7 +211,7 @@ function splat(w: World, b: Boss): void {
   b.heading = face(b);
   go(p, "splat", TIME.splat);
   b.x.clue = b.x.teach = 0;
-  go(b, "cream", b.x.demo ? SHOW.slip : TIME.cream + w.tune.dizzyMore);
+  go(b, "cream", b.x.demo ? SHOW.slip : TIME.cream);
   tell(w, "splat");
   tell(w, "sink", [b.x.midx, 0, b.x.midz]);
 }
@@ -284,7 +285,11 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
     lookAt(b, x, z);
     b.heading = turnTo(b.heading, mirrored(b, h), 16 * STEP);
     const p = pie(b);
-    if (p.act === "sit" && flatDist(p.pos, b.pos) < PIE.touch) {
+    // In the reversed mirror the hero and the cat must line up together.
+    // The cat can otherwise cut across a rolling pie while catching up.
+    const near = hyp(x - b.x.gox, z - b.x.goz) < PIE.touch + 0.45;
+    b.x.match = b.x.other && near ? Math.min(1, b.x.match + STEP / 0.48) : 0;
+    if (p.act === "sit" && (!b.x.other || b.x.match >= 1) && flatDist(p.pos, b.pos) < PIE.touch) {
       splat(w, b);
       return;
     }
@@ -319,7 +324,8 @@ const ACTS: Record<string, (w: World, b: Boss) => void> = {
   },
   cream(w, b) {
     if (b.t < b.dur) return;
-    go(b, "clean", b.x.demo ? SHOW.clean : TIME.clean);
+    if (!b.x.demo) return hurt(w, b);
+    go(b, "clean", SHOW.clean);
     tell(w, "clean");
   },
   clean(w, b) {
@@ -415,7 +421,7 @@ export const copycat: BossRules = {
       parts: [{ id: "pie", pos: [p[0], 0, p[2]], heading: 0, act: "none", t: 0, dur: 0 }],
       x: {
         left: THINGS + 1 - stage, turn: w.camera, midx: 0, midz: 0, pane: 0, other: 0, side: 0, deep: 5, roll: 0, rolls: 1, clue: 0, gox: 0, goz: 0, tx: a.pos[0], tz: a.pos[2], m0: 0, beam: BEAM.first, since: 0,
-        demo: 0, way: 1, fresh: 0, vx: 0, vz: 0, clink: 9, clinkx: 0, clinkz: 0, seen: 0, ...aidX(),
+        demo: 0, match: 0, way: 1, fresh: 0, vx: 0, vz: 0, clink: 9, clinkx: 0, clinkz: 0, seen: 0, ...aidX(),
       },
     };
   },
@@ -555,7 +561,6 @@ export const copycat: BossRules = {
     const b = boss(w);
     if (b.act === "dizzy") return { hint: "grab", at: b.pos };
     if (b.x.demo) return null;
-    if (open(b)) return { hint: "creamed", at: b.pos, first: true };
     if (b.act !== "copy") return null;
     if (b.x.clue) return { hint: "stand", at: [b.x.gox, 0, b.x.goz], first: !friendCaught(w) };
     return { hint: (b.x.other ? "other" : "lead") + (b.x.way < 0 ? "left" : ""), at: pie(b).pos };

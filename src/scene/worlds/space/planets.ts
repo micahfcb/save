@@ -15,8 +15,8 @@ function shape(round: number): BufferGeometry {
   const p: number[] = [], k: number[] = [], index: number[] = [], net = (slot: number, part: number, nu: number, nv: number, at: (u: number, v: number) => V3) => { const first = p.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { p.push(...at(i / nu, j / nv)); k.push(slot, part); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = first + j * (nu + 1) + i; index.push(q, q + 1, q + nu + 2, q, q + nu + 2, q + nu + 1); } };
   const n = (x: number) => Math.round(x * round), dir = (u: number, b: number): V3 => { const a = u * Math.PI * 2; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; };
   for (let s = 0; s < MANY; s++) {
-    net(s, BALL, n(26), n(15), (u, v) => dir(u, (v - 0.5) * Math.PI)); net(s, RING, n(36), 1, (u, v) => { const a = u * Math.PI * 2, q = 1.32 + 0.6 * v; return [Math.sin(a) * q, 0, Math.cos(a) * q]; });
-    net(s, UPPER, n(20), n(6), (u, v) => dir(u, v * Math.PI / 2)); net(s, LOWER, n(20), n(6), (u, v) => dir(u, -v * Math.PI / 2));
+    net(s, BALL, n(32), n(20), (u, v) => dir(u, (v - 0.5) * Math.PI)); net(s, RING, n(36), 1, (u, v) => { const a = u * Math.PI * 2, q = 1.32 + 0.6 * v; return [Math.sin(a) * q, 0, Math.cos(a) * q]; });
+    net(s, UPPER, n(24), n(8), (u, v) => dir(u, v * Math.PI / 2)); net(s, LOWER, n(24), n(8), (u, v) => dir(u, -v * Math.PI / 2));
     // Flames: cones all around.
     for (let i = 0; i < 16; i++) { const y = 0.94 - (i + 0.5) / 16 * 1.88, a = i * 2.4, c = Math.sqrt(1 - y * y), d: V3 = [Math.sin(a) * c, y, Math.cos(a) * c], x: V3 = [Math.cos(a), 0, -Math.sin(a)], z: V3 = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]], long = i % 2 ? 1.72 : 1.5; net(s, FLAME, 5, 1, (u, v) => { const b = u * Math.PI * 2, w = 0.30 * (1 - v), h = 0.9 + (long - 0.9) * v; return [0, 1, 2].map((q) => d[q] * h + (x[q] * Math.cos(b) + z[q] * Math.sin(b)) * w) as unknown as V3; }); }
   }
@@ -27,6 +27,7 @@ attribute vec2 aPart; uniform vec4 uPlace[${MANY}], uMore[${MANY}], uAxis[${MANY
 void main() {
   int i = int(aPart.x + .5); float part = aPart.y; vec4 at = uPlace[i], more = uMore[i]; vec3 p = position, n = normalize(position); bool sun = more.x > .5; float show = 1.; vP = n;
   // more: 1 a sun, how far the shell has burst (0 shut, 1 gone, below 0 there is none), its turn, its look.
+  if (part > .5 && part < 1.5) vP = p;
   if (part < .5) p *= sun ? 1.02 + .04 * sin(uTime2 * 7. + p.y * 6.) : 1.;
   else if (part < 1.5) { show = !sun && abs(more.w - 1.) < .5 ? 1. : 0.; n = vec3(0., 1., 0.); }
   else if (part < 2.5) { show = sun ? 1. : 0.; float l = length(p); if (l > 1.2) p *= 1. + .10 * sin(uTime2 * 9. + float(i) + p.x * 8. + p.y * 5.); }
@@ -46,24 +47,30 @@ void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW), col; if (dot(n, v) < 0.) n = -n; float edge = 1. - max(dot(n, v), 0.);
   if (vKind.y > .5 && vKind.x < 2.5) {
     // A hot sun: no light falls on it, it is light. Its skin boils.
-    float b = n3(vP * 3.2 + vec3(0., uTime * .9, 0.)) * .6 + n3(vP * 7. - vec3(uTime * 1.4, 0., 0.)) * .4; col = mix(vec3(2.6, .55, .04), vec3(3.4, 2.1, .42), smoothstep(.30, .72, b)); if (vKind.x > 1.5) col = mix(vec3(3., 1.3, .16), vec3(2.2, .26, .02), smoothstep(.95, 1.5, length(vP) * 1.2 + edge * .5)); else col += vec3(.9, .35, .05) * edge;
+    float b = n3(vP * 3.2 + vec3(0., uTime * .9, 0.)) * .6 + n3(vP * 7. - vec3(uTime * 1.4, 0., 0.)) * .4; col = mix(vec3(2.6, .55, .04), vec3(3.4, 2.1, .42), smoothstep(.30, .72, b)); if (vKind.x > 1.5) col = mix(vec3(3., 1.3, .16), vec3(2.2, .26, .02), smoothstep(.95, 1.5, length(vP) * 1.2 + edge * .5)); else col += vec3(.9, .35, .05) * edge + lensLight(n,v,lensXY(n,v),edge)*.55;
   } else {
-    float pattern = vKind.x > 2.5 ? 6. : vKind.z; vec3 paint = vKind.x > .5 && vKind.x < 1.5 ? mix(vec3(.98, .74, .36), vec3(.80, .46, .62), step(.5, fract(length(vW - vW) + length(vP.xz) * 1.))) : planetAt(vP, pattern); bool shell = vKind.x > 2.5;
-    // Glazed like a glass bead, so that it stands out from the velvet.
-    col = paint * (shadeLight(vW, n) * 1.12 + .10) + hallAt(reflect(-v, n)) * (shell ? .04 : .06 + .5 * pow(edge, 4.)) + uKeyColor * pow(max(dot(n, normalize(uKey + v)), 0.), shell ? 12. : 70.) * (shell ? .12 : 1.3) + uRimColor * pow(edge, 3.) * .5;
+    bool shell = vKind.x > 2.5;
+    if (vKind.x > .5 && vKind.x < 1.5) {
+      // Preserve radius before rotating the ring. Its two lips and dark
+      // division must stay visible while the player kicks it.
+      float d = length(vP.xz);
+      col = mix(vec3(1.68,.82,.16),vec3(.60,.21,.54),smoothstep(1.43,1.75,d));
+      col *= 1.-.76*(1.-smoothstep(.025,.072,abs(d-1.62)));
+      col += vec3(.51,1.14,1.35)*smoothstep(1.80,1.87,d);
+    } else col = paperweight(normalize(vP),n,v,shell ? 6. : vKind.z);
     col += (shell ? vec3(.5, .55, .7) : vec3(1., .82, .40)) * vKind.w * (.25 + .9 * edge * edge);
   }
   gl_FragColor = vec4(shadeFinish(col, vW), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export function createPlanets(spec: WorldSpec, round: number): { mesh: Mesh; frame(dt: number, s: GameState, events: readonly GameEvent[], alpha: number): void; dispose(): void } {
+export function createPlanets(spec: WorldSpec, round: number): { mesh: Mesh; centers: Vector4[]; kinds: Vector4[]; frame(dt: number, s: GameState, events: readonly GameEvent[], alpha: number): void; dispose(): void } {
   const list = () => Array.from({ length: MANY }, () => new Vector4()), place = list(), more = list(), axis = list(), g = shape(round);
   const m = new ShaderMaterial({ name: "little planets", side: DoubleSide, vertexShader: `uniform float uTime2;\n${VERTEX}`, fragmentShader: FRAGMENT, uniforms: { ...look, uTime2: look.uTime, uPlace: { value: place }, uMore: { value: more }, uAxis: { value: axis } } }), mesh = new Mesh(g, m); mesh.name = "little planets"; mesh.frustumCulled = false;
   const turn = new Float32Array(MANY), burst = new Float32Array(MANY).fill(-1), was: V3[] = Array.from({ length: MANY }, () => [0, 0, 0]), at: V3 = [0, 0, 0];
   for (const a of axis) a.set(0, 1, 0, 0);
   return {
-    mesh,
+    mesh, centers: place, kinds: more,
     frame(dt, s, _events, alpha) {
       const parts = s.boss?.id === "blackhole" ? s.boss.parts as Planet[] : undefined;
       for (let i = 0; i < MANY; i++) {

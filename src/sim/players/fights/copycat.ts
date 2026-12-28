@@ -2,20 +2,13 @@ import type { Fight } from "../fights.ts";
 
 /** He watches what the cat does, and walks so that it steps into the pie. Until he has understood he kicks at the glass, or walks to the pie himself. */
 export const copycat: Fight = (k) => {
-  const { s, a, style, dist, goTo, noticed, shootAt, memo, last } = k;
+  const { s, style, dist, goTo, noticed, shootAt, memo, last } = k;
   const b = s.boss!;
   if (b.act === "dizzy") {
     if (noticed("bossDizzy", true, style.react * 0.5)) goTo(b.pos, 0.5);
     return;
   }
   noticed("bossDizzy", false);
-  if (b.act === "cream") {
-    if (!noticed("cream", true, style.react)) return;
-    if (a.kind === "sprinkle" && s.bombBack < 1) k.swap("ball", 0.3);
-    else shootAt(b.pos, s.target === -1, "boss");
-    return;
-  }
-  noticed("cream", false);
   if (b.act !== "copy") {
     memo.saw = false;
     return;

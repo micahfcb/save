@@ -1,0 +1,1 @@
+import{n}from"./reactive-DSODc9ZT.js";import{t}from"./config-Dvnx3swt.js";var{world:e,boss:r}=n(t);export{r as boss,e as world};

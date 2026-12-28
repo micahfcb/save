@@ -1,0 +1,10 @@
+.p-windy .windy-shot {position:absolute;width:42%;left:44%;top:37%;transform-origin:50% 61%}
+@media(prefers-reduced-motion:no-preference) {
+ .p-windy .windy-shot {animation:windy-move 1.92s ease-in-out infinite}
+ @keyframes windy-move {
+ 0%,100%{transform:scale(.66) rotate(-45deg);opacity:0}
+ 16%,80%{opacity:1}
+ 48%{transform:scale(1.09) rotate(95deg)}
+ 95%{transform:scale(.85) rotate(260deg)}
+ }
+}

@@ -3,9 +3,10 @@ import { DoubleSide, Matrix4, ShaderMaterial, Vector4, type BufferGeometry, type
 import type { V3 } from "../../../contract.ts";
 import { SHADE, look } from "../../kit.ts";
 import { Sewing, dye, type P2, type Style } from "../../worlds/felt/shape.ts";
+import { WOOL } from "../../worlds/snowbowl/wool.ts";
 
 /** What a surface is made of. */
-export const CHEESE = 0, SHELL = 1, EYE = 2, PAD = 3, CLOTH = 4, SOCK = 5, SHOE = 6, GLOVE = 7, HAIR = 8, METAL = 9, CAPE = 10, GUM = 11, STAR = 12;
+export const CHEESE = 0, SHELL = 1, EYE = 2, PAD = 3, CLOTH = 4, SOCK = 5, SHOE = 6, GLOVE = 7, HAIR = 8, METAL = 9, CAPE = 10, GUM = 11, STAR = 12, POM = 13;
 /** Parts that move by themselves. The place of a point is told from the joint. Legs and arms are 1 long, along -y. */
 export const BONE = { body: 0, legL: 1, legR: 2, footL: 3, footR: 4, armL: 5, armR: 6, handL: 7, handR: 8, eyeL: 9, eyeR: 10, browL: 11, browR: 12, helmet: 13, padL: 14, padR: 15, shorts: 16, gum: 17, cape: 18 } as const;
 export const BONES = 19;
@@ -39,12 +40,16 @@ function figure(on: Sewing, fine: boolean, team: readonly number[]): void {
 function helmet(on: Sewing, fine: boolean, main: readonly number[], bar: readonly number[], cage: boolean): void {
   const m = fine ? 28 : 16, low = (s: number) => -0.10 + 0.20 * clamp(s * 1.3) ** 1.5, wide = (s: number) => Math.cos(Math.asin(low(s) / 0.60)) ** 0.9;
   on.place(id(), false).surface(m, fine ? 11 : 6, (u, v) => { const a = u * 6.28319, s = Math.sin(a), b = Math.asin(low(s) / 0.60) * (1 - v) + (Math.PI / 2) * v, c = Math.max(0, Math.cos(b)) ** 0.9; return { p: [Math.cos(a) * c * 0.62, Math.sin(b) * 0.60, Math.sin(a) * c * 0.62], m: [u, v] }; }, of(SHELL, BONE.helmet, main));
-  on.tube(Array.from({ length: m }, (_, i): V3 => { const a = i / m * 6.28319, s = Math.sin(a); return [Math.cos(a) * wide(s) * 0.625, low(s), s * wide(s) * 0.625]; }), 0.04, fine ? 6 : 4, of(METAL, BONE.helmet, bar), true); if (!cage) return;
+  on.tube(Array.from({ length: m }, (_, i): V3 => { const a = i / m * 6.28319, s = Math.sin(a); return [Math.cos(a) * wide(s) * 0.625, low(s), s * wide(s) * 0.625]; }), 0.04, fine ? 6 : 4, of(METAL, BONE.helmet, bar), true);
+  on.place(shift(0, 0.63, -0.02), false);
+  ball(on, fine ? 13 : 8, of(POM, BONE.helmet, cage ? CREAM : GOLD), 0.155, 0.14, 0.155, 0.78);
+  on.place(id(), false);
+  if (!cage) return;
   for (const [y, z] of [[-0.10, 0.92], [0.10, 0.84]]) on.tube(smoothLine([[-0.60, 0.04, 0.10], [-0.52, y, 0.60], [-0.22, y, z], [0.22, y, z], [0.52, y, 0.60], [0.60, 0.04, 0.10]], fine ? 4 : 2), 0.042, fine ? 7 : 5, of(METAL, BONE.helmet, bar));
 }
 /** One shoulder, far too large: a cap over a second cap. */
 function shoulder(on: Sewing, fine: boolean, f: number, main: readonly number[], trim: readonly number[], s: number): void {
-  const b = f > 0 ? BONE.padL : BONE.padR, cap = (x: number, y: number, rx: number, ry: number, rz: number, color: readonly number[]) => on.place(shift(f * x, y, 0, 0, 0, -f * 0.16), false).surface(fine ? 24 : 14, fine ? 9 : 6, (u, v) => { const a = u * 6.28319, q = v * 1.5708; return { p: [Math.cos(a) * Math.cos(q) ** 0.75 * rx, Math.sin(q) * ry - 0.05 * Math.cos(a * 2) * (1 - v), Math.sin(a) * Math.cos(q) ** 0.75 * rz], m: [u, v] }; }, of(PAD, b, color));
+  const b = f > 0 ? BONE.padL : BONE.padR, cap = (x: number, y: number, rx: number, ry: number, rz: number, color: readonly number[]) => on.place(shift(f * x, y, 0, 0, 0, -f * 0.16), false).surface(fine ? 24 : 14, fine ? 9 : 6, (u, v) => { const a = u * 6.28319, q = v * 1.5708; return { p: [Math.cos(a) * Math.max(0, Math.cos(q)) ** 0.75 * rx, Math.sin(q) * ry - 0.05 * Math.cos(a * 2) * (1 - v), Math.sin(a) * Math.max(0, Math.cos(q)) ** 0.75 * rz], m: [u, v] }; }, of(PAD, b, color));
   cap(0.26 * s, -0.10, 0.88 * s, 0.52 * s, 0.84 * s, main); cap(0.20 * s, 0.10 * s, 0.68 * s, 0.50 * s, 0.68 * s, trim); cap(0.16 * s, 0.24 * s, 0.50 * s, 0.46 * s, 0.52 * s, main);
 }
 function shorts(on: Sewing, fine: boolean): void {
@@ -94,18 +99,38 @@ void main() {
 const FRAGMENT = (hero: boolean) => /* glsl */ `
 #define SHADE_FRAGMENT
 ${SHADE}
+${WOOL}
 uniform sampler2D uGrain; varying vec3 vW, vN, vL, vX, vY; varying vec2 vM; varying vec4 vTint; varying vec2 vKind; uniform vec4 uLook, uMouth, uGaze, uLids, uBad, uSway;
 float heart(vec2 p) { p.x = abs(p.x); p.y += .25; float a = length(p - vec2(.25, .55)) - .32, b = max(abs(p.x + p.y * .72 - .33) - .42, -p.y * .3 - .15); return p.y > .45 ? a : max(p.x * .80 - p.y * .75 - .03, p.x * .9 + p.y * .2 - .52); }
 void main() {
   ${hero ? "" : "shadeNear(vW);"}
   vec3 n = normalize(vN), v = normalize(cameraPosition - vW), extra = vec3(0.), albedo = vTint.rgb; if (dot(n, v) < 0.) n = -n; float is = vKind.x, open = vTint.a, gloss = .4, tight = 24.; int bone = int(vKind.y + .5); float face = max(dot(n, v), 0.), edge = 1. - face; edge *= edge;
   if (is < .5) {
-    // Cheese: waxy, a little of the light goes into it. The holes are bowls: dark above, bright below.
-    vec4 g = texture2D(uGrain, vL.xy * .55 + vL.z * .3); albedo = mix(vec3(.84, .33, .028), vec3(.97, .52, .085), smoothstep(.1, 1.7, vL.y + (g.g - .5) * .5)) * (.92 + .16 * g.r); extra = albedo * vec3(.16, .10, .02) * (1. + 2. * edge); gloss = .75; tight = 26.;
+    vec4 g = texture2D(uGrain, vL.xy * 1.8 + vL.z * .75);
+    albedo = mix(vec3(.79, .245, .026), vec3(.99, .49, .07), smoothstep(.12, 1.7, vL.y)) * (.85 + .26 * g.g);
+    extra = albedo * (.07 + .10 * edge); gloss = .07; tight = 9.;
     if (bone == ${BONE.body}) {
-      bool front = vL.z > 0., nose = length((vL - vec3(0., 1.17, .62)) / vec3(.21, .185, .21)) < 1.06 && vL.z > .52; if (nose) { albedo *= vec3(1.02, .80, .72); gloss = 1.1; } float rind = smoothstep(1.84, 1.87, vL.y + .02 * sin(vL.x * 11.)); albedo = mix(albedo, mix(vec3(.30, .105, .022), vec3(.44, .17, .035), smoothstep(.3, .7, fract(vL.x * 4.5 + g.g * .5))) * (.75 + .5 * g.g), rind); extra *= 1. - rind; gloss = mix(gloss, .35, rind);
+      bool front = vL.z > 0.;
+      bool nose = length((vL - vec3(0., 1.17, .62)) / vec3(.21, .185, .21)) < 1.06 && vL.z > .52;
+      if (nose) albedo *= vec3(1.02, .83, .76);
+      float rind = smoothstep(1.84, 1.86, vL.y + .013 * sin(vL.x * 8.));
+      float lap = yarn(vL.y - 1.855 + .013 * sin(vL.x * 8.), .025, .012);
+      float stitch = stitchDash(vec2((vL.y - 1.889) * 22., (vL.x + vL.z * .65) * 16.));
+      albedo = mix(albedo, vec3(.28, .072, .024) * (.79 + .32 * g.g), rind);
+      albedo *= 1. - .35 * lap;
+      albedo = mix(albedo, vec3(.79, .33, .07), stitch * .76);
       vec3 hole[6]; hole[0] = vec3(-.80, .98, .20); hole[1] = vec3(.86, 1.18, .14); hole[2] = vec3(-1.10, 1.52, .13); hole[3] = vec3(.36, .50, .11); hole[4] = vec3(1.10, 1.66, .085); hole[5] = vec3(-.36, .60, .065);
-      for (int i = 0; i < 6; i++) { vec2 q = (vL.xy * vec2(front ? 1. : -1., 1.) - hole[i].xy) / hole[i].z; q.x *= 1. + .15 * sin(float(i) * 3.); float d = length(q), in_ = 1. - smoothstep(.94, 1.04, d); if (d < 1.25) { extra += albedo * .35 * (1. - smoothstep(.0, .14, abs(d - 1.08))) * step(.2, -q.y / max(d, .01)); vec3 bowl = normalize(n - (normalize(vX) * q.x * (front ? 1. : -1.) + normalize(vY) * q.y) * 1.25); n = normalize(mix(n, bowl, in_)); albedo = mix(albedo, albedo * vec3(.66, .46, .30) * mix(1.15, .55, smoothstep(-.6, .9, q.y)), in_); extra *= 1. - .75 * in_; gloss *= 1. - .6 * in_; } }
+      // The cut exposes the dark underlay and the thin edge of the orange felt.
+      for (int i = 0; i < 6; i++) {
+        vec2 q = (vL.xy * vec2(front ? 1. : -1., 1.) - hole[i].xy) / hole[i].z;
+        q.x *= 1. + .15 * sin(float(i) * 3.);
+        float d = length(q) + (g.g - .5) * .08, aa = clamp(fwidth(d), .025, .2);
+        float lip = 1. - smoothstep(1.04 - aa, 1.04 + aa, d);
+        float inset = 1. - smoothstep(.80 - aa, .80 + aa, length(q - vec2(.05, -.09)));
+        albedo = mix(albedo, vec3(.58, .18, .025) * (1. - .45 * q.y), lip);
+        albedo = mix(albedo, vec3(.18, .040, .014) * (.86 + .25 * g.g), inset);
+        extra *= 1. - .85 * inset;
+      }
       ${hero ? "" : `// Underpants with hearts, when the shorts are gone.
       if (uSway.w > .5 && vL.y < .52) { float px = fwidth(vL.y) * 1.2, line = .47 + .015 * sin(vL.x * 9.), on = 1. - smoothstep(line - px, line + px, vL.y); vec2 q = vec2(vL.x + (abs(vL.z) > .33 ? 0. : vL.z), vL.y) * 5.6; q.x += step(1., mod(q.y, 2.)) * .5; vec2 c = fract(q) - .5; vec3 pants = mix(vec3(.90, .90, .94), vec3(.93, .24, .42), 1. - smoothstep(-.06, .06, heart(c * 1.9))); pants = mix(pants, vec3(.93, .24, .42), smoothstep(line - .09 - px, line - .09 + px, vL.y)); albedo = mix(albedo, pants * (.85 + .2 * g.g), on); extra *= 1. - on; gloss = mix(gloss, .05, on); }`}
       // His mouth.
@@ -120,22 +145,80 @@ void main() {
       }
     }
   }
-  else if (is < 1.5) { float stripe = 1. - smoothstep(.075, .09, abs(vL.x)), side = 1. - smoothstep(.016, .026, abs(abs(vL.x) - .135)); albedo = mix(albedo, ${hero ? "vec3(.07, .16, .60)" : "vec3(.86, .78, .62)"}, max(stripe, side * .9)); if (abs(vL.x) > .4) { float d = length(vL.zy - vec2(-.05, .14)); albedo = mix(albedo, vec3(.02, .015, .03), 1. - smoothstep(.07, .085, d)); albedo = mix(albedo, vec3(.86, .78, .62), (1. - smoothstep(.016, .026, abs(d - .10)))); } extra = skyMirror(reflect(-v, n), .35) * (.05 + .45 * edge); gloss = 2.4; tight = 110.; if (!gl_FrontFacing) { albedo *= .25; gloss = 0.; extra *= 0.; } }
+  else if (is < 1.5) {
+    float stripe = yarn(vL.x, .087, .012), side = yarn(abs(vL.x) - .136, .018, .010);
+    albedo = mix(albedo, ${hero ? "vec3(.045, .17, .47)" : "vec3(.90, .77, .56)"}, max(stripe, side * .9));
+    vec2 panel = (vL.xy - vec2(0., .255)) * 3.65;
+    float border = yarn(length(panel * vec2(.78, .89)) - .84, .095, .04) * step(vL.z, -.31);
+    float number = 1. - smoothstep(.088, .14, felt25(panel * vec2(-1.35, 1.35)));
+    albedo = mix(albedo, ${hero ? "vec3(.075, .26, .52)" : "vec3(.22, .055, .33)"}, (1. - smoothstep(.79, .89, length(panel * vec2(.78, .89)))) * step(vL.z, -.31));
+    albedo = mix(albedo, vec3(.95, .74, .36), max(number * step(vL.z, -.31), border));
+    albedo *= 1. + .53 * stockinette(vM * vec2(29., 11.));
+    gloss = .09; tight = 9.; extra = albedo * edge * .19;
+    if (!gl_FrontFacing) { albedo *= .25; gloss = 0.; extra *= 0.; }
+  }
   else if (is < 2.5) {
     vec3 q = vec3(vL.x / .250, vL.y / .290, vL.z / .17); bool left = bone == ${BONE.eyeL}; float lid = left ? uLids.x : uLids.y, slant = (left ? 1. : -1.) * uLids.z, cut = 1. - 2. * lid + slant * q.x, px = fwidth(q.y) + .01, shut = smoothstep(cut - px, cut + px, q.y);
     vec2 c = q.xy - uGaze.xy * .42; float d = length(c * vec2(.88, 1.)); albedo = vec3(.94, .94, .90);
     if (uLook.x > .5) { float a = atan(c.y, c.x), s = fract(d * 2.1 - a / 6.283 - uLook.y * (left ? 1.3 : -1.3)); albedo = mix(albedo, vec3(.24, .10, .34), smoothstep(.42 - px, .42 + px, abs(s - .5) * 2.) * step(d, .92)); }
     else { albedo = mix(albedo, ${hero ? "vec3(.08, .20, .52)" : "vec3(.10, .34, .12)"}, 1. - smoothstep(uGaze.z + .13 - px, uGaze.z + .13 + px, d)); albedo = mix(albedo, vec3(.012, .008, .02), 1. - smoothstep(uGaze.z - px, uGaze.z + px, d)); extra += vec3(1.3) * (1. - smoothstep(.12, .12 + px, length(c - vec2(-.16, .20)))) * (1. - shut); }
     albedo = mix(albedo, vec3(.80, .38, .035), shut); albedo *= 1. - .5 * (1. - smoothstep(0., .18, abs(q.y - cut))) * (1. - shut) * step(q.y, cut) * step(.02, lid); gloss = mix(2.2, .5, shut); tight = 140.; }
-  else if (is < 3.5) { vec4 g = texture2D(uGrain, vL.xz * .8); float hem = 1. - smoothstep(.07, .085, vM.y); albedo = mix(albedo * (.92 + .14 * g.g), albedo * .45, hem); extra = skyMirror(reflect(-v, n), .5) * (.04 + .34 * edge); gloss = 1.5; tight = 60.; if (!gl_FrontFacing) { albedo *= .3; gloss = 0.; extra *= 0.; } }
-  else if (is < 4.5) { vec4 g = texture2D(uGrain, vL.xy * 1.6); albedo *= .82 + .34 * g.g; if (bone == ${BONE.shorts}) albedo = mix(albedo, vec3(.86, .78, .62), 1. - smoothstep(.10, .115, abs(abs(vL.z)))* 1.); gloss = .10; tight = 8.; extra = albedo * edge * .5; }
-  else if (is < 5.5) { float s = fract(-vL.y * 3.2 + .2); albedo = mix(albedo, vec3(.86, .80, .70), smoothstep(.48, .52, s)); if (-vL.y < .16) albedo = vec3(.95, .60, .10); gloss = .06; tight = 8.; }
-  else if (is < 7.5) { albedo *= .92 + .14 * texture2D(uGrain, vL.xy * 1.4).g; gloss = is < 6.5 ? 1.1 : .22; tight = is < 6.5 ? 50. : 12.; }
-  else if (is < 8.5) { gloss = .5; }
-  else if (is < 9.5) { gloss = 1.8; tight = 60.; extra = skyMirror(reflect(-v, n), .4) * (.06 + .3 * edge); }
-  else if (is < 10.5) { albedo *= .84 + .3 * texture2D(uGrain, vM * .8).g; gloss = .16; tight = 10.; extra = albedo * .10; ${hero ? "// One more hit, and he is turned: a tear right through the cape.\n    if (uBad.y > .5) { float y = vM.y * 5.5, k = abs(fract(y) - .5) * 2., off = abs(vM.x - .10 - .34 * (k - .5) - .10 * step(1., mod(y, 2.))), wide = .10 * smoothstep(.02, .3, vM.y) * (1. - smoothstep(.80, .97, vM.y)); albedo = mix(albedo, vec3(.95, .92, .82), 1. - smoothstep(wide * .9, wide, off)); albedo = mix(albedo, vec3(.05, .02, .05), 1. - smoothstep(wide * .45, wide * .55, off)); }" : ""} }
+  else if (is < 3.5) {
+    float fold = yarn(vM.y - .095, .052, .016);
+    float piping = cable(vec2((vM.y - .12) * 12., vM.x * 18.));
+    float stripe = yarn(vM.y - .29, .028, .016);
+    albedo = mix(albedo * (1. + .64 * stockinette(vM * vec2(24., 11.))), albedo * .47, fold);
+    albedo = mix(albedo, vec3(.92, .73, .44) * (.55 + .61 * piping), piping * .9);
+    albedo = mix(albedo, vec3(.85, .65, .34), stripe * .66);
+    gloss = .10; tight = 8.; extra = albedo * edge * .16;
+    if (!gl_FrontFacing) { albedo *= .30; gloss = 0.; extra = vec3(0.); }
+  }
+  else if (is < 4.5) {
+    albedo *= 1. + .52 * stockinette(vM * vec2(28., 12.));
+    if (bone == ${BONE.shorts}) {
+      float band = yarn(abs(vL.z), .11, .016), stitch = stitchDash(vec2((abs(vL.z) - .115) * 42., vL.y * 20.));
+      albedo = mix(albedo, vec3(.86, .78, .62), max(band * .9, stitch));
+    }
+    gloss = .09; tight = 8.; extra = albedo * edge * .24;
+  }
+  else if (is < 5.5) {
+    float s = fract(-vL.y * 3.2 + .2);
+    albedo = mix(albedo, vec3(.86, .80, .70), smoothstep(.48, .52, s));
+    albedo = mix(albedo, vec3(.95, .60, .10), 1. - smoothstep(.14, .17, -vL.y));
+    albedo *= 1. + .65 * stockinette(vM * vec2(12., 15.));
+    gloss = .06; tight = 8.;
+  }
+  else if (is < 7.5) {
+    albedo *= 1. + .43 * stockinette(vM * vec2(17., 11.));
+    float sewn = stitchDash(vec2((vM.y - .53) * 16., vM.x * 19.));
+    albedo = mix(albedo, albedo * .53, sewn * .83);
+    gloss = .13; tight = 10.;
+  }
+  else if (is < 8.5) { albedo *= .79 + .35 * texture2D(uGrain, vL.xy * 2.3).g; gloss = .12; tight = 9.; }
+  else if (is < 9.5) {
+    float w = length(fwidth(vM));
+    float twist = .5 + .5 * cos(vM.y * 6.2832 / 3. + vM.x * 18.);
+    albedo *= mix(.56 + .77 * twist, .92, smoothstep(.12, .8, w));
+    gloss = .20; tight = 13.;
+  }
+  else if (is < 10.5) {
+    float stitch = stitchDash(vec2((abs(vM.x) - .92) * 18., vM.y * 22.));
+    float band = yarn(vM.y - .88, .038, .018) + yarn(vM.y - .79, .024, .015);
+    float cableEdge = cable(vec2((abs(vM.x) - .83) * 13., vM.y * 8.));
+    albedo *= .92 + .68 * stockinette(vM * vec2(14., 16.));
+    albedo = mix(albedo, vec3(.94, .75, .41), clamp(band * .8 + stitch * .7 + cableEdge * .73, 0., 1.));
+    gloss = .12; tight = 9.; extra = albedo * .10;
+    ${hero ? `if (uBad.y > .5) {
+      float y = vM.y * 5.5, k = abs(fract(y) - .5) * 2.;
+      float off = abs(vM.x - .10 - .34 * (k - .5) - .10 * step(1., mod(y, 2.)));
+      float wide = .10 * smoothstep(.02, .3, vM.y) * (1. - smoothstep(.80, .97, vM.y));
+      albedo = mix(albedo, vec3(.95, .92, .82), 1. - smoothstep(wide * .9, wide, off));
+      albedo = mix(albedo, vec3(.05, .02, .05), 1. - smoothstep(wide * .45, wide * .55, off));
+    }` : ""}
+  }
   else if (is < 11.5) { gloss = 2.; tight = 60.; albedo *= 1. - .4 * (1. - smoothstep(.04, .10, abs(fract(vM.x * 9.) - .5))); }
-  else { albedo = vec3(1., .60, .06); extra = albedo * .28; gloss = .8; tight = 40.; }
+  else if (is < 12.5) { albedo *= 1. + .58 * stockinette(vL.xy * 28.); extra = albedo * .20; gloss = .14; tight = 9.; }
+  else { albedo *= .76 + .55 * texture2D(uGrain, vM * 1.4).g; extra = albedo * edge * .53; gloss = .07; tight = 9.; }
   ${hero ? `
   if (uBad.y > .5 && is < .5 && bone == ${BONE.body}) { vec2 q = vec2(vL.x, vL.y - 1.) * 1.5; float a = abs(q.x * .8 + .34 * sin(q.y * 3.1) + .18 * sin(q.y * 7.7)), b = abs(q.y * .7 - .5 * q.x - .4 + .2 * sin(q.x * 6.)); float tear = (1. - smoothstep(.02, .05, min(a, b))) * step(vL.z, 0.); albedo = mix(albedo, vec3(.25, .10, .02), tear); }
   { vec3 bad = vec3(dot(albedo, vec3(.3, .5, .2)) + .06) * vec3(.60, .34, .95); albedo = mix(albedo, bad, uBad.x * .85); extra = mix(extra, vec3(dot(extra, vec3(.3, .5, .2))) * vec3(.55, .30, .85), uBad.x * .85); if (bone == ${BONE.body} && is < .5) { float band = smoothstep(1.16, 1.19, vL.y) * (1. - smoothstep(1.72, 1.75, vL.y)); albedo = mix(albedo, vec3(.02, .014, .045), uBad.x * band); extra *= 1. - .9 * uBad.x * band; } }` : ""}

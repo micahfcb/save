@@ -33,8 +33,8 @@ varying vec3 vP;
 void main() {
   vec3 d = normalize(vP); float flat_ = max(length(d.xz), .05), h = d.y / flat_, a = atan(d.x, -d.z), up = clamp(h, 0., 2.); vec2 q = vec2(a, h); float px = fwidth(h) + 1e-4;
   // Night blue above, plum below, and the warm strip of light behind the city.
-  vec3 c = mix(vec3(.085, .026, .175), vec3(.018, .026, .150), smoothstep(.02, .36, h)); c = mix(c, vec3(.012, .014, .075), smoothstep(.4, 1.5, h));
-  c += vec3(1.05, .46, .20) * exp(-max(h, 0.) * 17.) * .42 + vec3(.62, .16, .40) * exp(-max(h, 0.) * 7.) * .16;
+  vec3 c = mix(vec3(.016, .035, .119), vec3(.004, .014, .064), smoothstep(.02, .36, h)); c = mix(c, vec3(.012, .014, .075), smoothstep(.4, 1.5, h));
+  c += vec3(.045, .29, .59) * exp(-max(h, 0.) * 17.) * .42 + vec3(.04, .22, .55) * exp(-max(h, 0.) * 7.) * .16;
   // The Milky Way leans across the hall. It turns with the projector, very slowly.
   vec2 m = vec2(a + uTime * .004, h); float slope = .20 + .16 * sin(a * 1. + .6), band = (h - slope) / .17; vec2 w = vec2(cos(m.x), sin(m.x)) * 3.4;
   #ifndef PLAIN
@@ -42,7 +42,7 @@ void main() {
   #else
   float n = soft2(w * 1.7 + vec2(h * 5., h * 3.)) * .7 + .15, dust = soft2(w * 5.1 + vec2(4. - h * 9., h * 6.));
   #endif
-  float milk = exp(-band * band) * smoothstep(.22, .72, n + .16); c += mix(vec3(.30, .24, .74), vec3(.95, .62, .86), smoothstep(.45, .8, n)) * milk * (.10 + .52 * smoothstep(.44, .78, n)) * mix(1., .35, smoothstep(.5, .68, dust) * exp(-band * band * 3.));
+  float milk = exp(-band * band) * smoothstep(.22, .72, n + .16); c += mix(vec3(.04, .13, .58), vec3(.50, .22, .70), smoothstep(.45, .8, n)) * milk * (.10 + .52 * smoothstep(.44, .78, n)) * mix(1., .35, smoothstep(.5, .68, dust) * exp(-band * band * 3.));
   vec2 s = vec2(m.x * 1., h * 1.06); float over = smoothstep(.02, .10, h); c += vec3(.92, .95, 1.15) * stars(s, 26., .42, .11, px) * 1.5 * over + vec3(1.2, 1.02, .72) * stars(s + 3.3, 11., .28, .08, px) * 2.4 * over;
   #ifndef PLAIN
   c += vec3(.62, .72, 1.1) * stars(s + 9.1, 58., .5, .16, px) * (.35 + milk * 1.6) * over;
@@ -55,9 +55,12 @@ void main() {
   // The city: small dark houses with lit windows.
   float u = a * 25.465, id = floor(u), x = fract(u), r1 = hash2(vec2(id, 3.)), r2 = hash2(vec2(id, 8.)), tall = .030 + .052 * r1 * r1 + .012 * sin(a * 3.), roof = r2 < .45 ? tall + .020 * (1. - abs(x - .5) * 2.) : r2 < .56 ? tall + .030 * sqrt(max(0., 1. - pow(abs(x - .5) * 2.2, 2.))) : r2 > .93 ? tall + .05 * step(abs(x - .5), .05) : tall;
   float city = 1. - smoothstep(roof - px, roof + px, h); vec2 win = vec2(x * 4., h * 118.), wi = floor(win), wf = abs(fract(win) - .5); float lit = step(.60, hash2(wi + id * 7.)) * step(wf.x, .24) * step(wf.y, .28) * step(h, tall - .006) * step(.0, h);
-  c = mix(c, vec3(.040, .022, .085) + vec3(1.5, .86, .30) * lit * (.8 + .2 * sin(uTime * .7 + id)), city);
+  c = mix(c, mix(vec3(.006, .009, .036), vec3(.039,.015,.104),1.-smoothstep(-.09,.04,h)) + vec3(.54, .22, .06) * lit * (.8 + .2 * sin(uTime * .7 + id)), city);
   // Ribs of the dome.
-  float rib = abs(fract(a * 3.8197) - .5); c *= 1. - .10 * smoothstep(.485, .5, rib) * smoothstep(.1, .3, h);
+  float rib = abs(fract(a * 3.8197) - .5); c *= 1. - .38 * smoothstep(.47, .5, rib) * smoothstep(.1, .3, h);
+  // The beveled meridians disappear into the very top of the dome.
+  vec3 gap = abs(vec3(.456,.465,.473)-rib);
+  c += vec3(.043,.09,.18)/(1.+gap*gap*18750.)*smoothstep(.03,.22,h)*(1.-smoothstep(.32,.79,h));
   gl_FragColor = vec4(shadeGrade(c), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

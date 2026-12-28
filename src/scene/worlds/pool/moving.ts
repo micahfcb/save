@@ -21,25 +21,25 @@ const SOLE: [number, number][] = Array.from({ length: 16 }, (_, i) => { const a 
 export function print(f: Forge, b: number, n: number): void { const st = { c: WHITE, k: GLOW, b }; f.press(SOLE, 0.07, st); for (let k = 0; k < 5; k++) { const r = k ? 0.085 : 0.125, x = -0.27 + k * 0.145 + (k ? 0.02 : 0), y = 0.50 - Math.abs(k - 1.1) * 0.065; f.press(Array.from({ length: n > 20 ? 14 : 9 }, (_, i): [number, number] => { const a = (i / (n > 20 ? 14 : 9)) * T; return [x + Math.sin(a) * r, y + Math.cos(a) * r * 1.15]; }), 0.07, st); } }
 
 function build(low: boolean): BufferGeometry {
-  const f = new Forge(0, low), n = low ? 14 : 24;
+  const f = new Forge(0, low), n = low ? 12 : 24;
   for (const i of [0, 1]) {
     const c = i ? PINK : YELLOW; donut(f, 0.13, PUMP_R + 0.1, 0.24, 10, low ? 2 : 3, low ? 7 : 11, (k) => ({ c: k % 2 ? WHITE : c, k: VINYL, b: FLOAT + i }), 0.95); f.lathe([[PUMP_R, 0.06], [0, 0.07]], n, { c: "#1590b8", k: RUBBER, b: FLOAT + i });
     // The bellows is one meter high here and gets its height from the pedal.
-    const folds = 4, line: [number, number][] = []; for (let k = 0; k <= folds * 2; k++) line.push([k % 2 ? 0.74 : 0.92, k / (folds * 2)]); f.lathe(line, n, (k) => ({ c: k % 2 ? WHITE : NAVY, k: RUBBER, b: BELLOWS + i }));
+    const folds = low ? 3 : 4, line: [number, number][] = []; for (let k = 0; k <= folds * 2; k++) line.push([k % 2 ? 0.74 : 0.92, k / (folds * 2)]); f.lathe(line, n, (k) => ({ c: k % 2 ? WHITE : NAVY, k: RUBBER, b: BELLOWS + i }));
     f.lathe([[1.0, 0], [1.08, 0.05], [1.05, 0.12], [0.94, 0.15], [0, 0.15]], n, (k) => ({ c: k < 3 ? WHITE : CORAL, k: k < 3 ? RUBBER : GLOW, b: PEDAL + i }));
     print(f.place(new Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0.12, 0)), PEDAL + i, n); f.place();
   }
   // The fountain: a flat flower of vinyl. Whoever stands in the middle has his feet between its petals.
   donut(f, 0.12, 0.95, 0.24, 8, low ? 2 : 3, low ? 7 : 10, (k) => ({ c: k % 2 ? WHITE : TURQ, k: VINYL, b: FOOT }), 0.8); for (let k = 0; k < 7; k++) { const a = (k / 7) * T; skin(f, [0, 0.3, 0.6, 0.85, 1].map((q): [number, number, number] => [Math.sin(a) * (0.12 + q * 0.95), 0.27 + 0.18 * Math.sin(q * 2.6), Math.cos(a) * (0.12 + q * 0.95)]), (q) => 0.36 * Math.sin(Math.PI * (0.18 + 0.79 * q)), (q) => 0.13 * Math.sin(Math.PI * (0.2 + 0.77 * q)), low ? 6 : 9, { c: k % 2 ? CORAL : YELLOW, k: VINYL, b: FLOWER, m: 0.6 }); }
   f.lathe([[0.3, 0.2], [0.34, 0.42], [0.2, 0.58], [0.12, 0.72], [0.07, 0.72]], 12, (k) => ({ c: k < 2 ? WHITE : NAVY, k: RUBBER, b: FLOWER }));
-  for (let k = 0; k < BUOYS; k++) f.egg([0, 0.1, 0], [0.24, 0.22, 0.24], { c: k % 2 ? CORAL : WHITE, k: VINYL, b: BUOY + k, m: 0 }, 9, 6).lathe([[0.1, 0.28], [0.07, 0.42], [0, 0.44]], 6, { c: YELLOW, k: RUBBER, b: BUOY + k });
+  for (let k = 0; k < BUOYS; k++) f.egg([0, 0.1, 0], [0.24, 0.22, 0.24], { c: k % 2 ? CORAL : WHITE, k: VINYL, b: BUOY + k, m: 0 }, low ? 5 : 9, low ? 3 : 6).lathe([[0.1, 0.28], [0.07, 0.42], [0, 0.44]], 6, { c: YELLOW, k: RUBBER, b: BUOY + k });
   return f.done();
 }
 
 // --- Hoses: straight tubes that the graphics chip bends
 
-const HOSE = 40, AROUND = 8;
-function hoses(): { mesh: Mesh; a: Vector4[]; b: Vector4[] } {
+function hoses(low: boolean): { mesh: Mesh; a: Vector4[]; b: Vector4[] } {
+  const HOSE = low ? 24 : 40, AROUND = low ? 5 : 8;
   const p: number[] = [], index: number[] = []; for (const h of [0, 1]) for (let i = 0; i <= HOSE; i++) for (let k = 0; k <= AROUND; k++) { p.push(i / HOSE, k / AROUND, h); if (i && k) { const q = p.length / 3 - 1, w = AROUND + 1; index.push(q, q - w, q - w - 1, q, q - w - 1, q - 1); } }
   const g = new BufferGeometry(), a = [new Vector4(), new Vector4()], b = [new Vector4(), new Vector4()]; g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3)); g.setIndex(index);
   const m = new ShaderMaterial({ name: "hoses", uniforms: { ...look, uA: { value: a }, uB: { value: b } }, vertexShader: `${SHADE}
@@ -63,7 +63,7 @@ function hoses(): { mesh: Mesh; a: Vector4[]; b: Vector4[] } {
 // --- The spray of the fountain: arcs of water that fall in a wide ring
 
 function spray(low: boolean): { mesh: Mesh; now: Vector4 } {
-  const arcs = low ? 16 : 26, long = low ? 9 : 14, sides = 5, p: number[] = [], index: number[] = []; for (const row of [0, 1]) for (let a = 0; a < arcs; a++) for (let i = 0; i <= long; i++) for (let k = 0; k <= sides; k++) { p.push((a + row * 0.5) / arcs + row, i / long, k / sides); if (i && k) { const q = p.length / 3 - 1, w = sides + 1; index.push(q, q - w, q - w - 1, q, q - w - 1, q - 1); } }
+  const arcs = low ? 10 : 26, long = low ? 7 : 14, sides = low ? 4 : 5, p: number[] = [], index: number[] = []; for (const row of [0, 1]) for (let a = 0; a < arcs; a++) for (let i = 0; i <= long; i++) for (let k = 0; k <= sides; k++) { p.push((a + row * 0.5) / arcs + row, i / long, k / sides); if (i && k) { const q = p.length / 3 - 1, w = sides + 1; index.push(q, q - w, q - w - 1, q, q - w - 1, q - 1); } }
   const g = new BufferGeometry(), now = new Vector4(0, 0, 0, 0); g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3)); g.setIndex(index);
   const m = new ShaderMaterial({ name: "spray", transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms: { ...look, /** How far, how high, how much, and how old. */ uNow: { value: now } }, vertexShader: `${SHADE}
     uniform vec4 uNow; varying vec3 vW, vN; varying vec2 vRun;
@@ -105,7 +105,11 @@ function rings(): Rings {
 export type Moving = { root: Group; frame(dt: number, state: GameState, events: GameEvent[], time: number): void; dispose(): void };
 const NEAR = new Set(["still", "waddle", "gulp", "aim", "squirt", "lob", "proud", "rise"]);
 export function createMoving(low: boolean, spec: WorldSpec): Moving {
-  const root = new Group(), g = build(low), m = vinyl({ parts: PARTS }), mesh = new Mesh(g, m), hose = hoses(), wet = spray(low), foam = rings(), part = m.uniforms.uPart.value as Matrix4[], lit = m.uniforms.uLit.value as number[]; mesh.name = "moving"; mesh.frustumCulled = false; root.name = "moving"; root.add(mesh, hose.mesh, wet.mesh, foam.mesh);
+  const root = new Group(), g = build(low), m = vinyl({ parts: PARTS }), mesh = new Mesh(g, m), hose = hoses(low), wet = spray(low), foam = rings(), part = m.uniforms.uPart.value as Matrix4[], lit = m.uniforms.uLit.value as number[]; mesh.name = "moving"; mesh.frustumCulled = false; root.name = "moving"; root.add(mesh, hose.mesh, wet.mesh, foam.mesh);
+  // The flower, fountain and buoys follow the pedals in this batch. Once they
+  // have sunk, skip them altogether instead of drawing zero-area triangles.
+  const parts = g.getAttribute("aStuff"), indices = g.getIndex()!;
+  const pumps = indices.array.findIndex(i => parts.getZ(i) >= FOOT);
   const down = [0, 0], work = [0, 0], air = [0, 0], end = new Vector3(FOUNTAIN.x, 0.3, FOUNTAIN.z); let swell = 0, show = 1;
   return {
     root, dispose() { g.dispose(); m.dispose(); for (const x of [hose.mesh, wet.mesh, foam.mesh]) { x.geometry.dispose(); (x.material as ShaderMaterial).dispose(); } },
@@ -121,6 +125,7 @@ export function createMoving(low: boolean, spec: WorldSpec): Moving {
       }
       // The fountain sinks when the boss comes.
       show += ((b ? 0 : 1) - show) * ease(5); const act = f?.act ?? "still", near = act === "rise" ? Math.min(1, f!.t / 0.7) : act === "spray" ? 1 : act === "fill" ? Math.max(0, 1 - f!.t / 0.5) : 0; swell += (near - swell) * ease(9); const shake = act === "rise" ? Math.sin(time * 40) * 0.03 * near : 0, r = state.idea?.x.r ?? FOUNTAIN.one, y = -1.2 * (1 - show);
+      g.setDrawRange(0, show < .02 ? pumps : indices.count);
       if (show < 0.02) { part[FOOT].copy(GONE); part[FLOWER].copy(GONE); } else { part[FOOT].copy(spot(FOUNTAIN.x + shake, y, FOUNTAIN.z, 0, 1 + 0.12 * swell)); part[FLOWER].copy(spot(FOUNTAIN.x - shake, y + 0.05 * swell, FOUNTAIN.z, time * 0.15, [1 + 0.25 * swell, 1 + 0.5 * swell, 1 + 0.25 * swell])); foam.put(FOUNTAIN.x, FOUNTAIN.z, 1.25, 1.25, 0, 1.25, show * 0.9); }
       const reach = (state.idea?.x.on ?? 0) > 1 ? FOUNTAIN.two : FOUNTAIN.one; for (let k = 0; k < BUOYS; k++) { if (show < 0.02) { part[BUOY + k].copy(GONE); continue; } const a = (k / BUOYS) * T, push = act === "spray" ? 0.25 : 0, q = FOUNTAIN.one + push, bob = 0.05 * Math.sin(time * 2.2 + k * 1.9); part[BUOY + k].copy(spot(FOUNTAIN.x + Math.sin(a) * q, y + bob, FOUNTAIN.z + Math.cos(a) * q, 0, 1, bob * 2, 0.1 * Math.sin(time * 1.7 + k))); }
       const wetNow = act === "spray" ? 1 : act === "fill" ? Math.max(0, 1 - f!.t / 0.45) : 0; wet.mesh.visible = wetNow > 0.01; if (wet.mesh.visible) { wet.now.set(Math.max(r, reach) * 0.96, r > 7 ? 5.2 : 3.6, wetNow, act === "spray" ? f!.t : 1); foam.put(FOUNTAIN.x, FOUNTAIN.z, Math.max(r, reach) * 0.96, Math.max(r, reach) * 0.96, 0, Math.max(r, reach) * 0.96, wetNow); }
